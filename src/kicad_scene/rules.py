@@ -477,7 +477,7 @@ def _lint_board(scene: Scene, doc, options: Options) -> None:
             if distance <= 0.0:
                 _add(scene, "PCB-TEXT-PAD", "warn", doc.name, "silkscreen text covers a pad", [text, pad], {"distance": round(distance, 3)}, "move the reference or hide it")
         for line in silk_grid.query(text.box, 0.05):
-            if line.uid == text.parent or line.parent == text.parent:
+            if line.uid == text.parent or (line.parent is not None and line.parent == text.parent):
                 continue
             if line.layer != text.layer:
                 continue
@@ -501,7 +501,7 @@ def _lint_board(scene: Scene, doc, options: Options) -> None:
     # courtyard
     for item in courtyard:
         for other in courtyard_grid.query(item.box, 0.01):
-            if other.uid <= item.uid or other.parent == item.parent or _text_side(other) != _text_side(item):
+            if other.uid <= item.uid or (other.parent is not None and other.parent == item.parent) or _text_side(other) != _text_side(item):
                 continue
             if item.box.overlap(other.box)[2] <= 0.005:
                 continue

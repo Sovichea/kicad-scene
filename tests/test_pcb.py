@@ -74,6 +74,11 @@ class BoardTests(unittest.TestCase):
         self.assertAlmostEqual(reference.box.center[1], 10.0, delta=0.05)
         self.assertAlmostEqual(reference.box.height, 1.15, places=3)
 
+    def test_board_silk_graphic_kind(self):
+        scene = pcb.load(Path(__file__).parent / "fixtures" / "suggest" / "suggest.kicad_pcb")
+        silk = [item for item in scene.by_kind("silk") if item.uid == "dddddddd-dddd-4ddd-8ddd-dddddddddddd"]
+        self.assertEqual(len(silk), 1)
+
     def test_text_above_silk(self):
         scene = self.load()
         mark = [item for item in scene.by_kind("text") if item.text == "MARK"][0]

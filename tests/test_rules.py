@@ -1,7 +1,7 @@
 import unittest
 
 from kicad_scene import rules
-from kicad_scene.geom import Box, Seg, rounded_rect
+from kicad_scene.geom import Box, Poly, Seg, rounded_rect
 from kicad_scene.scene import Document, Item, Scene
 
 
@@ -58,6 +58,14 @@ class BoardRuleTests(unittest.TestCase):
         scene = Scene("p", docs=[Document("b", "board", items=[pad("a", 5, 5, 1, 1, "A"), silk])])
         rules.lint(scene)
         self.assertIn("PCB-SILK-PAD", {finding.rule for finding in scene.findings})
+
+    def test_board_text_over_standalone_silk(self):
+        poly = Poly(((0, 0), (4, 0), (4, 1), (0, 1)), closed=True)
+        label = Item("t", "text", "b", poly.box, layer="F.SilkS", text="X", size=1.0, prims=[poly])
+        silk = Item("s", "silk", "b", Box(0, 0.5, 4, 0.5), layer="F.SilkS", prims=[Seg((0, 0.5), (4, 0.5))])
+        scene = Scene("p", docs=[Document("b", "board", items=[label, silk])])
+        rules.lint(scene)
+        self.assertIn("PCB-TEXT-SILK", {finding.rule for finding in scene.findings})
 
     def test_courtyard_overlap(self):
         first = Item("c1", "courtyard", "b", Box(0, 0, 2, 2), layer="F.CrtYd", parent="f1", prims=[rounded_rect(1, 1, 2, 2, 0.0)])

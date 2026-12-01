@@ -28,6 +28,18 @@ def _layer(node: list, default: str = "") -> str:
     return str(value)
 
 
+def _board_shape_kind(layer: str) -> str:
+    if layer == "Edge.Cuts":
+        return "edge"
+    if layer in _SILK_LAYERS:
+        return "silk"
+    if layer in _COURTYARD_LAYERS:
+        return "courtyard"
+    if layer.endswith("Fab"):
+        return "fab"
+    return "drawing"
+
+
 def _net_name(node: list, nets: dict[str, str]) -> str:
     entry = sexpr.child(node, "net")
     if entry is None or len(entry) < 2:
@@ -121,9 +133,9 @@ class BoardLoader:
                 if tag == "footprint":
                     self._footprint(node, uid)
                 elif tag == "gr_line":
-                    self._board_shape(node, uid, "edge" if _layer(node) == "Edge.Cuts" else "drawing")
+                    self._board_shape(node, uid, _board_shape_kind(_layer(node)))
                 elif tag in ("gr_rect", "gr_circle", "gr_arc", "gr_poly", "gr_curve"):
-                    self._board_shape(node, uid, "edge" if _layer(node) == "Edge.Cuts" else "drawing")
+                    self._board_shape(node, uid, _board_shape_kind(_layer(node)))
                 elif tag == "gr_text":
                     self._board_text(node, uid)
                 elif tag == "segment":
@@ -360,6 +372,7 @@ class BoardLoader:
                 "board",
                 box,
                 layer=side,
+                angle=angle,
                 ref=reference,
                 meta={
                     "library": library,
