@@ -114,6 +114,7 @@ def layout_text(
     italic: bool = False,
     multiline: bool = True,
     shift: tuple[float, float] = (0.0, 0.0),
+    justify_adjust: float = 0.0,
 ) -> TextBox:
     """Lay out a KiCad text item and return its rotated ink box."""
     table = metrics()
@@ -139,12 +140,13 @@ def layout_text(
     total_width = max(widths) if widths else 0.0
     for index, line in enumerate(lines):
         width = widths[index]
+        justify_width = max(0.0, width - justify_adjust)
         if horizontal == "left":
             start = 0.0
         elif horizontal == "right":
-            start = -width
+            start = -justify_width
         else:
-            start = -width / 2
+            start = -justify_width / 2
         baseline_y = first + index * pitch
         local = _line_box(line, start, baseline_y, size, thickness, italic, bold)
         local_boxes.append(local)
