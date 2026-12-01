@@ -27,18 +27,29 @@ class Candidate:
     obstacles: tuple[tuple[Item, float], ...]
 
 
-def _same_object(first: Item, second: Item) -> bool:
+def _parent_chain(scene: Scene, item: Item):
+    """Yield the item's ancestors, stopping on a missing or cyclic parent."""
+    seen: set[str] = set()
+    parent = item.parent
+    while parent and parent not in seen:
+        yield parent
+        seen.add(parent)
+        node = scene.item(parent)
+        parent = node.parent if node is not None else None
+
+
+def _related(scene: Scene, first: Item, second: Item, *, descendants: bool = True) -> bool:
+    """True for the same object, and optionally for ancestor/descendant pairs.
+
+    Identity deliberately comes from the scene graph, never from bounding-box
+    containment: unrelated objects can overlap or sit inside a footprint box.
+    Siblings are not related.
+    """
     if first.uid == second.uid:
         return True
-    if first.parent and first.parent == second.parent:
-        return True
-    if first.parent == second.uid or second.parent == first.uid:
-        return True
-    if first.kind in ("footprint", "symbol") and first.box.contains(second.box):
-        return True
-    if second.kind in ("footprint", "symbol") and second.box.contains(first.box):
-        return True
-    return False
+    if not descendants:
+        return False
+    return first.uid in _parent_chain(scene, second) or second.uid in _parent_chain(scene, first)
 
 
 def _layer_match(item: Item, layers: set[str]) -> bool:
@@ -73,16 +84,15 @@ def nearest(
     kinds: Iterable[str] = (),
     nets: Iterable[str] = (),
     doc: str | None = None,
+    exclude_descendants: bool = True,
 ) -> list[Neighbor]:
     candidates = _filtered(scene, layers, kinds, nets, doc or target.doc)
     result: list[Neighbor] = []
     for item in candidates:
-        if _same_object(target, item) or item.hidden:
+        if _related(scene, target, item, descendants=exclude_descendants) or item.hidden:
             continue
         distance = rules.distance_item_item(target, item)
         if math.isinf(distance):
-            continue
-        if distance <= 0.0 and target.kind in ("footprint", "symbol") and target.box.intersects(item.box):
             continue
         result.append(Neighbor(item, round(distance, 4)))
     result.sort(key=lambda entry: (entry.distance, entry.item.uid))
@@ -156,17 +166,29 @@ def _candidate_item(doc, x: float, y: float, width: float, height: float, layer:
     return Item("candidate", kind, doc.name, poly.box, layer=layer, prims=[poly], meta={"size": [width, height]})
 
 
-def _obstacles(doc, target: Item, layer: str) -> list[Item]:
+def _exclusion_set(scene: Scene, uids: Iterable[str]) -> set[str]:
+    """Exclude the named objects and everything below them in the scene graph."""
+    excluded = set(uids)
+    changed = True
+    while changed:
+        changed = False
+        for item in scene.items:
+            if item.parent in excluded and item.uid not in excluded:
+                excluded.add(item.uid)
+                changed = True
+    return excluded
+
+
+def _obstacles(doc, layer: str, exclude_uids: Iterable[str] = ()) -> list[Item]:
     silk = layer.startswith("F.Silk") or layer.startswith("B.Silk")
     if silk:
         kinds = {"text", "silk", "pad", "edge", "keepout"}
     else:
         kinds = {"pad", "track", "via", "courtyard", "edge", "keepout"}
+    excluded = set(exclude_uids)
     out = []
     for item in doc.items:
-        if item.kind not in kinds or item.hidden:
-            continue
-        if _same_object(target, item):
+        if item.kind not in kinds or item.hidden or item.uid in excluded:
             continue
         if item.kind in ("silk", "text") and item.layer != layer:
             continue
@@ -190,6 +212,7 @@ def space(
     step: float = 0.5,
     clearance: float = 0.2,
     edge_clearance: float = 0.2,
+    exclude_uids: Iterable[str] = (),
 ) -> tuple[list[Candidate], int]:
     if width <= 0 or height <= 0 or radius <= 0:
         return [], 0
@@ -221,7 +244,8 @@ def space(
         ys.append(round(y, 5))
         y += step
 
-    obstacles = _obstacles(doc, target, layer)
+    excluded = _exclusion_set(scene, exclude_uids)
+    obstacles = _obstacles(doc, layer, excluded)
     obstacle_grid = rules.Grid(obstacles, cell=2.0)
     candidate_kind = "text" if layer.startswith(("F.Silk", "B.Silk")) else "pad"
     checked = 0
@@ -232,7 +256,7 @@ def space(
             candidate = _candidate_item(doc, x, y, width, height, layer, candidate_kind)
             if rules.item_outside_outline(candidate, doc):
                 continue
-            if rules.distance_item_item(candidate, target) < clearance - 1e-6:
+            if target.uid not in excluded and rules.distance_item_item(candidate, target) < clearance - 1e-6:
                 continue
             near = obstacle_grid.query(candidate.box, max(clearance, edge_clearance) + 0.01)
             invalid = False
