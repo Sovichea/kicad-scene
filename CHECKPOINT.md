@@ -20,7 +20,8 @@
 - Stabilization commits: `148cebf` (spatial identity), `9c3d848` (native
   collections), `2bf0189` (strict analysis), `d3c8772` (board silk),
   `1850170` (probe metadata), `3614f6c` (suggestions), `14d5ab5` (probe
-  parity), `d63e585` (benchmark), plus the release-preparation commit.
+  parity), `d63e585` (benchmark), `1263493` (license and CI), `ed9481d` and
+  `15bf997` (release documentation).
 - Branch `main`; KiCad 10.0.8; Python 3.12.10; package supports 3.10–3.13.
 - The CT200h checkout is externally owned and dirty; it is not used as a
   stable benchmark or release fixture.
