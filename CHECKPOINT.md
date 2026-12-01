@@ -18,7 +18,8 @@
 - Base revision at start: `ea5da01`
 - Implementation checkpoint commits: `336dfdb` (project/board), `28b721e`
   (scene/review), `218932d` (spatial/probe/suggest/native), `4b3c73a` (CLI),
-  `7a94bf5` (tests), `27ef587` (validation/benchmark/docs).
+  `7a94bf5` (tests), `27ef587` (validation/benchmark/docs), `c8623f7` and
+  `abe57c2` (analysis/native fixes), `5ac9f34` (benchmark scope).
 - Working tree is clean; branch is `main`.
 - KiCad 10.0.8; Python 3.12.10; `pcbnew` 10.0.8.
 - CT200h checkout remains dirty (`kicad/ct200h-dongle.kicad_pcb`); its geometry
