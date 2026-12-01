@@ -297,6 +297,10 @@ class Scene:
         """Describe how completely the scene was analysed."""
         approximations = list(self.meta.get("approximations", []))
         unsupported = list(self.meta.get("unsupported", []))
+        config = self.meta.get("rule_config", {})
+        if isinstance(config, dict):
+            unsupported.extend(config.get("unsupported", []))
+            approximations.extend(config.get("warnings", []))
         incomplete = bool(self.errors or self.meta.get("incomplete"))
         if incomplete:
             status = "incomplete"
