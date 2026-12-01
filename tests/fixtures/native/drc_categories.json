@@ -1,0 +1,33 @@
+{
+  "violations": [
+    {
+      "type": "clearance",
+      "severity": "error",
+      "description": "Pad A is too close to pad B",
+      "items": [
+        {"uuid": "pad-a", "description": "Pad A", "pos": {"x": 1.0, "y": 2.0}},
+        {"uuid": "pad-b", "description": "Pad B", "pos": {"x": 3.0, "y": 4.0}}
+      ]
+    }
+  ],
+  "unconnected_items": [
+    {
+      "type": "unconnected_items",
+      "severity": "error",
+      "description": "Pad C is not connected",
+      "items": [
+        {"uuid": "pad-c", "description": "Pad C", "pos": {"x": 5.0, "y": 6.0}}
+      ]
+    }
+  ],
+  "schematic_parity": [
+    {
+      "type": "footprint_symbol_field_mismatch",
+      "severity": "warning",
+      "description": "Footprint field differs from symbol",
+      "items": [
+        {"uuid": "missing-uuid", "description": "Unmatched footprint", "pos": {"x": 7.0, "y": 8.0}}
+      ]
+    }
+  ]
+}
