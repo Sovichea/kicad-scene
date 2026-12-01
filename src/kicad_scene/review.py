@@ -662,12 +662,16 @@ def review_md(review: Review, limit: int = 20) -> str:
         f"- scope: {review.scope.describe() if review.scope.active else 'all'}",
         f"- findings: {len(review.before.findings)} -> {len(review.after.findings)}",
         f"- {summary}",
-        "",
-        "| status | rule | doc | refs | change |",
-        "| --- | --- | --- | --- | --- |",
     ]
     for warning in review.warnings:
-        lines.insert(4, f"- warning: {warning}")
+        lines.append(f"- warning: {warning}")
+    lines.extend(
+        [
+            "",
+            "| status | rule | doc | refs | change |",
+            "| --- | --- | --- | --- | --- |",
+        ]
+    )
     visible = [change for change in review.in_scope if change.status in ("new", "worsened") or change.known]
     for change in visible[:limit]:
         refs = ", ".join(change.refs) or "-"

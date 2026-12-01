@@ -174,7 +174,9 @@ def report_text(report: NativeReport, limit: int = 8) -> str:
     for source, findings in (("erc", report.erc), ("drc", report.drc)):
         total, matched = report.counts(findings)
         lines.append(f"{source}: {total} violations, {matched} matched, {total - matched} unmatched")
-        for finding in findings[:limit]:
+        unmatched = [finding for finding in findings if not finding.matched_uid]
+        visible = unmatched[:limit] + [finding for finding in findings if finding.matched_uid][:limit]
+        for finding in visible:
             label = finding.item_label or f"uuid {finding.uuid or '-'}"
             lines.append(f"  {finding.severity:<7} {finding.type:<24} {label}")
     return "\n".join(lines)
