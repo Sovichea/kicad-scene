@@ -6,10 +6,11 @@ from kicad_scene.font import layout_text, metrics, text_advance
 class MetricsTests(unittest.TestCase):
     def test_table_loaded(self):
         table = metrics()
-        self.assertGreater(len(table["glyphs"]), 90)
-        self.assertIn("Ω", table["glyphs"])
-        self.assertIn("µ", table["glyphs"])
-        self.assertAlmostEqual(table["line_pitch"], 1.6099, places=3)
+        self.assertGreater(len(table["normal"]["glyphs"]), 90)
+        self.assertGreater(len(table["bold"]["glyphs"]), 90)
+        self.assertIn("Ω", table["normal"]["glyphs"])
+        self.assertIn("µ", table["normal"]["glyphs"])
+        self.assertAlmostEqual(table["normal"]["line_pitch"], 1.6099, places=3)
 
     def test_advance(self):
         self.assertAlmostEqual(text_advance("H", 1.0), 1.0476, places=4)

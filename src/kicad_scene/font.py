@@ -44,26 +44,35 @@ def metrics() -> dict:
         return json.load(handle)
 
 
-def glyph(char: str) -> dict:
-    table = metrics()["glyphs"]
+def glyph(char: str, bold: bool = False) -> dict:
+    table = metrics()["bold" if bold else "normal"]["glyphs"]
     entry = table.get(char)
     if entry is None:
-        # Unknown glyphs are rare; use the average printable advance so the
-        # box stays conservative instead of collapsing.
+        entry = table.get(char.upper())
+    if entry is None:
+        # Unknown glyphs are rare; use a conservative average advance.
         return {"adv": 0.9, "x0": 0.1, "x1": 0.8, "y0": -1.0, "y1": 0.0}
     return entry
 
 
-def text_advance(text: str, size: float) -> float:
-    return sum(glyph(char)["adv"] for char in text) * size
+def text_advance(text: str, size: float, bold: bool = False) -> float:
+    return sum(glyph(char, bold)["adv"] for char in text) * size
 
 
-def _line_box(line: str, pen_x: float, baseline_y: float, size: float, thickness: float, italic: bool) -> Box:
+def _line_box(
+    line: str,
+    pen_x: float,
+    baseline_y: float,
+    size: float,
+    thickness: float,
+    italic: bool,
+    bold: bool = False,
+) -> Box:
     half = thickness / 2
     boxes: list[Box] = []
     x = pen_x
     for char in line:
-        entry = glyph(char)
+        entry = glyph(char, bold)
         advance = entry["adv"] * size
         if "x0" in entry:
             x0 = x + entry["x0"] * size - half
@@ -104,6 +113,7 @@ def layout_text(
     bold: bool = False,
     italic: bool = False,
     multiline: bool = True,
+    shift: tuple[float, float] = (0.0, 0.0),
 ) -> TextBox:
     """Lay out a KiCad text item and return its rotated ink box."""
     table = metrics()
@@ -111,11 +121,12 @@ def layout_text(
         thickness = SCHEMATIC_BOLD_THICKNESS if bold else SCHEMATIC_THICKNESS
     elif bold:
         thickness = max(thickness, size / 5)
+    style = table["bold" if bold else "normal"]
     lines = text.split("\n") if multiline else [text]
     if not lines:
         lines = [""]
-    pitch = table["line_pitch"] * size
-    offsets = table["vjust_baseline"]
+    pitch = style["line_pitch"] * size
+    offsets = style["vjust_baseline"]
     first = offsets.get(vertical, offsets["center"]) * size
     count = len(lines)
     if vertical == "center":
@@ -124,7 +135,7 @@ def layout_text(
         first -= (count - 1) * pitch
     line_boxes: list[Box] = []
     local_boxes: list[Box] = []
-    widths = [text_advance(line, size) for line in lines]
+    widths = [text_advance(line, size, bold) for line in lines]
     total_width = max(widths) if widths else 0.0
     for index, line in enumerate(lines):
         width = widths[index]
@@ -135,20 +146,24 @@ def layout_text(
         else:
             start = -width / 2
         baseline_y = first + index * pitch
-        local = _line_box(line, start, baseline_y, size, thickness, italic)
+        local = _line_box(line, start, baseline_y, size, thickness, italic, bold)
         local_boxes.append(local)
         line_boxes.append(local)
 
     local_box = local_boxes[0]
     for entry in local_boxes[1:]:
         local_box = local_box.union(entry)
+    shift_x, shift_y = shift
     if angle:
         corners = tuple(
-            (anchor[0] + rotate(point, angle)[0], anchor[1] + rotate(point, angle)[1])
+            (
+                anchor[0] + rotate((point[0] + shift_x, point[1] + shift_y), angle)[0],
+                anchor[1] + rotate((point[0] + shift_x, point[1] + shift_y), angle)[1],
+            )
             for point in local_box.corners()
         )
     else:
-        corners = tuple((anchor[0] + x, anchor[1] + y) for x, y in local_box.corners())
+        corners = tuple((anchor[0] + x + shift_x, anchor[1] + y + shift_y) for x, y in local_box.corners())
     box = Box.from_points(corners)
     return TextBox(
         box=box,
@@ -157,5 +172,5 @@ def layout_text(
         width=total_width,
         height=local_box.height,
         angle=angle,
-        baseline_offset=first,
+        baseline_offset=first + shift_y,
     )
