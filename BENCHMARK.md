@@ -14,20 +14,20 @@ same scene engine used by the CLI; it does not include model latency.
 | design | surface | chars | est tokens | seconds |
 | --- | --- | ---: | ---: | ---: |
 | BRD4270B | lint | 426 | 107 | 0.0001 |
-| BRD4270B | zoom around U1 | 7,249 | 1,812 | 0.0009 |
-| BRD4270B | nearest U1, F.Cu, 5 | 304 | 76 | 0.0021 |
+| BRD4270B | zoom around U1 | 7,249 | 1,812 | 0.0012 |
+| BRD4270B | nearest U1, F.Cu, 5 | 304 | 76 | 0.0032 |
 | BRD4270B | distance C12/C13 | 136 | 34 | 0.0000 |
-| BRD4270B | space U1, 2×1 mm | 317 | 79 | 0.2793 |
+| BRD4270B | space U1, 2×1 mm | 317 | 79 | 0.3208 |
 | BRD4270B | probe C12 | 1,895 | 474 | 0.0001 |
-| CT200h | lint | 2,268 | 567 | 0.0011 |
-| CT200h | zoom around U1 | 9,882 | 2,471 | 0.0018 |
-| CT200h | nearest U1, F.Cu, 5 | 319 | 80 | 0.0032 |
-| CT200h | distance U1.1/C1.1 | 114 | 29 | 0.0053 |
-| CT200h | space U1, 2×1 mm | 390 | 98 | 0.5837 |
-| CT200h | probe U1 | 706 | 177 | 0.0001 |
+
+The CT200h checkout changed externally during this cycle (components were
+placed outside its outline and the working tree was dirty). Its queries were
+exercised, but its numbers are not a stable regression baseline and are
+therefore not published in this table. Geometry and native checks for the
+measured working tree are recorded in `VALIDATION.md`.
 
 The space query is the slowest because it checks a bounded candidate grid
-against shape-aware obstacles. The 0.5–0.6 s result is for 1,024 candidates
+against shape-aware obstacles. The 0.3 s result is for 1,024 candidates
 before early filtering; output remains under 100 estimated tokens.
 
 ## Probe parity

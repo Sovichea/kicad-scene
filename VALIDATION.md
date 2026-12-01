@@ -175,18 +175,19 @@ python tools/benchmark_queries.py
 | suggestions | candidates resolve target and add no regressions; deterministic; source unchanged |
 | native verification | demo and CT200h ERC/DRC **0/0**; missing-tool diagnostic |
 
-Deterministic query benchmark on the demo and CT200h (five-result outputs):
+Deterministic query benchmark on the stable BRD4270B demo (five-result outputs):
 
-| design | surface | est tokens | seconds |
-| --- | --- | ---: | ---: |
-| demo | nearest | 76 | 0.002 |
-| demo | distance | 29 | 0.000 |
-| demo | space | 79 | 0.279 |
-| demo | probe | 474 | 0.000 |
-| CT200h | nearest | 80 | 0.003 |
-| CT200h | distance | 29 | 0.003 |
-| CT200h | space | 98 | 0.611 |
-| CT200h | probe | 177 | 0.000 |
+| surface | est tokens | seconds |
+| --- | ---: | ---: |
+| nearest | 76 | 0.003 |
+| distance | 34 | 0.000 |
+| space | 79 | 0.321 |
+| probe | 474 | 0.000 |
+
+The CT200h checkout changed externally during the cycle (dirty working tree,
+components outside the outline). Queries were exercised there, but its numbers
+are not a stable regression baseline. `BENCHMARK.md` explains the V7
+prerequisites.
 
 `V7` AI-agent trials are not available in this environment; the deterministic
 query benchmark is recorded in `BENCHMARK.md`. The 30% iteration/context
