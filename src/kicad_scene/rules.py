@@ -36,6 +36,26 @@ class Options:
     ignore: set[str] = field(default_factory=set)
     ignore_uids: set[str] = field(default_factory=set)
     max_findings: int = 5000
+    sources: dict[str, str] = field(default_factory=dict)
+    warnings: list[str] = field(default_factory=list)
+    unsupported: list[str] = field(default_factory=list)
+
+    def describe(self) -> dict:
+        keys = (
+            "clearance",
+            "copper_edge",
+            "hole_clearance",
+            "hole_to_hole",
+            "min_drill",
+            "min_silk_text",
+            "min_silk_thickness",
+        )
+        return {
+            "values": {key: getattr(self, key) for key in keys},
+            "sources": {key: self.sources.get(key, "default") for key in keys},
+            "warnings": list(self.warnings),
+            "unsupported": list(self.unsupported),
+        }
 
 
 class Grid:
@@ -445,6 +465,8 @@ def _lint_board(scene: Scene, doc, options: Options) -> None:
         for other in text_grid.query(text.box, 0.05):
             if other.uid <= text.uid or other.layer != text.layer:
                 continue
+            if not _convex_overlap(_text_poly(text), _text_poly(other)):
+                continue
             dx, dy, area = text.box.overlap(other.box)
             if dx > 0.03 and dy > 0.03 and area > 0.04:
                 _add(scene, "PCB-TEXT-TEXT", "error" if area > 0.3 else "warn", doc.name, "silkscreen text overlaps", [text, other], {"dx": round(dx, 3), "dy": round(dy, 3), "area": round(area, 3)}, "move or hide one of the labels")
@@ -559,6 +581,8 @@ def _lint_board(scene: Scene, doc, options: Options) -> None:
         for via in via_grid.query(track.box, options.clearance):
             if track.net and via.net and track.net == via.net:
                 continue
+            if not _via_reaches_layer(via, track.layer):
+                continue
             distance = _distance_item_item(track, via, options.clearance)
             if distance < options.clearance - 0.001:
                 _add(scene, "PCB-TRACK-VIA", "error", doc.name, f"track to via clearance {distance:.2f} mm", [track, via], {"clearance": round(distance, 3)}, "move the via")
@@ -566,15 +590,24 @@ def _lint_board(scene: Scene, doc, options: Options) -> None:
     # copper to board edge
     if edges:
         for item in pads + tracks:
-            distance = min(_distance_item_item(item, edge, options.copper_edge) for edge in edges)
-            if item.kind == "track":
-                distance = max(0.0, distance - item.meta.get("width", 0.0) / 2)
-            if distance < options.copper_edge - 0.001:
+            outside = _item_outside_outline(item, doc)
+            if outside:
+                distance = 0.0
+            else:
+                distance = min(_distance_item_item(item, edge, options.copper_edge) for edge in edges)
+                if item.kind == "track":
+                    distance = max(0.0, distance - item.meta.get("width", 0.0) / 2)
+            if outside or distance < options.copper_edge - 0.001:
                 _add(scene, "PCB-COPPER-EDGE", "error", doc.name, f"copper is {distance:.2f} mm from the board edge", [item], {"clearance": round(distance, 3), "required": options.copper_edge}, "move the copper inward")
 
-    # footprint outside outline
+    # footprint outside outline: use physical copper/courtyard, not field text
     for footprint in footprints:
-        if edges and _outside_outline(footprint.box, doc):
+        children = [
+            item
+            for item in items
+            if item.parent == footprint.uid and item.kind in ("pad", "courtyard")
+        ]
+        if edges and _item_outside_outline(footprint, doc, children):
             _add(scene, "PCB-FOOTPRINT-OUTSIDE", "info", doc.name, "footprint extends past the board outline", [footprint], hint="confirm the overhang is intended")
 
     # keepouts
@@ -585,16 +618,9 @@ def _lint_board(scene: Scene, doc, options: Options) -> None:
             kind = "pads" if item.kind == "pad" else "tracks" if item.kind == "track" else "vias"
             if restrictions.get(kind) != "not_allowed":
                 continue
-            if zone.layer and item.layer and not (set(zone.layer.split(",")) & set(item.layer.split(","))):
+            if not _layers_overlap(zone.layer, item.layer):
                 continue
-            points = []
-            for prim in item.prims:
-                if isinstance(prim, Seg):
-                    points.extend([prim.a, prim.b])
-                elif isinstance(prim, Poly):
-                    points.extend(prim.points[:8])
-            points.append(item.box.center)
-            if any(point_in_poly(point, poly.points) for poly in polys for point in points):
+            if any(_item_intersects_poly(item, poly) for poly in polys):
                 _add(scene, "PCB-KEEPOUT", "error", doc.name, "copper enters a keepout area", [zone, item], hint="move the copper outside the keepout")
 
     # duplicate designators
@@ -748,8 +774,136 @@ def _distance_item_item(first: Item, second: Item, limit: float = math.inf) -> f
             if best == 0.0:
                 return 0.0
     if best == float("inf"):
-        return 0.0 if first.box.intersects(second.box) else float("inf")
+        return 0.0 if first.box.intersects(second.box) else box_gap(first.box, second.box)
     return best
+
+
+def _layer_parts(layer: str) -> set[str]:
+    return {part.strip() for part in (layer or "").split(",") if part.strip()}
+
+
+def _layers_overlap(first: str, second: str) -> bool:
+    left = _layer_parts(first)
+    right = _layer_parts(second)
+    if not left or not right:
+        return False
+    if "*" in left or "*.Cu" in left or "*" in right or "*.Cu" in right:
+        return True
+    return bool(left & right)
+
+
+def _via_reaches_layer(via: Item, layer: str) -> bool:
+    layers = set(via.meta.get("layers", [])) or _layer_parts(via.layer)
+    if "*" in layers or "*.Cu" in layers:
+        return True
+    if {"F.Cu", "B.Cu"} <= layers:
+        return True
+    return layer in layers
+
+
+def _item_shapes(item: Item) -> list[Seg | Poly]:
+    if item.prims:
+        return list(item.prims)
+    corners = item.meta.get("corners")
+    if corners and len(corners) >= 3:
+        return [Poly(tuple(tuple(point) for point in corners), closed=True)]
+    return [Poly(tuple(item.box.corners()), closed=True)]
+
+
+def _text_poly(item: Item) -> Poly:
+    corners = item.meta.get("corners")
+    if corners and len(corners) >= 3:
+        return Poly(tuple(tuple(point) for point in corners), closed=True)
+    return Poly(tuple(item.box.corners()), closed=True)
+
+
+def _convex_overlap(first: Poly, second: Poly) -> bool:
+    """Separating-axis test for the convex text quads."""
+    for points in (first.points, second.points):
+        for index, point in enumerate(points):
+            nxt = points[(index + 1) % len(points)]
+            axis = (nxt[1] - point[1], point[0] - nxt[0])
+            left = [axis[0] * x + axis[1] * y for x, y in first.points]
+            right = [axis[0] * x + axis[1] * y for x, y in second.points]
+            if max(left) < min(right) - 1e-6 or max(right) < min(left) - 1e-6:
+                return False
+    return True
+
+
+def _seg_crosses_poly(seg: Seg, poly: Poly) -> bool:
+    if point_in_poly(seg.a, poly.points) or point_in_poly(seg.b, poly.points):
+        return True
+    return any(segs_intersect(seg, edge) for edge in poly.segments())
+
+
+def _item_intersects_poly(item: Item, poly: Poly) -> bool:
+    for shape in _item_shapes(item):
+        if isinstance(shape, Seg):
+            if _seg_crosses_poly(shape, poly):
+                return True
+        else:
+            if any(point_in_poly(point, poly.points) for point in shape.points):
+                return True
+            if any(segs_intersect(edge, other) for edge in shape.segments() for other in poly.segments()):
+                return True
+            if any(point_in_poly(point, shape.points) for point in poly.points):
+                return True
+    return False
+
+
+def _outline_polys(doc) -> tuple[list[Poly], list[Poly], bool]:
+    loops = doc.meta.get("outline_loops")
+    if loops:
+        outers = [Poly(tuple(tuple(point) for point in entry["points"]), closed=True) for entry in loops if entry.get("role") == "outer"]
+        holes = [Poly(tuple(tuple(point) for point in entry["points"]), closed=True) for entry in loops if entry.get("role") == "hole"]
+        if outers:
+            return outers, holes, bool(doc.meta.get("outline_closed", True))
+    outline = doc.meta.get("outline")
+    if not outline:
+        return [], [], False
+    return [Poly(tuple(Box(*outline).corners()), closed=True)], [], False
+
+
+def _point_on_board(point: tuple[float, float], outers: list[Poly], holes: list[Poly]) -> bool:
+    if not any(point_in_poly(point, outer.points) for outer in outers):
+        return False
+    return not any(point_in_poly(point, hole.points) for hole in holes)
+
+
+def _item_outside_outline(item: Item, doc, extra: list[Item] | None = None) -> bool:
+    outers, holes, exact = _outline_polys(doc)
+    if not outers:
+        return False
+    if not exact:
+        outline = doc.meta.get("outline")
+        if not outline:
+            return False
+        edge = Box(*outline)
+        tolerance = 0.05
+        if item.box.x0 < edge.x0 - tolerance or item.box.y0 < edge.y0 - tolerance:
+            return True
+        if item.box.x1 > edge.x1 + tolerance or item.box.y1 > edge.y1 + tolerance:
+            return True
+    shapes: list[Seg | Poly] = []
+    for entry in [item, *(extra or [])]:
+        shapes.extend(_item_shapes(entry))
+    for shape in shapes:
+        if isinstance(shape, Seg):
+            if not _point_on_board(shape.a, outers, holes) or not _point_on_board(shape.b, outers, holes):
+                return True
+            midpoint = ((shape.a[0] + shape.b[0]) / 2, (shape.a[1] + shape.b[1]) / 2)
+            if not _point_on_board(midpoint, outers, holes):
+                return True
+            if any(segs_intersect(shape, edge) for boundary in outers + holes for edge in boundary.segments()):
+                return True
+        else:
+            if any(not _point_on_board(point, outers, holes) for point in shape.points):
+                return True
+            if any(segs_intersect(edge, boundary) for edge in shape.segments() for poly in outers + holes for boundary in poly.segments()):
+                return True
+            if not _point_on_board(shape.box.center, outers, holes):
+                return True
+    return False
 
 
 def _distance_to_outline(item: Item, doc) -> float:
@@ -757,15 +911,30 @@ def _distance_to_outline(item: Item, doc) -> float:
     if not outline:
         return float("inf")
     edge_box = Box(*outline)
-    if not item.box.intersects(edge_box):
-        return min(abs(item.box.x0 - edge_box.x0), abs(item.box.x1 - edge_box.x1), abs(item.box.y0 - edge_box.y0), abs(item.box.y1 - edge_box.y1))
-    return min(abs(item.box.x0 - edge_box.x0), abs(item.box.x1 - edge_box.x1), abs(item.box.y0 - edge_box.y0), abs(item.box.y1 - edge_box.y1))
+    return min(
+        abs(item.box.x0 - edge_box.x0),
+        abs(item.box.x1 - edge_box.x1),
+        abs(item.box.y0 - edge_box.y0),
+        abs(item.box.y1 - edge_box.y1),
+    )
 
 
-def _outside_outline(box: Box, doc) -> bool:
-    outline = doc.meta.get("outline")
-    if not outline:
-        return False
-    edge = Box(*outline)
-    tolerance = 0.05
-    return box.x0 < edge.x0 - tolerance or box.y0 < edge.y0 - tolerance or box.x1 > edge.x1 + tolerance or box.y1 > edge.y1 + tolerance
+def _outside_outline(item: Item, doc) -> bool:
+    return _item_outside_outline(item, doc)
+
+
+def distance_item_item(first: Item, second: Item, limit: float = math.inf) -> float:
+    """Public shape-aware edge distance used by spatial queries."""
+    return _distance_item_item(first, second, limit)
+
+
+def outline_polys(doc) -> tuple[list[Poly], list[Poly], bool]:
+    return _outline_polys(doc)
+
+
+def point_on_board(point, outers: list[Poly], holes: list[Poly]) -> bool:
+    return _point_on_board(point, outers, holes)
+
+
+def item_outside_outline(item: Item, doc, extra: list[Item] | None = None) -> bool:
+    return _item_outside_outline(item, doc, extra)

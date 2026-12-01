@@ -471,7 +471,12 @@ class SchematicLoader:
         if filename:
             child_path = (parent.parent / filename).resolve()
             if child_path.exists():
-                self._load_sheet(child_path, name or child_path.stem, node)
+                try:
+                    self._load_sheet(child_path, name or child_path.stem, node)
+                except Exception as error:
+                    self.scene.errors.append(f"{doc}: sheet {filename}: {error}")
+            else:
+                self.scene.errors.append(f"{doc}: missing sheet file {filename}")
         return items
 
     @staticmethod
@@ -766,15 +771,12 @@ def _symbol_shape(node: list) -> tuple[list, bool, float] | None:
 def load(path) -> Scene:
     path = Path(path)
     if path.suffix == ".kicad_pro":
-        project = json.loads(path.read_text(encoding="utf-8"))
-        sheets = project.get("schematic", {}).get("top_level_sheets", [])
-        if sheets:
-            path = path.parent / sheets[0]["filename"]
-        else:
-            candidates = list(path.parent.glob("*.kicad_sch"))
-            if not candidates:
-                raise FileNotFoundError(f"no root schematic beside {path}")
-            path = candidates[0]
+        from .project import resolve
+
+        resolution = resolve(path)
+        if resolution.schematic is None:
+            raise FileNotFoundError(f"no root schematic beside {path}")
+        path = resolution.schematic
     loader = SchematicLoader(path)
     loader.scene.project = path.stem
     return loader.load()

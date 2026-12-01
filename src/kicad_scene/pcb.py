@@ -13,7 +13,7 @@ from pathlib import Path
 
 from . import sexpr
 from .font import layout_text
-from .geom import Box, Poly, Seg, circle_poly, dist_point_seg, dist_seg_seg, rotate, rounded_rect
+from .geom import Box, Poly, Seg, circle_poly, dist_point_seg, dist_seg_seg, point_in_poly, rotate, rounded_rect
 from .scene import Document, Item, Scene
 
 DEFAULT_THICKNESS = 0.15
@@ -168,6 +168,11 @@ class BoardLoader:
         if kind == "edge":
             for prim in prims:
                 self.outline.append(prim)
+            if sexpr.tag(node) in ("gr_circle", "gr_arc", "gr_curve"):
+                approximations = self.doc.meta.setdefault("approximations", [])
+                note = "curved board edges are tessellated"
+                if note not in approximations:
+                    approximations.append(note)
 
     def _board_text(self, node: list, uid: str) -> None:
         text = str(node[1]) if len(node) > 1 else ""
@@ -223,16 +228,19 @@ class BoardLoader:
         size = float(sexpr.value(node, "size", 0.0))
         radius = size / 2
         box = Box.around(values[0], values[1], radius)
+        layers = [str(value) for value in sexpr.values(node, "layers")]
+        if not layers:
+            layers = ["*"]
         self.doc.items.append(
             Item(
                 uid,
                 "via",
                 "board",
                 box,
-                layer="*",
+                layer=",".join(layers),
                 net=_net_name(node, self.nets),
                 prims=[circle_poly(values[0], values[1], radius, 24)],
-                meta={"size": size, "drill": float(sexpr.value(node, "drill", 0.0)), "at": [values[0], values[1]]},
+                meta={"size": size, "drill": float(sexpr.value(node, "drill", 0.0)), "at": [values[0], values[1]], "layers": layers},
             )
         )
 
@@ -272,11 +280,28 @@ class BoardLoader:
     def _outline(self) -> None:
         if not self.outline:
             return
+        segments: list[Seg] = []
+        for prim in self.outline:
+            if isinstance(prim, Seg):
+                segments.append(prim)
+            elif isinstance(prim, Poly):
+                segments.extend(prim.segments())
         box = self.outline[0].box
-        for seg in self.outline[1:]:
-            box = box.union(seg.box)
+        for prim in self.outline[1:]:
+            box = box.union(prim.box)
         self.doc.meta["outline"] = list(box.rounded())
         self.doc.meta["size"] = [round(box.width, 3), round(box.height, 3)]
+        loops, closed = _outline_loops(segments)
+        if loops:
+            roles = _outline_roles(loops)
+            self.doc.meta["outline_loops"] = [
+                {"role": roles[index], "points": [[round(x, 3), round(y, 3)] for x, y in loop]}
+                for index, loop in enumerate(loops)
+            ]
+        self.doc.meta["outline_closed"] = closed
+        if not closed:
+            self.scene.errors.append("board: outline is not a closed loop; boundary checks are conservative")
+            self.doc.meta.setdefault("approximations", []).append("board outline is open; boundary checks fall back to its bounding box")
 
     # ------------------------------------------------------------ footprint
 
@@ -688,11 +713,76 @@ def _text_item(
     )
 
 
+def _outline_loops(segments: list[Seg], tolerance: float = 0.01) -> tuple[list[list[tuple[float, float]]], bool]:
+    """Order unordered Edge.Cuts segments into closed loops."""
+    def near(a, b):
+        return math.hypot(a[0] - b[0], a[1] - b[1]) <= tolerance
+
+    used = [False] * len(segments)
+    loops: list[list[tuple[float, float]]] = []
+    all_closed = True
+    for index, segment in enumerate(segments):
+        if used[index]:
+            continue
+        used[index] = True
+        points = [segment.a, segment.b]
+        current = segment.b
+        closed = False
+        while True:
+            found = None
+            for other_index, other in enumerate(segments):
+                if used[other_index]:
+                    continue
+                if near(other.a, current):
+                    found = (other_index, other.b)
+                    break
+                if near(other.b, current):
+                    found = (other_index, other.a)
+                    break
+            if found is None:
+                break
+            other_index, nxt = found
+            used[other_index] = True
+            if near(nxt, points[0]):
+                closed = True
+                break
+            points.append(nxt)
+            current = nxt
+        if closed and len(points) >= 3:
+            loops.append(points)
+        else:
+            all_closed = False
+    return loops, all_closed and bool(loops)
+
+
+def _signed_area(points: list[tuple[float, float]]) -> float:
+    area = 0.0
+    for index, point in enumerate(points):
+        nxt = points[(index + 1) % len(points)]
+        area += point[0] * nxt[1] - nxt[0] * point[1]
+    return area / 2.0
+
+
+def _outline_roles(loops: list[list[tuple[float, float]]]) -> dict[int, str]:
+    order = sorted(range(len(loops)), key=lambda index: abs(_signed_area(loops[index])), reverse=True)
+    roles: dict[int, str] = {}
+    outers: list[int] = []
+    for index in order:
+        if any(point_in_poly(loops[index][0], loops[outer]) for outer in outers):
+            roles[index] = "hole"
+        else:
+            roles[index] = "outer"
+            outers.append(index)
+    return roles
+
+
 def load(path) -> Scene:
     path = Path(path)
     if path.suffix == ".kicad_pro":
-        candidates = sorted(path.parent.glob("*.kicad_pcb"))
-        if not candidates:
+        from .project import resolve
+
+        resolution = resolve(path)
+        if resolution.board is None:
             raise FileNotFoundError(f"no board beside {path}")
-        path = candidates[0]
+        path = resolution.board
     return BoardLoader(path).load()
