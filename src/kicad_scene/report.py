@@ -47,8 +47,17 @@ def report(scene: Scene, title: str = "kicad-scene report") -> str:
     lines.append(f"- root: `{scene.root}`")
     lines.append(f"- documents: {len(scene.docs)}")
     lines.append(f"- findings: {len(scene.findings)}")
+    analysis = scene.analysis()
+    lines.append(f"- analysis: {analysis['status']}")
     if scene.errors:
         lines.append(f"- parse errors: {len(scene.errors)}")
+    config = scene.meta.get("rule_config")
+    if config:
+        lines.append("- rules: " + ", ".join(
+            f"{key}={value:g} ({config['sources'].get(key, 'default')})"
+            for key, value in config["values"].items()
+            if key in config["sources"]
+        ))
     lines.append("")
     lines.append("## Documents")
     lines.append("")
@@ -91,6 +100,26 @@ def report(scene: Scene, title: str = "kicad-scene report") -> str:
         for error in scene.errors:
             lines.append(f"- {error}")
         lines.append("")
+    if config:
+        lines.append("## Rule configuration")
+        lines.append("")
+        lines.append("| rule | value | source |")
+        lines.append("| --- | ---: | --- |")
+        for key, value in config["values"].items():
+            lines.append(f"| `{key}` | {value:g} | {config['sources'].get(key, 'default')} |")
+        lines.append("")
+        if config.get("warnings"):
+            lines.append("Warnings:")
+            lines.append("")
+            for warning in config["warnings"]:
+                lines.append(f"- {warning}")
+            lines.append("")
+        if config.get("unsupported"):
+            lines.append("Unsupported project constraints:")
+            lines.append("")
+            for entry in config["unsupported"]:
+                lines.append(f"- {entry}")
+            lines.append("")
     return "\n".join(lines)
 
 
@@ -102,6 +131,9 @@ def index_text(scene: Scene) -> str:
         lines.append(f"{doc['kind']:<10} {doc['name']:<28} items={sum(doc['counts'].values()):5} {counts}")
     if index["findings"]:
         lines.append("findings: " + " ".join(f"{rule}={count}" for rule, count in index["findings"].items()))
+    analysis = index.get("analysis", {})
+    if analysis.get("status") not in (None, "complete"):
+        lines.append(f"analysis: {analysis.get('status')}  parse_errors={analysis.get('parse_errors', 0)}")
     return "\n".join(lines)
 
 

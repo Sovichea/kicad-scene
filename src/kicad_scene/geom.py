@@ -218,6 +218,33 @@ def dist_seg_seg(first: Seg, second: Seg) -> float:
     )
 
 
+def _closest_on_seg(point: Point, seg: Seg) -> Point:
+    ax, ay = seg.a
+    bx, by = seg.b
+    dx, dy = bx - ax, by - ay
+    length_sq = dx * dx + dy * dy
+    if length_sq < EPS:
+        return seg.a
+    t = ((point[0] - ax) * dx + (point[1] - ay) * dy) / length_sq
+    t = max(0.0, min(1.0, t))
+    return (ax + t * dx, ay + t * dy)
+
+
+def closest_points_seg_seg(first: Seg, second: Seg) -> tuple[Point, Point]:
+    intersection = seg_intersection_point(first, second)
+    if intersection is not None:
+        return (intersection, intersection)
+    candidates = []
+    for point in (first.a, first.b):
+        other = _closest_on_seg(point, second)
+        candidates.append((math.dist(point, other), point, other))
+    for point in (second.a, second.b):
+        other = _closest_on_seg(point, first)
+        candidates.append((math.dist(point, other), other, point))
+    _, left, right = min(candidates, key=lambda entry: entry[0])
+    return (left, right)
+
+
 def seg_intersection_point(first: Seg, second: Seg) -> Point | None:
     """Intersection of two segments, or None when parallel/non-crossing."""
     x1, y1 = first.a

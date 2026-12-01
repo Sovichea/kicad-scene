@@ -5,11 +5,17 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Iterable
 
 from .geom import Box, Poly, Seg
+from .version import LEGACY_SCHEMAS, SNAPSHOT_SCHEMA, TOOL_VERSION
 
 SEVERITY_ORDER = {"error": 0, "warn": 1, "info": 2}
+
+
+class SnapshotError(ValueError):
+    """Two snapshots cannot be compared safely."""
 
 
 def _round(value: float, digits: int = 3) -> float:
@@ -37,6 +43,36 @@ class Item:
     @property
     def short(self) -> str:
         return self.uid[:8]
+
+    def semantic_fingerprint(self) -> str:
+        """Normalised geometry and attributes, independent of serialization."""
+        def clean(value):
+            if isinstance(value, (str, int, float, bool)) or value is None:
+                return value
+            if isinstance(value, (list, tuple)):
+                return [clean(entry) for entry in value]
+            if isinstance(value, dict):
+                return {str(key): clean(entry) for key, entry in sorted(value.items()) if not isinstance(entry, (Seg, Poly))}
+            return str(value)
+
+        payload = {
+            "kind": self.kind,
+            "doc": self.doc,
+            "box": [_round(value, 4) for value in (self.box.x0, self.box.y0, self.box.x1, self.box.y1)],
+            "layer": self.layer,
+            "text": self.text,
+            "size": _round(self.size, 4),
+            "angle": _round(self.angle, 4),
+            "ref": self.ref,
+            "pin": self.pin,
+            "net": self.net,
+            "parent": self.parent,
+            "hidden": self.hidden,
+            "prims": [_prim_to_dict(prim) for prim in self.prims],
+            "meta": clean(self.meta),
+        }
+        encoded = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+        return hashlib.sha1(encoded.encode("utf-8")).hexdigest()
 
     def label(self) -> str:
         if self.ref and self.pin:
@@ -205,10 +241,38 @@ class Scene:
     findings: list[Finding] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
     meta: dict = field(default_factory=dict)
+    snapshot: dict = field(default_factory=dict)
 
     @property
     def items(self) -> list[Item]:
         return [item for doc in self.docs for item in doc.items]
+
+    def source_fingerprints(self) -> dict:
+        paths: set[str] = set()
+        if self.root and Path(self.root).is_file():
+            paths.add(str(Path(self.root)))
+        for doc in self.docs:
+            if doc.path and Path(doc.path).is_file():
+                paths.add(str(Path(doc.path)))
+        result = {}
+        for path in sorted(paths):
+            try:
+                data = Path(path).read_bytes()
+            except OSError:
+                continue
+            result[path] = {"sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
+        return result
+
+    def snapshot_payload(self) -> dict:
+        analysis = self.analysis()
+        return {
+            "schema": SNAPSHOT_SCHEMA,
+            "tool_version": TOOL_VERSION,
+            "coordinates": {"units": "mm", "space": "KiCad screen space, x right, y down"},
+            "rules": self.meta.get("rule_config", {}),
+            "analysis": analysis,
+            "source_fingerprints": self.source_fingerprints(),
+        }
 
     def by_kind(self, *kinds: str) -> list[Item]:
         wanted = set(kinds)
@@ -228,6 +292,26 @@ class Scene:
 
     def add_finding(self, finding: Finding) -> None:
         self.findings.append(finding)
+
+    def analysis(self) -> dict:
+        """Describe how completely the scene was analysed."""
+        approximations = list(self.meta.get("approximations", []))
+        unsupported = list(self.meta.get("unsupported", []))
+        incomplete = bool(self.errors or self.meta.get("incomplete"))
+        if incomplete:
+            status = "incomplete"
+        elif approximations or unsupported:
+            status = "approximate"
+        else:
+            status = "complete"
+        return {
+            "status": status,
+            "complete": not incomplete,
+            "parse_errors": len(self.errors),
+            "errors": list(self.errors),
+            "approximations": approximations,
+            "unsupported": unsupported,
+        }
 
     def sorted_findings(self) -> list[Finding]:
         return sorted(self.findings, key=lambda f: (f.doc, SEVERITY_ORDER.get(f.severity, 9), f.rule, f.box.y0, f.box.x0))
@@ -256,18 +340,22 @@ class Scene:
             ],
             "findings": _count_findings(self.findings),
             "errors": self.errors,
+            "analysis": self.analysis(),
         }
 
     def to_dict(self, full: bool = True) -> dict:
-        return {
-            "schema": "kicad-scene/1",
-            "project": self.project,
-            "root": self.root,
-            "meta": self.meta,
-            "docs": [doc.to_dict(full=full) for doc in self.docs],
-            "findings": [finding.to_dict() for finding in self.sorted_findings()],
-            "errors": self.errors,
-        }
+        payload = self.snapshot_payload()
+        payload.update(
+            {
+                "project": self.project,
+                "root": self.root,
+                "meta": self.meta,
+                "docs": [doc.to_dict(full=full) for doc in self.docs],
+                "findings": [finding.to_dict() for finding in self.sorted_findings()],
+                "errors": self.errors,
+            }
+        )
+        return payload
 
     def write_json(self, path, full: bool = True) -> None:
         with open(path, "w", encoding="utf-8", newline="\n") as handle:
@@ -326,7 +414,30 @@ def _dsl_item(item: Item) -> str:
 def load_scene_json(path) -> Scene:
     with open(path, "r", encoding="utf-8") as handle:
         payload = json.load(handle)
-    scene = Scene(project=payload.get("project", ""), root=payload.get("root", ""), errors=payload.get("errors", []), meta=payload.get("meta", {}))
+    schema = payload.get("schema", "kicad-scene/1")
+    if schema not in (SNAPSHOT_SCHEMA, *LEGACY_SCHEMAS):
+        raise SnapshotError(f"unsupported scene schema {schema!r}; expected {SNAPSHOT_SCHEMA}")
+    scene = Scene(
+        project=payload.get("project", ""),
+        root=payload.get("root", ""),
+        errors=payload.get("errors", []),
+        meta=payload.get("meta", {}),
+        snapshot={
+            "schema": schema,
+            "tool_version": payload.get("tool_version", ""),
+            "coordinates": payload.get("coordinates", {}),
+            "rules": payload.get("rules", {}),
+            "analysis": payload.get("analysis", {}),
+            "source_fingerprints": payload.get("source_fingerprints", {}),
+            "legacy": schema in LEGACY_SCHEMAS,
+        },
+    )
+    analysis = payload.get("analysis", {})
+    if isinstance(analysis, dict):
+        scene.meta.setdefault("approximations", analysis.get("approximations", []))
+        scene.meta.setdefault("unsupported", analysis.get("unsupported", []))
+    if scene.snapshot["rules"] and "rule_config" not in scene.meta:
+        scene.meta["rule_config"] = scene.snapshot["rules"]
     for entry in payload.get("docs", []):
         doc = Document(
             name=entry["name"],

@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from typing import Iterable
 
 from .geom import Box
-from .scene import SEVERITY_ORDER, Finding, Scene
+from .scene import SEVERITY_ORDER, Finding, Scene, SnapshotError
 
 STATUS_ORDER = {"new": 0, "worsened": 1, "improved": 2, "resolved": 3, "unchanged": 4}
 
@@ -79,6 +79,8 @@ class Change:
     after_value: float | None = None
     unit: str = ""
     required: float | None = None
+    required_before: float | None = None
+    required_after: float | None = None
     known: bool = False
     in_scope: bool = True
     refs: tuple[str, ...] = ()
@@ -107,7 +109,13 @@ class Change:
             value = self.after_value if self.after_value is not None else self.before_value
             text = f"{_number(value, self.unit)} {self.unit}" if value is not None else self.metric
         if self.required is not None:
-            text += f" (required {_number(self.required, self.unit)} {self.unit})"
+            if self.required_before is not None and self.required_after is not None and abs(self.required_before - self.required_after) > 1e-9:
+                text += (
+                    f" (required {_number(self.required_before, self.unit)} -> "
+                    f"{_number(self.required_after, self.unit)} {self.unit})"
+                )
+            else:
+                text += f" (required {_number(self.required, self.unit)} {self.unit})"
         return text.strip()
 
 
@@ -117,6 +125,7 @@ class Review:
     after: Scene
     changes: list[Change]
     scope: Scope
+    warnings: list[str] = field(default_factory=list)
 
     @property
     def in_scope(self) -> list[Change]:
@@ -217,14 +226,17 @@ def _number(value: float, unit: str) -> str:
     return text if text != "-0" else "0"
 
 
-def _required(before: Finding | None, after: Finding | None) -> float | None:
-    for finding in (after, before):
-        if finding is None:
-            continue
-        value = finding.measured.get("required")
-        if isinstance(value, (int, float)) and not isinstance(value, bool):
-            return float(value)
+def _required_value(finding: Finding | None) -> float | None:
+    if finding is None:
+        return None
+    value = finding.measured.get("required")
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return float(value)
     return None
+
+
+def _required(before: Finding | None, after: Finding | None) -> float | None:
+    return _required_value(after) if _required_value(after) is not None else _required_value(before)
 
 
 def _new_change(status: str, before: Finding | None, after: Finding | None) -> Change:
@@ -238,12 +250,16 @@ def _new_change(status: str, before: Finding | None, after: Finding | None) -> C
         after_value=metric[1] if metric and after is not None else None,
         unit=metric[2] if metric else "",
         required=_required(before, after),
+        required_before=_required_value(before),
+        required_after=_required_value(after),
     )
 
 
 def _compare(before: Finding, after: Finding, linear_tolerance: float, area_tolerance: float) -> Change:
     before_metric = _metric(before)
     after_metric = _metric(after)
+    required_before = _required_value(before)
+    required_after = _required_value(after)
     if before_metric and after_metric and before_metric[0] == after_metric[0]:
         name, before_value, unit, lower_is_worse = before_metric
         after_value = after_metric[1]
@@ -262,6 +278,20 @@ def _compare(before: Finding, after: Finding, linear_tolerance: float, area_tole
                 status = "improved"
             else:
                 status = "unchanged"
+        if status == "unchanged" and required_before is not None and required_after is not None:
+            if abs(required_before - required_after) > tolerance:
+                before_margin = before_value - required_before
+                after_margin = after_value - required_after
+                if lower_is_worse:
+                    if after_margin < before_margin - tolerance:
+                        status = "worsened"
+                    elif after_margin > before_margin + tolerance:
+                        status = "improved"
+                else:
+                    if after_margin > before_margin + tolerance:
+                        status = "worsened"
+                    elif after_margin < before_margin - tolerance:
+                        status = "improved"
         return Change(
             status=status,
             before=before,
@@ -271,6 +301,8 @@ def _compare(before: Finding, after: Finding, linear_tolerance: float, area_tole
             after_value=after_value,
             unit=unit,
             required=_required(before, after),
+            required_before=required_before,
+            required_after=required_after,
         )
 
     before_rank = SEVERITY_ORDER.get(before.severity, 9)
@@ -281,7 +313,14 @@ def _compare(before: Finding, after: Finding, linear_tolerance: float, area_tole
         status = "improved"
     else:
         status = "unchanged"
-    return Change(status=status, before=before, after=after, required=_required(before, after))
+    return Change(
+        status=status,
+        before=before,
+        after=after,
+        required=_required(before, after),
+        required_before=required_before,
+        required_after=required_after,
+    )
 
 
 def classify(
@@ -316,13 +355,13 @@ def classify(
     return changes
 
 
-def _groups(index: _Index) -> dict[str, dict[str, tuple[tuple[float, ...], str | None]]]:
-    groups: dict[str, dict[str, tuple[tuple[float, ...], str | None]]] = {}
+def _groups(index: _Index) -> dict[str, dict[str, str]]:
+    groups: dict[str, dict[str, str]] = {}
     for uid, item in index.items.items():
         ref = index.ref(uid)
         if ref is None:
             continue
-        groups.setdefault(ref, {})[uid] = (item.box.rounded(2), item.text)
+        groups.setdefault(ref, {})[uid] = item.semantic_fingerprint()
     return groups
 
 
@@ -385,6 +424,35 @@ def _in_scope(change: Change, scope: Scope) -> bool:
     return True
 
 
+def snapshot_warnings(before: Scene, after: Scene) -> list[str]:
+    """Return non-fatal differences; raise when comparison is unsafe."""
+    warnings: list[str] = []
+    if before.project and after.project and before.project != after.project:
+        warnings.append(f"project names differ: {before.project!r} vs {after.project!r}; verify they are the same design")
+    before_coords = before.snapshot.get("coordinates", {}) if before.snapshot else {}
+    after_coords = after.snapshot.get("coordinates", {}) if after.snapshot else {}
+    before_units = before_coords.get("units")
+    after_units = after_coords.get("units")
+    if before_units and after_units and before_units != after_units:
+        raise SnapshotError(f"snapshot units differ: {before_units!r} vs {after_units!r}")
+
+    if before.snapshot.get("legacy") or after.snapshot.get("legacy"):
+        warnings.append("legacy scene snapshot: version metadata is inferred")
+    before_version = before.snapshot.get("tool_version")
+    after_version = after.snapshot.get("tool_version")
+    if before_version and after_version and before_version != after_version:
+        warnings.append(f"tool versions differ: {before_version} -> {after_version}")
+
+    before_rules = before.snapshot.get("rules", {}).get("values", {}) if before.snapshot else {}
+    after_rules = after.snapshot.get("rules", {}).get("values", {}) if after.snapshot else {}
+    for key in sorted(set(before_rules) | set(after_rules)):
+        old = before_rules.get(key)
+        new = after_rules.get(key)
+        if old is not None and new is not None and abs(float(old) - float(new)) > 1e-9:
+            warnings.append(f"rule {key} differs: {old:g} -> {new:g}")
+    return warnings
+
+
 def review(
     before: Scene,
     after: Scene,
@@ -399,6 +467,7 @@ def review(
     area_tolerance: float = 0.01,
 ) -> Review:
     changes = classify(before, after, linear_tolerance=linear_tolerance, area_tolerance=area_tolerance)
+    warnings = snapshot_warnings(before, after)
     before_index = _Index(before)
     after_index = _Index(after)
     changed_refs = _changed_refs(before_index, after_index)
@@ -429,7 +498,7 @@ def review(
             change.finding.box.x0,
         )
     )
-    return Review(before=before, after=after, changes=changes, scope=scope)
+    return Review(before=before, after=after, changes=changes, scope=scope, warnings=warnings)
 
 
 def _actors(change: Change, review: Review) -> str:
@@ -491,6 +560,8 @@ def review_text(review: Review, expand: bool = False, geometry: bool = False, li
         f"scope: {review.scope.describe() if review.scope.active else 'all'}",
         summary,
     ]
+    for warning in review.warnings:
+        lines.append(f"warning: {warning}")
 
     shown = 0
     for status in ("new", "worsened"):
@@ -550,6 +621,8 @@ def _change_dict(change: Change) -> dict:
         "before_value": change.before_value,
         "after_value": change.after_value,
         "required": change.required,
+        "required_before": change.required_before,
+        "required_after": change.required_after,
         "known": change.known,
         "in_scope": change.in_scope,
         "box": list(finding.box.rounded(3)),
@@ -570,6 +643,7 @@ def review_dict(review: Review) -> dict:
         },
         "counts": review.counts(review.in_scope),
         "counts_outside": review.counts(review.outside),
+        "warnings": list(review.warnings),
         "changes": [_change_dict(change) for change in review.changes],
     }
 
@@ -592,6 +666,8 @@ def review_md(review: Review, limit: int = 20) -> str:
         "| status | rule | doc | refs | change |",
         "| --- | --- | --- | --- | --- |",
     ]
+    for warning in review.warnings:
+        lines.insert(4, f"- warning: {warning}")
     visible = [change for change in review.in_scope if change.status in ("new", "worsened") or change.known]
     for change in visible[:limit]:
         refs = ", ".join(change.refs) or "-"
