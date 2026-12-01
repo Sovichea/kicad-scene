@@ -32,7 +32,7 @@
 | full unit suite | **128 passed** |
 | CT200h geometry | 374/374 visible pins; 347 pads at 0.000 mm; 95 refs at 0.008685 mm (current externally modified tree) |
 | CT200h text overlaps | 3/3, no extras or misses |
-| CT200h native verification | ERC 0; DRC 83 on the externally modified tree, 83/83 associated. A clean snapshot earlier in the cycle reported 0/0. |
+| CT200h native verification | ERC 0; native DRC reports violations and UUID association on the externally modified tree. A clean snapshot earlier in the cycle reported 0/0. |
 | BRD4270B ERC/DRC | **0 / 0** |
 | BRD4270B internal findings | 0 errors/warnings; 2 intentional edge-connector overhang infos |
 | KiCad demos stress | 89/89 loaded; 663,753 items; 17,416 findings; 1 known corrupt fixture |

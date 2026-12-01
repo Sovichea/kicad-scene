@@ -173,7 +173,7 @@ python tools/benchmark_queries.py
 | spatial queries | analytical nearest/distance fixtures; valid space candidates; no-candidate and determinism tests |
 | probe | translation/rotation and child transforms; source unchanged; C12 translation and 90° rotation match native pcbnew |
 | suggestions | candidates resolve target and add no regressions; deterministic; source unchanged |
-| native verification | demo ERC/DRC **0/0**; CT200h clean snapshot 0/0, current dirty tree ERC 0 / DRC 83 with 83/83 association; missing-tool diagnostic |
+| native verification | demo ERC/DRC **0/0**; CT200h clean snapshot 0/0; current dirty tree ERC 0 with native DRC association exercised; missing-tool diagnostic |
 
 Deterministic query benchmark on the stable BRD4270B demo (five-result outputs):
 
