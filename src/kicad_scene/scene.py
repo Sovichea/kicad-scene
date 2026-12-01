@@ -164,10 +164,22 @@ class Finding:
     box: Box
     measured: dict = field(default_factory=dict)
     hint: str = ""
+    variant: str = ""
 
     @property
     def id(self) -> str:
-        digest = hashlib.sha1(("|".join([self.doc, self.rule, *sorted(self.uids), self.message])).encode("utf-8")).hexdigest()
+        """Stable across measurement changes and item movement.
+
+        The message is deliberately excluded: a clearance that gets worse is
+        the same finding with a different value, not a new finding.  Findings
+        without item UUIDs fall back to their box so separate endpoints of one
+        wire remain separate findings.
+        """
+        if self.uids:
+            identity = "|".join([self.doc, self.rule, self.variant, *sorted(self.uids)])
+        else:
+            identity = "|".join([self.doc, self.rule, self.variant, *(f"{value:.3f}" for value in self.box.rounded(3))])
+        digest = hashlib.sha1(identity.encode("utf-8")).hexdigest()
         return digest[:12]
 
     def to_dict(self) -> dict:
@@ -181,6 +193,7 @@ class Finding:
             "box": [_round(v) for v in (self.box.x0, self.box.y0, self.box.x1, self.box.y1)],
             "measured": {key: (_round(value) if isinstance(value, float) else value) for key, value in self.measured.items()},
             **({"hint": self.hint} if self.hint else {}),
+            **({"variant": self.variant} if self.variant else {}),
         }
 
 
@@ -335,6 +348,7 @@ def load_scene_json(path) -> Scene:
                 box=Box(*entry["box"]),
                 measured=entry.get("measured", {}),
                 hint=entry.get("hint", ""),
+                variant=entry.get("variant", ""),
             )
         )
     return scene

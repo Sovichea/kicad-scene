@@ -81,13 +81,13 @@ def _symbols(scene: Scene, doc, options: Options) -> None:
                 continue
             names = {pin.meta.get("name") for pin in group}
             if len(names) == 1:
-                _add(scene, "SYM-PIN-STACKED", "info", doc.name, f"pin number {number} is stacked {len(group)} times", group, {"count": len(group)}, "confirm the stacked-pin intent")
+                _add(scene, "SYM-PIN-STACKED", "info", doc.name, f"pin number {number} is stacked {len(group)} times", group, {"count": len(group)}, "confirm the stacked-pin intent", variant="number")
             else:
                 _add(scene, "SYM-PIN-DUP-NUMBER", "warn", doc.name, f"pin number {number} is used {len(group)} times", group, {"count": len(group)}, "renumber or declare stacked pins")
 
         for key, group in by_position.items():
             if len(group) > 1:
-                _add(scene, "SYM-PIN-STACKED", "info", doc.name, "pins share the same connection point", group, {"count": len(group)}, "confirm the stacked-pin intent")
+                _add(scene, "SYM-PIN-STACKED", "info", doc.name, "pins share the same connection point", group, {"count": len(group)}, "confirm the stacked-pin intent", variant="point")
 
         if len(lengths) > 1:
             _add(scene, "SYM-PIN-LENGTH", "info", doc.name, f"pin lengths vary: {sorted(lengths)}", pins[:1], {"lengths": sorted(lengths)}, "check the drawing")

@@ -98,7 +98,7 @@ def _filter(findings: list[Finding], options: Options) -> list[Finding]:
     return out
 
 
-def _add(scene: Scene, rule: str, severity: str, doc: str, message: str, items: list[Item], measured: dict | None = None, hint: str = "", box: Box | None = None) -> None:
+def _add(scene: Scene, rule: str, severity: str, doc: str, message: str, items: list[Item], measured: dict | None = None, hint: str = "", box: Box | None = None, variant: str = "") -> None:
     if not items and box is None:
         return
     if box is None:
@@ -115,6 +115,7 @@ def _add(scene: Scene, rule: str, severity: str, doc: str, message: str, items: 
             box=box,
             measured=measured or {},
             hint=hint,
+            variant=variant,
         )
     )
 
