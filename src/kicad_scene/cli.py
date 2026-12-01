@@ -462,22 +462,33 @@ def cmd_suggest(args) -> int:
     if len(matches) > 1:
         print(f"error: finding prefix is ambiguous ({len(matches)} matches)", file=sys.stderr)
         return 2
-    try:
-        suggestions = suggestion_mod.suggest(
-            scene,
-            matches[0],
-            options,
-            limit=args.limit,
-            radius=args.radius,
-            step=args.step,
-        )
-    except suggestion_mod.SuggestError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+    outcome = suggestion_mod.evaluate(
+        scene,
+        matches[0],
+        options,
+        limit=args.limit,
+        radius=args.radius,
+        step=args.step,
+        max_checks=args.max_checks,
+    )
+    if outcome.status == suggestion_mod.INCOMPLETE:
+        print(f"error: {outcome.detail}", file=sys.stderr)
+        return 3
+    if outcome.status == suggestion_mod.UNSUPPORTED:
+        print(f"error: {outcome.detail}", file=sys.stderr)
         return 2
     if args.format == "json":
-        print(json.dumps([entry.to_dict() for entry in suggestions], indent=1))
+        print(json.dumps(outcome.to_dict(), indent=1))
     else:
-        print(suggestion_mod.suggest_text(matches[0], suggestions, suggestion_mod.candidate_count(args.radius, args.step)))
+        print(
+            suggestion_mod.suggest_text(
+                matches[0],
+                list(outcome.suggestions),
+                outcome.checks,
+                status=outcome.status,
+                detail=outcome.detail,
+            )
+        )
     return 0
 
 
@@ -654,6 +665,7 @@ def build_parser() -> argparse.ArgumentParser:
     suggest.add_argument("--limit", type=int, default=3)
     suggest.add_argument("--radius", type=float, default=5.0)
     suggest.add_argument("--step", type=float, default=1.0)
+    suggest.add_argument("--max-checks", dest="max_checks", type=int, default=2000)
     suggest.set_defaults(func=cmd_suggest)
 
     diff = sub.add_parser("diff", help="compare two scene JSON files")

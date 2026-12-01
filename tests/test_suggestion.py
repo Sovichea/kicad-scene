@@ -34,14 +34,39 @@ class SuggestionTests(unittest.TestCase):
         first, second = text("A", 5, 5), text("B", 6, 5)
         source = scene([first, second])
         finding = next(item for item in source.findings if item.rule == "PCB-TEXT-TEXT")
-        suggestions = suggestion.suggest(source, finding, rules.Options(), limit=3, radius=5, step=1)
-        self.assertTrue(suggestions)
-        target = suggestions[0]
-        self.assertEqual(target.finding.id, finding.id)
-        for candidate in suggestions:
+        outcome = suggestion.evaluate(source, finding, rules.Options(), limit=3, radius=5, step=1)
+        self.assertEqual(outcome.status, suggestion.VALIDATED)
+        self.assertTrue(outcome.suggestions)
+        for candidate in outcome.suggestions:
             result = probe.probe(source, candidate.target, at=candidate.at)
             self.assertNotIn(finding.id, {entry.id for entry in result.modified.findings})
             self.assertEqual(result.review.regressions, [])
+
+    def test_no_candidate_is_distinct(self):
+        first, second = text("A", 5, 5), text("B", 6, 5)
+        source = scene([first, second])
+        finding = next(item for item in source.findings if item.rule == "PCB-TEXT-TEXT")
+        outcome = suggestion.evaluate(source, finding, rules.Options(), radius=1, step=10)
+        self.assertEqual(outcome.status, suggestion.NO_CANDIDATE)
+        self.assertEqual(outcome.suggestions, ())
+
+    def test_budget_exhaustion_is_distinct(self):
+        label = text("A", 5, 5)
+        obstacle = pad("p", 5.5, 5.5)
+        source = scene([label, obstacle])
+        finding = next(item for item in source.findings if item.rule == "PCB-TEXT-PAD")
+        outcome = suggestion.evaluate(source, finding, rules.Options(), radius=10, step=1, max_checks=1)
+        self.assertEqual(outcome.status, suggestion.BUDGET_EXHAUSTED)
+        self.assertEqual(outcome.checks, 1)
+
+    def test_incomplete_analysis_is_distinct(self):
+        first, second = text("A", 5, 5), text("B", 6, 5)
+        source = scene([first, second])
+        source.errors.append("missing sheet")
+        finding = next(item for item in source.findings if item.rule == "PCB-TEXT-TEXT")
+        outcome = suggestion.evaluate(source, finding, rules.Options())
+        self.assertEqual(outcome.status, suggestion.INCOMPLETE)
+        self.assertEqual(outcome.suggestions, ())
 
     def test_text_over_pad_is_resolved(self):
         label = text("A", 5, 5)
