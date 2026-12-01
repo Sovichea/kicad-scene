@@ -556,6 +556,8 @@ def cmd_verify(args) -> int:
             return 2
         if args.strict and native_report.findings:
             return 1
+    if args.strict and any(finding.severity == "error" for finding in scene.findings):
+        return 1
     return 0
 
 

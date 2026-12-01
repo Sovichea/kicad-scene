@@ -93,6 +93,12 @@ class AnalysisCompletenessTests(unittest.TestCase):
                     code = cli.main(command)
                 self.assertEqual(code, 3)
 
+    def test_strict_verify_returns_violation_code(self):
+        path = Path(__file__).parent / "fixtures" / "suggest" / "suggest.kicad_pcb"
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            code = cli.main(["verify", str(path), "--strict"])
+        self.assertEqual(code, 1)
+
     def test_analysis_policy_distinguishes_coverage_from_queries(self):
         from kicad_scene.scene import Scene
 
