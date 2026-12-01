@@ -567,8 +567,9 @@ class SchematicLoader:
                     doc,
                     body,
                     layer="schematic",
+                    angle=angle,
                     ref=reference,
-                    meta={"lib_id": lib_id, "value": value, "unit": unit, "angle": angle, "mirror": mirror},
+                    meta={"lib_id": lib_id, "value": value, "unit": unit, "angle": angle, "mirror": mirror, "origin": [origin[0], origin[1]]},
                 )
             )
         else:
@@ -579,8 +580,9 @@ class SchematicLoader:
                     doc,
                     Box.around(origin[0], origin[1], 0.5),
                     layer="schematic",
+                    angle=angle,
                     ref=reference,
-                    meta={"lib_id": lib_id, "value": value, "unit": unit, "angle": angle, "mirror": mirror},
+                    meta={"lib_id": lib_id, "value": value, "unit": unit, "angle": angle, "mirror": mirror, "origin": [origin[0], origin[1]]},
                 )
             )
         # fields are stored at absolute sheet positions; their angle is

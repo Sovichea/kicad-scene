@@ -42,7 +42,15 @@ class ProbeResult:
 
     @property
     def geometry(self) -> str:
-        return "regression detected" if self.regressions else "clean"
+        return "new or worsened supported findings" if self.regressions else "no new or worsened supported findings"
+
+    @property
+    def existing_errors(self) -> int:
+        return sum(1 for finding in self.original.findings if finding.severity == "error")
+
+    @property
+    def analysis(self) -> dict:
+        return self.original.analysis_policy("probe")
 
 
 def _descendants(scene: Scene, target: Item) -> list[Item]:
@@ -67,7 +75,7 @@ def _transform_point(point, pivot, angle, offset):
 
 
 def _transform_meta(item: Item, pivot, angle, offset) -> None:
-    for key in ("anchor", "at", "center", "origin"):
+    for key in ("anchor", "at", "center", "origin", "endpoint", "body_end"):
         value = item.meta.get(key)
         if isinstance(value, (list, tuple)) and len(value) >= 2:
             item.meta[key] = list(_transform_point((value[0], value[1]), pivot, angle, offset))
@@ -102,7 +110,8 @@ def _transform_item(item: Item, pivot, angle, offset) -> None:
     else:
         corners = item.box.corners()
         item.box = Box.from_points(_transform_point(point, pivot, angle, offset) for point in corners)
-    item.angle = (item.angle + angle) % 360.0
+    if item.kind in ("text", "field", "footprint", "symbol"):
+        item.angle = (item.angle + angle) % 360.0
     if isinstance(item.meta.get("angle"), (int, float)):
         item.meta["angle"] = (float(item.meta["angle"]) + angle) % 360.0
 
@@ -129,6 +138,8 @@ def probe(
         raise ProbeError(f"probe does not support {target.kind} objects")
     if at is None and rotation is None:
         raise ProbeError("probe needs --at and/or --rotation")
+    if target.kind == "symbol" and rotation is not None and (float(rotation) - target.angle) % 360.0 != 0.0:
+        raise ProbeError("symbol rotation is not supported; translate the symbol or rotate its fields")
     options = options or rules.Options()
     clone = copy.deepcopy(scene)
     clone.findings = []
@@ -146,13 +157,26 @@ def probe(
     delta = (new_rotation - old_rotation) % 360.0
     for item in group:
         _transform_item(item, pivot, delta, (0.0, 0.0))
+    if target_clone.kind == "symbol":
+        # Field text is stored with the symbol orientation added at load time;
+        # rotating the symbol changes that shared component for every field.
+        for item in group:
+            symbol_angle = item.meta.get("symbol_angle")
+            if isinstance(symbol_angle, (int, float)):
+                item.meta["symbol_angle"] = (float(symbol_angle) + delta) % 360.0
     position = _position(target_clone)
     offset = (at[0] - position[0], at[1] - position[1]) if at is not None else (0.0, 0.0)
     if offset != (0.0, 0.0):
         for item in group:
             _transform_item(item, pivot, 0.0, offset)
     if target_clone.kind in ("footprint", "symbol"):
-        boxes = [item.box for item in group if item.uid != target_clone.uid]
+        # Match the parser's aggregate box: text and fields are separate
+        # items, while pads, pins and artwork make up the body box.
+        boxes = [
+            item.box
+            for item in group
+            if item.uid != target_clone.uid and item.kind not in ("text", "field", "pin_name", "pin_number", "sheetfield", "sheetpin")
+        ]
         if boxes:
             box = boxes[0]
             for entry in boxes[1:]:
@@ -185,7 +209,10 @@ def probe_text(result: ProbeResult) -> str:
         [
             "",
             f"geometry: {result.geometry}",
+            f"existing errors: {result.existing_errors}",
             "connectivity: not evaluated",
+            "zone refill: not evaluated",
+            f"analysis: {result.analysis['status']} for supported geometry",
             "source files: unchanged",
         ]
     )
@@ -200,7 +227,10 @@ def probe_dict(result: ProbeResult) -> dict:
         "rotation": result.rotation,
         "counts": result.counts,
         "geometry": result.geometry,
+        "existing_errors": result.existing_errors,
+        "analysis": result.analysis,
         "connectivity": "not evaluated",
+        "zone_refill": "not evaluated",
         "source_files": "unchanged",
         "changes": [review_mod._change_dict(change) for change in result.review.changes],
     }

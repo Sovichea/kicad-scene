@@ -1,3 +1,4 @@
+import math
 import unittest
 
 from kicad_scene import probe, rules, select
@@ -34,6 +35,45 @@ def scene():
     return result
 
 
+def symbol_scene():
+    from kicad_scene.geom import Seg
+
+    symbol = Item(
+        "sym",
+        "symbol",
+        "sheet",
+        Box(8, 8, 12, 12),
+        layer="schematic",
+        angle=0.0,
+        ref="U1",
+        meta={"origin": [10, 10], "angle": 0.0, "lib_id": "test:U1"},
+    )
+    pin = Item(
+        "pin",
+        "pin",
+        "sheet",
+        Seg((10, 10), (12, 10)).box,
+        layer="schematic",
+        parent="sym",
+        prims=[Seg((10, 10), (12, 10))],
+        meta={"endpoint": [10, 10], "body_end": [12, 10], "name": "P1"},
+    )
+    field_poly = Poly(((7, 7), (9, 7), (9, 8), (7, 8)), closed=True)
+    field = Item(
+        "sym:Reference",
+        "text",
+        "sheet",
+        field_poly.box,
+        layer="schematic",
+        text="U1",
+        parent="sym",
+        prims=[field_poly],
+        meta={"anchor": [7, 7], "field": "Reference"},
+    )
+    doc = Document("sheet", "sheet", items=[symbol, pin, field])
+    return Scene("symbol-probe", docs=[doc])
+
+
 class ProbeTests(unittest.TestCase):
     def test_move_transforms_children_and_leaves_source_unchanged(self):
         source = scene()
@@ -56,7 +96,7 @@ class ProbeTests(unittest.TestCase):
         source = scene()
         result = probe.probe(source, source.item("fp"), at=(9.5, 0.5), options=rules.Options(clearance=0.2))
         self.assertEqual(result.counts["new"] + result.counts["worsened"], 1)
-        self.assertEqual(result.geometry, "regression detected")
+        self.assertEqual(result.geometry, "new or worsened supported findings")
         self.assertIn("U1", probe.probe_text(result))
 
     def test_text_translation(self):
@@ -65,6 +105,30 @@ class ProbeTests(unittest.TestCase):
         result = probe.probe(source, target, at=(5, 5), options=rules.Options(clearance=0.2))
         self.assertNotEqual(result.modified.item(target.uid).box, target.box)
         self.assertEqual(target.box, result.original.item(target.uid).box)
+
+    def test_rotation_uses_the_stored_footprint_angle(self):
+        source = scene()
+        footprint = source.item("fp")
+        footprint.angle = 90.0
+        footprint.meta["angle"] = 90.0
+        before = source.item("p").box.center
+        unchanged = probe.probe(source, footprint, rotation=90, options=rules.Options(clearance=0.2))
+        self.assertEqual(unchanged.modified.item("p").box.center, before)
+        rotated = probe.probe(source, footprint, rotation=180, options=rules.Options(clearance=0.2))
+        self.assertNotEqual(rotated.modified.item("p").box.center, before)
+        self.assertAlmostEqual(math.hypot(*rotated.modified.item("p").box.center), math.hypot(*before), places=6)
+
+    def test_symbol_translation_updates_pin_and_field_metadata(self):
+        source = symbol_scene()
+        result = probe.probe(source, source.item("sym"), at=(13, 14))
+        self.assertEqual(result.modified.item("pin").meta["endpoint"], [13.0, 14.0])
+        self.assertEqual(result.modified.item("pin").meta["body_end"], [15.0, 14.0])
+        self.assertEqual(result.modified.item("sym:Reference").meta["anchor"], [10.0, 11.0])
+
+    def test_symbol_rotation_is_rejected_explicitly(self):
+        source = symbol_scene()
+        with self.assertRaisesRegex(probe.ProbeError, "symbol rotation"):
+            probe.probe(source, source.item("sym"), rotation=90)
 
     def test_unsupported_kind_is_explicit(self):
         source = scene()
