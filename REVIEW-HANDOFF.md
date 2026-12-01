@@ -38,8 +38,8 @@ Implemented in `src/kicad_scene/review.py` and the `review` CLI command.
 
 Acceptance fixtures are in `tests/fixtures/review/` and exercised by
 `tests/test_review.py`. The CT200h `6d8070c` review is recorded in
-`VALIDATION.md`; it measures 71 focused tokens against 1,491 full-lint tokens
-(4.8%).
+`VALIDATION.md`; it measures 73 focused tokens against 1,491 full-lint tokens
+(4.9%).
 
 ```powershell
 kicad-scene review before.json after.json --ref SW3 --known-overhang SW3 --tokens

@@ -59,6 +59,18 @@ kicad-scene tokens kicad/ct200h-dongle.kicad_pro --near U9
 
 # changed-area review: new/worsened vs improved/resolved/unchanged
 kicad-scene review before.json after.json --ref SW3 --known-overhang SW3 --tokens
+
+# spatial queries
+kicad-scene nearest board.kicad_pcb --ref U1 --layer F.Cu --limit 5
+kicad-scene distance board.kicad_pcb --from U1.1 --to C1.2
+kicad-scene space board.kicad_pcb --near U1 --radius 10 --width 3 --height 2 --layer F.SilkS
+
+# hypothetical placement and verified text suggestions
+kicad-scene probe board.kicad_pcb --ref SW3 --at 25,40 --rotation 90
+kicad-scene suggest board.kicad_pcb --finding 474a61e8b56f --limit 3
+
+# optional native ERC/DRC, kept separate from internal findings
+kicad-scene verify project.kicad_pro --native
 ```
 
 `build` writes:
@@ -114,6 +126,55 @@ on the measurement, but it does depend on the item UUIDs.
 Mechanical overhangs stay visible as `info`; pass `--known-overhang J1` to
 label an accepted one. A new pad or copper clearance finding on the same
 reference is still reported as a regression.
+
+## Spatial queries
+
+All queries use the same scene geometry and are deterministic.
+
+- `nearest` reports edge-to-edge distance to the closest objects and supports
+  `--layer`, `--kind`, `--net`, `--doc` and `--limit`.
+- `distance` reports the minimum shape-aware distance, the method and
+  approximate status, plus closest points where available.
+- `space` searches a bounded grid for a rectangle that is inside the board
+  outline, outside cutouts, and clear of applicable obstacles. Silkscreen and
+  copper placement use different obstacle policies. It returns a few ranked
+  candidates, not every coordinate.
+
+Default query output is kept below roughly 300 tokens for five results.
+
+## Probe and suggestions
+
+`probe` clones the scene in memory, moves or rotates a footprint/symbol or a
+text/field, transforms its children, lints the clone, and compares findings.
+It never writes a KiCad file. Connectivity, zone refill and routing
+consequences are explicitly reported as not evaluated.
+
+`suggest` generates small text/field translations, validates each one through
+`probe`, and returns only candidates that resolve the target finding without
+adding a new or worsened error/warning. Suggestions are machine-readable and
+are never applied automatically.
+
+## Native verification
+
+`verify --native` optionally runs `kicad-cli sch erc` and
+`kicad-cli pcb drc`. Native findings are kept separate from internal findings,
+matched to scene items by UUID where possible, and unmatched findings remain
+visible. Set `KICAD_CLI` or pass `--kicad-cli` when KiCad is not in the
+default location. Core commands work without KiCad.
+
+## Exit codes
+
+| code | meaning |
+| ---: | --- |
+| 0 | clean / success |
+| 1 | lint violations |
+| 2 | execution or configuration error |
+| 3 | incomplete analysis in strict mode |
+| 4 | regressions in strict review mode |
+
+With `--strict`, `lint`, `build`, `zoom`, `tokens` and `verify` fail with 3
+when the scene has parse errors or incomplete analysis. `review --strict`
+fails with 4 when new or worsened error/warning findings remain.
 
 Token counts are an estimate at four characters per token. They are useful
 for comparing surfaces, not for predicting a provider's exact bill.
@@ -265,9 +326,10 @@ without a screenshot. It does not edit the source of truth.
 
 ## Next
 
-- An MCP wrapper exposing `lint`, `zoom`, `review` and `diff` as tools.
+- An MCP wrapper exposing the review and spatial commands as tools.
 - Net connectivity and zone-fill awareness.
-- Two-way suggestions (proposed coordinates), still applied by the agent.
+- A repeatable AI-agent benchmark across native, text-review and probe workflows.
+- Broader native-rule association on designs with custom UUIDs.
 
 ## Limitations
 

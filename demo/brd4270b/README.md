@@ -105,7 +105,7 @@ python -m kicad_scene lint demo/brd4270b/brd4270b.kicad_pcb `
 | `kicad-cli sch erc` | 0 violations |
 | `kicad-cli pcb drc` | 0 violations, 0 unconnected items |
 | `kicad-scene lint` schematic | no findings |
-| `kicad-scene lint` board (demo rules) | 0 errors/warnings, 1 info (SMA overhang) |
+| `kicad-scene lint` board (demo rules) | 0 errors/warnings, 2 info (SMA and USB edge-connector overhangs) |
 | schematic ↔ PCB parity | 172 connected pins checked, no missing or wrong pads |
 | 3D models | 61/61 present; STEP export resolves every model |
 | STEP export | `outputs/brd4270b.step`, 3.74 MB |
@@ -121,10 +121,10 @@ Measured with `kicad-scene tokens`; tokens are `ceil(characters / 4)`.
 | surface | schematic | board |
 | --- | ---: | ---: |
 | index | 43 | 48 |
-| findings | 3 | 51 (includes 1 info) |
-| report | 68 | 142 |
-| scene DSL | 21,003 | 22,411 |
-| scene JSON | 105,110 | 153,518 |
+| findings | 3 | 102 (includes 2 info) |
+| report | 351 | 471 |
+| scene DSL | 21,003 | 22,571 |
+| scene JSON | 105,582 | 154,747 |
 
 The useful review loop is the first two rows: **43–99 tokens per pass**, plus
 about 1,000 tokens for a focused `zoom` around a block. The full DSL/JSON

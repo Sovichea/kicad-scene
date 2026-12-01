@@ -146,6 +146,52 @@ intermediate clipping cases described in the handoff are covered by the
 fixtures, which exercise a new finding against an unchanged neighbour and a
 resolved finding at the old location.
 
+## Development cycle V1–V6
+
+The current cycle is tracked in `CHECKPOINT.md`; the saved brief is
+`docs/DEVELOPMENT-INSTRUCTIONS.md`.
+
+```powershell
+python -m pytest -q
+& "C:/Program Files/KiCad/10.0/bin/python.exe" tools/validate_project.py `
+    --project C:/Users/Sovichea/Documents/esp32h2-obd2-ct200h/kicad/ct200h-dongle.kicad_pro `
+    --output outputs/checkpoint-final/validation-ct200h
+& "C:/Program Files/KiCad/10.0/bin/python.exe" tools/probe_parity.py `
+    --board demo/brd4270b/brd4270b.kicad_pcb --ref C12 --at 55,40 --rotation 90
+python tools/benchmark_queries.py
+```
+
+| checkpoint | result |
+| --- | --- |
+| unit suite | **128 passed** |
+| project resolution | stem match, explicit sheet, schematic-only, board-only, ambiguity and missing-sheet tests |
+| project rules | CLI > netclass/board rules > defaults; unsupported custom netclasses/`.kicad_dru` reported |
+| geometry regressions | track crossing keepout, copper in cutout, concave outline, rotated text, incompatible layers, blind via |
+| analysis/strict | incomplete scene reported; exit codes 3 and 4 tested |
+| snapshot schema | `kicad-scene/2`, source fingerprints, rules, coordinates, legacy warning, schema rejection |
+| semantic changes | net, layer, primitive-with-same-box and movement detection |
+| spatial queries | analytical nearest/distance fixtures; valid space candidates; no-candidate and determinism tests |
+| probe | translation/rotation and child transforms; source unchanged; C12 translation and 90° rotation match native pcbnew |
+| suggestions | candidates resolve target and add no regressions; deterministic; source unchanged |
+| native verification | demo and CT200h ERC/DRC **0/0**; missing-tool diagnostic |
+
+Deterministic query benchmark on the demo and CT200h (five-result outputs):
+
+| design | surface | est tokens | seconds |
+| --- | --- | ---: | ---: |
+| demo | nearest | 76 | 0.002 |
+| demo | distance | 29 | 0.000 |
+| demo | space | 79 | 0.279 |
+| demo | probe | 474 | 0.000 |
+| CT200h | nearest | 80 | 0.003 |
+| CT200h | distance | 29 | 0.003 |
+| CT200h | space | 98 | 0.611 |
+| CT200h | probe | 177 | 0.000 |
+
+`V7` AI-agent trials are not available in this environment; the deterministic
+query benchmark is recorded in `BENCHMARK.md`. The 30% iteration/context
+targets remain unverified rather than being presented as measured results.
+
 ## Demo: BRD4270B-inspired radio board
 
 A complete generated design lives in `demo/brd4270b`: EFR32FG25 915 MHz radio,
@@ -164,7 +210,7 @@ python demo/brd4270b/gen_schematic.py
 | ERC | **0** violations |
 | DRC | **0** violations, **0** unconnected items |
 | `kicad-scene lint` schematic | no findings |
-| `kicad-scene lint` board | 0 errors/warnings, 1 info (intentional SMA overhang) |
+| `kicad-scene lint` board | 0 errors/warnings, 2 info (intentional SMA/USB edge-connector overhangs) |
 | Schematic ↔ PCB parity | **172** connected pins, no missing or wrong pads |
 | 3D models | **61 / 61** present; STEP export resolves every model |
 | Board | 80 × 60 mm, 4 layers, 1.6 mm, 61 footprints, 216 pads, 35 nets, 463 tracks, 80 vias, 4 zones |
@@ -184,10 +230,10 @@ Measured review cost:
 | surface | schematic | board |
 | --- | ---: | ---: |
 | index | 43 | 48 |
-| findings | 3 | 51 (1 info) |
-| report | 68 | 142 |
-| scene DSL | 21,003 | 22,411 |
-| scene JSON | 105,110 | 153,518 |
+| findings | 3 | 102 (2 info) |
+| report | 351 | 471 |
+| scene DSL | 21,003 | 22,571 |
+| scene JSON | 105,582 | 154,747 |
 
 The authoring estimate in `demo/brd4270b/README.md` is ~25–35k tokens for the
 schematic and ~30–45k for the board, assuming the generated files stay out of
