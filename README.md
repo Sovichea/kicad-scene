@@ -81,6 +81,31 @@ new findings.
 Token counts are an estimate at four characters per token. They are useful
 for comparing surfaces, not for predicting a provider's exact bill.
 
+## Example output
+
+A finding is a short, stable record with exact geometry:
+
+```text
+474a61e8b56f error SCH-TEXT-TEXT          OBD-II and CAN: text boxes overlap by 0.66 x 1.04 mm
+    field      J1962 Type A male right…     box 195.82,69.06 40.25x1.85
+    pin_number 5                            box 206.75,69.68 0.66x1.04
+    hint: move one field or shorten the text
+```
+
+A region view replaces a screenshot:
+
+```text
+# window 154.46,127.16 .. 174.46,147.16
+## ESP32-H2 and BLE (sheet) 7 items
+symbol      U9  schematic  @ 129.46,109.14 70.00x56.03
+pin_name    GPIO27/FSPICS5/USB_D+  schematic  @ 171.57,126.15 24.65x1.79
+pin_name    GPIO26/FSPICS4/USB_D-  schematic  @ 171.57,128.69 24.65x1.79
+...
+```
+
+The tool never edits a KiCad file. It reads the project, reports geometry and
+findings, and leaves the source of truth in KiCad.
+
 ## Rules
 
 ### Schematic

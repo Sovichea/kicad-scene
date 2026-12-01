@@ -147,9 +147,7 @@ def _footprints(scene: Scene, doc, options: Options) -> None:
         courtyards = [item for item in children if item.kind == "courtyard"]
         texts = [item for item in children if item.kind == "text" and item.layer in ("F.SilkS", "B.SilkS")]
 
-        if not courtyards and not board_only:
-            _add(scene, "FP-COURTYARD-MISSING", "warn", doc.name, "footprint has no courtyard", [footprint], hint="add a closed courtyard on F.CrtYd")
-        else:
+        if courtyards:
             court = courtyards[0].box
             for item in courtyards[1:]:
                 court = court.union(item.box)
@@ -158,6 +156,8 @@ def _footprints(scene: Scene, doc, options: Options) -> None:
                 content = item.box if content is None else content.union(item.box)
             if content is not None and not court.expand(0.01).contains(content):
                 _add(scene, "FP-COURTYARD-SMALL", "warn", doc.name, "courtyard does not enclose the pads", [footprint, courtyards[0]], {"courtyard": list(court.rounded()), "content": list(content.rounded())}, "extend the courtyard")
+        elif not board_only:
+            _add(scene, "FP-COURTYARD-MISSING", "warn", doc.name, "footprint has no courtyard", [footprint], hint="add a closed courtyard on F.CrtYd")
 
         if not footprint.meta.get("model") and not board_only:
             _add(scene, "FP-MODEL-MISSING", "info", doc.name, "footprint has no 3D model", [footprint], hint="link the vendor STEP model")
