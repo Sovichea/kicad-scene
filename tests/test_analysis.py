@@ -75,6 +75,47 @@ class AnalysisCompletenessTests(unittest.TestCase):
         self.assertEqual(code, 3)
         self.assertTrue((output / "scene.json").exists())
 
+    def test_strict_queries_and_analysis_commands_return_incomplete_code(self):
+        path = str(self.missing_sheet())
+        commands = [
+            ["nearest", path, "--ref", "U1", "--strict"],
+            ["distance", path, "--from", "U1.1", "--to", "C1.2", "--strict"],
+            ["space", path, "--near", "U1", "--strict"],
+            ["probe", path, "--ref", "U1", "--at", "1,1", "--strict"],
+            ["suggest", path, "--finding", "000000000000", "--strict"],
+            ["verify", path, "--strict"],
+            ["zoom", path, "--strict"],
+            ["tokens", path, "--strict"],
+        ]
+        for command in commands:
+            with self.subTest(command=command[0]):
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    code = cli.main(command)
+                self.assertEqual(code, 3)
+
+    def test_analysis_policy_distinguishes_coverage_from_queries(self):
+        from kicad_scene.scene import Scene
+
+        scene = Scene("p")
+        scene.meta["unsupported"] = ["custom DRC rule"]
+        self.assertFalse(scene.analysis_policy("distance")["blocking"])
+        self.assertEqual(scene.analysis_policy("distance")["status"], "approximate")
+        self.assertFalse(scene.analysis_policy("nearest")["blocking"])
+        self.assertFalse(scene.analysis_policy("space")["blocking"])
+        for operation in ("lint", "verify", "build", "review", "probe", "suggest"):
+            self.assertTrue(scene.analysis_policy(operation)["blocking"], operation)
+            self.assertEqual(scene.analysis_policy(operation)["status"], "incomplete")
+
+    def test_parse_errors_block_every_operation(self):
+        from kicad_scene.scene import Scene
+
+        scene = Scene("p", errors=["missing sheet file"])
+        for operation in ("lint", "verify", "build", "review", "query", "probe", "suggest"):
+            policy = scene.analysis_policy(operation)
+            self.assertTrue(policy["blocking"], operation)
+            self.assertEqual(policy["status"], "incomplete")
+
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -75,6 +75,20 @@ def print_findings(scene: Scene, args) -> None:
         print(findings_text(scene, args.min_severity))
 
 
+def strict_check(scene: Scene, operation: str) -> int:
+    """Return 3 when strict mode cannot support the requested operation."""
+    policy = scene.analysis_policy(operation)
+    if not policy["blocking"]:
+        return 0
+    detail = policy["errors"] or policy["unsupported"] or policy["approximations"]
+    print(
+        f"incomplete analysis for {operation}: {policy['status']} ({len(detail)} item(s))",
+        file=sys.stderr,
+    )
+    return 3
+
+
+
 def cmd_build(args) -> int:
     scene = load_any(args.input)
     lint_with_options(scene, options_from(args, args.input))
@@ -93,9 +107,11 @@ def cmd_build(args) -> int:
     print(index_text(scene))
     print()
     print(f"wrote {out / 'scene.json'}, {out / 'report.md'} and {out / 'scene.kicadscn'}")
-    if getattr(args, "strict", False) and scene.errors:
-        print(f"incomplete analysis: {len(scene.errors)} errors", file=sys.stderr)
-        return 3
+    if getattr(args, "strict", False):
+        code = strict_check(scene, "build")
+        if code:
+            return code
+        return 1 if any(finding.severity == "error" for finding in scene.findings) else 0
     return 0
 
 
@@ -103,9 +119,10 @@ def cmd_lint(args) -> int:
     scene = load_any(args.input)
     lint_with_options(scene, options_from(args, args.input))
     print_findings(scene, args)
-    if getattr(args, "strict", False) and scene.errors:
-        print(f"incomplete analysis: {len(scene.errors)} errors", file=sys.stderr)
-        return 3
+    if getattr(args, "strict", False):
+        code = strict_check(scene, "lint")
+        if code:
+            return code
     errors = sum(1 for finding in scene.findings if finding.severity == "error")
     return 1 if errors and not args.no_fail else 0
 
@@ -114,9 +131,10 @@ def cmd_lib(args) -> int:
     scene = load_any(args.input)
     rules_lib.lint(scene, options_from(args, args.input))
     print_findings(scene, args)
-    if getattr(args, "strict", False) and scene.errors:
-        print(f"incomplete analysis: {len(scene.errors)} errors", file=sys.stderr)
-        return 3
+    if getattr(args, "strict", False):
+        code = strict_check(scene, "lint")
+        if code:
+            return code
     return 0
 
 
@@ -149,9 +167,10 @@ def cmd_zoom(args) -> int:
     scene = load_any(args.input)
     if not scene.findings:
         lint_with_options(scene, options_from(args, args.input))
-    if getattr(args, "strict", False) and scene.errors:
-        print(f"incomplete analysis: {len(scene.errors)} errors", file=sys.stderr)
-        return 3
+    if getattr(args, "strict", False):
+        code = strict_check(scene, "query")
+        if code:
+            return code
     if args.near:
         center = select.resolve_center(scene, args.near)
         area = select.area_around(center, args.radius)
@@ -172,9 +191,10 @@ def cmd_map(args) -> int:
 def cmd_tokens(args) -> int:
     scene = load_any(args.input)
     lint_with_options(scene, options_from(args, args.input))
-    if getattr(args, "strict", False) and scene.errors:
-        print(f"incomplete analysis: {len(scene.errors)} errors", file=sys.stderr)
-        return 3
+    if getattr(args, "strict", False):
+        code = strict_check(scene, "query")
+        if code:
+            return code
     payloads = {
         "index": index_text(scene),
         "findings": findings_text(scene, "info"),
@@ -264,9 +284,14 @@ def cmd_review(args) -> int:
             ratio = focused_tokens / full_tokens if full_tokens else 0.0
             print(f"tokens: review {focused_tokens}  full lint {full_tokens}  ratio {ratio:.1%}")
     if args.strict:
-        if before.errors or after.errors:
-            print(f"incomplete analysis: {len(before.errors)} before, {len(after.errors)} after", file=sys.stderr)
-            return 3
+        for label, entry in (("before", before), ("after", after)):
+            policy = entry.analysis_policy("review")
+            if policy["blocking"]:
+                print(
+                    f"incomplete {label} snapshot: {policy['status']} ({len(policy['errors'] or policy['unsupported'] or policy['approximations'])} item(s))",
+                    file=sys.stderr,
+                )
+                return 3
         if result.regressions:
             print(f"regressions: {len(result.regressions)}", file=sys.stderr)
             return 4
@@ -277,6 +302,10 @@ def cmd_nearest(args) -> int:
     scene = load_any(args.input)
     if not scene.findings:
         lint_with_options(scene, options_from(args, args.input))
+    if getattr(args, "strict", False):
+        code = strict_check(scene, "query")
+        if code:
+            return code
     try:
         target = select.resolve_item(scene, args.ref, args.doc)
     except LookupError as exc:
@@ -290,6 +319,7 @@ def cmd_nearest(args) -> int:
         kinds=args.kind,
         nets=args.net,
         doc=args.doc,
+        exclude_descendants=not args.include_descendants,
     )
     if args.format == "json":
         print(json.dumps(
@@ -310,6 +340,10 @@ def cmd_nearest(args) -> int:
 
 def cmd_distance(args) -> int:
     scene = load_any(args.input)
+    if getattr(args, "strict", False):
+        code = strict_check(scene, "query")
+        if code:
+            return code
     try:
         first = select.resolve_item(scene, args.from_ref)
         second = select.resolve_item(scene, args.to_ref)
@@ -328,6 +362,10 @@ def cmd_space(args) -> int:
     scene = load_any(args.input)
     if not scene.findings:
         lint_with_options(scene, options_from(args, args.input))
+    if getattr(args, "strict", False):
+        code = strict_check(scene, "query")
+        if code:
+            return code
     try:
         target = select.resolve_item(scene, args.near, args.doc)
     except LookupError as exc:
@@ -344,6 +382,7 @@ def cmd_space(args) -> int:
         step=args.step,
         clearance=args.clearance if args.clearance is not None else 0.2,
         edge_clearance=args.edge_clearance,
+        exclude_uids=args.exclude_uid,
     )
     if args.format == "json":
         print(json.dumps(
@@ -376,6 +415,10 @@ def cmd_probe(args) -> int:
     scene = load_any(args.input)
     options = options_from(args, args.input)
     lint_with_options(scene, options)
+    if getattr(args, "strict", False):
+        code = strict_check(scene, "probe")
+        if code:
+            return code
     try:
         target = select.resolve_item(scene, args.ref, args.doc)
     except LookupError as exc:
@@ -408,6 +451,10 @@ def cmd_suggest(args) -> int:
     scene = load_any(args.input)
     options = options_from(args, args.input)
     lint_with_options(scene, options)
+    if getattr(args, "strict", False):
+        code = strict_check(scene, "suggest")
+        if code:
+            return code
     matches = [finding for finding in scene.findings if finding.id.startswith(args.finding)]
     if not matches:
         print(f"error: no finding matches {args.finding!r}", file=sys.stderr)
@@ -437,31 +484,67 @@ def cmd_suggest(args) -> int:
 def cmd_verify(args) -> int:
     scene = load_any(args.input)
     lint_with_options(scene, options_from(args, args.input))
-    print(f"project {scene.project}")
-    print(f"documents {len(scene.docs)}  items {sum(len(doc.items) for doc in scene.docs)}  findings {len(scene.findings)}  errors {len(scene.errors)}")
-    config = scene.meta.get("rule_config")
-    if config:
-        print("rules " + "  ".join(f"{key}={value:g}({config['sources'].get(key, 'default')})" for key, value in config["values"].items()))
-    if "pin_endpoints" in scene.meta:
-        print(f"visible pins {scene.meta['pin_endpoints']['visible']}  matched {scene.meta['pin_endpoints']['matched']}  ratio {scene.meta.get('pin_match_ratio')}")
-    for doc in scene.docs:
-        if doc.kind == "board":
-            print(f"board {doc.name}  footprints {sum(1 for item in doc.items if item.kind == 'footprint')}  pads {sum(1 for item in doc.items if item.kind == 'pad')}")
-    for error in scene.errors[:10]:
-        print(f"parse error: {error}")
+    if getattr(args, "strict", False):
+        code = strict_check(scene, "verify")
+        if code:
+            return code
     analysis = scene.analysis()
-    print(f"analysis {analysis['status']}  parse_errors {analysis['parse_errors']}  approximations {len(analysis['approximations'])}  unsupported {len(analysis['unsupported'])}")
+    config = scene.meta.get("rule_config")
+    boards = [
+        {
+            "name": doc.name,
+            "footprints": sum(1 for item in doc.items if item.kind == "footprint"),
+            "pads": sum(1 for item in doc.items if item.kind == "pad"),
+        }
+        for doc in scene.docs
+        if doc.kind == "board"
+    ]
+    payload = {
+        "project": scene.project,
+        "documents": len(scene.docs),
+        "items": sum(len(doc.items) for doc in scene.docs),
+        "findings": len(scene.findings),
+        "errors": len(scene.errors),
+        "rules": config,
+        "pin_endpoints": scene.meta.get("pin_endpoints"),
+        "pin_match_ratio": scene.meta.get("pin_match_ratio"),
+        "boards": boards,
+        "parse_errors": scene.errors[:10],
+        "analysis": analysis,
+    }
+    native_report = None
     if args.native:
-        report = native.verify(scene, args.kicad_cli)
-        print()
-        if args.format == "json":
-            print(json.dumps(report.to_dict(), indent=1))
-        else:
-            print(native.report_text(report))
-        if not report.available:
+        native_report = native.verify(
+            scene,
+            args.kicad_cli,
+            parity=args.parity,
+            timeout=args.native_timeout,
+        )
+        payload["native"] = native_report.to_dict()
+    if args.format == "json":
+        print(json.dumps(payload, indent=1))
+    else:
+        print(f"project {scene.project}")
+        print(f"documents {payload['documents']}  items {payload['items']}  findings {payload['findings']}  errors {payload['errors']}")
+        if config:
+            print("rules " + "  ".join(f"{key}={value:g}({config['sources'].get(key, 'default')})" for key, value in config["values"].items()))
+        if "pin_endpoints" in scene.meta:
+            print(f"visible pins {scene.meta['pin_endpoints']['visible']}  matched {scene.meta['pin_endpoints']['matched']}  ratio {scene.meta.get('pin_match_ratio')}")
+        for board in boards:
+            print(f"board {board['name']}  footprints {board['footprints']}  pads {board['pads']}")
+        for error in scene.errors[:10]:
+            print(f"parse error: {error}")
+        print(f"analysis {analysis['status']}  parse_errors {analysis['parse_errors']}  approximations {len(analysis['approximations'])}  unsupported {len(analysis['unsupported'])}")
+        if native_report is not None:
+            print()
+            print(native.report_text(native_report))
+    if native_report is not None:
+        if not native_report.available:
             return 2
-    if getattr(args, "strict", False) and scene.errors:
-        return 3
+        if any(check.status in ("failed", "unsupported") for check in native_report.checks.values()):
+            return 2
+        if args.strict and native_report.findings:
+            return 1
     return 0
 
 
@@ -534,6 +617,7 @@ def build_parser() -> argparse.ArgumentParser:
     nearest.add_argument("--net", action="append", default=[])
     nearest.add_argument("--doc")
     nearest.add_argument("--limit", type=int, default=5)
+    nearest.add_argument("--include-descendants", action="store_true", help="include the target's own children")
     nearest.set_defaults(func=cmd_nearest)
 
     distance = sub.add_parser("distance", help="shape-aware distance between two objects")
@@ -553,6 +637,7 @@ def build_parser() -> argparse.ArgumentParser:
     space.add_argument("--limit", type=int, default=5)
     space.add_argument("--step", type=float, default=0.5)
     space.add_argument("--edge-clearance", dest="edge_clearance", type=float, default=0.2)
+    space.add_argument("--exclude-uid", action="append", default=[], help="object being relocated; omit it from obstacles")
     space.set_defaults(func=cmd_space)
 
     probe = sub.add_parser("probe", help="evaluate a hypothetical placement without editing files")
@@ -599,7 +684,9 @@ def build_parser() -> argparse.ArgumentParser:
     verify = sub.add_parser("verify", help="print parser self-checks")
     common(verify)
     verify.add_argument("--native", action="store_true", help="also run kicad-cli ERC/DRC")
+    verify.add_argument("--parity", action="store_true", help="request native schematic parity during DRC")
     verify.add_argument("--kicad-cli", dest="kicad_cli")
+    verify.add_argument("--native-timeout", dest="native_timeout", type=float, default=120.0)
     verify.set_defaults(func=cmd_verify)
 
     return parser

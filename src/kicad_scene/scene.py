@@ -317,6 +317,33 @@ class Scene:
             "unsupported": unsupported,
         }
 
+    def analysis_policy(self, operation: str = "query") -> dict:
+        """Authoritative strict-mode policy for a requested operation.
+
+        Parse failures always block.  Declared approximations or unsupported
+        rules block coverage-sensitive operations (lint, verify, build,
+        review) but do not invalidate an unrelated geometry query.
+        """
+        data = self.analysis()
+        coverage = operation in {"lint", "verify", "build", "review", "probe", "suggest"}
+        blocking = bool(data["parse_errors"] or (coverage and (data["approximations"] or data["unsupported"])))
+        if data["parse_errors"]:
+            status = "incomplete"
+        elif blocking:
+            status = "incomplete"
+        elif data["approximations"] or data["unsupported"]:
+            status = "approximate"
+        else:
+            status = "complete"
+        return {
+            **data,
+            "operation": operation,
+            "status": status,
+            "blocking": blocking,
+            "coverage_sensitive": coverage,
+        }
+
+
     def sorted_findings(self) -> list[Finding]:
         return sorted(self.findings, key=lambda f: (f.doc, SEVERITY_ORDER.get(f.severity, 9), f.rule, f.box.y0, f.box.x0))
 
