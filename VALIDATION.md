@@ -149,7 +149,8 @@ it has its own parity evidence.
 - CI runs the suite on Windows and Linux for Python 3.10–3.13.
 - A wheel job builds the package, checks the packaged font metrics and license,
   installs into a clean venv without KiCad, and runs the CLI smoke tests.
-- Supported Python: 3.10–3.13. The local final run used 3.12.10.
+- Supported Python: 3.10–3.13. Local runs passed on 3.10, 3.12 and 3.13;
+  the CI matrix covers 3.10–3.13 on Windows and Linux.
 - The wheel was verified locally with `pcbnew` absent; `font_metrics.json` is
   packaged under `kicad_scene/data/`.
 
