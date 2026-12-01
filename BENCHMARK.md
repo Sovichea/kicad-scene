@@ -70,7 +70,7 @@ tree on the same machine, input and rule set. Ten repetitions, untraced timing:
   own pads and `nearest` hid real zero-distance neighbours. Restoring those
   comparisons is required for correct results.
 - The absolute cost remains acceptable for an interactive query: nearest is
-  23 ms p95 and space is 4.8 s p95 on a dense 1,558-item board. Space output is
+  28 ms p95 and space is 4.4 s p95 on a dense 1,558-item board. Space output is
   104 estimated tokens.
 - A future optimization should target `dist_poly_poly` with a distance limit
   and early rejection, or index candidate cells away from the target. It is
