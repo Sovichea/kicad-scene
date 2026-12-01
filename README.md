@@ -56,6 +56,9 @@ kicad-scene part --symbol "kicad/dongle.kicad_sym:L76KB-A58" \
 
 # cost of each surface
 kicad-scene tokens kicad/ct200h-dongle.kicad_pro --near U9
+
+# changed-area review: new/worsened vs improved/resolved/unchanged
+kicad-scene review before.json after.json --ref SW3 --known-overhang SW3 --tokens
 ```
 
 `build` writes:
@@ -84,8 +87,33 @@ Measured on the CT200h project (8 sheets + board, 1,739 board items):
 The full scene is an index and diff base, not something to paste into a
 context. The usual loop is: run `lint`, read the findings, run `zoom` at the
 point that matters, edit the KiCad file. After the first run use
-`kicad-scene diff before.json after.json` and send only the changed items and
-new findings.
+`kicad-scene review before.json after.json` and send only the changed-area
+findings. `diff` remains the raw item-level diff.
+
+## Changed-area review
+
+`review` compares two `scene.json` snapshots and classifies findings as
+`new`, `worsened`, `improved`, `resolved` or `unchanged`. Finding identity is
+stable across a measurement change, so a clearance that drops from 0.12 mm to
+0.08 mm is one worsened finding, not a new one plus a resolved one.
+
+Rule-specific measurements are compared with an explicit tolerance: linear
+values use 0.005 mm, areas use 0.01 mm², and counts use zero. The output shows
+the before and after value with units and the required value when the rule
+has one.
+
+Scope the review to a sheet, layer or reference. A reference scope covers both
+the old and new location, so a moved part is checked against unchanged
+neighbours at both positions. A scoped review still prints the project-wide
+count of new and worsened findings elsewhere. `--changed` scopes to every
+reference whose items moved or whose text changed.
+
+Build both snapshots with the same tool version; the stable ID does not depend
+on the measurement, but it does depend on the item UUIDs.
+
+Mechanical overhangs stay visible as `info`; pass `--known-overhang J1` to
+label an accepted one. A new pad or copper clearance finding on the same
+reference is still reported as a regression.
 
 Token counts are an estimate at four characters per token. They are useful
 for comparing surfaces, not for predicting a provider's exact bill.
@@ -99,6 +127,17 @@ A finding is a short, stable record with exact geometry:
     field      J1962 Type A male right…     box 195.82,69.06 40.25x1.85
     pin_number 5                            box 206.75,69.68 0.66x1.04
     hint: move one field or shorten the text
+```
+
+A changed-area review leads with regressions and keeps the rest as counts:
+
+```text
+project ct200h  findings 30 -> 25
+scope: ref=SW3
+new 0  worsened 0  improved 0  resolved 0  unchanged 3  |  known overhang 1
+known overhang SW3 (PCB-FOOTPRINT-OUTSIDE, info)
+outside scope: new 0  worsened 0  improved 0  resolved 6  unchanged 21
+tokens: review 71  full lint 1491  ratio 4.8%
 ```
 
 A region view replaces a screenshot:
@@ -226,8 +265,7 @@ without a screenshot. It does not edit the source of truth.
 
 ## Next
 
-- An MCP wrapper exposing `lint`, `zoom` and `diff` as tools.
-- Differential review: send only items that moved since the last scene.
+- An MCP wrapper exposing `lint`, `zoom`, `review` and `diff` as tools.
 - Net connectivity and zone-fill awareness.
 - Two-way suggestions (proposed coordinates), still applied by the agent.
 

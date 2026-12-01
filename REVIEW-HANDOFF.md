@@ -16,3 +16,32 @@ The CT200h parking-disconnect change at `6d8070c` added SW3, a left-edge slide s
 Use small before and after fixtures to verify that an unchanged finding ID with worse geometry is reported, a moved part can introduce a finding against an unchanged neighbor, and movement clears findings at the old location. Verify that unrelated regressions remain visible in the project-wide summary. Compare the focused text output against the full lint output on the same design using the existing token estimate.
 
 Use the scene to guide review and keep KiCad ERC and DRC as independent checks. Render a small 3D view only where physical fit or actuator orientation needs visual confirmation.
+
+## Implementation status
+
+Implemented in `src/kicad_scene/review.py` and the `review` CLI command.
+
+- `Finding.id` is now stable across measurement changes and item movement; the
+  message is excluded, and findings without UUIDs fall back to their box.
+- `review` classifies new, worsened, improved, resolved and unchanged with
+  rule-specific measurements, explicit tolerances and before/after units.
+- `--sheet`, `--layer`, `--ref` and `--changed` scope the review. Reference
+  scope unions the old and new item boxes, and details retain unchanged
+  neighbours that participate in a finding.
+- Output leads with new and worsened findings, summarizes the rest by count,
+  and always reports project-wide regressions outside the scope. `--expand`
+  lists the remaining statuses; `--geometry` adds raw item boxes.
+- `--known-overhang REF` labels an accepted mechanical overhang. A clearance
+  finding on the same reference is still reported as a regression.
+- `--tokens` compares the focused text with the full lint text using the
+  existing estimate.
+
+Acceptance fixtures are in `tests/fixtures/review/` and exercised by
+`tests/test_review.py`. The CT200h `6d8070c` review is recorded in
+`VALIDATION.md`; it measures 71 focused tokens against 1,491 full-lint tokens
+(4.8%).
+
+```powershell
+kicad-scene review before.json after.json --ref SW3 --known-overhang SW3 --tokens
+kicad-scene review before.json after.json --changed --known-overhang SW3
+```

@@ -103,6 +103,49 @@ The estimate is `ceil(characters / 4)`. It is useful for comparing surfaces,
 not for predicting a provider's exact bill. The practical loop is the first
 three rows; the last two are the cache and diff base.
 
+## Changed-area review
+
+`review` compares two `scene.json` snapshots and classifies each finding as
+new, worsened, improved, resolved or unchanged. Identity is based on the rule
+and item UUIDs, so measurement changes match instead of appearing as a pair of
+new and resolved findings. The default text output shows new and worsened
+details, counts the rest, and always reports regressions outside the scope.
+
+Acceptance fixtures live in `tests/fixtures/review/`:
+
+```powershell
+python -m pytest -q tests/test_review.py
+python -m kicad_scene review tests/fixtures/review/before.json `
+    tests/fixtures/review/after.json --ref SW3 --known-overhang J1 --tokens
+```
+
+| fixture check | result |
+| --- | --- |
+| same finding ID, clearance 0.12 → 0.08 mm | **worsened** |
+| moved SW3 introduces a finding against unchanged F1 | **new**, detail lists `SW3.1 / F1.1` |
+| moved SW3 clears the old SW3/J1 finding | **resolved** |
+| unrelated U9 regression outside scope | visible in the **outside scope** summary |
+| known J1 overhang | reported as **known overhang**, not masked |
+| area findings | shown in **mm²** with 0.01 mm² tolerance |
+
+On the CT200h parking-disconnect change (board-only snapshots, `6d8070c^` →
+`6d8070c`), scoped to SW3:
+
+| metric | result |
+| --- | --- |
+| findings | 30 → 25 |
+| scoped | new 0, unchanged 3, known overhang SW3 |
+| outside scope | resolved 6, unchanged 21 |
+| focused text | 71 tokens |
+| full lint text | 1,491 tokens |
+| ratio | **4.8%** |
+| `--changed` scope | 90 tokens, **6.0%** |
+
+The final commit has no new pad or silkscreen regressions around SW3; the
+intermediate clipping cases described in the handoff are covered by the
+fixtures, which exercise a new finding against an unchanged neighbour and a
+resolved finding at the old location.
+
 ## Demo: BRD4270B-inspired radio board
 
 A complete generated design lives in `demo/brd4270b`: EFR32FG25 915 MHz radio,
@@ -236,6 +279,11 @@ None of these were found by rendering; all are derived from geometry.
 ## Known limitations and noise
 
 - **No connectivity solver.** ERC and netlist export remain KiCad's job.
+- **Stable finding IDs rely on item UUIDs.** A moved item keeps its identity,
+  but an item whose UUID is regenerated (for example, a fallback ID in a
+  malformed file) can appear as resolved plus new rather than moved.
+- **Changed-area review compares snapshots.** Rebuild both `scene.json` files
+  after an edit; the review does not read the KiCad files directly.
 - **No zone fill or return-path analysis.** Keepout permissions are honoured,
   but filled copper is not modelled.
 - **Vertical pin names in library symbols** use the same placement rule as
