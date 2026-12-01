@@ -281,6 +281,7 @@ class SchematicLoader:
         self.scene = Scene(project=root.stem, root=str(root))
         self.loaded: dict[Path, str] = {}
         self.page = 0
+        self.geometry_cache: dict[tuple[str, int, int], tuple[list, list]] = {}
 
     def load(self) -> Scene:
         self._load_sheet(self.root, self.root.stem, None)
@@ -503,7 +504,12 @@ class SchematicLoader:
 
         body = None
         if lib_symbol is not None:
-            pins, graphics = self._lib_geometry(lib_symbol, unit, style)
+            cache_key = (lib_id, unit, style)
+            geometry = self.geometry_cache.get(cache_key)
+            if geometry is None:
+                geometry = self._lib_geometry(lib_symbol, unit, style)
+                self.geometry_cache[cache_key] = geometry
+            pins, graphics = geometry
             for index, pin in enumerate(pins):
                 p0, p1 = self._pin_endpoints(pin, origin, angle, mirror)
                 width = 0.1524
@@ -623,66 +629,23 @@ class SchematicLoader:
         numbers_hidden: bool,
         index: int,
     ) -> list[Item]:
-        dx = p1[0] - p0[0]
-        dy = p1[1] - p0[1]
-        length = math.hypot(dx, dy)
-        if length < 1e-9:
-            return []
-        ux, uy = dx / length, dy / length
+        from .pintext import pin_text_layouts
+
         items: list[Item] = []
-        number = str(sexpr.value(pin, "number", ""))
-        name = str(sexpr.value(pin, "name", ""))
-        horizontal = abs(ux) >= abs(uy)
-        angle = 0.0 if horizontal else 90.0
-        if horizontal:
-            if ux >= 0:
-                hjust = "left"
-            else:
-                hjust = "right"
-        else:
-            # local +x points up at 90 degrees; a body below needs text down
-            hjust = "left" if uy > 0 else "right"
-        if name and not names_hidden:
-            name_effects = _effects(sexpr.child(sexpr.child(pin, "name"), "effects"))
-            name_effects["horizontal"] = hjust
-            name_effects["vertical"] = "center"
-            size = name_effects["size"]
-            offset = names_offset
-            anchor = (p1[0] + ux * offset, p1[1] + uy * offset)
+        for entry in pin_text_layouts(pin, p0, p1, names_offset, names_hidden, numbers_hidden):
+            effects = entry["effects"]
+            anchor = entry["anchor"]
             items.append(
                 _text_item(
                     doc,
-                    "pin_name",
-                    f"{symbol_uid}:pin:{index}:name",
-                    name,
-                    (anchor[0], anchor[1], angle),
-                    name_effects,
+                    entry["kind"],
+                    f"{symbol_uid}:pin:{index}:{entry['kind']}",
+                    entry["text"],
+                    (anchor[0], anchor[1], entry["angle"]),
+                    effects,
                     mode="property",
                     parent=symbol_uid,
-                    meta={"pin": number, "field": "pin_name"},
-                )
-            )
-        if number and not numbers_hidden:
-            number_effects = _effects(sexpr.child(sexpr.child(pin, "number"), "effects"))
-            number_effects["horizontal"] = "center"
-            number_effects["vertical"] = "center"
-            size = number_effects["size"]
-            gap = size / 2 + 0.2
-            if horizontal:
-                anchor = ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2 - gap)
-            else:
-                anchor = ((p0[0] + p1[0]) / 2 - gap, (p0[1] + p1[1]) / 2)
-            items.append(
-                _text_item(
-                    doc,
-                    "pin_number",
-                    f"{symbol_uid}:pin:{index}:number",
-                    number,
-                    (anchor[0], anchor[1], angle),
-                    number_effects,
-                    mode="property",
-                    parent=symbol_uid,
-                    meta={"pin": number, "field": "pin_number"},
+                    meta={"pin": entry["pin"], "field": entry["field"]},
                 )
             )
         return items
@@ -724,29 +687,25 @@ class SchematicLoader:
         return p0, p1
 
     def _self_check(self) -> None:
-        from .geom import dist_point_seg
+        from .geom import SegmentIndex, dist_point_seg
 
-        endpoints = []
-        segments = []
+        exact = {}
+        pins = []
+        indexes = {}
         for doc in self.scene.docs:
+            entries = [(item.uid, prim) for item in doc.items if item.kind in ("wire", "bus") for prim in item.prims if isinstance(prim, Seg)]
+            indexes[doc.name] = SegmentIndex(entries)
             for item in doc.items:
                 if item.kind in ("wire", "bus"):
                     for point in item.meta.get("points", []):
-                        endpoints.append((item.doc, point[0], point[1], "wire"))
-                    for prim in item.prims:
-                        if isinstance(prim, Seg):
-                            segments.append((item.doc, prim))
+                        exact[(item.doc, round(point[0] * 100), round(point[1] * 100))] = "wire"
                 elif item.kind == "junction":
                     at = item.meta.get("at", [0, 0])
-                    endpoints.append((item.doc, at[0], at[1], "junction"))
+                    exact[(item.doc, round(at[0] * 100), round(at[1] * 100))] = "junction"
                 elif item.kind in ("no_connect", "label", "global_label", "hierarchical_label", "sheetpin"):
                     at = item.meta.get("anchor") or item.meta.get("at")
                     if at:
-                        endpoints.append((item.doc, at[0], at[1], item.kind))
-        exact = {}
-        pins = []
-        for doc, x, y, kind in endpoints:
-            exact[(doc, round(x * 100), round(y * 100))] = kind
+                        exact[(item.doc, round(at[0] * 100), round(at[1] * 100))] = item.kind
         for item in self.scene.by_kind("pin"):
             point = item.meta.get("endpoint", (0, 0))
             pins.append((item, point))
@@ -764,12 +723,11 @@ class SchematicLoader:
             if key in exact or pin_points.get(key, 0) > 1:
                 matched += 1
                 continue
-            for doc, seg in segments:
-                if doc != item.doc:
-                    continue
-                if dist_point_seg(point, seg) < 0.005:
-                    matched += 1
-                    break
+            index = indexes.get(item.doc)
+            if index is None:
+                continue
+            if any(dist_point_seg(point, seg) < 0.005 for _, seg in index.query_point(point, 0.02)):
+                matched += 1
         self.scene.meta["pin_endpoints"] = {"visible": visible, "matched": matched}
         self.scene.meta["pin_match_ratio"] = round(matched / visible, 4) if visible else 0.0
 

@@ -6,7 +6,7 @@ import math
 from collections import defaultdict
 from dataclasses import dataclass, field
 
-from .geom import Box, Poly, Seg, dist_box_seg, dist_point_poly, dist_point_seg, dist_poly_poly, dist_seg_seg, point_in_poly, segs_intersect
+from .geom import Box, Poly, Seg, box_gap, dist_box_seg, dist_point_poly, dist_point_seg, dist_poly_poly, dist_seg_seg, point_in_poly, segs_intersect
 from .scene import Finding, Item, Scene
 
 TEXT_KINDS = (
@@ -29,7 +29,7 @@ class Options:
     hole_clearance: float = 0.25
     hole_to_hole: float = 0.25
     min_drill: float = 0.3
-    min_silk_text: float = 0.8
+    min_silk_text: float = 0.0
     min_silk_thickness: float = 0.08
     courtyard_margin: float = 0.0
     text_margin: float = 0.0
@@ -88,7 +88,7 @@ def _filter(findings: list[Finding], options: Options) -> list[Finding]:
             continue
         if any(uid in options.ignore_uids for uid in finding.uids):
             continue
-        key = (finding.rule, tuple(sorted(finding.uids)))
+        key = finding.id
         if key in seen:
             continue
         seen.add(key)
@@ -99,7 +99,7 @@ def _filter(findings: list[Finding], options: Options) -> list[Finding]:
 
 
 def _add(scene: Scene, rule: str, severity: str, doc: str, message: str, items: list[Item], measured: dict | None = None, hint: str = "", box: Box | None = None) -> None:
-    if not items:
+    if not items and box is None:
         return
     if box is None:
         box = items[0].box
@@ -264,66 +264,69 @@ def _lint_schematic(scene: Scene, doc, options: Options) -> None:
 
 
 def _wire_rules(scene: Scene, doc, options: Options) -> None:
+    from .geom import SegmentIndex
+
     wires = [item for item in doc.items if item.kind in ("wire", "bus")]
     if not wires:
         return
-    segments = [(item, seg) for item in wires for seg in _segments(item)]
-    junction_points = []
-    for item in doc.items:
-        if item.kind == "junction":
-            at = item.meta.get("at", [0, 0])
-            junction_points.append((at[0], at[1]))
-        elif item.kind in ("wire", "bus"):
-            for point in item.meta.get("points", []):
-                junction_points.append((point[0], point[1]))
-        elif item.kind in ("label", "global_label", "hierarchical_label", "sheetpin", "no_connect"):
-            at = item.meta.get("anchor") or item.meta.get("at")
-            if at:
-                junction_points.append((at[0], at[1]))
-
-    def near_junction(point):
-        return any(abs(point[0] - x) < 0.01 and abs(point[1] - y) < 0.01 for x, y in junction_points)
-
-    for index, (item, seg) in enumerate(segments):
-        for other_item, other in segments[index + 1 :]:
-            if item is other_item:
+    entries = [(item, seg) for item in wires for seg in _segments(item)]
+    index = SegmentIndex(entries, cell=2.0)
+    compared = set()
+    for item, seg in entries:
+        if seg.length < 0.01:
+            continue
+        for other_item, other in index.query(seg.box, 0.02):
+            if other_item is item or other.length < 0.01:
                 continue
-            if item.doc != other_item.doc:
+            key = (id(seg), id(other)) if id(seg) < id(other) else (id(other), id(seg))
+            if key in compared:
                 continue
-            if seg.length < 0.01 or other.length < 0.01:
-                continue
-            if _collinear_overlap(seg, other) > 0.02:
-                _add(scene, "SCH-WIRE-OVERLAP", "error", doc.name, "wire segments overlap collinearly", [item, other_item], {"overlap": round(_collinear_overlap(seg, other), 3)}, "remove the duplicate segment")
+            compared.add(key)
+            overlap = _collinear_overlap(seg, other)
+            if overlap > 0.02:
+                _add(scene, "SCH-WIRE-OVERLAP", "error", doc.name, "wire segments overlap collinearly", [item, other_item], {"overlap": round(overlap, 3)}, "remove the duplicate segment")
                 continue
             intersection = _seg_intersection(seg, other)
             if intersection is None:
                 continue
-            interior_first = dist_point_seg(intersection, seg) < 0.001 and not _is_endpoint(intersection, seg)
-            interior_second = dist_point_seg(intersection, other) < 0.001 and not _is_endpoint(intersection, other)
-            if interior_first and interior_second and not near_junction(intersection):
+            interior_first = not _is_endpoint(intersection, seg)
+            interior_second = not _is_endpoint(intersection, other)
+            if interior_first and interior_second:
                 _add(scene, "SCH-WIRE-CROSS", "warn", doc.name, "wires cross without a junction", [item, other_item], {"at": [round(intersection[0], 3), round(intersection[1], 3)]}, "add a junction if the crossing is intentional")
-            elif (interior_first or interior_second) and not near_junction(intersection):
-                _add(scene, "SCH-WIRE-T", "warn", doc.name, "wire branch joins without a junction", [item, other_item], {"at": [round(intersection[0], 3), round(intersection[1], 3)]}, "add a junction at the branch")
 
-    # dangling endpoints
-    points = []
-    for item, seg in segments:
-        points.append((item.doc, seg, seg.a, "start"))
-        points.append((item.doc, seg, seg.b, "end"))
-    for doc_name, seg, point, end in points:
-        if _point_connected(point, seg, doc_name, segments, junction_points):
-            continue
-        _add(
-            scene,
-            "SCH-WIRE-DANGLING",
-            "warn",
-            doc.name,
-            f"wire {end} is not connected",
-            [],
-            {"at": [round(point[0], 3), round(point[1], 3)]},
-            "extend the wire or add a no-connect",
-            box=Box.around(point[0], point[1], 0.4),
-        )
+    anchors = set()
+    for item in doc.items:
+        if item.kind in ("junction", "no_connect", "label", "global_label", "hierarchical_label", "sheetpin"):
+            at = item.meta.get("anchor") or item.meta.get("at")
+            if at:
+                anchors.add((round(at[0] * 100), round(at[1] * 100)))
+        elif item.kind == "pin" and not item.hidden:
+            at = item.meta.get("endpoint")
+            if at:
+                anchors.add((round(at[0] * 100), round(at[1] * 100)))
+    endpoint_counts = {}
+    for item, seg in entries:
+        for point in (seg.a, seg.b):
+            key = (round(point[0] * 100), round(point[1] * 100))
+            endpoint_counts[key] = endpoint_counts.get(key, 0) + 1
+    for item, seg in entries:
+        for point, end in ((seg.a, "start"), (seg.b, "end")):
+            key = (round(point[0] * 100), round(point[1] * 100))
+            if key in anchors or endpoint_counts.get(key, 0) > 1:
+                continue
+            if any(other is not seg and dist_point_seg(point, other) < 0.005 for _, other in index.query_point(point, 0.02)):
+                continue
+            _add(
+                scene,
+                "SCH-WIRE-DANGLING",
+                "warn",
+                doc.name,
+                f"wire {end} is not connected",
+                [],
+                {"at": [round(point[0], 3), round(point[1], 3)]},
+                "extend the wire or add a no-connect",
+                box=Box.around(point[0], point[1], 0.4),
+            )
 
 
 def _point_connected(point, own_seg, doc_name, segments, junctions) -> bool:
@@ -465,11 +468,11 @@ def _lint_board(scene: Scene, doc, options: Options) -> None:
         for pad in pad_grid.query(line.box, 0.05):
             if _text_side(line) not in _pad_sides(pad):
                 continue
-            distance = _distance_item_item(line, pad)
+            distance = _distance_item_item(line, pad, 0.0)
             if distance <= 0.0:
                 _add(scene, "PCB-SILK-PAD", "warn", doc.name, "silkscreen crosses a pad opening", [line, pad], {"distance": round(distance, 3)}, "trim the silk outline")
         for edge in edges:
-            if _distance_item_item(line, edge) <= 0.001:
+            if _distance_item_item(line, edge, 0.001) <= 0.001:
                 _add(scene, "PCB-SILK-EDGE", "warn", doc.name, "silkscreen is clipped by the board edge", [line, edge], hint="clip the silk to the board edge")
 
     # courtyard
@@ -479,7 +482,7 @@ def _lint_board(scene: Scene, doc, options: Options) -> None:
                 continue
             if item.box.overlap(other.box)[2] <= 0.005:
                 continue
-            distance = _distance_item_item(item, other)
+            distance = _distance_item_item(item, other, 0.005)
             if distance < 0.005:
                 _add(scene, "PCB-COURTYARD-OVERLAP", "warn", doc.name, "courtyards overlap", [item, other], {"distance": round(distance, 3)}, "move one footprint or trim the courtyard")
 
@@ -497,7 +500,7 @@ def _lint_board(scene: Scene, doc, options: Options) -> None:
                 continue
             if pad.net == other.net:
                 continue
-            distance = _distance_item_item(pad, other)
+            distance = _distance_item_item(pad, other, options.clearance)
             if distance < options.clearance - 0.001:
                 _add(scene, "PCB-PAD-PAD", "error", doc.name, f"pad clearance {distance:.2f} mm is below {options.clearance:.2f} mm", [pad, other], {"clearance": round(distance, 3), "required": options.clearance}, "move the pads or reduce their size")
 
@@ -529,7 +532,7 @@ def _lint_board(scene: Scene, doc, options: Options) -> None:
                 continue
             if any(point_in_poly(center, poly.points) for poly in polys):
                 continue
-            metal = min(_distance_point_poly(center, poly) for poly in polys)
+            metal = min(dist_point_poly(center, poly) for poly in polys)
             gap = metal - radius
             if gap < options.hole_clearance - 0.001:
                 _add(scene, "PCB-HOLE-CLEARANCE", "error", doc.name, f"hole to copper {gap:.2f} mm is below {options.hole_clearance:.2f} mm", [hole, pad], {"clearance": round(gap, 3)}, "move the hole or the pad")
@@ -541,7 +544,7 @@ def _lint_board(scene: Scene, doc, options: Options) -> None:
                 continue
             if track.net and pad.net and track.net == pad.net:
                 continue
-            distance = _distance_item_item(track, pad)
+            distance = _distance_item_item(track, pad, options.clearance)
             if distance < options.clearance - 0.001:
                 _add(scene, "PCB-TRACK-PAD", "error", doc.name, f"track to pad clearance {distance:.2f} mm", [track, pad], {"clearance": round(distance, 3)}, "reduce the clearance requirement or move the track")
         for other in track_grid.query(track.box, options.clearance):
@@ -549,20 +552,22 @@ def _lint_board(scene: Scene, doc, options: Options) -> None:
                 continue
             if track.net and other.net and track.net == other.net:
                 continue
-            distance = _distance_item_item(track, other)
+            distance = _distance_item_item(track, other, options.clearance)
             if distance < options.clearance - 0.001:
                 _add(scene, "PCB-TRACK-TRACK", "error", doc.name, f"track clearance {distance:.2f} mm", [track, other], {"clearance": round(distance, 3)}, "move one track")
         for via in via_grid.query(track.box, options.clearance):
             if track.net and via.net and track.net == via.net:
                 continue
-            distance = _distance_item_item(track, via)
+            distance = _distance_item_item(track, via, options.clearance)
             if distance < options.clearance - 0.001:
                 _add(scene, "PCB-TRACK-VIA", "error", doc.name, f"track to via clearance {distance:.2f} mm", [track, via], {"clearance": round(distance, 3)}, "move the via")
 
     # copper to board edge
     if edges:
         for item in pads + tracks:
-            distance = min(_distance_item_item(item, edge) for edge in edges)
+            distance = min(_distance_item_item(item, edge, options.copper_edge) for edge in edges)
+            if item.kind == "track":
+                distance = max(0.0, distance - item.meta.get("width", 0.0) / 2)
             if distance < options.copper_edge - 0.001:
                 _add(scene, "PCB-COPPER-EDGE", "error", doc.name, f"copper is {distance:.2f} mm from the board edge", [item], {"clearance": round(distance, 3), "required": options.copper_edge}, "move the copper inward")
 
@@ -573,10 +578,22 @@ def _lint_board(scene: Scene, doc, options: Options) -> None:
 
     # keepouts
     for zone in [item for item in items if item.kind == "keepout"]:
+        polys = _polys(zone)
+        restrictions = zone.meta.get("keepout", {})
         for item in pads + tracks + vias:
+            kind = "pads" if item.kind == "pad" else "tracks" if item.kind == "track" else "vias"
+            if restrictions.get(kind) != "not_allowed":
+                continue
             if zone.layer and item.layer and not (set(zone.layer.split(",")) & set(item.layer.split(","))):
                 continue
-            if _distance_item_item(zone, item) <= 0.0:
+            points = []
+            for prim in item.prims:
+                if isinstance(prim, Seg):
+                    points.extend([prim.a, prim.b])
+                elif isinstance(prim, Poly):
+                    points.extend(prim.points[:8])
+            points.append(item.box.center)
+            if any(point_in_poly(point, poly.points) for poly in polys for point in points):
                 _add(scene, "PCB-KEEPOUT", "error", doc.name, "copper enters a keepout area", [zone, item], hint="move the copper outside the keepout")
 
     # duplicate designators
@@ -588,10 +605,6 @@ def _lint_board(scene: Scene, doc, options: Options) -> None:
             _add(scene, "PCB-DUPLICATE-REF", "error", doc.name, f"duplicate reference {footprint.ref}", [seen[footprint.ref], footprint], hint="renumber one footprint")
         else:
             seen[footprint.ref] = footprint
-
-
-def _distance_point_poly(point: tuple[float, float], poly: Poly) -> float:
-    return dist_point_poly(point, poly)
 
 
 def _distance_box_item(box: Box, item: Item) -> float:
@@ -607,10 +620,119 @@ def _distance_box_item(box: Box, item: Item) -> float:
     return best
 
 
-def _distance_item_item(first: Item, second: Item) -> float:
-    if not first.box.intersects(second.box):
-        # quick rejection still needs a real distance for clearance reports
-        pass
+def _effective_pad_size(pad: Item) -> tuple[float, float]:
+    width, height = pad.meta.get("size", [0.0, 0.0])
+    angle = pad.meta.get("angle", 0.0) % 360.0
+    if round(angle / 90.0) % 2 == 1:
+        width, height = height, width
+    return width, height
+
+
+def _pad_inner(pad: Item):
+    shape = pad.meta.get("shape", "")
+    if shape not in ("rect", "roundrect", "oval", "circle"):
+        return None
+    angle = pad.meta.get("angle", 0.0) % 90.0
+    if angle > 1e-6:
+        return None
+    width, height = _effective_pad_size(pad)
+    radius = pad.meta.get("radius", 0.0)
+    return (pad.meta["center"][0], pad.meta["center"][1], max(0.0, width / 2 - radius), max(0.0, height / 2 - radius), radius)
+
+
+def _pad_pad_distance(first: Item, second: Item) -> float | None:
+    a = _pad_inner(first)
+    b = _pad_inner(second)
+    if a is None or b is None:
+        return None
+    dx = max(0.0, abs(a[0] - b[0]) - a[2] - b[2])
+    dy = max(0.0, abs(a[1] - b[1]) - a[3] - b[3])
+    if dx == 0.0 and dy == 0.0:
+        return 0.0
+    return max(0.0, math.hypot(dx, dy) - a[4] - b[4])
+
+
+def _point_pad_distance(point: tuple[float, float], pad: Item) -> float | None:
+    inner = _pad_inner(pad)
+    if inner is None:
+        return None
+    dx = max(0.0, abs(point[0] - inner[0]) - inner[2])
+    dy = max(0.0, abs(point[1] - inner[1]) - inner[3])
+    return max(0.0, math.hypot(dx, dy) - inner[4])
+
+
+def _seg_pad_distance(seg: Seg, pad: Item) -> float | None:
+    inner = _pad_inner(pad)
+    if inner is None:
+        return None
+    cx, cy, hw, hh, radius = inner
+    x0, x1 = cx - hw, cx + hw
+    y0, y1 = cy - hh, cy + hh
+    if (x0 <= seg.a[0] <= x1 and y0 <= seg.a[1] <= y1) or (x0 <= seg.b[0] <= x1 and y0 <= seg.b[1] <= y1):
+        return 0.0
+    if hw <= 0 and hh <= 0:
+        gap = dist_point_seg((cx, cy), seg)
+    elif hw <= 0:
+        gap = min(dist_seg_seg(seg, Seg((cx, y0), (cx, y1))), _dist_point_box(seg.a, x0, y0, x1, y1), _dist_point_box(seg.b, x0, y0, x1, y1))
+    elif hh <= 0:
+        gap = min(dist_seg_seg(seg, Seg((x0, cy), (x1, cy))), _dist_point_box(seg.a, x0, y0, x1, y1), _dist_point_box(seg.b, x0, y0, x1, y1))
+    else:
+        edges = (
+            Seg((x0, y0), (x1, y0)),
+            Seg((x1, y0), (x1, y1)),
+            Seg((x1, y1), (x0, y1)),
+            Seg((x0, y1), (x0, y0)),
+        )
+        gap = min(dist_seg_seg(seg, edge) for edge in edges)
+    return max(0.0, gap - radius)
+
+
+def _dist_point_box(point: tuple[float, float], x0: float, y0: float, x1: float, y1: float) -> float:
+    dx = max(x0 - point[0], 0.0, point[0] - x1)
+    dy = max(y0 - point[1], 0.0, point[1] - y1)
+    return math.hypot(dx, dy)
+
+
+def _distance_item_item(first: Item, second: Item, limit: float = math.inf) -> float:
+    gap = box_gap(first.box, second.box)
+    if gap > limit:
+        return gap
+    if first.kind == "pad" and second.kind == "pad":
+        fast = _pad_pad_distance(first, second)
+        if fast is not None:
+            return fast
+    if first.kind == "pad" and second.kind == "track":
+        values = [_seg_pad_distance(seg, first) for seg in _segments(second)]
+        if all(value is not None for value in values):
+            return max(0.0, min(values) - second.meta.get("width", 0.0) / 2)
+    if second.kind == "pad" and first.kind == "track":
+        values = [_seg_pad_distance(seg, second) for seg in _segments(first)]
+        if all(value is not None for value in values):
+            return max(0.0, min(values) - first.meta.get("width", 0.0) / 2)
+    if first.kind == "track" and second.kind == "track":
+        best = min((dist_seg_seg(a, b) for a in _segments(first) for b in _segments(second)), default=float("inf"))
+        if best != float("inf"):
+            return max(0.0, best - first.meta.get("width", 0.0) / 2 - second.meta.get("width", 0.0) / 2)
+    if second.kind == "pad" and first.kind == "via":
+        fast = _point_pad_distance(first.meta.get("at", (0, 0)), second)
+        if fast is not None:
+            return max(0.0, fast - first.meta.get("size", 0.0) / 2)
+    if first.kind == "pad" and second.kind == "via":
+        fast = _point_pad_distance(second.meta.get("at", (0, 0)), first)
+        if fast is not None:
+            return max(0.0, fast - second.meta.get("size", 0.0) / 2)
+    if first.kind == "track" and second.kind == "via":
+        values = [
+            max(0.0, dist_point_seg(second.meta.get("at", (0, 0)), seg) - second.meta.get("size", 0.0) / 2 - first.meta.get("width", 0.0) / 2)
+            for seg in _segments(first)
+        ]
+        return min(values) if values else float("inf")
+    if second.kind == "track" and first.kind == "via":
+        values = [
+            max(0.0, dist_point_seg(first.meta.get("at", (0, 0)), seg) - first.meta.get("size", 0.0) / 2 - second.meta.get("width", 0.0) / 2)
+            for seg in _segments(second)
+        ]
+        return min(values) if values else float("inf")
     best = float("inf")
     for a in first.prims:
         for b in second.prims:
@@ -622,6 +744,8 @@ def _distance_item_item(first: Item, second: Item) -> float:
                 best = min(best, min(dist_seg_seg(a, edge) for edge in b.segments()))
             elif isinstance(a, Poly) and isinstance(b, Seg):
                 best = min(best, min(dist_seg_seg(edge, b) for edge in a.segments()))
+            if best == 0.0:
+                return 0.0
     if best == float("inf"):
         return 0.0 if first.box.intersects(second.box) else float("inf")
     return best

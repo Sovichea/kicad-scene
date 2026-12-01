@@ -3,27 +3,210 @@
 Render KiCad designs as reviewable text instead of pictures.
 
 `kicad-scene` reads schematics, boards, symbol libraries and footprint
-libraries and turns them into geometry plus lint findings.  Text boxes come
-from KiCad's own stroke-font metrics, so overlap and clearance checks are
-computed, not eyeballed.  No image is generated at review time.
+libraries and turns them into geometry plus lint findings. Text boxes come
+from KiCad's own stroke-font metrics, so overlaps and clearances are
+computed, not eyeballed. No image is generated at review time.
+
+This is the review half of an AI design loop. The agent creates and edits the
+KiCad files; this tool answers "what is wrong with the geometry right now?"
+with a short list of text findings.
 
 ## Status
 
-Work in progress.  See `VALIDATION.md` for results against real projects.
+Working proof of concept. Validated against the CT200h project, the KiCad
+demo projects and samples of the KiCad stock libraries. See
+[VALIDATION.md](VALIDATION.md).
 
 ## Install
 
 ```powershell
 pip install -e .
+kicad-scene --help
 ```
 
-## Commands
+Runtime dependencies: Python 3.10+ and the standard library. KiCad is only
+needed by the validation tools and by the ground-truth scripts.
+
+## Quick start
 
 ```powershell
-kicad-scene build kicad/ct200h-dongle.kicad_pro -o outputs/scene
+# whole project: schematic hierarchy + board
+kicad-scene build kicad/ct200h-dongle.kicad_pro -o outputs/ct200h
 kicad-scene lint  kicad/ct200h-dongle.kicad_pro
-kicad-scene zoom  kicad/ct200h-dongle.kicad_pro --near U9 --radius 12
-kicad-scene map   kicad/ct200h-dongle.kicad_pcb --area 60,70,30,20
-kicad-scene lib   kicad/dongle.kicad_sym
-kicad-scene part  --symbol kicad/dongle.kicad_sym:LC76GABMD --footprint kicad/Dongle_RF.pretty:Quectel_L76K
+
+# a region around a reference, for a text "screenshot"
+kicad-scene zoom kicad/ct200h-dongle.kicad_pro --near U9 --radius 12 --doc "ESP32-H2 and BLE"
+
+# coarse layout, one character per cell
+kicad-scene map kicad/ct200h-dongle.kicad_pcb --width 90
+
+# part definitions
+kicad-scene lib kicad/dongle.kicad_sym
+kicad-scene part --symbol "kicad/dongle.kicad_sym:L76KB-A58" \
+                 --footprint "kicad/Dongle_RF.pretty:Quectel_L76K"
+
+# cost of each surface
+kicad-scene tokens kicad/ct200h-dongle.kicad_pro --near U9
 ```
+
+`build` writes:
+
+| file | content |
+| --- | --- |
+| `index.json` | per-document counts, page size, bounding boxes |
+| `findings.json` | stable findings with item IDs and exact measurements |
+| `findings.txt` | the short form to put in an agent context |
+| `report.md` | the full human-readable report |
+| `scene.json` | every item and primitive; cache and diff base |
+| `scene.kicadscn` | line-oriented scene index |
+
+## Why it saves tokens
+
+Measured on the CT200h project (8 sheets + board, 1,739 board items):
+
+| surface | characters | estimated tokens |
+| --- | ---: | ---: |
+| index | 1,720 | 430 |
+| findings (35) | 8,808 | 2,202 |
+| zoom around U9 | 3,763 | 941 |
+| full scene DSL | 326,412 | 81,603 |
+| full scene JSON | 1,915,727 | 478,932 |
+
+The full scene is an index and diff base, not something to paste into a
+context. The usual loop is: run `lint`, read the findings, run `zoom` at the
+point that matters, edit the KiCad file. After the first run use
+`kicad-scene diff before.json after.json` and send only the changed items and
+new findings.
+
+Token counts are an estimate at four characters per token. They are useful
+for comparing surfaces, not for predicting a provider's exact bill.
+
+## Rules
+
+### Schematic
+
+| rule | meaning |
+| --- | --- |
+| `SCH-TEXT-TEXT` | visible text boxes overlap (includes pin names and numbers) |
+| `SCH-TEXT-WIRE` | text covers a wire |
+| `SCH-TEXT-GRAPHIC` | text crosses a block border or symbol body line |
+| `SCH-TEXT-PIN` | text covers a pin line |
+| `SCH-TEXT-SHEET` | text crosses a hierarchical sheet border |
+| `SCH-SYMBOL-SYMBOL` | symbol bodies overlap |
+| `SCH-WIRE-OVERLAP` | duplicate or collinear wire segments |
+| `SCH-WIRE-CROSS` | wires cross without a junction |
+| `SCH-WIRE-DANGLING` | a wire endpoint touches nothing |
+| `SCH-TEXT-OUTSIDE` | text extends outside the page |
+
+### Board
+
+| rule | meaning |
+| --- | --- |
+| `PCB-TEXT-TEXT` | silkscreen text overlaps |
+| `PCB-TEXT-PAD` | silkscreen text covers a pad |
+| `PCB-TEXT-SILK` | text crosses other silkscreen artwork |
+| `PCB-TEXT-SIZE` | text below the optional project minimum height |
+| `PCB-SILK-PAD` | silkscreen crosses a pad opening |
+| `PCB-SILK-EDGE` | silkscreen is clipped by the board edge |
+| `PCB-COURTYARD-OVERLAP` | courtyards overlap |
+| `PCB-PAD-PAD` | copper pad clearance |
+| `PCB-PAD-GAP` | pads within one footprint are too close |
+| `PCB-DRILL-RANGE` | drill below the project minimum |
+| `PCB-HOLE-HOLE` | hole-to-hole spacing |
+| `PCB-HOLE-CLEARANCE` | hole-to-copper spacing |
+| `PCB-TRACK-PAD` | track-to-pad clearance |
+| `PCB-TRACK-TRACK` | track-to-track clearance |
+| `PCB-TRACK-VIA` | track-to-via clearance |
+| `PCB-COPPER-EDGE` | copper-to-board-edge clearance |
+| `PCB-FOOTPRINT-OUTSIDE` | a footprint extends past the outline |
+| `PCB-KEEPOUT` | copper enters a keepout |
+| `PCB-DUPLICATE-REF` | two footprints share a reference |
+
+### Symbols and footprints
+
+| rule | meaning |
+| --- | --- |
+| `SYM-FIELD-STACK` | Reference and Value share one anchor |
+| `SYM-FIELD-VISIBLE` | Datasheet or other administrative field is visible |
+| `SYM-FOOTPRINT-MISSING` | symbol has no footprint assignment |
+| `SYM-BODY-MISSING` | symbol has no body graphics |
+| `SYM-PIN-DUP-NUMBER` | duplicate pin numbers without a stacked/jumper intent |
+| `SYM-PIN-STACKED` | pins share a connection point |
+| `SYM-PIN-GRID` | pin endpoints off the 1.27 or 0.635 mm grid |
+| `SYM-PIN-LENGTH` | mixed pin lengths |
+| `SYM-TEXT-TEXT` | field, pin name or pin number text overlaps |
+| `FP-COURTYARD-MISSING` | no courtyard |
+| `FP-COURTYARD-SMALL` | courtyard does not enclose the pads |
+| `FP-SILK-PAD` | silkscreen crosses a pad |
+| `FP-TEXT-PAD` | silkscreen text covers a pad |
+| `FP-TEXT-TEXT` | silkscreen text overlaps |
+| `FP-PAD-DUP` | repeated pad number |
+| `FP-PAD-EMPTY` | unnumbered pad |
+| `FP-DRILL` | drill is not smaller than the pad |
+| `FP-ANNULAR` | annular ring below 0.10 mm |
+| `FP-PAD-GAP` | pads within one footprint are too close |
+| `FP-MODEL-MISSING` | no 3D model |
+| `FP-PAD-ONE` | no pad numbered 1 |
+
+`kicad-scene part` checks that every symbol pin number has a footprint pad
+and reports missing or extra numbers. An optional JSON pin map can also check
+names, types and pad numbers:
+
+```json
+{
+  "pins": [
+    {"number": "1", "name": "GND", "type": "power_in", "pad": "1"},
+    {"number": "2", "name": "TXD", "type": "output", "pad": "2"}
+  ]
+}
+```
+
+## How the text geometry works
+
+KiCad's stroke font has no kerning: a string's width is the sum of per-glyph
+advances, and its ink is the union of per-glyph outlines. `tools/gen_font_metrics.py`
+measures the advances and centreline ink boxes with `pcbnew` at a 1 mm text
+size, for normal and bold text, and writes `src/kicad_scene/data/font_metrics.json`.
+At review time the tool scales those numbers by the item's size, adds half the
+stroke width and applies the item's justification and rotation.
+
+That is why this works without rasterising anything:
+
+- 381 pads match `pcbnew` exactly; 57 visible board references match its text
+  boxes to 0.004 mm.
+- All 425 visible schematic pins land on drawn geometry.
+- The 3 text overlaps found in the schematic are exactly the 3 overlaps in
+  the SVG path geometry, with no extra or missed pairs.
+- Schematic free text and fields match the SVG path boxes to a median under
+  0.1 mm; pin names and numbers are within about 0.2 mm.
+
+The schematic has a few calibrated vertical/justification constants (for
+example, free text sits half a line height above its anchor). They were fitted
+against the rendered SVG export and are covered by the validation harness.
+
+## Limitations
+
+- No connectivity solver. ERC and netlist export remain KiCad's job.
+- No zone fill, thermal or return-path analysis.
+- Outline fonts and custom fonts fall back to approximate metrics.
+- Text on arcs and arbitrary angles uses the same glyph metrics but a
+  conservative bounding box.
+- Some vertical pin-name placement in library symbols is approximate.
+- The board rules check the geometry in the file, not the fabricated result.
+
+## Reproduce the validation
+
+See [VALIDATION.md](VALIDATION.md) for the measured checks and the corpus
+summaries.
+
+```powershell
+$kicadPy = "C:/Program Files/KiCad/10.0/bin/python.exe"
+& $kicadPy tools/validate_project.py `
+    --project C:/Users/Sovichea/Documents/esp32h2-obd2-ct200h/kicad/ct200h-dongle.kicad_pro `
+    --output outputs/validation-ct200h
+
+python tools/stress.py "C:/Program Files/KiCad/10.0/share/kicad/demos"
+python tools/stress.py "C:/Program Files/KiCad/10.0/share/kicad/symbols" --output outputs/stress-stock-final
+```
+
+Generated artifacts stay under `outputs/`, which is ignored by Git.

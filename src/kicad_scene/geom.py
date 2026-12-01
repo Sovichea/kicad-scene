@@ -281,6 +281,13 @@ def dist_box_seg(box: Box, seg: Seg) -> float:
     return min(dist_point_seg(corner, seg) for corner in box.corners())
 
 
+def box_gap(first: Box, second: Box) -> float:
+    """Euclidean gap between two axis-aligned boxes; zero when they touch."""
+    dx = max(0.0, max(first.x0, second.x0) - min(first.x1, second.x1))
+    dy = max(0.0, max(first.y0, second.y0) - min(first.y1, second.y1))
+    return math.hypot(dx, dy)
+
+
 def point_in_poly(point: Point, points: Sequence[Point]) -> bool:
     x, y = point
     inside = False
@@ -333,3 +340,38 @@ def circle_poly(cx: float, cy: float, radius: float, segments: int = 24) -> Poly
         for i in range(segments)
     )
     return Poly(points, closed=True, filled=True)
+
+
+class SegmentIndex:
+    """Spatial bins for segment proximity queries."""
+
+    def __init__(self, entries, cell: float = 2.0):
+        self.cell = cell
+        self.bins: dict[tuple[int, int], list] = {}
+        for tag, seg in entries:
+            for key in self._keys(seg.box, 0.0):
+                self.bins.setdefault(key, []).append((tag, seg))
+
+    def _keys(self, box: Box, margin: float):
+        x0 = math.floor((box.x0 - margin) / self.cell)
+        x1 = math.floor((box.x1 + margin) / self.cell)
+        y0 = math.floor((box.y0 - margin) / self.cell)
+        y1 = math.floor((box.y1 + margin) / self.cell)
+        for x in range(x0, x1 + 1):
+            for y in range(y0, y1 + 1):
+                yield (x, y)
+
+    def query(self, box: Box, margin: float = 0.0) -> list:
+        seen = set()
+        out = []
+        for key in self._keys(box, margin):
+            for entry in self.bins.get(key, ()):
+                ident = id(entry[1])
+                if ident in seen:
+                    continue
+                seen.add(ident)
+                out.append(entry)
+        return out
+
+    def query_point(self, point: Point, margin: float = 0.02) -> list:
+        return self.query(Box.around(point[0], point[1], margin), margin)

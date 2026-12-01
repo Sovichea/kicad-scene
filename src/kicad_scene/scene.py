@@ -167,7 +167,7 @@ class Finding:
 
     @property
     def id(self) -> str:
-        digest = hashlib.sha1(("|".join([self.rule, *sorted(self.uids)])).encode("utf-8")).hexdigest()
+        digest = hashlib.sha1(("|".join([self.doc, self.rule, *sorted(self.uids), self.message])).encode("utf-8")).hexdigest()
         return digest[:12]
 
     def to_dict(self) -> dict:

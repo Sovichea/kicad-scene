@@ -40,9 +40,9 @@ def _net_name(node: list, nets: dict[str, str]) -> str:
 
 def _stroke_width(node: list) -> float:
     stroke = sexpr.child(node, "stroke")
-    if stroke is None:
-        return 0.0
-    return float(sexpr.value(stroke, "width", 0.0))
+    if stroke is not None:
+        return float(sexpr.value(stroke, "width", 0.0))
+    return float(sexpr.value(node, "width", 0.0))
 
 
 def _effects(node: list | None) -> dict:
@@ -245,8 +245,17 @@ class BoardLoader:
         if not points:
             return
         prim = Poly(tuple(points), closed=True, width=0.0, filled=True)
-        keepout = sexpr.child(node, "keepout") is not None
+        keepout_node = sexpr.child(node, "keepout")
+        keepout = keepout_node is not None
+        restrictions = {}
+        if keepout_node is not None:
+            for entry in keepout_node[1:]:
+                if isinstance(entry, list) and len(entry) >= 2:
+                    restrictions[str(entry[0])] = str(entry[1])
         layers = [str(value) for value in sexpr.values(node, "layers")]
+        single = sexpr.value(node, "layer")
+        if single and str(single) not in layers:
+            layers.append(str(single))
         self.doc.items.append(
             Item(
                 uid,
@@ -256,7 +265,7 @@ class BoardLoader:
                 layer=",".join(layers),
                 net=_net_name(node, self.nets),
                 prims=[prim],
-                meta={"name": str(sexpr.value(node, "name", "")), "layers": layers},
+                meta={"name": str(sexpr.value(node, "name", "")), "layers": layers, "keepout": restrictions},
             )
         )
 
@@ -281,7 +290,9 @@ class BoardLoader:
         side = _layer(node, "F.Cu")
         reference = _property(node, "Reference")
         value = _property(node, "Value")
-        attrs = [str(entry[1]) for entry in sexpr.child_all(node, "attr") if len(entry) > 1]
+        attrs = []
+        for entry in sexpr.child_all(node, "attr"):
+            attrs.extend(str(value) for value in entry[1:])
         model = sexpr.child(node, "model")
         children: list[Item] = []
         boxes: list[Box] = []
@@ -378,6 +389,14 @@ class BoardLoader:
                 values = values[1:]
             if values:
                 drill_size = float(values[0])
+        if shape == "circle":
+            radius = width / 2
+        elif shape == "oval":
+            radius = min(width, height) / 2
+        elif shape == "roundrect":
+            radius = min(width, height) * ratio
+        else:
+            radius = 0.0
         layers = [str(value) for value in sexpr.values(node, "layers")]
         net = _net_name(node, self.nets)
         uid = str(sexpr.value(node, "uuid", ""))
@@ -397,6 +416,7 @@ class BoardLoader:
                 "shape": shape,
                 "size": [width, height],
                 "angle": pad_angle,
+                "radius": radius,
                 "drill": drill_size,
                 "drill_oval": drill_oval,
                 "pintype": str(sexpr.value(node, "pintype", "")),

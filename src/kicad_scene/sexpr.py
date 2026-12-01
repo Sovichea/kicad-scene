@@ -168,7 +168,13 @@ def values(node: Any, name: str) -> list:
 
 
 def floats(node: Any, name: str) -> tuple[float, ...]:
-    return tuple(float(v) for v in values(node, name))
+    out = []
+    for value in values(node, name):
+        try:
+            out.append(float(value))
+        except (TypeError, ValueError):
+            break
+    return tuple(out)
 
 
 def flag(node: Any, name: str) -> bool:
