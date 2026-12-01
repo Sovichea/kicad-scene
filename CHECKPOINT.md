@@ -4,128 +4,125 @@
 
 | checkpoint | state | evidence |
 | --- | --- | --- |
-| V0 baseline | **complete** | `DEVELOPMENT.md`, `outputs/baseline/` |
-| V1 correctness | **complete** | `tests/test_project.py`, `test_project_rules.py`, `test_geometry_regressions.py`, `test_analysis.py` |
-| V2 scene/review | **complete** | `tests/test_snapshot.py`, `test_semantic_change.py`, `test_review.py` |
-| V3 spatial queries | **complete** | `src/kicad_scene/spatial.py`, `tests/test_spatial.py` |
-| V4 probe | **complete** | `src/kicad_scene/probe.py`, `tests/test_probe.py`, `tools/probe_parity.py` |
-| V5 suggestions | **complete** | `src/kicad_scene/suggestion.py`, `tests/test_suggestion.py` |
-| V6 native verification | **complete** | `src/kicad_scene/native.py`, `tests/test_native.py`, demo 0/0, CT200h association on a dirty tree |
-| V7 agent benchmark | **partial / deferred** | deterministic query benchmark complete; AI trials need a separate model harness; see `BENCHMARK.md` |
+| S0 baseline | **complete** | 128 tests at `3223263`; BRD4270B ERC/DRC 0/0 |
+| S1 spatial correctness | **complete** | `spatial.py`, `tests/test_spatial.py` |
+| S2 native results | **complete** | `native.py`, `tests/test_native_results.py` |
+| S3 strict analysis | **complete** | `scene.analysis_policy()`, `tests/test_analysis.py` |
+| S4 probe parity | **complete** | `tools/probe_parity.py`, 9/9 matrix cases |
+| S5 suggestion validation | **complete** | `tools/suggest_validation.py`, 33/33 candidates |
+| S6 benchmark | **complete** | `tools/benchmark_queries.py`, `BENCHMARK.md` |
+| S7 performance decision | **complete** | no optimization; evidence in `BENCHMARK.md` |
+| S8 release preparation | **complete** | `LICENSE`, CI, wheel, docs |
 
 ## Current revision
 
-- Base revision at start: `ea5da01`
-- Implementation checkpoint commits: `336dfdb` (project/board), `28b721e`
-  (scene/review), `218932d` (spatial/probe/suggest/native), `4b3c73a` (CLI),
-  `7a94bf5` (tests), `27ef587` (validation/benchmark/docs), `c8623f7` and
-  `abe57c2` (analysis/native fixes), `5ac9f34` (benchmark scope).
-- Working tree is clean; branch is `main`.
-- KiCad 10.0.8; Python 3.12.10; `pcbnew` 10.0.8.
-- CT200h checkout remains dirty (`kicad/ct200h-dongle.kicad_pcb`); its geometry
-  accuracy and native checks were measured against the current working tree.
+- Base revision: `3223263`.
+- Stabilization commits: `148cebf` (spatial identity), `9c3d848` (native
+  collections), `2bf0189` (strict analysis), `d3c8772` (board silk),
+  `1850170` (probe metadata), `3614f6c` (suggestions), `14d5ab5` (probe
+  parity), `d63e585` (benchmark), plus the release-preparation commit.
+- Branch `main`; KiCad 10.0.8; Python 3.12.10; package supports 3.10–3.13.
+- The CT200h checkout is externally owned and dirty; it is not used as a
+  stable benchmark or release fixture.
 
 ## Test and validation evidence
 
 | check | result |
 | --- | --- |
-| full unit suite | **128 passed** |
-| CT200h geometry | 374/374 visible pins; 347 pads at 0.000 mm; 95 refs at 0.008685 mm (current externally modified tree) |
-| CT200h text overlaps | 3/3, no extras or misses |
-| CT200h native verification | ERC 0; native DRC reports violations and UUID association on the externally modified tree. A clean snapshot earlier in the cycle reported 0/0. |
-| BRD4270B ERC/DRC | **0 / 0** |
-| BRD4270B internal findings | 0 errors/warnings; 2 intentional edge-connector overhang infos |
-| KiCad demos stress | 89/89 loaded; 663,753 items; 17,416 findings; 1 known corrupt fixture |
-| stock symbols | 223/223 loaded; 1,251,569 items; 50,036 findings |
-| stock footprints | 155/155 loaded; 1,121,990 items; 29,954 findings |
-| probe parity | C12 translation and 90° rotation match native pcbnew findings exactly |
+| full unit suite | **159 passed, 8 subtests passed** |
+| BRD4270B internal findings | 2 intentional edge-connector overhang infos |
+| BRD4270B native ERC/DRC | **0 / 0**, `native.clean = true` |
+| BRD4270B native parity | clean DRC; 260 parity warnings kept separate |
+| probe parity matrix | **9 / 9** transformations pass |
+| suggestion native validation | **33 / 33** candidates; 9 rules |
+| benchmark | lint 0.558 s, nearest 0.023 s, space 4.003 s, probe 0.524 s, suggest 0.040 s (medians; space 3.27–4.00 s across runs) |
+| wheel install | clean venv without `pcbnew`; font metrics present |
+| CI | Windows/Linux, Python 3.10–3.13 |
 
-## Implemented capabilities
+## Stabilization work
 
-### V1 correctness
+### S1 spatial
 
-- Deterministic project resolution: explicit top-level sheet, project-stem
-  match, single candidate, or explicit ambiguity error. Schematic-only and
-  PCB-only projects work.
-- Project rule extraction with precedence CLI > `.kicad_pro` > defaults.
-  Supported: default netclass clearance, copper edge, hole clearance,
-  hole-to-hole, minimum drill, minimum text height/thickness. Custom
-  netclasses and `.kicad_dru` are reported as unsupported.
-- Board outline loops: ordered Edge.Cuts, outer/hole classification, concave
-  outlines, cutouts, open-outline fallback.
-- Shape-aware keepout checks, including tracks crossing with endpoints outside.
-- Layer-aware copper checks; blind/buried via layer spans parsed.
-- Rotated text narrow phase using separating-axis tests.
-- Analysis completeness (`scene.analysis()`), incomplete/approximate status,
-  and strict exit codes: 0 clean, 1 violations, 2 execution/configuration,
-  3 incomplete analysis, 4 regressions.
+- Identity comes from the scene graph, not equal parents or box containment.
+- Zero-distance neighbours remain visible.
+- `space` respects the target's own pads and standalone silk; `--exclude-uid`
+  removes a relocated group and its descendants.
+- `nearest --include-descendants` exposes the target's children.
 
-### V2 scene and review
+### S2 native
 
-- Snapshot schema `kicad-scene/2` with tool version, coordinate system,
-  source fingerprints, effective rules, analysis completeness and
-  approximations.
-- Legacy snapshots load with an explicit warning; unsupported schema is
-  rejected.
-- Semantic item fingerprints cover primitives, position/orientation, layer,
-  net, text, visibility, parent, pad/drill metadata.
-- `diff` and changed-reference review use semantic fingerprints.
-- Stable finding IDs survive measurement changes; variants keep distinct
-  stacked-pin findings separate.
-- Requirement changes are classified through compliance margin, not ignored.
-- Rule/version changes across snapshots are warned; incompatible units are
-  rejected.
+- Parses ERC violations, DRC violations, unconnected items and schematic
+  parity separately.
+- Per-check statuses: `clean`, `violations`, `not_run`, `not_applicable`,
+  `unsupported`, `failed`, with a `completed` flag.
+- Configurable `--native-timeout`; timeouts, malformed JSON and missing
+  reports fail explicitly.
+- Unsupported `--schematic-parity` falls back to plain DRC.
+- `verify --format json` is one JSON document.
 
-### V3 spatial queries
+### S3 strict
 
-- `nearest`: shape-aware edge distance, layer/kind/net/document filters.
-- `distance`: shape-aware distance, units, method, approximation flag and
-  closest points where available.
-- `space`: deterministic grid candidates, board boundary/cutout checks,
-  object-kind-aware obstacles, fixed clearance, obstacle labels and ranking.
-- Default outputs are below 300 estimated tokens for five results.
+- One `analysis_policy()` drives `build`, `lint`, `lib`, `zoom`, `tokens`,
+  `nearest`, `distance`, `space`, `probe`, `suggest` and `verify`.
+- Parse errors block all operations; approximations/unsupported rules block
+  coverage-sensitive operations.
+- Exit codes: 0 clean, 1 findings, 2 execution/configuration, 3 incomplete,
+  4 regressions.
 
-### V4 probe
+### S4 probe
 
-- Read-only in-memory clone; source files never written.
-- Translation and rotation of PCB footprints/symbols with children (pads,
-  fields, silk, courtyard, artwork) transformed consistently.
-- Schematic field and silkscreen text translation/rotation.
-- Finding delta via `review`; connectivity and zone refill explicitly
-  reported as not evaluated.
-- Native parity harness `tools/probe_parity.py`.
+- Footprint/symbol angles and symbol origins are stored and transformed.
+- Pin endpoint metadata, text metadata and aggregate boxes match native
+  reloads.
+- Symbol rotation is rejected because native pin-text re-layout does not match
+  the rigid transform.
+- Parity compares geometry, metadata, findings, severity, measurements and
+  classification.
 
-### V5 suggestions
+### S5 suggestions
 
-- Text/field translation candidates validated through probe.
-- Only candidates that remove the target finding and add no new/worsened
-  error/warning are returned.
-- Deterministic ranking by movement and axis alignment.
-- No constraint changes, routing or component-placement optimization.
+- Outcomes: `validated`, `no_candidate`, `unsupported_operation`,
+  `budget_exhausted`, `incomplete_analysis`.
+- `--max-checks` exposes the search budget; JSON includes status and
+  candidates.
+- Movement-invariant rules removed: `PCB-TEXT-SIZE`, `PCB-SILK-PAD`,
+  `FP-TEXT-TEXT`, `FP-TEXT-PAD`.
+- All remaining rules validated against native reloads.
 
-### V6 native verification
+### S6/S7 benchmark
 
-- `verify --native` runs `kicad-cli sch erc` and `kicad-cli pcb drc` when
-  available.
-- Native findings stay separate from internal findings.
-- UUID association to scene items; unmatched findings remain visible.
-- Missing KiCad produces an explicit diagnostic and exit code 2.
-- Core commands still work without KiCad.
+- Actual probe/suggest evaluation is timed; timing is untraced and peak memory
+  is measured separately.
+- Records medians, p95, item/candidate counts, output size and SHA-256 input
+  fingerprints.
+- S7 decision: no optimization. Lint/zoom/distance/probe are unchanged within
+  noise; nearest/space extra time is the cost of the S1 correctness fix.
+
+### S8 release
+
+- MIT `LICENSE`.
+- Windows/Linux CI for Python 3.10–3.13.
+- Wheel job verifies `font_metrics.json` and `LICENSE`, installs without KiCad
+  and runs the CLI.
+- README, VALIDATION, BENCHMARK, DEVELOPMENT and CHANGELOG updated.
 
 ## Next actionable step
 
-1. Review and push the V0–V6 checkpoint commits.
-2. Run the V7 AI-agent benchmark if a stable model/harness is available.
-   Otherwise record the deterministic query benchmark and explicitly defer
-   the 30% iteration/context targets.
-3. Update the final release report and freeze scope.
+1. Run the full suite and the final evidence commands after the documentation
+   commit.
+2. Review the release-preparation commit and confirm the working tree is
+   clean.
+3. Freeze scope. Do **not** publish the package or make the repository public
+   without explicit authorization.
 
 ## Blockers and scope decisions
 
-- No full connectivity solver; probe reports connectivity as unevaluated.
-- No zone refill or routing model.
-- Native verification needs `kicad-cli`; internal checks are independent.
-- The CT200h source is externally owned and currently dirty; measurements are
-  labelled working-tree results.
-- V7 model trials are not part of the local tool; actual model token usage
-  cannot be measured here.
+- No full connectivity solver, routing, zone refill, MCP server, persistent
+  session, automatic placement, new visualization or new query command.
+- Schematic symbol rotation is explicitly unsupported.
+- Native verification needs `kicad-cli`; core commands do not.
+- The CT200h source is external and dirty; measurements are labelled but not
+  used as a release baseline.
+- V7 AI-agent trials remain deferred; actual model token usage is not
+  available and is not fabricated.
+- The package is not published and the repository is not public.

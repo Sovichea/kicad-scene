@@ -13,9 +13,10 @@ with a short list of text findings.
 
 ## Status
 
-Working proof of concept. Validated against the CT200h project, the KiCad
-demo projects and samples of the KiCad stock libraries. See
-[VALIDATION.md](VALIDATION.md).
+Experimental release candidate for Python 3.10–3.13. Validated against the
+CT200h project, the KiCad demo projects and samples of the KiCad stock
+libraries. See [VALIDATION.md](VALIDATION.md). The package is MIT licensed;
+KiCad is optional for the core commands.
 
 ## Demo project
 
@@ -29,12 +30,25 @@ index) and an authoring-token estimate.
 ## Install
 
 ```powershell
-pip install -e .
+pip install .
 kicad-scene --help
 ```
 
-Runtime dependencies: Python 3.10+ and the standard library. KiCad is only
-needed by the validation tools and by the ground-truth scripts.
+Or install a built wheel without KiCad:
+
+```powershell
+python -m build --wheel
+pip install dist/kicad_scene-0.1.0-py3-none-any.whl
+```
+
+Runtime dependencies: Python 3.10–3.13 and the standard library. KiCad is only
+needed by the native verification command and the validation tools. The
+package includes the measured stroke-font metrics under
+`kicad_scene/data/font_metrics.json`.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
 
 ## Quick start
 
@@ -69,8 +83,8 @@ kicad-scene space board.kicad_pcb --near U1 --radius 10 --width 3 --height 2 --l
 kicad-scene probe board.kicad_pcb --ref SW3 --at 25,40 --rotation 90
 kicad-scene suggest board.kicad_pcb --finding 474a61e8b56f --limit 3
 
-# optional native ERC/DRC, kept separate from internal findings
-kicad-scene verify project.kicad_pro --native
+# optional native ERC/DRC and schematic parity, kept separate from internal findings
+kicad-scene verify project.kicad_pro --native --parity
 ```
 
 `build` writes:
@@ -132,35 +146,47 @@ reference is still reported as a regression.
 All queries use the same scene geometry and are deterministic.
 
 - `nearest` reports edge-to-edge distance to the closest objects and supports
-  `--layer`, `--kind`, `--net`, `--doc` and `--limit`.
+  `--layer`, `--kind`, `--net`, `--doc` and `--limit`. The target's own
+  descendants are excluded by default; `--include-descendants` includes them.
+  Distinct objects at zero distance remain visible.
 - `distance` reports the minimum shape-aware distance, the method and
   approximate status, plus closest points where available.
 - `space` searches a bounded grid for a rectangle that is inside the board
   outline, outside cutouts, and clear of applicable obstacles. Silkscreen and
   copper placement use different obstacle policies. It returns a few ranked
-  candidates, not every coordinate.
+  candidates, not every coordinate. Use `--exclude-uid` for the object being
+  relocated so its old geometry does not block the search.
 
 Default query output is kept below roughly 300 tokens for five results.
 
 ## Probe and suggestions
 
-`probe` clones the scene in memory, moves or rotates a footprint/symbol or a
-text/field, transforms its children, lints the clone, and compares findings.
-It never writes a KiCad file. Connectivity, zone refill and routing
-consequences are explicitly reported as not evaluated.
+`probe` clones the scene in memory, moves or rotates a footprint/text or
+translates a schematic symbol, transforms its children, lints the clone, and
+compares findings. It never writes a KiCad file. Connectivity, zone refill and
+routing consequences are explicitly reported as not evaluated. Schematic
+symbol rotation is rejected rather than approximated: KiCad re-lays out pin
+text from the rotated pin direction, which the rigid in-memory transform does
+not reproduce.
 
 `suggest` generates small text/field translations, validates each one through
 `probe`, and returns only candidates that resolve the target finding without
 adding a new or worsened error/warning. Suggestions are machine-readable and
-are never applied automatically.
+are never applied automatically. The result distinguishes `validated`,
+`no_candidate`, `unsupported_operation`, `budget_exhausted` and
+`incomplete_analysis`; `--max-checks` makes the search budget explicit.
 
 ## Native verification
 
 `verify --native` optionally runs `kicad-cli sch erc` and
 `kicad-cli pcb drc`. Native findings are kept separate from internal findings,
 matched to scene items by UUID where possible, and unmatched findings remain
-visible. Set `KICAD_CLI` or pass `--kicad-cli` when KiCad is not in the
-default location. Core commands work without KiCad.
+visible. ERC violations, DRC violations, unconnected items and schematic
+parity findings are parsed as separate collections with explicit `clean`,
+`violations`, `not_run`, `not_applicable`, `unsupported` or `failed` statuses.
+Set `KICAD_CLI` or pass `--kicad-cli` when KiCad is not in the default
+location; `--native-timeout` bounds each invocation. Core commands work
+without KiCad.
 
 ## Exit codes
 
@@ -172,9 +198,13 @@ default location. Core commands work without KiCad.
 | 3 | incomplete analysis in strict mode |
 | 4 | regressions in strict review mode |
 
-With `--strict`, `lint`, `build`, `zoom`, `tokens` and `verify` fail with 3
-when the scene has parse errors or incomplete analysis. `review --strict`
-fails with 4 when new or worsened error/warning findings remain.
+With `--strict`, analysis-producing commands (`build`, `lint`, `lib`,
+`zoom`, `tokens`, `nearest`, `distance`, `space`, `probe`, `suggest` and
+`verify`) return 3 when the scene cannot support the requested coverage.
+`lint` and `build` return 1 for error findings; `verify --native --strict`
+returns 1 for native findings. `review --strict` returns 4 when new or
+worsened error/warning findings remain. `suggest` returns 2 for an unsupported
+rule or target and 3 for incomplete analysis.
 
 Token counts are an estimate at four characters per token. They are useful
 for comparing surfaces, not for predicting a provider's exact bill.
@@ -324,7 +354,7 @@ This is not a symbol or footprint creator. The agent authors the KiCad file;
 this tool is the reviewer that answers geometric and convention questions
 without a screenshot. It does not edit the source of truth.
 
-## Next
+## Deferred
 
 - An MCP wrapper exposing the review and spatial commands as tools.
 - Net connectivity and zone-fill awareness.
@@ -334,6 +364,11 @@ without a screenshot. It does not edit the source of truth.
 ## Limitations
 
 - No connectivity solver. ERC and netlist export remain KiCad's job.
+- Schematic symbol rotation is not supported by `probe`; symbol translation
+  and field rotation are validated against native reloads.
+- `space` is a bounded exhaustive grid search. It evaluates all candidate
+  cells before ranking, so a dense board can take a few seconds; the reported
+  time is recorded in `BENCHMARK.md`.
 - No zone fill, thermal or return-path analysis.
 - Outline fonts and custom fonts fall back to approximate metrics.
 - Text on arcs and arbitrary angles uses the same glyph metrics but a

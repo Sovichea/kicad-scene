@@ -16,10 +16,15 @@
 - Semantic item fingerprints and requirement-aware review classification.
 - `nearest`, `distance` and `space` spatial queries.
 - `probe` read-only hypothetical placement/rotation evaluation.
-- `suggest` probe-validated text correction candidates.
+- `suggest` probe-validated text correction candidates with explicit
+  `validated`, `no_candidate`, `unsupported_operation`, `budget_exhausted`
+  and `incomplete_analysis` outcomes.
 - `verify --native` optional `kicad-cli` ERC/DRC integration with UUID
-  association.
+  association, schematic parity, per-check statuses and configurable timeouts.
+- Native reload parity for every supported probe transformation and a
+  suggestion validator that applies candidates to temporary KiCad files.
 - Regression tests and validation fixtures for the above.
+- MIT license, Windows/Linux CI and a clean wheel-install check without KiCad.
 
 ### Changed
 
@@ -27,6 +32,9 @@
   measurement changes retain the finding identity.
 - `diff` reports measurement-aware finding counts and points to `review`.
 - Board footprint overhang checks use pads/courtyards instead of text fields.
+- `verify --format json` emits a single JSON document.
+- The benchmark separates untraced engine timing from traced peak memory and
+  includes real probe and suggestion evaluation.
 
 ### Fixed
 
@@ -34,3 +42,14 @@
 - Copper inside board cutouts and outside concave outlines is detected.
 - Blind/buried via layer applicability is respected.
 - Text fields no longer cause false footprint-boundary findings.
+- Spatial identity comes from the scene graph rather than equal parents or
+  bounding-box containment; zero-distance neighbours are preserved.
+- Available-space candidates keep clearance from the target's own pads and
+  from standalone silk artwork.
+- Standalone board silk is classified as silk, so text-over-silk and
+  silk-over-pad checks run on board-level graphics.
+- Native ERC/DRC parsing keeps violations, unconnected items and parity
+  findings separate and distinguishes completed, unsupported and failed
+  checks.
+- Probe transforms keep footprint/symbol angles and pin endpoint metadata in
+  sync with a native reload.
