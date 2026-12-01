@@ -27,7 +27,7 @@ and prepared the package for an experimental release.
 | check | result |
 | --- | --- |
 | baseline unit suite | **128 passed** |
-| final unit suite | **159 passed, 8 subtests passed** |
+| final unit suite | **160 passed, 8 subtests passed** |
 | BRD4270B native ERC/DRC | **0 / 0**, `native.clean = true` |
 | BRD4270B native parity | clean DRC, 260 separate parity findings (library-prefix and net-name mismatches in the generated demo) |
 | probe parity matrix | **9 / 9 transformations pass** |
@@ -305,7 +305,7 @@ python tools/benchmark_queries.py
 
 | checkpoint | result |
 | --- | --- |
-| unit suite | **159 passed, 8 subtests passed** |
+| unit suite | **160 passed, 8 subtests passed** |
 | project resolution | stem match, explicit sheet, schematic-only, board-only, ambiguity and missing-sheet tests |
 | project rules | CLI > netclass/board rules > defaults; unsupported custom netclasses/`.kicad_dru` reported |
 | geometry regressions | track crossing keepout, copper in cutout, concave outline, rotated text, incompatible layers, blind via |

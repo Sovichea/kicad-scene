@@ -20,8 +20,9 @@
 - Stabilization commits: `148cebf` (spatial identity), `9c3d848` (native
   collections), `2bf0189` (strict analysis), `d3c8772` (board silk),
   `1850170` (probe metadata), `3614f6c` (suggestions), `14d5ab5` (probe
-  parity), `d63e585` (benchmark), `1263493` (license and CI), `ed9481d` and
-  `15bf997` (release documentation).
+  parity), `d63e585` (benchmark), `1263493` (license and CI), `ed9481d`,
+  `15bf997`, `af74f58`, `acc69d4` and `0d1cb97` (release documentation and
+  strict-verify follow-up).
 - Branch `main`; KiCad 10.0.8; Python 3.12.10; package supports 3.10–3.13.
 - The CT200h checkout is externally owned and dirty; it is not used as a
   stable benchmark or release fixture.
@@ -30,7 +31,7 @@
 
 | check | result |
 | --- | --- |
-| full unit suite | **159 passed, 8 subtests passed** |
+| full unit suite | **160 passed, 8 subtests passed** |
 | BRD4270B internal findings | 2 intentional edge-connector overhang infos |
 | BRD4270B native ERC/DRC | **0 / 0**, `native.clean = true` |
 | BRD4270B native parity | clean DRC; 260 parity warnings kept separate |
