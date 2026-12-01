@@ -1,5 +1,5 @@
 {
- "schema": "kicad-scene/1",
+ "schema": "kicad-scene/2",
  "project": "review-fixture",
  "root": "",
  "meta": {},
@@ -8,28 +8,248 @@
    "name": "board",
    "kind": "board",
    "path": "",
-   "paper": [0, 0],
+   "paper": [
+    0,
+    0
+   ],
    "meta": {},
    "items": [
-    {"uid": "fp-SW3", "kind": "footprint", "doc": "board", "box": [8, 0, 10, 2], "layer": "F.Cu", "ref": "SW3"},
-    {"uid": "pad-SW3", "kind": "pad", "doc": "board", "box": [8.4, 0.5, 9.4, 1.5], "layer": "F.Cu", "ref": "SW3", "pin": "1"},
-    {"uid": "fp-H1", "kind": "footprint", "doc": "board", "box": [11, 0, 13, 2], "layer": "F.Cu", "ref": "H1"},
-    {"uid": "pad-H1", "kind": "pad", "doc": "board", "box": [11.2, 0.5, 12.2, 1.5], "layer": "F.Cu", "ref": "H1", "pin": "1"},
-    {"uid": "fp-F1", "kind": "footprint", "doc": "board", "box": [8, 4, 10, 6], "layer": "F.Cu", "ref": "F1"},
-    {"uid": "pad-F1", "kind": "pad", "doc": "board", "box": [8.4, 4.5, 9.4, 5.5], "layer": "F.Cu", "ref": "F1", "pin": "1"},
-    {"uid": "fp-J1", "kind": "footprint", "doc": "board", "box": [14, 0, 16, 2], "layer": "F.Cu", "ref": "J1"},
-    {"uid": "pad-J1", "kind": "pad", "doc": "board", "box": [14.2, 0.5, 15.2, 1.5], "layer": "F.Cu", "ref": "J1", "pin": "1"},
-    {"uid": "fp-U9", "kind": "footprint", "doc": "board", "box": [20, 10, 22, 12], "layer": "F.Cu", "ref": "U9"},
-    {"uid": "pad-U9", "kind": "pad", "doc": "board", "box": [20.2, 10.5, 21.2, 11.5], "layer": "F.Cu", "ref": "U9", "pin": "1"},
-    {"uid": "track-T1", "kind": "track", "doc": "board", "box": [18, 10, 19, 11], "layer": "F.Cu"}
+    {
+     "uid": "fp-SW3",
+     "kind": "footprint",
+     "doc": "board",
+     "box": [
+      8,
+      0,
+      10,
+      2
+     ],
+     "layer": "F.Cu",
+     "ref": "SW3"
+    },
+    {
+     "uid": "pad-SW3",
+     "kind": "pad",
+     "doc": "board",
+     "box": [
+      8.4,
+      0.5,
+      9.4,
+      1.5
+     ],
+     "layer": "F.Cu",
+     "ref": "SW3",
+     "pin": "1"
+    },
+    {
+     "uid": "fp-H1",
+     "kind": "footprint",
+     "doc": "board",
+     "box": [
+      11,
+      0,
+      13,
+      2
+     ],
+     "layer": "F.Cu",
+     "ref": "H1"
+    },
+    {
+     "uid": "pad-H1",
+     "kind": "pad",
+     "doc": "board",
+     "box": [
+      11.2,
+      0.5,
+      12.2,
+      1.5
+     ],
+     "layer": "F.Cu",
+     "ref": "H1",
+     "pin": "1"
+    },
+    {
+     "uid": "fp-F1",
+     "kind": "footprint",
+     "doc": "board",
+     "box": [
+      8,
+      4,
+      10,
+      6
+     ],
+     "layer": "F.Cu",
+     "ref": "F1"
+    },
+    {
+     "uid": "pad-F1",
+     "kind": "pad",
+     "doc": "board",
+     "box": [
+      8.4,
+      4.5,
+      9.4,
+      5.5
+     ],
+     "layer": "F.Cu",
+     "ref": "F1",
+     "pin": "1"
+    },
+    {
+     "uid": "fp-J1",
+     "kind": "footprint",
+     "doc": "board",
+     "box": [
+      14,
+      0,
+      16,
+      2
+     ],
+     "layer": "F.Cu",
+     "ref": "J1"
+    },
+    {
+     "uid": "pad-J1",
+     "kind": "pad",
+     "doc": "board",
+     "box": [
+      14.2,
+      0.5,
+      15.2,
+      1.5
+     ],
+     "layer": "F.Cu",
+     "ref": "J1",
+     "pin": "1"
+    },
+    {
+     "uid": "fp-U9",
+     "kind": "footprint",
+     "doc": "board",
+     "box": [
+      20,
+      10,
+      22,
+      12
+     ],
+     "layer": "F.Cu",
+     "ref": "U9"
+    },
+    {
+     "uid": "pad-U9",
+     "kind": "pad",
+     "doc": "board",
+     "box": [
+      20.2,
+      10.5,
+      21.2,
+      11.5
+     ],
+     "layer": "F.Cu",
+     "ref": "U9",
+     "pin": "1"
+    },
+    {
+     "uid": "track-T1",
+     "kind": "track",
+     "doc": "board",
+     "box": [
+      18,
+      10,
+      19,
+      11
+     ],
+     "layer": "F.Cu"
+    }
    ]
   }
  ],
  "findings": [
-  {"rule": "PCB-PAD-PAD", "severity": "error", "doc": "board", "message": "pad clearance 0.12 mm is below 0.20 mm", "uids": ["pad-SW3", "pad-H1"], "box": [8.4, 0.5, 12.2, 1.5], "measured": {"clearance": 0.12, "required": 0.2}},
-  {"rule": "PCB-PAD-PAD", "severity": "error", "doc": "board", "message": "pad clearance 0.11 mm is below 0.20 mm", "uids": ["pad-SW3", "pad-J1"], "box": [8.4, 0.5, 15.2, 1.5], "measured": {"clearance": 0.11, "required": 0.2}},
-  {"rule": "PCB-TRACK-PAD", "severity": "error", "doc": "board", "message": "track to pad clearance 0.09 mm", "uids": ["pad-U9", "track-T1"], "box": [18, 10, 21.2, 11.5], "measured": {"clearance": 0.09}},
-  {"rule": "PCB-FOOTPRINT-OUTSIDE", "severity": "info", "doc": "board", "message": "footprint extends past the board outline", "uids": ["fp-J1"], "box": [14, 0, 16, 2], "measured": {}}
+  {
+   "rule": "PCB-PAD-PAD",
+   "severity": "error",
+   "doc": "board",
+   "message": "pad clearance 0.12 mm is below 0.20 mm",
+   "uids": [
+    "pad-SW3",
+    "pad-H1"
+   ],
+   "box": [
+    8.4,
+    0.5,
+    12.2,
+    1.5
+   ],
+   "measured": {
+    "clearance": 0.12,
+    "required": 0.2
+   }
+  },
+  {
+   "rule": "PCB-PAD-PAD",
+   "severity": "error",
+   "doc": "board",
+   "message": "pad clearance 0.11 mm is below 0.20 mm",
+   "uids": [
+    "pad-SW3",
+    "pad-J1"
+   ],
+   "box": [
+    8.4,
+    0.5,
+    15.2,
+    1.5
+   ],
+   "measured": {
+    "clearance": 0.11,
+    "required": 0.2
+   }
+  },
+  {
+   "rule": "PCB-TRACK-PAD",
+   "severity": "error",
+   "doc": "board",
+   "message": "track to pad clearance 0.09 mm",
+   "uids": [
+    "pad-U9",
+    "track-T1"
+   ],
+   "box": [
+    18,
+    10,
+    21.2,
+    11.5
+   ],
+   "measured": {
+    "clearance": 0.09
+   }
+  },
+  {
+   "rule": "PCB-FOOTPRINT-OUTSIDE",
+   "severity": "info",
+   "doc": "board",
+   "message": "footprint extends past the board outline",
+   "uids": [
+    "fp-J1"
+   ],
+   "box": [
+    14,
+    0,
+    16,
+    2
+   ],
+   "measured": {}
+  }
  ],
- "errors": []
+ "errors": [],
+ "tool_version": "0.1.0",
+ "coordinates": {
+  "units": "mm",
+  "space": "KiCad screen space, x right, y down"
+ },
+ "rules": {
+  "values": {},
+  "sources": {}
+ },
+ "source_fingerprints": {}
 }

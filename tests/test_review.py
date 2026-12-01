@@ -92,6 +92,16 @@ class ClassificationTests(unittest.TestCase):
         after = scene_with([finding("PCB-PAD-PAD", ["a", "b"], {"clearance": 0.12}, (0, 0, 2, 1))])
         self.assertEqual(review_mod.classify(before, after)[0].status, "improved")
 
+    def test_requirement_change_is_not_silent(self):
+        before = scene_with([finding("PCB-PAD-PAD", ["a", "b"], {"clearance": 0.12, "required": 0.2}, (0, 0, 2, 1))])
+        after = scene_with([finding("PCB-PAD-PAD", ["a", "b"], {"clearance": 0.12, "required": 0.15}, (0, 0, 2, 1))])
+        change = review_mod.classify(before, after)[0]
+        self.assertEqual(change.status, "improved")
+        self.assertIn("required 0.2 -> 0.15 mm", change.value_text())
+
+        stricter = review_mod.classify(after, before)[0]
+        self.assertEqual(stricter.status, "worsened")
+
     def test_severity_fallback(self):
         before = scene_with([finding("PCB-KEEPOUT", ["a"], {}, (0, 0, 1, 1), severity="warn")])
         after = scene_with([finding("PCB-KEEPOUT", ["a"], {}, (0, 0, 1, 1), severity="error")])
