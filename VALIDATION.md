@@ -9,14 +9,151 @@ here is reproducible from the repository; generated artifacts stay under
 | item | value |
 | --- | --- |
 | OS | Windows |
-| Python | 3.12.10 (runtime), KiCad 10.0.8 bundled Python (oracle) |
+| Python | 3.12.10 (runtime); package supports 3.10–3.13; KiCad 10.0.8 bundled Python (oracle) |
 | KiCad | 10.0.8 |
 | pcbnew | 10.0.8 |
-| project | `esp32h2-obd2-ct200h`, 8 schematic sheets + 1 board |
+| project | `esp32h2-obd2-ct200h`, external dirty checkout; not a stable benchmark source |
 
 All geometry checks are headless. The only images used during validation are
 the SVG exports that provide an independent text-box oracle; the review tool
 itself never rasterises a design.
+
+## Stabilization cycle (S0–S8)
+
+Baseline revision `3223263`. The cycle fixed correctness gaps found by
+inspection, added native round-trip evidence, corrected the benchmark timing
+and prepared the package for an experimental release.
+
+| check | result |
+| --- | --- |
+| baseline unit suite | **128 passed** |
+| final unit suite | **159 passed, 8 subtests passed** |
+| BRD4270B native ERC/DRC | **0 / 0**, `native.clean = true` |
+| BRD4270B native parity | clean DRC, 260 separate parity findings (library-prefix and net-name mismatches in the generated demo) |
+| probe parity matrix | **9 / 9 transformations pass** |
+| suggestion native validation | **33 / 33 candidates validate**, 9 rules |
+| wheel install | clean venv, no `pcbnew`, font metrics packaged |
+| CI | Windows and Linux, Python 3.10–3.13 |
+
+### S0 baseline
+
+- Full suite at `3223263`: **128 passed**.
+- BRD4270B `sch erc` and `pcb drc` reproduced **0 violations / 0 unconnected**.
+- The demo board and suggestion fixture are fingerprinted by the benchmark;
+  generated artifacts stay in `outputs/`.
+- Inspection confirmed the reported identity, native-collection, strict-mode,
+  parity, suggestion and benchmark gaps against the implementation.
+
+### S1 spatial identity
+
+- `_same_object` was replaced by scene-graph parentage. Equal parents and
+  bounding-box containment no longer mean “same object”.
+- Distinct objects at zero distance are preserved by `nearest`.
+- `space` keeps clearance from the target's own pads and standalone silk.
+  `--exclude-uid` omits a relocated group and its descendants.
+- Regression fixtures cover unrelated objects inside a footprint box,
+  zero-distance neighbours, identical coordinates, siblings, descendant
+  inclusion and exclusion.
+
+Tests: `tests/test_spatial.py`.
+
+### S2 native result parsing
+
+- ERC violations, DRC violations, unconnected items and schematic parity are
+  parsed into separate collections.
+- Every check reports `clean`, `violations`, `not_run`, `not_applicable`,
+  `unsupported` or `failed`, plus a `completed` flag, return code and the
+  collection names found in the report.
+- `--native-timeout` bounds each invocation; timeouts, missing reports,
+  malformed JSON and unexpected exit codes are failures.
+- An unsupported `--schematic-parity` option falls back to plain DRC and marks
+  parity `unsupported`.
+- `verify --format json` emits one JSON document.
+
+Tests: `tests/test_native.py`, `tests/test_native_results.py`.
+
+### S3 strict analysis and exit codes
+
+- One `scene.analysis_policy()` supplies the status for `build`, `lint`,
+  `lib`, `zoom`, `tokens`, `nearest`, `distance`, `space`, `probe`, `suggest`
+  and `verify`.
+- Parse errors block every operation; declared approximations or unsupported
+  rules block coverage-sensitive operations (`build`, `lint`, `verify`,
+  `review`, `probe`, `suggest`) but not pure geometry queries.
+- Exit codes: 0 clean, 1 findings, 2 execution/configuration, 3 incomplete
+  analysis, 4 regressions.
+
+Tests: `tests/test_analysis.py` covers every command that accepts `--strict`.
+
+### S4 probe parity
+
+`tools/probe_parity.py --matrix` applies the same change to a temporary KiCad
+file, reloads it, and compares geometry, metadata, findings, severity,
+measurements and review classification:
+
+| transformation | result |
+| --- | --- |
+| PCB footprint translate / rotate | pass |
+| PCB footprint text translate / rotate | pass |
+| schematic free text translate / rotate | pass |
+| schematic symbol translate | pass |
+| schematic symbol field translate / rotate | pass |
+
+The matrix found and fixed three probe issues: footprint/symbol angles were
+not stored, pin endpoint metadata was not transformed, and the aggregate
+footprint box included text fields that the parser excludes. Schematic symbol
+rotation is now rejected explicitly because KiCad re-lays out pin text from the
+rotated pin direction.
+
+### S5 suggestion validation
+
+`tools/suggest_validation.py` applies every returned candidate to a temporary
+native file, reloads and lints it, and checks target resolution, regressions,
+finding measurements and classification. All 33 candidates across the board
+and schematic fixtures validated. Movement-invariant rules (`PCB-TEXT-SIZE`,
+`PCB-SILK-PAD`, `FP-TEXT-TEXT`, `FP-TEXT-PAD`) were removed from the set.
+
+Outcomes are explicit: `validated`, `no_candidate`, `unsupported_operation`,
+`budget_exhausted`, `incomplete_analysis`. `--max-checks` exposes the search
+budget. JSON output includes the status and every candidate.
+
+### S6 benchmark
+
+`tools/benchmark_queries.py` now times the actual probe and suggestion
+evaluation, separates untraced timing from traced peak memory, and records
+median, p95, output size, estimated tokens, item/candidate counts and input
+fingerprints. See [BENCHMARK.md](BENCHMARK.md).
+
+### S7 performance decision
+
+Baseline versus current, ten repetitions on the same input:
+
+| surface | baseline | current | change |
+| --- | ---: | ---: | ---: |
+| lint | 0.544 s | 0.535 s | −1.7% |
+| zoom | 0.0019 s | 0.0021 s | +10% (0.2 ms) |
+| nearest | 0.0071 s | 0.0225 s | +216% |
+| distance | 0.000018 s | 0.000018 s | 0% |
+| space | 0.870 s | 3.824 s | +339% |
+| probe | 0.920 s | 0.885 s | −3.8% |
+
+The nearest/space increase is the cost of the S1 correctness fix: the old
+identity rule hid the target's own pads and real zero-distance neighbours. The
+review workflow is unchanged within noise. **Decision: no optimization in this
+cycle**; a future `dist_poly_poly` limit/early-reject change is deferred until
+it has its own parity evidence.
+
+### S8 release preparation
+
+- MIT `LICENSE`; `pyproject.toml` declares the license and license file.
+- CI runs the suite on Windows and Linux for Python 3.10–3.13.
+- A wheel job builds the package, checks the packaged font metrics and license,
+  installs into a clean venv without KiCad, and runs the CLI smoke tests.
+- Supported Python: 3.10–3.13. The local final run used 3.12.10.
+- The wheel was verified locally with `pcbnew` absent; `font_metrics.json` is
+  packaged under `kicad_scene/data/`.
+
+
 
 ## CT200h project
 
@@ -157,13 +294,17 @@ python -m pytest -q
     --project C:/Users/Sovichea/Documents/esp32h2-obd2-ct200h/kicad/ct200h-dongle.kicad_pro `
     --output outputs/checkpoint-final/validation-ct200h
 & "C:/Program Files/KiCad/10.0/bin/python.exe" tools/probe_parity.py `
-    --board demo/brd4270b/brd4270b.kicad_pcb --ref C12 --at 55,40 --rotation 90
+    --project demo/brd4270b/brd4270b.kicad_pro --matrix
+& "C:/Program Files/KiCad/10.0/bin/python.exe" tools/suggest_validation.py `
+    --input tests/fixtures/suggest/suggest.kicad_pcb
+python tools/suggest_validation.py `
+    --input tests/fixtures/suggest/suggest.kicad_sch
 python tools/benchmark_queries.py
 ```
 
 | checkpoint | result |
 | --- | --- |
-| unit suite | **128 passed** |
+| unit suite | **159 passed, 8 subtests passed** |
 | project resolution | stem match, explicit sheet, schematic-only, board-only, ambiguity and missing-sheet tests |
 | project rules | CLI > netclass/board rules > defaults; unsupported custom netclasses/`.kicad_dru` reported |
 | geometry regressions | track crossing keepout, copper in cutout, concave outline, rotated text, incompatible layers, blind via |
@@ -171,18 +312,14 @@ python tools/benchmark_queries.py
 | snapshot schema | `kicad-scene/2`, source fingerprints, rules, coordinates, legacy warning, schema rejection |
 | semantic changes | net, layer, primitive-with-same-box and movement detection |
 | spatial queries | analytical nearest/distance fixtures; valid space candidates; no-candidate and determinism tests |
-| probe | translation/rotation and child transforms; source unchanged; C12 translation and 90° rotation match native pcbnew |
-| suggestions | candidates resolve target and add no regressions; deterministic; source unchanged |
-| native verification | demo ERC/DRC **0/0**; CT200h clean snapshot 0/0; current dirty tree ERC 0 with native DRC association exercised; missing-tool diagnostic |
+| probe | translation/rotation and child transforms; source unchanged; 9/9 native parity transformations pass; symbol rotation rejected explicitly |
+| suggestions | candidates resolve target and add no regressions; deterministic; source unchanged; 33/33 native reloads validate |
+| native verification | demo ERC/DRC **0/0**; all collections and statuses covered; timeouts and unsupported parity tested; missing-tool diagnostic |
 
-Deterministic query benchmark on the stable BRD4270B demo (five-result outputs):
-
-| surface | est tokens | seconds |
-| --- | ---: | ---: |
-| nearest | 76 | 0.003 |
-| distance | 34 | 0.000 |
-| space | 79 | 0.321 |
-| probe | 474 | 0.000 |
+Deterministic query benchmark, probe-native parity and the S7 decision are
+recorded in [BENCHMARK.md](BENCHMARK.md). The benchmark now times real probe
+and suggestion evaluation, separates traced memory from untraced timing, and
+stores medians, p95, item/candidate counts, output size and input fingerprints.
 
 The CT200h checkout changed externally during the cycle (dirty working tree,
 components outside the outline). Queries were exercised there, but its numbers
@@ -326,6 +463,12 @@ None of these were found by rendering; all are derived from geometry.
 ## Known limitations and noise
 
 - **No connectivity solver.** ERC and netlist export remain KiCad's job.
+- **Schematic symbol rotation is not probed.** KiCad re-lays out pin text from
+  the rotated pin direction; the rigid transform is rejected explicitly.
+- **Suggestions only move text/fields.** Movement-invariant rules and library
+  footprint rules are not in the suggestion set.
+- **Space is a bounded exhaustive search.** The measured cost on the demo is in
+  `BENCHMARK.md`; the S7 decision keeps the current code.
 - **Stable finding IDs rely on item UUIDs.** A moved item keeps its identity,
   but an item whose UUID is regenerated (for example, a fallback ID in a
   malformed file) can appear as resolved plus new rather than moved.
@@ -350,15 +493,35 @@ None of these were found by rendering; all are derived from geometry.
 
 ## Reproduce the full validation
 
+Stable, self-contained commands:
+
+```powershell
+python -m pytest -q
+python tools/benchmark_queries.py --repeat 10 --output outputs/benchmark
+& "C:/Program Files/KiCad/10.0/bin/python.exe" tools/probe_parity.py `
+    --project demo/brd4270b/brd4270b.kicad_pro --matrix `
+    --output outputs/probe-parity.json
+& "C:/Program Files/KiCad/10.0/bin/python.exe" tools/suggest_validation.py `
+    --input tests/fixtures/suggest/suggest.kicad_pcb `
+    --output outputs/suggest-validation-pcb.json
+python tools/suggest_validation.py `
+    --input tests/fixtures/suggest/suggest.kicad_sch `
+    --output outputs/suggest-validation-sch.json
+python -m build --wheel
+```
+
+The CT200h checks require the external checkout and are not a stable release
+baseline:
+
 ```powershell
 $kicadPy = "C:/Program Files/KiCad/10.0/bin/python.exe"
 & $kicadPy tools/validate_project.py `
     --project C:/Users/Sovichea/Documents/esp32h2-obd2-ct200h/kicad/ct200h-dongle.kicad_pro `
     --output outputs/validation-ct200h
-
 python tools/stress.py "C:/Program Files/KiCad/10.0/share/kicad/demos" --output outputs/stress-demos-final
 python tools/stress.py "C:/Program Files/KiCad/10.0/share/kicad/symbols" --output outputs/stress-stock-final
 ```
 
 `outputs/validation-ct200h/validation.json` contains the raw numbers, and the
 stress directories contain one JSON record per target plus a Markdown summary.
+Generated artifacts stay under `outputs/`, which is ignored by Git.

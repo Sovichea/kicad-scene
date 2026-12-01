@@ -31,7 +31,7 @@ status is in [CHECKPOINT.md](CHECKPOINT.md).
 ## Constraints
 
 - KiCad files are the source of truth; the engine is read-only.
-- Runtime is dependency-free Python 3.10+; KiCad is optional for core work.
+- Runtime is dependency-free Python 3.10–3.13; KiCad is optional for core work.
 - The engine does not duplicate ERC/DRC; native KiCad remains the authority.
 - Geometry is deterministic. Approximations and unsupported objects must be
   identifiable.
@@ -93,7 +93,34 @@ python tools/stress.py "C:/Program Files/KiCad/10.0/share/kicad/demos" --output 
    `VALIDATION.md`.
 6. Commit one focused change per verified checkpoint.
 
-## Current limitations
+## Stabilization decisions
+
+- Object identity is defined by the scene graph. Parent equality and
+  bounding-box containment are not identity; children and unrelated
+  overlapping items may still be neighbours. `space --exclude-uid` omits a
+  relocated group explicitly.
+- Native verification keeps ERC, DRC, unconnected and parity collections
+  separate. Each check reports a status plus a `completed` flag. Timeouts and
+  unsupported options are failures/unsupported, not empty clean runs.
+- `scene.analysis_policy()` is the single strict-mode policy. Queries may run
+  with declared approximations; coverage-sensitive commands block. Exit codes
+  are 0 clean, 1 findings, 2 execution/configuration, 3 incomplete, 4
+  regressions.
+- Probe parity is evidence-based. `tools/probe_parity.py --matrix` compares the
+  probe with native reloads for every supported transformation. Schematic
+  symbol rotation is rejected because native pin-text re-layout does not match
+  the rigid transform.
+- Suggestions are movement-only. Rules whose defects cannot be changed by
+  movement are not in `SUPPORTED_RULES`. Outcomes distinguish validated,
+  no-candidate, unsupported, budget-exhausted and incomplete analysis.
+- The S6 benchmark separates untraced timing from traced memory. The S7
+  decision is to keep the current implementation: the only material changes are
+  the correctness-driven extra comparisons in `nearest` and `space`. See
+  `BENCHMARK.md`.
+- Release checks: MIT license, Windows/Linux CI for Python 3.10–3.13, wheel
+  install without KiCad, and packaged font metrics.
+
+
 
 - Project rules are read from `.kicad_pro` with CLI > project > defaults
   precedence. Only the default netclass and supported board constraints are
@@ -104,9 +131,17 @@ python tools/stress.py "C:/Program Files/KiCad/10.0/share/kicad/demos" --output 
 - Snapshot schema `kicad-scene/2` records rules, fingerprints, coordinates and
   analysis state; legacy snapshots load with a warning.
 - Spatial queries, probe, suggestions and optional native verification are
-  implemented.
+  implemented. `nearest` preserves zero-distance neighbours; `space` includes
+  the target's own pads and standalone silk as obstacles.
+- Probe supports footprint translate/rotate, board text translate/rotate,
+  schematic text translate/rotate, symbol translate, and field translate/rotate.
+  Symbol rotation is explicitly unsupported.
+- Suggestion outcomes are explicit; movement-invariant rules are excluded.
 - Strict exit codes: 0 clean, 1 violations, 2 execution/configuration,
   3 incomplete analysis, 4 regressions.
+- The S6 benchmark times real probe/suggest evaluation. The S7 decision keeps
+  the current code; the nearest/space cost is correctness-driven and recorded
+  in `BENCHMARK.md`.
 - Still approximate/unsupported: open or non-closed outlines fall back to a
   bounding box; curved edges are tessellated; arbitrary custom DRC rules are
   delegated to KiCad; connectivity/zone refill are not modelled.
