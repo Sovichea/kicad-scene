@@ -8,7 +8,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from . import libfp, libsym, pcb, project, rules, rules_lib, sch, select
+from . import libfp, libsym, pcb, project, review as review_mod, rules, rules_lib, sch, select
 from .part import check as parity_check
 from .part import load_spec
 from .report import estimate_tokens, findings_text, index_text, report
@@ -191,7 +191,47 @@ def cmd_diff(args) -> int:
         lines.append(f"! {finding.id} {finding.rule} {finding.doc}: {finding.message}")
     for finding in resolved[:args.limit]:
         lines.append(f"* {finding.id} {finding.rule} resolved")
+    changes = review_mod.classify(before, after)
+    counts = {status: 0 for status in review_mod.STATUS_ORDER}
+    for change in changes:
+        counts[change.status] += 1
+    lines.append(
+        "finding changes: "
+        + "  ".join(f"{status} {counts[status]}" for status in ("new", "worsened", "improved", "resolved", "unchanged"))
+    )
+    lines.append("hint: use `kicad-scene review before.json after.json` for measurement-aware changes")
     print("\n".join(lines))
+    return 0
+
+
+def cmd_review(args) -> int:
+    before = load_scene_json(args.before)
+    after = load_scene_json(args.after)
+    result = review_mod.review(
+        before,
+        after,
+        sheets=args.sheet,
+        layers=args.layer,
+        refs=args.ref,
+        changed_only=args.changed,
+        known_overhangs=args.known_overhang,
+        margin=args.margin,
+        linear_tolerance=args.tolerance,
+        area_tolerance=args.area_tolerance,
+    )
+    if args.format == "json":
+        print(json.dumps(review_mod.review_dict(result), ensure_ascii=False, indent=1))
+    elif args.format == "md":
+        print(review_mod.review_md(result, limit=args.limit))
+    else:
+        text = review_mod.review_text(result, expand=args.expand, geometry=args.geometry, limit=args.limit)
+        print(text)
+        if args.tokens:
+            full = findings_text(after, "info", limit=max(1, len(after.findings)))
+            focused_tokens = estimate_tokens(text)
+            full_tokens = estimate_tokens(full)
+            ratio = focused_tokens / full_tokens if full_tokens else 0.0
+            print(f"tokens: review {focused_tokens}  full lint {full_tokens}  ratio {ratio:.1%}")
     return 0
 
 
@@ -275,6 +315,24 @@ def build_parser() -> argparse.ArgumentParser:
     diff.add_argument("after")
     diff.add_argument("--limit", type=int, default=40)
     diff.set_defaults(func=cmd_diff)
+
+    review = sub.add_parser("review", help="classify changed findings between two scene JSON files")
+    review.add_argument("before")
+    review.add_argument("after")
+    review.add_argument("--sheet", action="append", default=[], help="limit to a sheet/doc name")
+    review.add_argument("--layer", action="append", default=[], help="limit to a copper or silk layer")
+    review.add_argument("--ref", action="append", default=[], help="limit to a reference and its old/new area")
+    review.add_argument("--changed", action="store_true", help="scope to references whose items moved or changed")
+    review.add_argument("--known-overhang", action="append", default=[], help="reference with an accepted mechanical overhang")
+    review.add_argument("--margin", type=float, default=0.5, help="area margin around scoped references, mm")
+    review.add_argument("--tolerance", type=float, default=0.005, help="linear measurement tolerance, mm")
+    review.add_argument("--area-tolerance", type=float, default=0.01, help="area measurement tolerance, mm²")
+    review.add_argument("--limit", type=int, default=20)
+    review.add_argument("--expand", action="store_true", help="also list improved, resolved and unchanged findings")
+    review.add_argument("--geometry", action="store_true", help="show item boxes for listed findings")
+    review.add_argument("--tokens", action="store_true", help="compare focused output with the full lint report")
+    review.add_argument("--format", choices=("text", "json", "md"), default="text")
+    review.set_defaults(func=cmd_review)
 
     verify = sub.add_parser("verify", help="print parser self-checks")
     common(verify)
