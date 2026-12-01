@@ -363,7 +363,7 @@ class BoardLoader:
         width = size[0] if len(size) > 0 else 0.0
         height = size[1] if len(size) > 1 else width
         center = _to_global(local, origin, angle)
-        pad_angle = (local_angle + angle) % 360.0
+        pad_angle = local_angle % 360.0
         ratio = float(sexpr.value(node, "roundrect_rratio", 0.0))
         prim = _pad_polygon(shape, center, width, height, pad_angle, ratio, node)
         if prim is None:

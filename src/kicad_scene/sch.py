@@ -495,6 +495,11 @@ class SchematicLoader:
         reference = self._property_value(node, "Reference")
         value = self._property_value(node, "Value")
         items: list[Item] = []
+        pin_names_node = sexpr.child(lib_symbol, "pin_names") if lib_symbol is not None else None
+        pin_numbers_node = sexpr.child(lib_symbol, "pin_numbers") if lib_symbol is not None else None
+        names_offset = float(sexpr.value(pin_names_node, "offset", 0.508)) if pin_names_node is not None else 0.508
+        names_hidden = sexpr.flag(pin_names_node, "hide") if pin_names_node is not None else False
+        numbers_hidden = sexpr.flag(pin_numbers_node, "hide") if pin_numbers_node is not None else False
 
         body = None
         if lib_symbol is not None:
@@ -524,8 +529,23 @@ class SchematicLoader:
                         },
                     )
                 )
+                if not hidden:
+                    items.extend(
+                        self._pin_text(
+                            pin,
+                            doc,
+                            uid,
+                            p0,
+                            p1,
+                            names_offset,
+                            names_hidden,
+                            numbers_hidden,
+                            index,
+                        )
+                    )
             for points, closed, width in graphics:
-                prim = Poly(tuple(points), closed=closed, width=width)
+                global_points = [transform_point(point, origin, angle, mirror) for point in points]
+                prim = Poly(tuple(global_points), closed=closed, width=width)
                 body = prim.box if body is None else body.union(prim.box)
                 items.append(Item(f"{uid}:g{len(items)}", "graphic", doc, prim.box, layer="schematic", parent=uid, prims=[prim], meta={"shape": "symbol"}))
         if body is not None:
@@ -590,6 +610,82 @@ class SchematicLoader:
             if len(prop) >= 3 and prop[1] == name:
                 return str(prop[2])
         return ""
+
+    @staticmethod
+    def _pin_text(
+        pin: list,
+        doc: str,
+        symbol_uid: str,
+        p0: tuple[float, float],
+        p1: tuple[float, float],
+        names_offset: float,
+        names_hidden: bool,
+        numbers_hidden: bool,
+        index: int,
+    ) -> list[Item]:
+        dx = p1[0] - p0[0]
+        dy = p1[1] - p0[1]
+        length = math.hypot(dx, dy)
+        if length < 1e-9:
+            return []
+        ux, uy = dx / length, dy / length
+        items: list[Item] = []
+        number = str(sexpr.value(pin, "number", ""))
+        name = str(sexpr.value(pin, "name", ""))
+        horizontal = abs(ux) >= abs(uy)
+        angle = 0.0 if horizontal else 90.0
+        if horizontal:
+            if ux >= 0:
+                hjust = "left"
+            else:
+                hjust = "right"
+        else:
+            # local +x points up at 90 degrees; a body below needs text down
+            hjust = "left" if uy > 0 else "right"
+        if name and not names_hidden:
+            name_effects = _effects(sexpr.child(sexpr.child(pin, "name"), "effects"))
+            name_effects["horizontal"] = hjust
+            name_effects["vertical"] = "center"
+            size = name_effects["size"]
+            offset = names_offset
+            anchor = (p1[0] + ux * offset, p1[1] + uy * offset)
+            items.append(
+                _text_item(
+                    doc,
+                    "pin_name",
+                    f"{symbol_uid}:pin:{index}:name",
+                    name,
+                    (anchor[0], anchor[1], angle),
+                    name_effects,
+                    mode="property",
+                    parent=symbol_uid,
+                    meta={"pin": number, "field": "pin_name"},
+                )
+            )
+        if number and not numbers_hidden:
+            number_effects = _effects(sexpr.child(sexpr.child(pin, "number"), "effects"))
+            number_effects["horizontal"] = "center"
+            number_effects["vertical"] = "center"
+            size = number_effects["size"]
+            gap = size / 2 + 0.2
+            if horizontal:
+                anchor = ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2 - gap)
+            else:
+                anchor = ((p0[0] + p1[0]) / 2 - gap, (p0[1] + p1[1]) / 2)
+            items.append(
+                _text_item(
+                    doc,
+                    "pin_number",
+                    f"{symbol_uid}:pin:{index}:number",
+                    number,
+                    (anchor[0], anchor[1], angle),
+                    number_effects,
+                    mode="property",
+                    parent=symbol_uid,
+                    meta={"pin": number, "field": "pin_number"},
+                )
+            )
+        return items
 
     @staticmethod
     def _lib_geometry(lib_symbol: list, unit: int, style: int) -> tuple[list[list], list[tuple[list, bool, float]]]:
