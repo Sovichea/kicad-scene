@@ -8,11 +8,11 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from . import libfp, libsym, pcb, project, review as review_mod, rules, rules_lib, sch, select
+from . import libfp, libsym, native, pcb, probe as probe_mod, project, review as review_mod, rules, rules_lib, sch, select, spatial, suggestion as suggestion_mod
 from .part import check as parity_check
 from .part import load_spec
 from .report import estimate_tokens, findings_text, index_text, report
-from .scene import Box, Scene, load_scene_json
+from .scene import Box, Scene, SnapshotError, load_scene_json
 
 
 def load_any(path) -> Scene:
@@ -42,15 +42,28 @@ def lint_scene(scene: Scene, options: rules.Options) -> Scene:
     return rules.lint(scene, options)
 
 
-def options_from(args) -> rules.Options:
+def options_from(args, path=None) -> rules.Options:
     options = rules.Options()
+    if path is not None:
+        values, sources, warnings, unsupported = project.design_rules(path)
+        for key, value in values.items():
+            setattr(options, key, value)
+        options.sources.update(sources)
+        options.warnings.extend(warnings)
+        options.unsupported.extend(unsupported)
     for name in ("clearance", "copper_edge", "hole_clearance", "hole_to_hole", "min_drill", "min_silk_text"):
         value = getattr(args, name, None)
         if value is not None:
             setattr(options, name, value)
+            options.sources[name] = "cli"
     options.ignore = set(args.ignore or [])
     options.ignore_uids = set(args.ignore_uid or [])
     return options
+
+
+def lint_with_options(scene: Scene, options: rules.Options) -> Scene:
+    scene.meta["rule_config"] = options.describe()
+    return lint_scene(scene, options)
 
 
 def print_findings(scene: Scene, args) -> None:
@@ -64,7 +77,7 @@ def print_findings(scene: Scene, args) -> None:
 
 def cmd_build(args) -> int:
     scene = load_any(args.input)
-    lint_scene(scene, options_from(args))
+    lint_with_options(scene, options_from(args, args.input))
     out = Path(args.output)
     out.mkdir(parents=True, exist_ok=True)
     scene.write_json(out / "scene.json", full=True)
@@ -80,21 +93,30 @@ def cmd_build(args) -> int:
     print(index_text(scene))
     print()
     print(f"wrote {out / 'scene.json'}, {out / 'report.md'} and {out / 'scene.kicadscn'}")
+    if getattr(args, "strict", False) and scene.errors:
+        print(f"incomplete analysis: {len(scene.errors)} errors", file=sys.stderr)
+        return 3
     return 0
 
 
 def cmd_lint(args) -> int:
     scene = load_any(args.input)
-    lint_scene(scene, options_from(args))
+    lint_with_options(scene, options_from(args, args.input))
     print_findings(scene, args)
+    if getattr(args, "strict", False) and scene.errors:
+        print(f"incomplete analysis: {len(scene.errors)} errors", file=sys.stderr)
+        return 3
     errors = sum(1 for finding in scene.findings if finding.severity == "error")
     return 1 if errors and not args.no_fail else 0
 
 
 def cmd_lib(args) -> int:
     scene = load_any(args.input)
-    rules_lib.lint(scene, options_from(args))
+    rules_lib.lint(scene, options_from(args, args.input))
     print_findings(scene, args)
+    if getattr(args, "strict", False) and scene.errors:
+        print(f"incomplete analysis: {len(scene.errors)} errors", file=sys.stderr)
+        return 3
     return 0
 
 
@@ -126,7 +148,10 @@ def _split_ref(value: str):
 def cmd_zoom(args) -> int:
     scene = load_any(args.input)
     if not scene.findings:
-        lint_scene(scene, options_from(args))
+        lint_with_options(scene, options_from(args, args.input))
+    if getattr(args, "strict", False) and scene.errors:
+        print(f"incomplete analysis: {len(scene.errors)} errors", file=sys.stderr)
+        return 3
     if args.near:
         center = select.resolve_center(scene, args.near)
         area = select.area_around(center, args.radius)
@@ -146,7 +171,10 @@ def cmd_map(args) -> int:
 
 def cmd_tokens(args) -> int:
     scene = load_any(args.input)
-    lint_scene(scene, options_from(args))
+    lint_with_options(scene, options_from(args, args.input))
+    if getattr(args, "strict", False) and scene.errors:
+        print(f"incomplete analysis: {len(scene.errors)} errors", file=sys.stderr)
+        return 3
     payloads = {
         "index": index_text(scene),
         "findings": findings_text(scene, "info"),
@@ -174,10 +202,11 @@ def cmd_diff(args) -> int:
     for uid in before_items.keys() & after_items.keys():
         old = before_items[uid]
         new = after_items[uid]
-        if (old.box.rounded(2) != new.box.rounded(2)) or old.text != new.text:
+        if old.semantic_fingerprint() != new.semantic_fingerprint():
             moved.append((old, new))
     before_findings = {finding.id: finding for finding in before.findings}
     after_findings = {finding.id: finding for finding in after.findings}
+    warnings = review_mod.snapshot_warnings(before, after)
     new_findings = [finding for fid, finding in after_findings.items() if fid not in before_findings]
     resolved = [finding for fid, finding in before_findings.items() if fid not in after_findings]
     lines = [f"added {len(added)}  removed {len(removed)}  changed {len(moved)}  new findings {len(new_findings)}  resolved {len(resolved)}"]
@@ -199,6 +228,8 @@ def cmd_diff(args) -> int:
         "finding changes: "
         + "  ".join(f"{status} {counts[status]}" for status in ("new", "worsened", "improved", "resolved", "unchanged"))
     )
+    for warning in warnings:
+        lines.append(f"warning: {warning}")
     lines.append("hint: use `kicad-scene review before.json after.json` for measurement-aware changes")
     print("\n".join(lines))
     return 0
@@ -232,14 +263,185 @@ def cmd_review(args) -> int:
             full_tokens = estimate_tokens(full)
             ratio = focused_tokens / full_tokens if full_tokens else 0.0
             print(f"tokens: review {focused_tokens}  full lint {full_tokens}  ratio {ratio:.1%}")
+    if args.strict:
+        if before.errors or after.errors:
+            print(f"incomplete analysis: {len(before.errors)} before, {len(after.errors)} after", file=sys.stderr)
+            return 3
+        if result.regressions:
+            print(f"regressions: {len(result.regressions)}", file=sys.stderr)
+            return 4
+    return 0
+
+
+def cmd_nearest(args) -> int:
+    scene = load_any(args.input)
+    if not scene.findings:
+        lint_with_options(scene, options_from(args, args.input))
+    try:
+        target = select.resolve_item(scene, args.ref, args.doc)
+    except LookupError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    neighbors = spatial.nearest(
+        scene,
+        target,
+        limit=args.limit,
+        layers=args.layer,
+        kinds=args.kind,
+        nets=args.net,
+        doc=args.doc,
+    )
+    if args.format == "json":
+        print(json.dumps(
+            {
+                "target": target.label(),
+                "uid": target.uid,
+                "neighbors": [
+                    {"label": entry.item.label(), "kind": entry.item.kind, "layer": entry.item.layer, "distance": entry.distance}
+                    for entry in neighbors
+                ],
+            },
+            indent=1,
+        ))
+    else:
+        print(spatial.nearest_text(target, neighbors))
+    return 0
+
+
+def cmd_distance(args) -> int:
+    scene = load_any(args.input)
+    try:
+        first = select.resolve_item(scene, args.from_ref)
+        second = select.resolve_item(scene, args.to_ref)
+    except LookupError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    result = spatial.measure(first, second)
+    if args.format == "json":
+        print(json.dumps(result, indent=1))
+    else:
+        print(spatial.distance_text(result))
+    return 0
+
+
+def cmd_space(args) -> int:
+    scene = load_any(args.input)
+    if not scene.findings:
+        lint_with_options(scene, options_from(args, args.input))
+    try:
+        target = select.resolve_item(scene, args.near, args.doc)
+    except LookupError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    candidates, checked = spatial.space(
+        scene,
+        target,
+        radius=args.radius,
+        width=args.width,
+        height=args.height,
+        layer=args.layer,
+        limit=args.limit,
+        step=args.step,
+        clearance=args.clearance if args.clearance is not None else 0.2,
+        edge_clearance=args.edge_clearance,
+    )
+    if args.format == "json":
+        print(json.dumps(
+            {
+                "target": target.label(),
+                "checked": checked,
+                "candidates": [
+                    {
+                        "x": candidate.x,
+                        "y": candidate.y,
+                        "width": candidate.width,
+                        "height": candidate.height,
+                        "clearance": candidate.clearance,
+                        "obstacles": [
+                            {"label": item.label(), "kind": item.kind, "distance": distance}
+                            for item, distance in candidate.obstacles
+                        ],
+                    }
+                    for candidate in candidates
+                ],
+            },
+            indent=1,
+        ))
+    else:
+        print(spatial.space_text(target, candidates, checked, args.width, args.height, args.layer))
+    return 0
+
+
+def cmd_probe(args) -> int:
+    scene = load_any(args.input)
+    options = options_from(args, args.input)
+    lint_with_options(scene, options)
+    try:
+        target = select.resolve_item(scene, args.ref, args.doc)
+    except LookupError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    at = None
+    if args.at:
+        try:
+            values = [float(value) for value in args.at.split(",")]
+        except ValueError as exc:
+            print(f"error: --at must be x,y: {exc}", file=sys.stderr)
+            return 2
+        if len(values) != 2:
+            print("error: --at must be x,y", file=sys.stderr)
+            return 2
+        at = (values[0], values[1])
+    try:
+        result = probe_mod.probe(scene, target, at=at, rotation=args.rotation, options=options)
+    except probe_mod.ProbeError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    if args.format == "json":
+        print(json.dumps(probe_mod.probe_dict(result), indent=1))
+    else:
+        print(probe_mod.probe_text(result))
+    return 0
+
+
+def cmd_suggest(args) -> int:
+    scene = load_any(args.input)
+    options = options_from(args, args.input)
+    lint_with_options(scene, options)
+    matches = [finding for finding in scene.findings if finding.id.startswith(args.finding)]
+    if not matches:
+        print(f"error: no finding matches {args.finding!r}", file=sys.stderr)
+        return 2
+    if len(matches) > 1:
+        print(f"error: finding prefix is ambiguous ({len(matches)} matches)", file=sys.stderr)
+        return 2
+    try:
+        suggestions = suggestion_mod.suggest(
+            scene,
+            matches[0],
+            options,
+            limit=args.limit,
+            radius=args.radius,
+            step=args.step,
+        )
+    except suggestion_mod.SuggestError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    if args.format == "json":
+        print(json.dumps([entry.to_dict() for entry in suggestions], indent=1))
+    else:
+        print(suggestion_mod.suggest_text(matches[0], suggestions, suggestion_mod.candidate_count(args.radius, args.step)))
     return 0
 
 
 def cmd_verify(args) -> int:
     scene = load_any(args.input)
-    lint_scene(scene, options_from(args))
+    lint_with_options(scene, options_from(args, args.input))
     print(f"project {scene.project}")
     print(f"documents {len(scene.docs)}  items {sum(len(doc.items) for doc in scene.docs)}  findings {len(scene.findings)}  errors {len(scene.errors)}")
+    config = scene.meta.get("rule_config")
+    if config:
+        print("rules " + "  ".join(f"{key}={value:g}({config['sources'].get(key, 'default')})" for key, value in config["values"].items()))
     if "pin_endpoints" in scene.meta:
         print(f"visible pins {scene.meta['pin_endpoints']['visible']}  matched {scene.meta['pin_endpoints']['matched']}  ratio {scene.meta.get('pin_match_ratio')}")
     for doc in scene.docs:
@@ -247,6 +449,19 @@ def cmd_verify(args) -> int:
             print(f"board {doc.name}  footprints {sum(1 for item in doc.items if item.kind == 'footprint')}  pads {sum(1 for item in doc.items if item.kind == 'pad')}")
     for error in scene.errors[:10]:
         print(f"parse error: {error}")
+    analysis = scene.analysis()
+    print(f"analysis {analysis['status']}  parse_errors {analysis['parse_errors']}  approximations {len(analysis['approximations'])}  unsupported {len(analysis['unsupported'])}")
+    if args.native:
+        report = native.verify(scene, args.kicad_cli)
+        print()
+        if args.format == "json":
+            print(json.dumps(report.to_dict(), indent=1))
+        else:
+            print(native.report_text(report))
+        if not report.available:
+            return 2
+    if getattr(args, "strict", False) and scene.errors:
+        return 3
     return 0
 
 
@@ -266,6 +481,7 @@ def build_parser() -> argparse.ArgumentParser:
         command.add_argument("--hole-to-hole", dest="hole_to_hole", type=float)
         command.add_argument("--min-drill", dest="min_drill", type=float)
         command.add_argument("--min-silk-text", dest="min_silk_text", type=float)
+        command.add_argument("--strict", action="store_true", help="fail on incomplete analysis")
 
     build = sub.add_parser("build", help="write the scene, findings and report")
     common(build)
@@ -310,6 +526,51 @@ def build_parser() -> argparse.ArgumentParser:
     tokens.add_argument("--radius", type=float, default=12.0)
     tokens.set_defaults(func=cmd_tokens)
 
+    nearest = sub.add_parser("nearest", help="nearest objects to a reference")
+    common(nearest)
+    nearest.add_argument("--ref", required=True, help="reference, ref.pin or UID prefix")
+    nearest.add_argument("--layer", action="append", default=[])
+    nearest.add_argument("--kind", action="append", default=[])
+    nearest.add_argument("--net", action="append", default=[])
+    nearest.add_argument("--doc")
+    nearest.add_argument("--limit", type=int, default=5)
+    nearest.set_defaults(func=cmd_nearest)
+
+    distance = sub.add_parser("distance", help="shape-aware distance between two objects")
+    common(distance)
+    distance.add_argument("--from", dest="from_ref", required=True)
+    distance.add_argument("--to", dest="to_ref", required=True)
+    distance.set_defaults(func=cmd_distance)
+
+    space = sub.add_parser("space", help="candidate placement regions near a reference")
+    common(space)
+    space.add_argument("--near", required=True)
+    space.add_argument("--radius", type=float, default=10.0)
+    space.add_argument("--width", type=float, default=3.0)
+    space.add_argument("--height", type=float, default=2.0)
+    space.add_argument("--layer", default="F.SilkS")
+    space.add_argument("--doc")
+    space.add_argument("--limit", type=int, default=5)
+    space.add_argument("--step", type=float, default=0.5)
+    space.add_argument("--edge-clearance", dest="edge_clearance", type=float, default=0.2)
+    space.set_defaults(func=cmd_space)
+
+    probe = sub.add_parser("probe", help="evaluate a hypothetical placement without editing files")
+    common(probe)
+    probe.add_argument("--ref", required=True)
+    probe.add_argument("--at", help="new position as x,y")
+    probe.add_argument("--rotation", type=float)
+    probe.add_argument("--doc")
+    probe.set_defaults(func=cmd_probe)
+
+    suggest = sub.add_parser("suggest", help="verified text-correction candidates for a finding")
+    common(suggest)
+    suggest.add_argument("--finding", required=True)
+    suggest.add_argument("--limit", type=int, default=3)
+    suggest.add_argument("--radius", type=float, default=5.0)
+    suggest.add_argument("--step", type=float, default=1.0)
+    suggest.set_defaults(func=cmd_suggest)
+
     diff = sub.add_parser("diff", help="compare two scene JSON files")
     diff.add_argument("before")
     diff.add_argument("after")
@@ -331,11 +592,14 @@ def build_parser() -> argparse.ArgumentParser:
     review.add_argument("--expand", action="store_true", help="also list improved, resolved and unchanged findings")
     review.add_argument("--geometry", action="store_true", help="show item boxes for listed findings")
     review.add_argument("--tokens", action="store_true", help="compare focused output with the full lint report")
+    review.add_argument("--strict", action="store_true", help="fail on regressions or incomplete snapshots")
     review.add_argument("--format", choices=("text", "json", "md"), default="text")
     review.set_defaults(func=cmd_review)
 
     verify = sub.add_parser("verify", help="print parser self-checks")
     common(verify)
+    verify.add_argument("--native", action="store_true", help="also run kicad-cli ERC/DRC")
+    verify.add_argument("--kicad-cli", dest="kicad_cli")
     verify.set_defaults(func=cmd_verify)
 
     return parser
@@ -347,7 +611,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "build" and not getattr(args, "output", None):
         path = Path(args.input)
         args.output = str(Path("outputs") / path.stem)
-    return args.func(args)
+    try:
+        return args.func(args)
+    except (project.ProjectError, SnapshotError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":
