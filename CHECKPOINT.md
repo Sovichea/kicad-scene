@@ -10,7 +10,7 @@
 | V3 spatial queries | **complete** | `src/kicad_scene/spatial.py`, `tests/test_spatial.py` |
 | V4 probe | **complete** | `src/kicad_scene/probe.py`, `tests/test_probe.py`, `tools/probe_parity.py` |
 | V5 suggestions | **complete** | `src/kicad_scene/suggestion.py`, `tests/test_suggestion.py` |
-| V6 native verification | **complete** | `src/kicad_scene/native.py`, `tests/test_native.py`, demo/CT200h 0/0 |
+| V6 native verification | **complete** | `src/kicad_scene/native.py`, `tests/test_native.py`, demo 0/0, CT200h association on a dirty tree |
 | V7 agent benchmark | **partial / deferred** | deterministic query benchmark complete; AI trials need a separate model harness; see `BENCHMARK.md` |
 
 ## Current revision
@@ -30,9 +30,9 @@
 | check | result |
 | --- | --- |
 | full unit suite | **128 passed** |
-| CT200h geometry | 374/374 visible pins; 352 pads at 0.000 mm; 47 refs at 0.003947 mm |
+| CT200h geometry | 374/374 visible pins; 347 pads at 0.000 mm; 95 refs at 0.008685 mm (current externally modified tree) |
 | CT200h text overlaps | 3/3, no extras or misses |
-| CT200h native ERC/DRC | **0 / 0** |
+| CT200h native verification | ERC 0; DRC 83 on the externally modified tree, 83/83 associated. A clean snapshot earlier in the cycle reported 0/0. |
 | BRD4270B ERC/DRC | **0 / 0** |
 | BRD4270B internal findings | 0 errors/warnings; 2 intentional edge-connector overhang infos |
 | KiCad demos stress | 89/89 loaded; 663,753 items; 17,416 findings; 1 known corrupt fixture |
