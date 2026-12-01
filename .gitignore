@@ -8,3 +8,5 @@ dist/
 outputs/
 scratch/
 *.kicad_prl
+.history/
+*.lck
