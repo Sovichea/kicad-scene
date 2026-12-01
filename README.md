@@ -17,6 +17,15 @@ Working proof of concept. Validated against the CT200h project, the KiCad
 demo projects and samples of the KiCad stock libraries. See
 [VALIDATION.md](VALIDATION.md).
 
+## Demo project
+
+[demo/brd4270b](demo/brd4270b/README.md) is a complete EFR32FG25 915 MHz
+radio board produced with the tool: label-driven schematic, 0402 passives,
+JLCPCB 4-layer stackup, routed board, zones and 3D models. It passes ERC and
+DRC with zero errors and zero unconnected items. The demo README also records
+the measured review cost (43 tokens for the schematic index, 48 for the board
+index) and an authoring-token estimate.
+
 ## Install
 
 ```powershell
@@ -208,6 +217,19 @@ That is why this works without rasterising anything:
 The schematic has a few calibrated vertical/justification constants (for
 example, free text sits half a line height above its anchor). They were fitted
 against the rendered SVG export and are covered by the validation harness.
+
+## What this is not
+
+This is not a symbol or footprint creator. The agent authors the KiCad file;
+this tool is the reviewer that answers geometric and convention questions
+without a screenshot. It does not edit the source of truth.
+
+## Next
+
+- An MCP wrapper exposing `lint`, `zoom` and `diff` as tools.
+- Differential review: send only items that moved since the last scene.
+- Net connectivity and zone-fill awareness.
+- Two-way suggestions (proposed coordinates), still applied by the agent.
 
 ## Limitations
 

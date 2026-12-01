@@ -103,6 +103,54 @@ The estimate is `ceil(characters / 4)`. It is useful for comparing surfaces,
 not for predicting a provider's exact bill. The practical loop is the first
 three rows; the last two are the cache and diff base.
 
+## Demo: BRD4270B-inspired radio board
+
+A complete generated design lives in `demo/brd4270b`: EFR32FG25 915 MHz radio,
+label-driven schematic, 0402 passives, 4-layer JLCPCB stackup, routed board,
+zones and 3D models. The demo README records the scope and deviations.
+
+```powershell
+python demo/brd4270b/gen_schematic.py
+& "C:/Program Files/KiCad/10.0/bin/python.exe" demo/brd4270b/gen_pcb.py --route --passes 30
+& "C:/Program Files/KiCad/10.0/bin/kicad-cli.exe" sch erc --format json -o demo/brd4270b/outputs/erc.json demo/brd4270b/brd4270b.kicad_sch
+& "C:/Program Files/KiCad/10.0/bin/kicad-cli.exe" pcb drc --format json -o demo/brd4270b/outputs/drc.json demo/brd4270b/brd4270b.kicad_pcb
+```
+
+| check | result |
+| --- | --- |
+| ERC | **0** violations |
+| DRC | **0** violations, **0** unconnected items |
+| `kicad-scene lint` schematic | no findings |
+| `kicad-scene lint` board | 0 errors/warnings, 1 info (intentional SMA overhang) |
+| Schematic ↔ PCB parity | **172** connected pins, no missing or wrong pads |
+| 3D models | **61 / 61** present; STEP export resolves every model |
+| Board | 80 × 60 mm, 4 layers, 1.6 mm, 61 footprints, 216 pads, 35 nets, 463 tracks, 80 vias, 4 zones |
+
+The board uses a 0.1 mm clearance and a 0.2 mm hole rule (0.2 mm drill,
+0.45 mm via). The tool's default PCB clearance is wider, so the demo is
+reviewed with:
+
+```powershell
+python -m kicad_scene lint demo/brd4270b/brd4270b.kicad_pcb `
+    --clearance 0.1 --copper-edge 0.3 --hole-clearance 0.2 `
+    --hole-to-hole 0.2 --min-drill 0.2
+```
+
+Measured review cost:
+
+| surface | schematic | board |
+| --- | ---: | ---: |
+| index | 43 | 48 |
+| findings | 3 | 51 (1 info) |
+| report | 68 | 142 |
+| scene DSL | 21,003 | 22,411 |
+| scene JSON | 105,110 | 153,518 |
+
+The authoring estimate in `demo/brd4270b/README.md` is ~25–35k tokens for the
+schematic and ~30–45k for the board, assuming the generated files stay out of
+context and the agent works from `parts.py`, the generators and the tool's
+findings/zooms.
+
 ## Stress corpus
 
 ### KiCad demos
