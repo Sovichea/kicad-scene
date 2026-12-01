@@ -16,7 +16,10 @@
 ## Current revision
 
 - Base revision at start: `ea5da01`
-- The implementation described here is currently uncommitted.
+- Implementation checkpoint commits: `336dfdb` (project/board), `28b721e`
+  (scene/review), `218932d` (spatial/probe/suggest/native), `4b3c73a` (CLI),
+  `7a94bf5` (tests), `27ef587` (validation/benchmark/docs).
+- Working tree is clean; branch is `main`.
 - KiCad 10.0.8; Python 3.12.10; `pcbnew` 10.0.8.
 - CT200h checkout remains dirty (`kicad/ct200h-dongle.kicad_pcb`); its geometry
   accuracy and native checks were measured against the current working tree.
@@ -110,7 +113,7 @@
 
 ## Next actionable step
 
-1. Commit the current V0–V6 implementation in focused commits.
+1. Review and push the V0–V6 checkpoint commits.
 2. Run the V7 AI-agent benchmark if a stable model/harness is available.
    Otherwise record the deterministic query benchmark and explicitly defer
    the 30% iteration/context targets.
