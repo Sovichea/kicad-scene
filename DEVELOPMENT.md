@@ -1,0 +1,114 @@
+# Development
+
+`kicad-scene` turns KiCad schematics, boards, symbols and footprints into
+reviewable text geometry and deterministic findings. The implementation brief
+for the current cycle is saved at
+[docs/DEVELOPMENT-INSTRUCTIONS.md](docs/DEVELOPMENT-INSTRUCTIONS.md). Live
+status is in [CHECKPOINT.md](CHECKPOINT.md).
+
+## Architecture
+
+| module | responsibility |
+| --- | --- |
+| `sexpr.py` | dependency-free KiCad s-expression parser |
+| `geom.py` | boxes, segments, polygons, distances and intersections |
+| `sch.py` | schematic hierarchy, symbols, pins, labels and text |
+| `pcb.py` | board outline, footprints, pads, tracks, vias, zones and text |
+| `libsym.py` / `libfp.py` | symbol and footprint libraries |
+| `project.py` | `.kicad_pro`, schematic-only and board-only resolution |
+| `rules.py` / `rules_lib.py` | schematic, board and library lint rules |
+| `scene.py` | shared scene model, stable finding identity, semantic fingerprints and versioned snapshots |
+| `review.py` | changed-area classification and scoped review |
+| `spatial.py` | nearest, distance and available-space queries |
+| `probe.py` | read-only hypothetical translation/rotation evaluation |
+| `suggestion.py` | probe-validated text correction candidates |
+| `native.py` | optional `kicad-cli` ERC/DRC integration |
+| `version.py` | tool and snapshot version identifiers |
+| `select.py` | item lookup, zoom and ASCII map selection |
+| `report.py` | compact index, findings and Markdown reports |
+| `cli.py` | `build`, `lint`, `lib`, `part`, `zoom`, `map`, `nearest`, `distance`, `space`, `tokens`, `diff`, `review`, `probe`, `suggest`, `verify` |
+
+## Constraints
+
+- KiCad files are the source of truth; the engine is read-only.
+- Runtime is dependency-free Python 3.10+; KiCad is optional for core work.
+- The engine does not duplicate ERC/DRC; native KiCad remains the authority.
+- Geometry is deterministic. Approximations and unsupported objects must be
+  identifiable.
+- Agent-facing output is compact by default. Full scene JSON is a cache.
+- Preserve existing CLI compatibility unless a change is documented.
+- No MCP server, daemon, native extension or Rust rewrite during this cycle.
+
+## Baseline (V0)
+
+Measured on the current workstation:
+
+| item | value |
+| --- | --- |
+| repository revision | `ea5da01` before the baseline docs |
+| Python | 3.12.10 |
+| KiCad / `kicad-cli` / `pcbnew` | 10.0.8 |
+| unit tests | **61 passed** |
+| CT200h working tree | 8 documents, 5,103 items, 0 parse errors |
+| CT200h geometry | 374/374 visible pins; 352 pads at 0.000 mm; 47 refs at 0.003947 mm |
+| CT200h DRC agreement | **6/6** |
+| CT200h text overlaps | **3/3**, no extras or misses |
+| BRD4270B | ERC 0, DRC 0/0, 0 lint findings (1 known overhang info) |
+| KiCad demos | 89/89 loaded; 663,753 items; 17,416 findings; 1 parse error |
+| Stock symbols | 223/223 loaded; 1,251,569 items; 50,036 findings; 0 errors |
+| Stock footprints | 155/155 loaded; 1,121,990 items; 29,954 findings; 0 errors |
+
+The CT200h source tree has a pre-existing uncommitted PCB change. The baseline
+records the working tree as measured; historical `VALIDATION.md` numbers refer
+to an earlier design revision. The one demo-corpus parse error is the known
+corrupt `RoyalBlue54L-Feather-Connector_FFC-FPC.pretty` fixture.
+
+Representative token surfaces:
+
+| surface | CT200h | BRD4270B schematic | BRD4270B board |
+| --- | ---: | ---: | ---: |
+| index | 414 | 43 | 48 |
+| findings | 8,398 | 3 | 51 |
+| scene DSL | 81,189 | 21,003 | 22,411 |
+| scene JSON | 493,287 | 105,110 | 153,518 |
+
+Reproduce with:
+
+```powershell
+python -m pytest -q
+python tools/baseline.py
+& "C:/Program Files/KiCad/10.0/bin/python.exe" tools/validate_project.py `
+    --project C:/Users/Sovichea/Documents/esp32h2-obd2-ct200h/kicad/ct200h-dongle.kicad_pro `
+    --output outputs/baseline/validation-ct200h
+python tools/stress.py "C:/Program Files/KiCad/10.0/share/kicad/demos" --output outputs/baseline/stress-demos
+```
+
+## Working rules
+
+1. Complete one phase at a time.
+2. Define acceptance fixtures before changing behavior.
+3. Reuse `geom`, `scene`, `select`, `rules` and `review`; no parallel engines.
+4. Run targeted tests, then the full suite.
+5. Record measured results and limitations in `CHECKPOINT.md` /
+   `VALIDATION.md`.
+6. Commit one focused change per verified checkpoint.
+
+## Current limitations
+
+- Project rules are read from `.kicad_pro` with CLI > project > defaults
+  precedence. Only the default netclass and supported board constraints are
+  mapped; custom netclasses and `.kicad_dru` are reported as unsupported.
+- Project resolution is deterministic; multiple unrelated candidates raise an
+  explicit ambiguity error.
+- Analysis completeness is reported by `scene.analysis()` and `verify`.
+- Snapshot schema `kicad-scene/2` records rules, fingerprints, coordinates and
+  analysis state; legacy snapshots load with a warning.
+- Spatial queries, probe, suggestions and optional native verification are
+  implemented.
+- Strict exit codes: 0 clean, 1 violations, 2 execution/configuration,
+  3 incomplete analysis, 4 regressions.
+- Still approximate/unsupported: open or non-closed outlines fall back to a
+  bounding box; curved edges are tessellated; arbitrary custom DRC rules are
+  delegated to KiCad; connectivity/zone refill are not modelled.
+- No full connectivity solver, routing, automatic schematic generation or
+  placement optimization.
