@@ -42,6 +42,35 @@ _CHARS = {
 _MAP_KINDS = {"edge", "pad", "via", "track", "silk", "text", "wire", "graphic", "label", "pin", "junction", "no_connect"}
 
 
+def resolve_item(scene: Scene, spec: str, doc: str | None = None) -> Item:
+    items = [item for item in scene.items if not doc or item.doc == doc]
+    needle = spec.strip()
+    if not needle:
+        raise LookupError("empty item reference")
+    if "." in needle:
+        ref, pin = needle.rsplit(".", 1)
+        matches = [item for item in items if (item.ref or "").lower() == ref.lower() and (item.pin or "") == pin]
+        if not matches:
+            matches = [
+                item
+                for item in items
+                if (item.ref or "").lower() == ref.lower()
+                and ((item.meta.get("field") or "") == pin or (item.text or "") == pin)
+            ]
+    else:
+        matches = [item for item in items if (item.ref or "").lower() == needle.lower()]
+        if not matches:
+            matches = [item for item in items if item.uid.lower().startswith(needle.lower())]
+        structural = [item for item in matches if item.kind in ("footprint", "symbol")]
+        if structural:
+            matches = structural
+    if not matches:
+        raise LookupError(f"no item matches {spec!r}")
+    priority = {"pad": 0, "footprint": 1, "pin": 2, "symbol": 3, "text": 4, "field": 4}
+    matches.sort(key=lambda item: (priority.get(item.kind, 9), item.uid))
+    return matches[0]
+
+
 def resolve_center(scene: Scene, near: str) -> tuple[float, float]:
     if "," in near:
         x, y = near.split(",", 1)
