@@ -1,0 +1,10 @@
+test_actual_candidate (test_power_shape.PowerTests.test_actual_candidate) ... ok
+test_branch_and_superposition (test_power_shape.PowerTests.test_branch_and_superposition) ... ok
+test_disconnected_load_rejected (test_power_shape.PowerTests.test_disconnected_load_rejected) ... ok
+test_taper_obstacle (test_power_shape.PowerTests.test_taper_obstacle) ... ok
+test_uniform_strip (test_power_shape.PowerTests.test_uniform_strip) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.439s
+
+OK

@@ -17,6 +17,10 @@ for i,z in enumerate(r['traces']):add(['F.Cu','B.Cu','In2.Cu'].index(z['layer'])
 for i,v in enumerate(r['vias']):
   g=Point(*v['at']).buffer(v['diameter']/2,quad_segs=32);hole.append((Point(*v['at']).buffer(v['drill']/2,quad_segs=24),f'via {i}','new'))
   for l in (0,1,2,3):add(l,v['net'],g,'via',f'via {i}',('via',i))
+for i,z in enumerate(r.get('power_polygons',[])):
+  g=Polygon(z['outer'],z['holes'])
+  if not g.is_valid or g.is_empty: raise ValueError('invalid power polygon')
+  add(['F.Cu','B.Cu','In2.Cu','In1.Cu'].index(z['layer']),z['net'],g,'power_polygon',f'power polygon {i}')
 for layer,polys in r.get('plane_fills',{}).items():
   for i,g in enumerate(polys):
     add(['F.Cu','B.Cu','In2.Cu','In1.Cu'].index(layer),39,Polygon(g['outer'],g['holes']),'plane',layer+' fill '+str(i))
