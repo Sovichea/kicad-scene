@@ -23,6 +23,8 @@ electromechanical/**/fea/*.log
 electromechanical/**/fea/*.inp
 electromechanical/**/fea/*.geo
 electromechanical/**/fea/*.dat
+electromechanical/**/fea/*.out
+electromechanical/**/debug_sim/
 electromechanical/**/sim_*/
 electromechanical/**/field_*.h5
 electromechanical/**/scene/**/report.md

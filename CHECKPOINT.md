@@ -12,7 +12,7 @@ index](electromechanical/evidence-index.json).
 | --- | --- | --- |
 | P01 | validated | none |
 | P03 | partial | full-wave convergence and boundary sensitivity |
-| P05 | blocked | four-port model construction and convergence |
+| P05 | blocked | four-port mesh and time-domain convergence |
 | P11 | validated | none |
 | M01 | partial | actual latch/catch contact cycle |
 | M02 | validated | physical insert qualification pending |

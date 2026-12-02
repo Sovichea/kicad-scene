@@ -120,12 +120,12 @@
       "pattern": "P05",
       "gate": "blocked",
       "evidence": "electromechanical/patterns/pcb/P05-differential-transition/evidence/p05_evidence.json",
-      "input_fingerprint": "3e9505d1a43e1f1842390504f225cd1535c4b1833876e2f5b3745343c204e748",
+      "input_fingerprint": "f0690ecc5eb1bd09378a659a9c59c0a2010a9b2a1f59f859f9ff5386ee9f0b68",
       "checks": {
         "native_erc": "passed",
         "native_drc": "passed",
         "full_wave": "failed",
-        "mesh_convergence": "blocked"
+        "mesh_convergence": "failed"
       },
       "files": [
         "electromechanical/patterns/pcb/P05-differential-transition/design/asymmetric/drc.json",

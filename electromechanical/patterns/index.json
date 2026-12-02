@@ -238,7 +238,7 @@
         "delay imbalance"
       ],
       "path": "electromechanical/patterns/pcb/P05-differential-transition/pattern.json",
-      "fingerprint_sha256": "97b8bee5ae5ef23c03508ca88ce015f12bcb18d92a947ff83864a22b79d665eb"
+      "fingerprint_sha256": "0061c2c4b178ef73b9f12cfcbf33c13f38967bdf5e3ab0c4b45643bae14ce2c6"
     },
     {
       "id": "P11",

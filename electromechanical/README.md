@@ -67,8 +67,9 @@ The reports explicitly distinguish:
 
 No physical coupon or product measurement is claimed. P05 is blocked because
 the original openEMS model reported every signal and inner-plane box primitive
-as unused; the reconfigured model is running and the gate remains blocked until
-the full four-port evidence passes. P03's slot mesh is not yet converged
+as unused; the reconfigured model now uses the conductors, but the 400 to 320 um
+refinement changes Sdd21 by 11.5 dB and the gate remains blocked until the
+result converges. P03's slot mesh is not yet converged
 (0.0382 S21 delta from 400 to 300 um), so its result is provisional and mesh
 independence is not demonstrated. P11 now verifies actual track endpoints at
 the shunt and connector pads; the shared variant intentionally leaves the

@@ -82,10 +82,11 @@ partial until the refined evidence passes.
 
 The original model placed 35 um metal boxes on a 400 um mesh and lost every
 conductor. The model now gives the metal sheets priority over the substrate
-and uses explicit layer cells. The first excitation has no unused-primitive
-warnings and shows physical via transmission. The full four-port evidence run
-is in progress. The gate stays blocked until both variants, convergence and
-passivity are reported.
+and uses explicit layer cells. Both variants complete and the unused-primitive
+warning is gone. The 400 to 320 um refinement still changes Sdd21 by 11.48 dB,
+and the solver reaches its maximum timesteps before the -30 dB end criterion.
+The committed S-parameters are provisional. The gate stays blocked until the
+via mesh and time-domain convergence meet the 1.0 dB criterion.
 
 ### M01
 

@@ -359,13 +359,39 @@ def main() -> int:
         "mode_conversion_penalty_db": asym["coarse"]["scd21_db"] - sym["coarse"]["scd21_db"],
         "delay_imbalance_s": asym["group_delay_at_5ghz_s"] - sym["group_delay_at_5ghz_s"],
     }
+    mesh_deltas = {
+        name: {
+            "sdd11_db": result["variants"][name]["mesh_convergence"]["sdd11_db_delta"],
+            "sdd21_db": result["variants"][name]["mesh_convergence"]["sdd21_db_delta"],
+            "scd21_db": result["variants"][name]["mesh_convergence"]["scd21_db_delta"],
+        }
+        for name in VARIANTS
+    }
+    mesh_passed = all(
+        abs(item["sdd21_db"]) <= 1.0
+        and abs(item["sdd11_db"]) <= 1.0
+        and abs(item["scd21_db"]) <= 1.0
+        for item in mesh_deltas.values()
+    )
+    result["mesh_convergence"] = {
+        "criterion_db": 1.0,
+        "deltas": mesh_deltas,
+        "passed": mesh_passed,
+    }
     if sym["coarse"]["sdd21_db"] < -60 or asym["coarse"]["sdd21_db"] < -60:
         result["status"] = "failed"
         result["failure"] = (
             "The four-port model reports no meaningful differential transmission "
-            "(Sdd21 below -60 dB). The openEMS log reports unused signal and ground "
-            "plane primitives. Treat these numbers as a model construction failure, "
-            "not a physical result."
+            "(Sdd21 below -60 dB). Treat these numbers as a model construction "
+            "failure, not a physical result."
+        )
+    elif not mesh_passed:
+        result["status"] = "blocked"
+        result["failure"] = (
+            "The four-port model now uses the actual conductors, but mesh refinement "
+            "from 400 to 320 um changes Sdd21 by more than 1 dB and the solver "
+            "reached the maximum timesteps before the end criterion. The result is "
+            "not converged."
         )
     else:
         result["status"] = "complete"
@@ -401,8 +427,8 @@ def main() -> int:
         "the convention recorded in the JSON.  Mesh convergence is reported for the differential "
         "input column; solver caches are removed.",
     ]
-    if result["status"] == "failed":
-        lines += ["", "**MODEL FAILURE:** " + result["failure"]]
+    if result["status"] != "complete":
+        lines += ["", f"**MODEL {result['status'].upper()}:** " + result["failure"]]
     (EVIDENCE / "P05-REPORT.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(json.dumps(result["comparison"], indent=2))
     return 0

@@ -361,20 +361,21 @@
           "evidence": [
             "electromechanical/patterns/pcb/P05-differential-transition/evidence/p05_evidence.json"
           ],
-          "notes": "All signal and inner-plane primitives were reported unused; the asymmetric case was not completed.",
+          "notes": "Both variants completed with the conductors used, but the result is not converged.",
           "required_keys": [
-            "failure",
-            "observed",
-            "limitations"
+            "variants",
+            "comparison",
+            "mesh_convergence",
+            "failure"
           ]
         },
         "mesh_convergence": {
-          "status": "blocked",
+          "status": "failed",
           "evidence_class": "simulation_with_extracted_geometry",
           "evidence": [
             "electromechanical/patterns/pcb/P05-differential-transition/evidence/p05_evidence.json"
           ],
-          "notes": "Convergence cannot be evaluated until the model uses the actual conductors."
+          "notes": "The 400-to-320 um refinement changes Sdd21 by 11.48 dB; the 1.0 dB criterion is not met and the solver reached its timestep limit."
         }
       },
       "inputs": [],
@@ -383,7 +384,7 @@
         "electromechanical/patterns/pcb/P05-differential-transition/generate.py",
         "electromechanical/patterns/pcb/P05-differential-transition/pattern.json"
       ],
-      "input_fingerprint": "3e9505d1a43e1f1842390504f225cd1535c4b1833876e2f5b3745343c204e748"
+      "input_fingerprint": "f0690ecc5eb1bd09378a659a9c59c0a2010a9b2a1f59f859f9ff5386ee9f0b68"
     },
     "P11": {
       "pattern": "electromechanical/patterns/pcb/P11-kelvin-sensing/pattern.json",

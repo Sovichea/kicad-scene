@@ -74,11 +74,14 @@
   ],
   "numerical_evidence": {
     "file": "evidence/p05_evidence.json",
-    "class": "failed_four_port_full_wave_model",
+    "class": "four_port_full_wave_simulation_with_extracted_geometry",
     "highlights": {
-      "symmetric_coarse_sdd21_db": -140.357,
-      "symmetric_coarse_scd21_db": -151.461,
-      "status": "model construction failure; no mixed-mode claim"
+      "symmetric_coarse_sdd21_db": -2.072,
+      "asymmetric_coarse_sdd21_db": -2.369,
+      "symmetric_fine_sdd21_db": -13.551,
+      "asymmetric_fine_sdd21_db": -13.840,
+      "mesh_delta_sdd21_db": 11.48,
+      "status": "blocked: mesh convergence and end criteria not met"
     }
   },
   "limitations": [
@@ -86,8 +89,9 @@
     "The 0.5 mm via offset is a controlled coupon perturbation, not a production tolerance study.",
     "No physical TDR or VNA measurement was made.",
     "Solver caches and field dumps are not committed.",
-    "The openEMS model reported every signal and inner-plane box primitive as unused, so the four-port S-parameters are not a physical result.",
-    "The asymmetric variant did not complete. The pattern is blocked, not validated."
+    "The 400 to 320 um mesh refinement changes Sdd21 by about 11.5 dB; the result is not converged.",
+    "The solver reached the maximum timesteps before the -30 dB end criterion.",
+    "The mixed-mode S-parameters are provisional and are not a validated result."
   ],
   "validation": {
     "status": "blocked",
@@ -95,7 +99,7 @@
       {"name": "schematic ERC", "result": "0 violations"},
       {"name": "PCB DRC", "result": "0 violations, 0 unconnected items for both variants"},
       {"name": "kicad-scene lint", "result": "no findings for both boards"},
-      {"name": "openEMS", "result": "failed: unused signal and ground primitives; no valid mixed-mode result"}
+      {"name": "openEMS", "result": "both variants complete with conductors used; 400 to 320 um changes Sdd21 by 11.48 dB; not converged"}
     ]
   }
 }
