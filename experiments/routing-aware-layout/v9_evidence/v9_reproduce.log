@@ -1,0 +1,8 @@
+bank 0 valid sites [59, 14]
+bank 1 valid sites [69, 61]
+via banks [10, 16]
+trial spur_only rejected blocked_no_legal_transition
+bank 0 valid sites [101, 36]
+bank 1 valid sites [91, 109]
+via banks [16, 16]
+trial spur_and_irq accepted_trial 

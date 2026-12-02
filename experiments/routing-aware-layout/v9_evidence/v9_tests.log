@@ -1,0 +1,37 @@
+test_audit_and_preservation (test_negotiation.NegotiationTests.test_audit_and_preservation) ... ok
+test_blocked_rolls_back (test_negotiation.NegotiationTests.test_blocked_rolls_back) ... trial spur_only rejected blocked_test
+ok
+test_exact_spur_selection (test_negotiation.NegotiationTests.test_exact_spur_selection) ... ok
+test_incomplete_incident_nets (test_negotiation.NegotiationTests.test_incomplete_incident_nets) ... ok
+test_legal_move_only_as_trial (test_negotiation.NegotiationTests.test_legal_move_only_as_trial) ... ok
+test_locked_anchor (test_negotiation.NegotiationTests.test_locked_anchor) ... ok
+test_measured_improvement (test_negotiation.NegotiationTests.test_measured_improvement) ... ok
+test_stale_baseline (test_negotiation.NegotiationTests.test_stale_baseline) ... ok
+test_unauthorized_ripup (test_negotiation.NegotiationTests.test_unauthorized_ripup) ... ok
+bank 0 valid sites [4, 4]
+bank 1 valid sites [4, 4]
+via banks [4, 4]
+test_blocked_rollback (test_pair_transition.TransitionTests.test_blocked_rollback) ... bank 0 valid sites [0, 0]
+bank 1 valid sites [4, 4]
+via banks [0, 4]
+ok
+test_branch_rejected (test_pair_transition.TransitionTests.test_branch_rejected) ... ok
+test_invalid_order (test_pair_transition.TransitionTests.test_invalid_order) ... ok
+test_pair_clearance (test_pair_transition.TransitionTests.test_pair_clearance) ... ok
+test_positive_control (test_pair_transition.TransitionTests.test_positive_control) ... ok
+test_actual_trunk (test_connector_pair.ConnectorTests.test_actual_trunk) ... ok
+test_both_connector_orientations (test_connector_pair.ConnectorTests.test_both_connector_orientations) ... ok
+test_mismatched_trunk_rejected (test_connector_pair.ConnectorTests.test_mismatched_trunk_rejected) ... ok
+test_protection (test_connector_pair.ConnectorTests.test_protection) ... ok
+test_unreachable_target_rolls_back (test_connector_pair.ConnectorTests.test_unreachable_target_rolls_back) ... ok
+test_clean_collinear (test_pair_route.PairTests.test_clean_collinear) ... ok
+test_existing_pair_via_rejected (test_pair_route.PairTests.test_existing_pair_via_rejected) ... ok
+test_parallel_measurement (test_pair_route.PairTests.test_parallel_measurement) ... ok
+test_polygon_obstacle_rollback (test_pair_route.PairTests.test_polygon_obstacle_rollback) ... ok
+test_protected_geometry_regression (test_pair_route.PairTests.test_protected_geometry_regression) ... ok
+test_real_local_pair (test_pair_route.PairTests.test_real_local_pair) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 7.796s
+
+OK

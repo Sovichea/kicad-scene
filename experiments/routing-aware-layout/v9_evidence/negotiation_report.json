@@ -1,0 +1,551 @@
+{
+  "status": "accepted",
+  "baseline_digest": "6516c485f073ed3751ac5cb59e4eba0d068853d10f10c3581df1a193dd8417a9",
+  "trials": [
+    {
+      "trial": {
+        "name": "spur_only",
+        "ripup_nets": []
+      },
+      "status": "rejected",
+      "pair": {
+        "status": "blocked_no_legal_transition",
+        "bank_counts": [
+          10,
+          16
+        ],
+        "tested": 0,
+        "feasible": 0,
+        "iterations": 9216
+      },
+      "reason": "blocked_no_legal_transition"
+    },
+    {
+      "trial": {
+        "name": "spur_and_irq",
+        "ripup_nets": [
+          "/TPMS_IRQ"
+        ]
+      },
+      "status": "accepted_trial",
+      "pair": {
+        "status": "geometric_candidate",
+        "members": [
+          {
+            "net": "/USB_D_P",
+            "start": [
+              "U10",
+              "4"
+            ],
+            "end": [
+              "R25",
+              "1"
+            ]
+          },
+          {
+            "net": "/USB_D_N",
+            "start": [
+              "U10",
+              "6"
+            ],
+            "end": [
+              "R24",
+              "1"
+            ]
+          }
+        ],
+        "bank_counts": [
+          16,
+          16
+        ],
+        "tested": 3150,
+        "feasible": 540,
+        "iterations": 648,
+        "lengths_mm": [
+          5.143548698896887,
+          5.27320223561604
+        ],
+        "skew_mm": 0.12965353671915292,
+        "bottom_metrics": {
+          "lengths_mm": [
+            4.289166881178863,
+            4.9071067811865365
+          ],
+          "skew_mm": 0.6179399000076735,
+          "parallel_target_gap_overlap_mm": 2.299999999999997,
+          "minimum_trace_edge_gap_mm": 0.16400000000001114,
+          "bends": 6,
+          "right_angle_bends": 0
+        },
+        "via_pairs": [
+          [
+            [
+              76.1,
+              83.3
+            ],
+            [
+              74.9,
+              82.7
+            ]
+          ],
+          [
+            [
+              79.6,
+              84.4
+            ],
+            [
+              79.6,
+              83.2
+            ]
+          ]
+        ],
+        "via_edge_gaps_mm": [
+          0.8916407864998612,
+          0.7500000000000029
+        ],
+        "scope": "Same-layer common corridor between paired through-via banks; no impedance, delay or EMC assessment."
+      },
+      "repairs": [
+        {
+          "net": "/Status and Test Points/USB_VBUS",
+          "length_mm": 2.672792206135785,
+          "vias": 0,
+          "cost": 68.45584412271567
+        },
+        {
+          "net": "/TPMS_IRQ",
+          "length_mm": 30.13000358937498,
+          "vias": 2,
+          "cost": 687.6000717875015
+        }
+      ],
+      "audit": {
+        "footprints": 93,
+        "fixed_anchors": 8,
+        "pad_records": 348,
+        "copper_nets": 55,
+        "segments": 598,
+        "vias": 174,
+        "route_length_mm": 943.06,
+        "non_ground_links_attempted": 134,
+        "non_ground_grid_success": 130,
+        "non_ground_geometric_links_connected": 134,
+        "non_ground_geometric_links_required": 134,
+        "non_ground_nets_connected": 54,
+        "non_ground_nets_total": 54,
+        "ground": {
+          "terminals": 103,
+          "attached": 103,
+          "unattached": [],
+          "model_connected_groups": 1,
+          "largest_model_group": 103,
+          "plane_model_present": true
+        },
+        "new_copper_clearance_pairs": 0,
+        "new_copper_overlap_pairs": 0,
+        "native_pad_envelope_clearance_pairs": 5,
+        "hole_clearance_pairs": 0,
+        "edge_or_keepout_pairs": 0,
+        "movable_courtyard_overlaps": [],
+        "fixed_bbox_overlaps": [
+          [
+            "H1",
+            "J1",
+            11.865
+          ]
+        ]
+      },
+      "usb": {
+        "A": {
+          "lanes": {
+            "+": {
+              "sections": [
+                {
+                  "net": "/Status and Test Points/USB_DP_CONN",
+                  "start": [
+                    "J3",
+                    "A6"
+                  ],
+                  "end": [
+                    "U10",
+                    "3"
+                  ],
+                  "planar_length_mm": 4.74812438406675,
+                  "layer_transitions": 0
+                },
+                {
+                  "net": "/USB_D_P",
+                  "start": [
+                    "U10",
+                    "4"
+                  ],
+                  "end": [
+                    "R25",
+                    "1"
+                  ],
+                  "planar_length_mm": 4.677166881178868,
+                  "layer_transitions": 2
+                },
+                {
+                  "net": "/ESP32-H2 and BLE/USB_D+",
+                  "start": [
+                    "R25",
+                    "2"
+                  ],
+                  "end": [
+                    "U9",
+                    "27"
+                  ],
+                  "planar_length_mm": 4.6766265560047575,
+                  "layer_transitions": 0
+                }
+              ],
+              "total_planar_mm": 14.101917821250375,
+              "layer_transitions": 2
+            },
+            "-": {
+              "sections": [
+                {
+                  "net": "/Status and Test Points/USB_DN_CONN",
+                  "start": [
+                    "J3",
+                    "A7"
+                  ],
+                  "end": [
+                    "U10",
+                    "1"
+                  ],
+                  "planar_length_mm": 5.994156779911101,
+                  "layer_transitions": 0
+                },
+                {
+                  "net": "/USB_D_N",
+                  "start": [
+                    "U10",
+                    "6"
+                  ],
+                  "end": [
+                    "R24",
+                    "1"
+                  ],
+                  "planar_length_mm": 4.9071067811865365,
+                  "layer_transitions": 2
+                },
+                {
+                  "net": "/ESP32-H2 and BLE/USB_D-",
+                  "start": [
+                    "R24",
+                    "2"
+                  ],
+                  "end": [
+                    "U9",
+                    "26"
+                  ],
+                  "planar_length_mm": 4.36020491753753,
+                  "layer_transitions": 0
+                }
+              ],
+              "total_planar_mm": 15.261468478635168,
+              "layer_transitions": 2
+            }
+          },
+          "signed_planar_mismatch_mm": -1.1595506573847931
+        },
+        "B": {
+          "lanes": {
+            "+": {
+              "sections": [
+                {
+                  "net": "/Status and Test Points/USB_DP_CONN",
+                  "start": [
+                    "J3",
+                    "B6"
+                  ],
+                  "end": [
+                    "U10",
+                    "3"
+                  ],
+                  "planar_length_mm": 3.511728280998859,
+                  "layer_transitions": 0
+                },
+                {
+                  "net": "/USB_D_P",
+                  "start": [
+                    "U10",
+                    "4"
+                  ],
+                  "end": [
+                    "R25",
+                    "1"
+                  ],
+                  "planar_length_mm": 4.677166881178868,
+                  "layer_transitions": 2
+                },
+                {
+                  "net": "/ESP32-H2 and BLE/USB_D+",
+                  "start": [
+                    "R25",
+                    "2"
+                  ],
+                  "end": [
+                    "U9",
+                    "27"
+                  ],
+                  "planar_length_mm": 4.6766265560047575,
+                  "layer_transitions": 0
+                }
+              ],
+              "total_planar_mm": 12.865521718182485,
+              "layer_transitions": 2
+            },
+            "-": {
+              "sections": [
+                {
+                  "net": "/Status and Test Points/USB_DN_CONN",
+                  "start": [
+                    "J3",
+                    "B7"
+                  ],
+                  "end": [
+                    "U10",
+                    "1"
+                  ],
+                  "planar_length_mm": 3.5113140674364898,
+                  "layer_transitions": 0
+                },
+                {
+                  "net": "/USB_D_N",
+                  "start": [
+                    "U10",
+                    "6"
+                  ],
+                  "end": [
+                    "R24",
+                    "1"
+                  ],
+                  "planar_length_mm": 4.9071067811865365,
+                  "layer_transitions": 2
+                },
+                {
+                  "net": "/ESP32-H2 and BLE/USB_D-",
+                  "start": [
+                    "R24",
+                    "2"
+                  ],
+                  "end": [
+                    "U9",
+                    "26"
+                  ],
+                  "planar_length_mm": 4.36020491753753,
+                  "layer_transitions": 0
+                }
+              ],
+              "total_planar_mm": 12.778625766160555,
+              "layer_transitions": 2
+            }
+          },
+          "signed_planar_mismatch_mm": 0.0868959520219299
+        }
+      },
+      "score": [
+        1.1595506573847931,
+        943.0597359264616,
+        174
+      ]
+    }
+  ],
+  "baseline_usb": {
+    "A": {
+      "lanes": {
+        "+": {
+          "sections": [
+            {
+              "net": "/Status and Test Points/USB_DP_CONN",
+              "start": [
+                "J3",
+                "A6"
+              ],
+              "end": [
+                "U10",
+                "3"
+              ],
+              "planar_length_mm": 4.74812438406675,
+              "layer_transitions": 0
+            },
+            {
+              "net": "/USB_D_P",
+              "start": [
+                "U10",
+                "4"
+              ],
+              "end": [
+                "R25",
+                "1"
+              ],
+              "planar_length_mm": 4.41274169979696,
+              "layer_transitions": 2
+            },
+            {
+              "net": "/ESP32-H2 and BLE/USB_D+",
+              "start": [
+                "R25",
+                "2"
+              ],
+              "end": [
+                "U9",
+                "27"
+              ],
+              "planar_length_mm": 4.6766265560047575,
+              "layer_transitions": 0
+            }
+          ],
+          "total_planar_mm": 13.837492639868469,
+          "layer_transitions": 2
+        },
+        "-": {
+          "sections": [
+            {
+              "net": "/Status and Test Points/USB_DN_CONN",
+              "start": [
+                "J3",
+                "A7"
+              ],
+              "end": [
+                "U10",
+                "1"
+              ],
+              "planar_length_mm": 5.994156779911101,
+              "layer_transitions": 0
+            },
+            {
+              "net": "/USB_D_N",
+              "start": [
+                "U10",
+                "6"
+              ],
+              "end": [
+                "R24",
+                "1"
+              ],
+              "planar_length_mm": 7.547665940288686,
+              "layer_transitions": 0
+            },
+            {
+              "net": "/ESP32-H2 and BLE/USB_D-",
+              "start": [
+                "R24",
+                "2"
+              ],
+              "end": [
+                "U9",
+                "26"
+              ],
+              "planar_length_mm": 4.36020491753753,
+              "layer_transitions": 0
+            }
+          ],
+          "total_planar_mm": 17.90202763773732,
+          "layer_transitions": 0
+        }
+      },
+      "signed_planar_mismatch_mm": -4.064534997868851
+    },
+    "B": {
+      "lanes": {
+        "+": {
+          "sections": [
+            {
+              "net": "/Status and Test Points/USB_DP_CONN",
+              "start": [
+                "J3",
+                "B6"
+              ],
+              "end": [
+                "U10",
+                "3"
+              ],
+              "planar_length_mm": 3.511728280998859,
+              "layer_transitions": 0
+            },
+            {
+              "net": "/USB_D_P",
+              "start": [
+                "U10",
+                "4"
+              ],
+              "end": [
+                "R25",
+                "1"
+              ],
+              "planar_length_mm": 4.41274169979696,
+              "layer_transitions": 2
+            },
+            {
+              "net": "/ESP32-H2 and BLE/USB_D+",
+              "start": [
+                "R25",
+                "2"
+              ],
+              "end": [
+                "U9",
+                "27"
+              ],
+              "planar_length_mm": 4.6766265560047575,
+              "layer_transitions": 0
+            }
+          ],
+          "total_planar_mm": 12.601096536800577,
+          "layer_transitions": 2
+        },
+        "-": {
+          "sections": [
+            {
+              "net": "/Status and Test Points/USB_DN_CONN",
+              "start": [
+                "J3",
+                "B7"
+              ],
+              "end": [
+                "U10",
+                "1"
+              ],
+              "planar_length_mm": 3.5113140674364898,
+              "layer_transitions": 0
+            },
+            {
+              "net": "/USB_D_N",
+              "start": [
+                "U10",
+                "6"
+              ],
+              "end": [
+                "R24",
+                "1"
+              ],
+              "planar_length_mm": 7.547665940288686,
+              "layer_transitions": 0
+            },
+            {
+              "net": "/ESP32-H2 and BLE/USB_D-",
+              "start": [
+                "R24",
+                "2"
+              ],
+              "end": [
+                "U9",
+                "26"
+              ],
+              "planar_length_mm": 4.36020491753753,
+              "layer_transitions": 0
+            }
+          ],
+          "total_planar_mm": 15.419184925262705,
+          "layer_transitions": 0
+        }
+      },
+      "signed_planar_mismatch_mm": -2.8180883884621277
+    }
+  },
+  "selected": "spur_and_irq",
+  "scope": "Bounded geometric negotiation; agent owns electrical and EMC acceptance."
+}
