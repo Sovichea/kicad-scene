@@ -70,7 +70,7 @@ def trial(parts):
             if any(g.distance(o)<clearance(n,k)+.008 for k,o in wires if n!=k):continue
             candidates.append((line.length+.1*(len(path)-2),line.length,g,path))
         if not candidates:
-            forbidden=[o.buffer(clearance(n,k)+w/2+.02) for k,o,_ in obs if k!=n]+[o.buffer(clearance(n,k)+w/2+.02) for k,o in wires if n!=k]
+            forbidden=[o.buffer(clearance(n,k)+w/2+.02) for k,o,_ in obs if k!=n]+[o.buffer(clearance(n,k)+w/2+.02) for k,o in wires if k!=n]
             p=grid_path(a,b,forbidden)
             if p is None:return None
             line=LineString(p);g=line.buffer(w/2)
