@@ -1,0 +1,102 @@
+{
+  "source_revision": "ff67019d3ece50f9f83f6afc1f8d4b627c92ecb7",
+  "status": "local_feasibility_demonstrated_full_board_incomplete",
+  "local": {
+    "tested": 30,
+    "baseline": {
+      "failures": 1,
+      "escape_sites": 5,
+      "alignment_error_mm": 5.27,
+      "local_route_length_mm": 9.8672,
+      "score": [
+        1,
+        23.6072
+      ]
+    },
+    "selected": {
+      "failures": 0,
+      "escape_sites": 5,
+      "alignment_error_mm": 1.2,
+      "local_route_length_mm": 22.5081,
+      "score": [
+        0,
+        28.5566
+      ]
+    },
+    "moves": {
+      "Y1": [
+        62.6,
+        75.5,
+        0
+      ],
+      "C21": [
+        63.98,
+        80.2,
+        1
+      ],
+      "C22": [
+        61.4,
+        79.6,
+        1
+      ],
+      "C26": [
+        63,
+        78.3,
+        2
+      ]
+    },
+    "fixture_report_matches_full_input": true
+  },
+  "board": {
+    "baseline": {
+      "segments": 575,
+      "vias": 168,
+      "length_mm": 863.89,
+      "non_ground_links": 130,
+      "ground_attached": 99,
+      "inner2_length_mm": 8.588
+    },
+    "selected": {
+      "segments": 573,
+      "vias": 161,
+      "length_mm": 851.83,
+      "non_ground_links": 129,
+      "ground_attached": 99,
+      "inner2_length_mm": 3.709
+    },
+    "required_non_ground_links": 134,
+    "ground_terminals": 103,
+    "new_clearance_violations": 0,
+    "new_hole_violations": 0,
+    "new_edge_violations": 0,
+    "movable_courtyard_overlaps": 0,
+    "open_nets": [
+      "JTAG_STRAP",
+      "GNSS_RXD",
+      "GNSS_TXD (two links)",
+      "STATUS_BOOT"
+    ],
+    "open_ground_terminals": [
+      "C41.2",
+      "R16.2",
+      "R20.2",
+      "U1.2"
+    ],
+    "inner_plane_components": [
+      1,
+      1
+    ],
+    "native_verification": "not_run"
+  },
+  "test": {
+    "local_tests_passed": 4,
+    "environment": "Linux container; no KiCad",
+    "ci": "not_run"
+  },
+  "artifacts": {
+    "full_baseline_sha256": "15a4b44b55acc71482bc9cc41a23502890b9d937fcf141085d0393d3ebb6e2c6",
+    "full_candidate_sha256": "70584ac5b95b607b30859363f8f176df8cdac63dc16a4541bb74cf95981713a7",
+    "full_audit_sha256": "e65079577cdb08994b4075d2a4ab5cee88ed3219ddf8009289accf920dfbf0d8",
+    "plane_report_sha256": "2cf42e833ef4272d970e022f1e0ead68488f5a2ff2b7fa80b1fcb771fca22331"
+  }
+}

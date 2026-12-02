@@ -1,0 +1,11 @@
+router.so
+__pycache__/
+fixture_placement.json
+fixture_report.json
+baseline_candidate.json
+placement.json
+candidate.json
+escape_report.json
+audit.json
+plane_report.json
+*.log
