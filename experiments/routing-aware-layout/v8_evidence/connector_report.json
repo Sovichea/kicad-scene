@@ -1,0 +1,82 @@
+{
+  "status": "accepted_geometric_candidate",
+  "before": {
+    "lengths_mm": [
+      3.1828427124746286,
+      3.1828427124746286
+    ],
+    "skew_mm": 0.0,
+    "parallel_target_gap_overlap_mm": 0.0,
+    "minimum_trace_edge_gap_mm": 0.9699999999999943,
+    "bends": 2,
+    "right_angle_bends": 0
+  },
+  "after": {
+    "lengths_mm": [
+      3.511728280998859,
+      3.5113140674364898
+    ],
+    "skew_mm": 0.0004142135623692589,
+    "parallel_target_gap_overlap_mm": 1.0,
+    "minimum_trace_edge_gap_mm": 0.16400000000001114,
+    "bends": 8,
+    "right_angle_bends": 0
+  },
+  "tested": 10548,
+  "feasible": 16,
+  "paths": [
+    [
+      [
+        76.038,
+        84.55
+      ],
+      [
+        76.038,
+        84.909
+      ],
+      [
+        75.647,
+        85.3
+      ],
+      [
+        75.647,
+        86.3
+      ],
+      [
+        76.25,
+        86.90299999999999
+      ],
+      [
+        76.25,
+        87.65
+      ]
+    ],
+    [
+      [
+        74.963,
+        84.55
+      ],
+      [
+        74.963,
+        84.91
+      ],
+      [
+        75.353,
+        85.3
+      ],
+      [
+        75.353,
+        86.3
+      ],
+      [
+        74.75,
+        86.90299999999999
+      ],
+      [
+        74.75,
+        87.65
+      ]
+    ]
+  ],
+  "scope": "Only common connector trunk changed; duplicate-pin branches retained."
+}

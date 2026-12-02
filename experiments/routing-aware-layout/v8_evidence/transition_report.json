@@ -1,0 +1,104 @@
+{
+  "scope": "Measured CT200h fixed-placement trial, plus explicitly constructed positive control. No actual board layer transition accepted.",
+  "actual": [
+    {
+      "status": "blocked_via_bank",
+      "bank_counts": [
+        0,
+        16
+      ],
+      "lane_signs": [
+        1,
+        -1
+      ]
+    },
+    {
+      "status": "blocked_via_bank",
+      "bank_counts": [
+        16,
+        0
+      ],
+      "lane_signs": [
+        -1,
+        1
+      ]
+    }
+  ],
+  "constructed_control": {
+    "status": "geometric_candidate",
+    "members": [
+      {
+        "net": "P",
+        "start": [
+          "P0",
+          "1"
+        ],
+        "end": [
+          "P1",
+          "1"
+        ]
+      },
+      {
+        "net": "N",
+        "start": [
+          "N0",
+          "1"
+        ],
+        "end": [
+          "N1",
+          "1"
+        ]
+      }
+    ],
+    "bank_counts": [
+      4,
+      4
+    ],
+    "tested": 1053,
+    "feasible": 665,
+    "iterations": 45,
+    "lengths_mm": [
+      6.2924347750354,
+      6.2924347750354
+    ],
+    "skew_mm": 0.0,
+    "bottom_metrics": {
+      "lengths_mm": [
+        4.2924347750354,
+        4.2924347750354
+      ],
+      "skew_mm": 0.0,
+      "parallel_target_gap_overlap_mm": 3.294000000000011,
+      "minimum_trace_edge_gap_mm": 0.16400000000001114,
+      "bends": 4,
+      "right_angle_bends": 0
+    },
+    "via_pairs": [
+      [
+        [
+          75.0,
+          83.5
+        ],
+        [
+          75.0,
+          82.5
+        ]
+      ],
+      [
+        [
+          79.0,
+          83.5
+        ],
+        [
+          79.0,
+          82.5
+        ]
+      ]
+    ],
+    "via_edge_gaps_mm": [
+      0.55,
+      0.55
+    ],
+    "scope": "Same-layer common corridor between paired through-via banks; no impedance, delay or EMC assessment."
+  }
+}
