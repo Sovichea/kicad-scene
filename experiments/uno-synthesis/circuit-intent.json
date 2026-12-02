@@ -1,0 +1,737 @@
+{
+  "schema": "scene-circuit-intent/1",
+  "name": "uno-compatible",
+  "source": "https://docs.arduino.cc/resources/schematics/A000066-schematics.pdf",
+  "sheets": [
+    {
+      "id": "power",
+      "title": "Power supply and source selection",
+      "parts": [
+        {
+          "ref": "J1",
+          "k": "jack",
+          "value": "DC input",
+          "unit": 1,
+          "footprint": "Connector_BarrelJack:BarrelJack_Horizontal",
+          "pins": {
+            "1": "PWRIN",
+            "2": "GND",
+            "3": null
+          }
+        },
+        {
+          "ref": "D1",
+          "k": "d",
+          "value": "M7",
+          "unit": 1,
+          "footprint": "Diode_SMD:D_SMA",
+          "pins": {
+            "1": "VIN",
+            "2": "PWRIN"
+          }
+        },
+        {
+          "ref": "U3",
+          "k": "reg",
+          "value": "NCP1117-5.0",
+          "unit": 1,
+          "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
+          "pins": {
+            "1": "GND",
+            "2": "+5V",
+            "3": "VIN"
+          }
+        },
+        {
+          "ref": "C1",
+          "k": "cp",
+          "value": "47u",
+          "unit": 1,
+          "footprint": "Capacitor_SMD:CP_Elec_6.3x5.4",
+          "pins": {
+            "1": "VIN",
+            "2": "GND"
+          }
+        },
+        {
+          "ref": "C2",
+          "k": "cp",
+          "value": "47u",
+          "unit": 1,
+          "footprint": "Capacitor_SMD:CP_Elec_6.3x5.4",
+          "pins": {
+            "1": "+5V",
+            "2": "GND"
+          }
+        },
+        {
+          "ref": "C3",
+          "k": "c",
+          "value": "100n",
+          "unit": 1,
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "pins": {
+            "1": "+5V",
+            "2": "GND"
+          }
+        },
+        {
+          "ref": "U4",
+          "k": "ldo",
+          "value": "LP2985-3.3",
+          "unit": 1,
+          "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+          "pins": {
+            "1": "+5V",
+            "2": "GND",
+            "3": "+5V",
+            "4": null,
+            "5": "+3V3"
+          }
+        },
+        {
+          "ref": "C4",
+          "k": "c",
+          "value": "1u",
+          "unit": 1,
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "pins": {
+            "1": "+3V3",
+            "2": "GND"
+          }
+        },
+        {
+          "ref": "R1",
+          "k": "r",
+          "value": "10k",
+          "unit": 1,
+          "footprint": "Resistor_SMD:R_0603_1608Metric",
+          "pins": {
+            "1": "VIN",
+            "2": "VIN_DIV"
+          }
+        },
+        {
+          "ref": "R2",
+          "k": "r",
+          "value": "10k",
+          "unit": 1,
+          "footprint": "Resistor_SMD:R_0603_1608Metric",
+          "pins": {
+            "1": "VIN_DIV",
+            "2": "GND"
+          }
+        },
+        {
+          "ref": "U5",
+          "k": "op",
+          "value": "LMV358",
+          "unit": 1,
+          "footprint": "Package_SO:MSOP-8_3x3mm_P0.65mm",
+          "pins": {
+            "1": "USB_GATE",
+            "2": "+3V3",
+            "3": "VIN_DIV"
+          }
+        },
+        {
+          "ref": "U5",
+          "k": "op",
+          "value": "LMV358",
+          "unit": 3,
+          "footprint": "Package_SO:MSOP-8_3x3mm_P0.65mm",
+          "pins": {
+            "4": "GND",
+            "8": "+5V"
+          }
+        },
+        {
+          "ref": "Q1",
+          "k": "fet",
+          "value": "FDN340P",
+          "unit": 1,
+          "footprint": "Package_TO_SOT_SMD:SOT-23",
+          "pins": {
+            "1": "USB_GATE",
+            "2": "+5V",
+            "3": "USBVCC"
+          }
+        },
+        {
+          "ref": "R3",
+          "k": "r",
+          "value": "1k",
+          "unit": 1,
+          "footprint": "Resistor_SMD:R_0603_1608Metric",
+          "pins": {
+            "1": "+5V",
+            "2": "PWR_LED_A"
+          }
+        },
+        {
+          "ref": "D2",
+          "k": "led",
+          "value": "Green",
+          "unit": 1,
+          "footprint": "LED_SMD:LED_0603_1608Metric",
+          "pins": {
+            "1": "GND",
+            "2": "PWR_LED_A"
+          }
+        },
+        {
+          "ref": "C5",
+          "k": "c",
+          "value": "100n",
+          "unit": 1,
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "pins": {
+            "1": "+5V",
+            "2": "GND"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mcu",
+      "title": "ATmega328P and reset",
+      "parts": [
+        {
+          "ref": "U1",
+          "k": "m",
+          "value": "ATmega328P-PU",
+          "unit": 1,
+          "footprint": "Package_DIP:DIP-28_W7.62mm",
+          "pins": {
+            "1": "RESET",
+            "2": "D0_RX",
+            "3": "D1_TX",
+            "4": "D2",
+            "5": "D3",
+            "6": "D4",
+            "7": "+5V",
+            "8": "GND",
+            "9": "XTAL1",
+            "10": "XTAL2",
+            "11": "D5",
+            "12": "D6",
+            "13": "D7",
+            "14": "D8",
+            "15": "D9",
+            "16": "D10",
+            "17": "D11_MOSI",
+            "18": "D12_MISO",
+            "19": "D13_SCK",
+            "20": "+5V",
+            "21": "AREF",
+            "22": "GND",
+            "23": "A0",
+            "24": "A1",
+            "25": "A2",
+            "26": "A3",
+            "27": "A4_SDA",
+            "28": "A5_SCL"
+          }
+        },
+        {
+          "ref": "Y1",
+          "k": "res",
+          "value": "16MHz",
+          "unit": 1,
+          "footprint": "Crystal:Resonator_SMD_Murata_CSTxExxV-3Pin_3.0x1.1mm",
+          "pins": {
+            "1": "XTAL1",
+            "2": "GND",
+            "3": "XTAL2"
+          }
+        },
+        {
+          "ref": "R4",
+          "k": "r",
+          "value": "1M",
+          "unit": 1,
+          "footprint": "Resistor_SMD:R_0603_1608Metric",
+          "pins": {
+            "1": "XTAL1",
+            "2": "XTAL2"
+          }
+        },
+        {
+          "ref": "R5",
+          "k": "r",
+          "value": "10k",
+          "unit": 1,
+          "footprint": "Resistor_SMD:R_0603_1608Metric",
+          "pins": {
+            "1": "+5V",
+            "2": "RESET"
+          }
+        },
+        {
+          "ref": "D3",
+          "k": "d",
+          "value": "1N4148W",
+          "unit": 1,
+          "footprint": "Diode_SMD:D_SOD-123",
+          "pins": {
+            "1": "+5V",
+            "2": "RESET"
+          }
+        },
+        {
+          "ref": "SW1",
+          "k": "sw",
+          "value": "Reset",
+          "unit": 1,
+          "footprint": "Button_Switch_SMD:SW_Push_1P1T_NO_6x6mm_H9.5mm",
+          "pins": {
+            "1": "RESET",
+            "2": "GND"
+          }
+        },
+        {
+          "ref": "C6",
+          "k": "c",
+          "value": "100n",
+          "unit": 1,
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "pins": {
+            "1": "DTR",
+            "2": "RESET"
+          }
+        },
+        {
+          "ref": "C7",
+          "k": "c",
+          "value": "100n",
+          "unit": 1,
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "pins": {
+            "1": "+5V",
+            "2": "GND"
+          }
+        },
+        {
+          "ref": "C8",
+          "k": "c",
+          "value": "100n",
+          "unit": 1,
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "pins": {
+            "1": "+5V",
+            "2": "GND"
+          }
+        },
+        {
+          "ref": "C9",
+          "k": "c",
+          "value": "100n",
+          "unit": 1,
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "pins": {
+            "1": "AREF",
+            "2": "GND"
+          }
+        },
+        {
+          "ref": "J2",
+          "k": "icsp",
+          "value": "MCU ICSP",
+          "unit": 1,
+          "footprint": "Connector_PinHeader_2.54mm:PinHeader_2x03_P2.54mm_Vertical",
+          "pins": {
+            "1": "D12_MISO",
+            "2": "+5V",
+            "3": "D13_SCK",
+            "4": "D11_MOSI",
+            "5": "RESET",
+            "6": "GND"
+          }
+        }
+      ]
+    },
+    {
+      "id": "usb",
+      "title": "USB serial interface",
+      "parts": [
+        {
+          "ref": "J3",
+          "k": "usb",
+          "value": "USB-B",
+          "unit": 1,
+          "footprint": "Connector_USB:USB_B_Lumberg_2411_02_Horizontal",
+          "pins": {
+            "1": "VBUS",
+            "2": "USB_DM",
+            "3": "USB_DP",
+            "4": "GND",
+            "5": "GND"
+          }
+        },
+        {
+          "ref": "F1",
+          "k": "fuse",
+          "value": "500mA",
+          "unit": 1,
+          "footprint": "Fuse:Fuse_1812_4532Metric",
+          "pins": {
+            "1": "VBUS",
+            "2": "USBVCC"
+          }
+        },
+        {
+          "ref": "R6",
+          "k": "r",
+          "value": "22R",
+          "unit": 1,
+          "footprint": "Resistor_SMD:R_0603_1608Metric",
+          "pins": {
+            "1": "USB_DM",
+            "2": "U_DM"
+          }
+        },
+        {
+          "ref": "R7",
+          "k": "r",
+          "value": "22R",
+          "unit": 1,
+          "footprint": "Resistor_SMD:R_0603_1608Metric",
+          "pins": {
+            "1": "USB_DP",
+            "2": "U_DP"
+          }
+        },
+        {
+          "ref": "U2",
+          "k": "u",
+          "value": "ATmega16U2-MU",
+          "unit": 1,
+          "footprint": "Package_DFN_QFN:QFN-32-1EP_5x5mm_P0.5mm_EP3.1x3.1mm",
+          "pins": {
+            "1": "USB_XTAL1",
+            "2": "USB_XTAL2",
+            "3": "GND",
+            "4": "+5V",
+            "5": null,
+            "6": null,
+            "7": null,
+            "8": "USB_UART_RX",
+            "9": "USB_UART_TX",
+            "10": "RX_LED_CTL",
+            "11": "TX_LED_CTL",
+            "12": null,
+            "13": "DTR",
+            "14": null,
+            "15": "USB_SCK",
+            "16": "USB_MOSI",
+            "17": "USB_MISO",
+            "18": null,
+            "19": null,
+            "20": null,
+            "21": null,
+            "22": null,
+            "23": null,
+            "24": "USB_RESET",
+            "25": null,
+            "26": null,
+            "27": "UCAP",
+            "28": "GND",
+            "29": "U_DP",
+            "30": "U_DM",
+            "31": "USBVCC",
+            "32": "+5V",
+            "33": "GND"
+          }
+        },
+        {
+          "ref": "Y2",
+          "k": "xtal",
+          "value": "16MHz",
+          "unit": 1,
+          "footprint": "Crystal:Crystal_HC49-U_Vertical",
+          "pins": {
+            "1": "USB_XTAL1",
+            "2": "USB_XTAL2"
+          }
+        },
+        {
+          "ref": "C10",
+          "k": "c",
+          "value": "22p",
+          "unit": 1,
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "pins": {
+            "1": "USB_XTAL1",
+            "2": "GND"
+          }
+        },
+        {
+          "ref": "C11",
+          "k": "c",
+          "value": "22p",
+          "unit": 1,
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "pins": {
+            "1": "USB_XTAL2",
+            "2": "GND"
+          }
+        },
+        {
+          "ref": "R8",
+          "k": "r",
+          "value": "1M",
+          "unit": 1,
+          "footprint": "Resistor_SMD:R_0603_1608Metric",
+          "pins": {
+            "1": "USB_XTAL1",
+            "2": "USB_XTAL2"
+          }
+        },
+        {
+          "ref": "C12",
+          "k": "c",
+          "value": "1u",
+          "unit": 1,
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "pins": {
+            "1": "UCAP",
+            "2": "GND"
+          }
+        },
+        {
+          "ref": "C13",
+          "k": "c",
+          "value": "100n",
+          "unit": 1,
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "pins": {
+            "1": "+5V",
+            "2": "GND"
+          }
+        },
+        {
+          "ref": "C14",
+          "k": "c",
+          "value": "100n",
+          "unit": 1,
+          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "pins": {
+            "1": "USBVCC",
+            "2": "GND"
+          }
+        },
+        {
+          "ref": "R9",
+          "k": "r",
+          "value": "10k",
+          "unit": 1,
+          "footprint": "Resistor_SMD:R_0603_1608Metric",
+          "pins": {
+            "1": "+5V",
+            "2": "USB_RESET"
+          }
+        },
+        {
+          "ref": "R10",
+          "k": "r",
+          "value": "1k",
+          "unit": 1,
+          "footprint": "Resistor_SMD:R_0603_1608Metric",
+          "pins": {
+            "1": "DTR",
+            "2": "GND"
+          }
+        },
+        {
+          "ref": "R11",
+          "k": "r",
+          "value": "1k",
+          "unit": 1,
+          "footprint": "Resistor_SMD:R_0603_1608Metric",
+          "pins": {
+            "1": "USB_UART_TX",
+            "2": "D0_RX"
+          }
+        },
+        {
+          "ref": "R12",
+          "k": "r",
+          "value": "1k",
+          "unit": 1,
+          "footprint": "Resistor_SMD:R_0603_1608Metric",
+          "pins": {
+            "1": "USB_UART_RX",
+            "2": "D1_TX"
+          }
+        },
+        {
+          "ref": "J4",
+          "k": "icsp",
+          "value": "USB ICSP",
+          "unit": 1,
+          "footprint": "Connector_PinHeader_2.54mm:PinHeader_2x03_P2.54mm_Vertical",
+          "pins": {
+            "1": "USB_MISO",
+            "2": "+5V",
+            "3": "USB_SCK",
+            "4": "USB_MOSI",
+            "5": "USB_RESET",
+            "6": "GND"
+          }
+        },
+        {
+          "ref": "R13",
+          "k": "r",
+          "value": "1k",
+          "unit": 1,
+          "footprint": "Resistor_SMD:R_0603_1608Metric",
+          "pins": {
+            "1": "+5V",
+            "2": "RX_LED_A"
+          }
+        },
+        {
+          "ref": "D6",
+          "k": "led",
+          "value": "Yellow",
+          "unit": 1,
+          "footprint": "LED_SMD:LED_0603_1608Metric",
+          "pins": {
+            "1": "RX_LED_CTL",
+            "2": "RX_LED_A"
+          }
+        },
+        {
+          "ref": "R14",
+          "k": "r",
+          "value": "1k",
+          "unit": 1,
+          "footprint": "Resistor_SMD:R_0603_1608Metric",
+          "pins": {
+            "1": "+5V",
+            "2": "TX_LED_A"
+          }
+        },
+        {
+          "ref": "D7",
+          "k": "led",
+          "value": "Yellow",
+          "unit": 1,
+          "footprint": "LED_SMD:LED_0603_1608Metric",
+          "pins": {
+            "1": "TX_LED_CTL",
+            "2": "TX_LED_A"
+          }
+        }
+      ]
+    },
+    {
+      "id": "headers",
+      "title": "Shield connectors and status LED",
+      "parts": [
+        {
+          "ref": "J5",
+          "k": "h8",
+          "value": "Digital 0-7",
+          "unit": 1,
+          "footprint": "Connector_PinSocket_2.54mm:PinSocket_1x08_P2.54mm_Vertical",
+          "pins": {
+            "1": "D0_RX",
+            "2": "D1_TX",
+            "3": "D2",
+            "4": "D3",
+            "5": "D4",
+            "6": "D5",
+            "7": "D6",
+            "8": "D7"
+          }
+        },
+        {
+          "ref": "J6",
+          "k": "h10",
+          "value": "Digital 8-13 + I2C",
+          "unit": 1,
+          "footprint": "Connector_PinSocket_2.54mm:PinSocket_1x10_P2.54mm_Vertical",
+          "pins": {
+            "1": "D8",
+            "2": "D9",
+            "3": "D10",
+            "4": "D11_MOSI",
+            "5": "D12_MISO",
+            "6": "D13_SCK",
+            "7": "GND",
+            "8": "AREF",
+            "9": "A4_SDA",
+            "10": "A5_SCL"
+          }
+        },
+        {
+          "ref": "J7",
+          "k": "h6",
+          "value": "Analog",
+          "unit": 1,
+          "footprint": "Connector_PinSocket_2.54mm:PinSocket_1x06_P2.54mm_Vertical",
+          "pins": {
+            "1": "A0",
+            "2": "A1",
+            "3": "A2",
+            "4": "A3",
+            "5": "A4_SDA",
+            "6": "A5_SCL"
+          }
+        },
+        {
+          "ref": "J8",
+          "k": "h8",
+          "value": "Power",
+          "unit": 1,
+          "footprint": "Connector_PinSocket_2.54mm:PinSocket_1x08_P2.54mm_Vertical",
+          "pins": {
+            "1": null,
+            "2": "+5V",
+            "3": "RESET",
+            "4": "+3V3",
+            "5": "+5V",
+            "6": "GND",
+            "7": "GND",
+            "8": "VIN"
+          }
+        },
+        {
+          "ref": "U5",
+          "k": "op",
+          "value": "LMV358",
+          "unit": 2,
+          "footprint": "Package_SO:MSOP-8_3x3mm_P0.65mm",
+          "pins": {
+            "5": "D13_SCK",
+            "6": "LED_BUF",
+            "7": "LED_BUF"
+          }
+        },
+        {
+          "ref": "R15",
+          "k": "r",
+          "value": "1k",
+          "unit": 1,
+          "footprint": "Resistor_SMD:R_0603_1608Metric",
+          "pins": {
+            "1": "LED_BUF",
+            "2": "L_LED_A"
+          }
+        },
+        {
+          "ref": "D8",
+          "k": "led",
+          "value": "Yellow",
+          "unit": 1,
+          "footprint": "LED_SMD:LED_0603_1608Metric",
+          "pins": {
+            "1": "GND",
+            "2": "L_LED_A"
+          }
+        }
+      ]
+    }
+  ]
+}
