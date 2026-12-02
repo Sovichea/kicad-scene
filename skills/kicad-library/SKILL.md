@@ -1,0 +1,31 @@
+---
+name: kicad-library
+description: Create, inspect and validate KiCad symbols, footprints and project libraries; use for pin maps, package land patterns, pad numbering, paste, mask, courtyard and 3D fit.
+---
+
+# kicad-library
+
+## Workflow
+
+Use exact manufacturer part/package drawing and assembler requirements. Create native symbols/footprints, verify pin-pad parity and actual dimensions, then run library lint and native project verification. Inspect 3D orientation and assembly geometry when relevant.
+
+Use native KiCad design files as the authority; kicad-scene is read-only. Discover installed capabilities and check command help/version. Obtain authorization for system-wide tool changes. For existing projects record baseline, scope edits, preserve unrelated objects and compare new/worsened findings. Run native ERC/DRC/parity as applicable, including unconnected items. For geometry use targeted index, lint, zoom, nearest, distance, space, supported probe/suggest and review rather than loading all scene JSON. Inspect actual native filled copper, connectivity, stackup and rule settings when not represented in scene. Keep observed geometry, calculations, circuit/field simulations and physical measurements distinct.
+
+## Evidence discipline
+
+Treat these reference topics as qualitative engineering practice, not a substitute for an exact component datasheet, interface revision, fabricator process, operating conditions or applicable standard. Record numerical limits with scope, source, units, tolerance and acceptance method. Do not invent limits, claim nonexistent solver/pattern results, or waive rules to clear DRC. Report unresolved requirements as pending. A clean ERC/DRC is not proof of function, SI/PI, EMC, thermal or safety compliance.
+
+## Select relevant references
+
+Read only topics relevant to the task. More than one specialization can apply; coordinate cross-domain requirements through kicad-engineering when installed.
+
+### library
+
+- [courtyard fab](references/library/courtyard-fab.md)
+- [land pattern](references/library/land-pattern.md)
+- [library provenance](references/library/library-provenance.md)
+- [multi unit](references/library/multi-unit.md)
+- [pad numbering](references/library/pad-numbering.md)
+- [paste mask](references/library/paste-mask.md)
+- [symbol geometry](references/library/symbol-geometry.md)
+- [symbol pins](references/library/symbol-pins.md)

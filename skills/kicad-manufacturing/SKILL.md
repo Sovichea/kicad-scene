@@ -1,0 +1,44 @@
+---
+name: kicad-manufacturing
+description: Prepare and review KiCad PCB fabrication, assembly, test and release deliverables; use for DFM, DFA, DFT, drill, mask, paste, panel, BOM, placement, Gerbers, STEP and bring-up.
+---
+
+# kicad-manufacturing
+
+## Workflow
+
+Obtain actual fab and assembly constraints before routing. Verify native rules, parity, filled zones, manufacturing exports, part orientation and physical fit; plan test and bring-up from requirements. Do not issue manufacturing approval or place orders without authorization; record unsupported or pending checks.
+
+Use native KiCad design files as the authority; kicad-scene is read-only. Discover installed capabilities and check command help/version. Obtain authorization for system-wide tool changes. For existing projects record baseline, scope edits, preserve unrelated objects and compare new/worsened findings. Run native ERC/DRC/parity as applicable, including unconnected items. For geometry use targeted index, lint, zoom, nearest, distance, space, supported probe/suggest and review rather than loading all scene JSON. Inspect actual native filled copper, connectivity, stackup and rule settings when not represented in scene. Keep observed geometry, calculations, circuit/field simulations and physical measurements distinct.
+
+## Evidence discipline
+
+Treat these reference topics as qualitative engineering practice, not a substitute for an exact component datasheet, interface revision, fabricator process, operating conditions or applicable standard. Record numerical limits with scope, source, units, tolerance and acceptance method. Do not invent limits, claim nonexistent solver/pattern results, or waive rules to clear DRC. Report unresolved requirements as pending. A clean ERC/DRC is not proof of function, SI/PI, EMC, thermal or safety compliance.
+
+## Select relevant references
+
+Read only topics relevant to the task. More than one specialization can apply; coordinate cross-domain requirements through kicad-engineering when installed.
+
+### manufacturing
+
+- [assembly spacing](references/manufacturing/assembly-spacing.md)
+- [bom and placement](references/manufacturing/bom-and-placement.md)
+- [component orientation](references/manufacturing/component-orientation.md)
+- [copper balance](references/manufacturing/copper-balance.md)
+- [drill and via](references/manufacturing/drill-and-via.md)
+- [fab rules](references/manufacturing/fab-rules.md)
+- [panelization](references/manufacturing/panelization.md)
+- [paste stencil](references/manufacturing/paste-stencil.md)
+- [release artifacts](references/manufacturing/release-artifacts.md)
+- [solder mask](references/manufacturing/solder-mask.md)
+
+### testing
+
+- [bring up](references/testing/bring-up.md)
+- [debugging](references/testing/debugging.md)
+- [oscilloscope probing](references/testing/oscilloscope-probing.md)
+- [production dft](references/testing/production-dft.md)
+- [regression and acceptance](references/testing/regression-and-acceptance.md)
+- [test point placement](references/testing/test-point-placement.md)
+- [test strategy](references/testing/test-strategy.md)
+- [vna and tdr](references/testing/vna-and-tdr.md)

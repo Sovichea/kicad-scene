@@ -1,0 +1,68 @@
+---
+name: kicad-layout
+description: Plan and review PCB stackup, component placement, copper routing, reference planes, fanout, vias and autorouting; use for actual KiCad board geometry and physical placement changes.
+---
+
+# kicad-layout
+
+## Workflow
+
+Classify signals and current loops before choosing layers and placing fixed mechanical features. Establish reference and critical topology, orient by actual pins and reserve escape/return paths. Route high-priority structures before general routing; refill copper and verify both board sides. Use scene nearest/distance/space/probe for supported geometry, never as a replacement for connectivity or field analysis.
+
+Use native KiCad design files as the authority; kicad-scene is read-only. Discover installed capabilities and check command help/version. Obtain authorization for system-wide tool changes. For existing projects record baseline, scope edits, preserve unrelated objects and compare new/worsened findings. Run native ERC/DRC/parity as applicable, including unconnected items. For geometry use targeted index, lint, zoom, nearest, distance, space, supported probe/suggest and review rather than loading all scene JSON. Inspect actual native filled copper, connectivity, stackup and rule settings when not represented in scene. Keep observed geometry, calculations, circuit/field simulations and physical measurements distinct.
+
+## Evidence discipline
+
+Treat these reference topics as qualitative engineering practice, not a substitute for an exact component datasheet, interface revision, fabricator process, operating conditions or applicable standard. Record numerical limits with scope, source, units, tolerance and acceptance method. Do not invent limits, claim nonexistent solver/pattern results, or waive rules to clear DRC. Report unresolved requirements as pending. A clean ERC/DRC is not proof of function, SI/PI, EMC, thermal or safety compliance.
+
+## Select relevant references
+
+Read only topics relevant to the task. More than one specialization can apply; coordinate cross-domain requirements through kicad-engineering when installed.
+
+### stackup
+
+- [adjacent signal layers](references/stackup/adjacent-signal-layers.md)
+- [controlled impedance](references/stackup/controlled-impedance.md)
+- [dielectrics](references/stackup/dielectrics.md)
+- [layer planning](references/stackup/layer-planning.md)
+- [plane continuity](references/stackup/plane-continuity.md)
+- [power planes](references/stackup/power-planes.md)
+- [stackup manufacturing](references/stackup/stackup-manufacturing.md)
+- [two layer](references/stackup/two-layer.md)
+
+### placement
+
+- [analog placement](references/placement/analog-placement.md)
+- [assembly access](references/placement/assembly-access.md)
+- [bga fanout](references/placement/bga-fanout.md)
+- [connector protection](references/placement/connector-protection.md)
+- [decoupling placement](references/placement/decoupling-placement.md)
+- [functional clusters](references/placement/functional-clusters.md)
+- [mechanical](references/placement/mechanical.md)
+- [rf placement](references/placement/rf-placement.md)
+- [switching placement](references/placement/switching-placement.md)
+- [thermal placement](references/placement/thermal-placement.md)
+
+### routing
+
+- [autorouting](references/routing/autorouting.md)
+- [bends](references/routing/bends.md)
+- [copper pours](references/routing/copper-pours.md)
+- [critical order](references/routing/critical-order.md)
+- [fanout](references/routing/fanout.md)
+- [return routing](references/routing/return-routing.md)
+- [routing density](references/routing/routing-density.md)
+- [stubs](references/routing/stubs.md)
+- [tuning](references/routing/tuning.md)
+- [width transitions](references/routing/width-transitions.md)
+
+### vias
+
+- [differential via transitions](references/vias/differential-via-transitions.md)
+- [fundamentals](references/vias/fundamentals.md)
+- [ground stitching](references/vias/ground-stitching.md)
+- [return current vias](references/vias/return-current-vias.md)
+- [rf via fences](references/vias/rf-via-fences.md)
+- [signal vias](references/vias/signal-vias.md)
+- [via in pad and microvias](references/vias/via-in-pad-and-microvias.md)
+- [via stubs and backdrilling](references/vias/via-stubs-and-backdrilling.md)

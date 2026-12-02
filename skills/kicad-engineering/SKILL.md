@@ -33,3 +33,22 @@ Record each electrical requirement with source, applicability, units and accepta
 Do not treat a pattern from another device or stackup as copy-ready. If a validated pattern library becomes available, load only relevant reference scenes and intent/evidence, adapt to the actual design, and independently verify. Do not claim unavailable patterns or simulations exist.
 
 A geometric proxy (distance, loop area, route length) is not a measurement of impedance, loss, radiation, coupling, inductance, temperature or electrical continuity. Label what is observed, calculated, simulated, unverified, or not applicable. If a required check cannot be done, keep its status open.
+
+## Specialist skill suite
+
+This skill coordinates a suite of 12 independently discoverable specialist skills. Load only those applicable to the actual task, then read their linked references on demand. When all skills are installed side by side, use the following local paths; if a specialist is unavailable, use the compact references above and obtain authoritative device guidance.
+
+- [kicad-schematic](../kicad-schematic/SKILL.md): Design electronic circuit architecture and native KiCad schematics; use for requirements, power tree, component selection, interfaces, symbols, netlists, ERC and schematic-to-PCB parity.
+- [kicad-library](../kicad-library/SKILL.md): Create, inspect and validate KiCad symbols, footprints and project libraries; use for pin maps, package land patterns, pad numbering, paste, mask, courtyard and 3D fit.
+- [kicad-layout](../kicad-layout/SKILL.md): Plan and review PCB stackup, component placement, copper routing, reference planes, fanout, vias and autorouting; use for actual KiCad board geometry and physical placement changes.
+- [kicad-si](../kicad-si/SKILL.md): Analyze signal integrity and interface layout for fast digital, differential pairs, clocks, DDR, USB, Ethernet, PCIe, MIPI, CAN, RS485, SPI and other buses.
+- [kicad-pi](../kicad-pi/SKILL.md): Design PCB power distribution and power integrity; use for rail budgets, decoupling, PDN impedance, bulk capacitance, antiresonance, IR drop, power vias and reference transfer.
+- [kicad-rf](../kicad-rf/SKILL.md): Design or review RF and microwave PCB layout, antennas, matching networks, microstrip, stripline, grounded coplanar waveguide, launches, fences, shielding and RF measurement.
+- [kicad-analog](../kicad-analog/SKILL.md): Design and review precision analog, mixed-signal and high-speed analog PCBs, ADC/DAC, voltage references, guard rings, Kelvin sensing, feedback and noise.
+- [kicad-emc](../kicad-emc/SKILL.md): Review electromagnetic interference, EMC, shielding, grounding, cable bonding, stitching, ESD, surge, protection and isolation in PCB designs.
+- [kicad-power](../kicad-power/SKILL.md): Design and review power electronics PCB layouts for buck, boost, buck-boost, flyback, switch nodes, gate drive, feedback, current sensing and filter stability.
+- [kicad-thermal](../kicad-thermal/SKILL.md): Evaluate thermal design of PCB electronics; use for power loss, thermal resistance, exposed pads, thermal vias, copper spreading, heatsinks and enclosure airflow.
+- [kicad-manufacturing](../kicad-manufacturing/SKILL.md): Prepare and review KiCad PCB fabrication, assembly, test and release deliverables; use for DFM, DFA, DFT, drill, mask, paste, panel, BOM, placement, Gerbers, STEP and bring-up.
+- [kicad-simulation](../kicad-simulation/SKILL.md): Plan, run and interpret circuit, parasitic, transmission-line, full-wave EM and thermal simulations for KiCad designs and engineering pattern validation.
+
+A net can require multiple specialties: for example, a USB-C interface may need schematic, SI, EMC, layout, power and manufacturing review. Resolve conflicts using the actual constraint and physical mechanism, not a majority of general guidelines. No specialist instruction overrides authoritative safety, device, interface or fabrication requirements.

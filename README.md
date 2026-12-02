@@ -392,3 +392,7 @@ python tools/stress.py "C:/Program Files/KiCad/10.0/share/kicad/symbols" --outpu
 ```
 
 Generated artifacts stay under `outputs/`, which is ignored by Git.
+
+## Engineering agent skills
+
+The [engineering skill suite](skills/README.md) provides a coordinator and 12 specialist skills, with 185 selectively loaded topic references covering circuit design, PCB layout, SI, PI, RF, analog, EMC, power electronics, thermal, manufacturing and simulation. The scene engine remains independently installable. The skills provide guidance, not simulated/physical proof of electrical performance. Validate local skill structure with `python tools/validate_skills.py`.
