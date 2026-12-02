@@ -117,15 +117,15 @@ It writes actual G-code and a compact machine-readable report.
 | phase | status | evidence |
 | --- | --- | --- |
 | M0 baseline | passed | 171 baseline tests, 19 skills, 259 topics, 25 indexes |
-| T0 evidence contract | partial | 187 tests; P01 validated, other gates open |
+| T0 evidence contract | partial | 187 tests; P01, P11, M02 and M03 validated |
 | M1 toolchain | passed on Windows | all profiles ready; smoke RC, CAD and cantilever |
 | M2 interface | partial | M03 static fit and negative fixtures pass; assembly motion blocked |
 | M3 pattern format | partial | all seven patterns present; P05 full-wave model is blocked |
-| M4 PCB simulations | partial | P01 validated; P03 mesh independence and P11 native connectivity pending; P05 blocked |
-| M5 mechanical PoC | partial | M01 formulation and contact cycle pending; M02 lateral and retention pending; M03 assembly motion blocked |
-| M6 evidence | partial | versioned contract, fingerprints and negative tests; only P01 meets all checks |
+| M4 PCB simulations | partial | P01 and P11 validated; P03 mesh independence pending; P05 blocked |
+| M5 mechanical PoC | partial | M02 and M03 validated; M01 actual latch/catch cycle pending |
+| M6 evidence | partial | versioned contract, fingerprints and negative tests; P03, P05 and M01 open |
 | M7 retrieval | passed | deterministic index and compact queries |
 | M8 benchmark | deferred | fixtures and scoring schema only |
-| M9 CI | passed for lightweight checks | strict completion command fails as expected |
+| M9 CI | passed for lightweight checks | strict completion fails for P03, P05 and M01 |
 
 Do not mark a deferred or pending item as passed.

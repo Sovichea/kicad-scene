@@ -6,7 +6,7 @@
       "pattern": "M01",
       "gate": "partial",
       "evidence": "electromechanical/patterns/mechanical/M01-snap-fit/evidence/m01_fea.json",
-      "input_fingerprint": "8943d82dd75ecf1db0c8cdbef28a6bd14470d5efc5cb0eb704851feb15235a7f",
+      "input_fingerprint": "14b21b49e1c5d0a7bc405c9555ecbcc81a6096b0dc1df418008a1d145f0ef432",
       "checks": {
         "cad_solid": "passed",
         "analytic_beam": "pending",
@@ -98,7 +98,7 @@
       "pattern": "P03",
       "gate": "partial",
       "evidence": "electromechanical/patterns/pcb/P03-reference-plane/evidence/p03_evidence.json",
-      "input_fingerprint": "c2710f3cd0a0a9e0e216283c3725001d7a20753238428821b5b4fd79a90e5153",
+      "input_fingerprint": "618efec0d32222cf748ae66639abf84707441f6607564dc17e15c0bcce02ce8f",
       "checks": {
         "native_erc": "passed",
         "native_drc": "passed",

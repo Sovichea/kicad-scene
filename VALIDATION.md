@@ -27,8 +27,8 @@ completion gate. See [the T0 report](docs/ELECTROMECHANICAL-T0-REPORT.md).
 | --- | --- |
 | unit suite | 187 passed, 8 subtests |
 | evidence contract | 0 structural errors |
-| strict completion | 6 expected failures: P03, P05, P11, M01, M02, M03 |
-| validated patterns | P01 only |
+| strict completion | 3 expected failures: P03, P05, M01 |
+| validated patterns | P01, P11, M02, M03 |
 | missing ERC reports | regenerated for P01 remote, P03 both, P05 both and P11 shared |
 | skills | 19 skills, 259 topics, 25 indexes, 0 errors |
 

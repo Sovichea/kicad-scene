@@ -14,10 +14,10 @@ Seven representative patterns were implemented before any library expansion:
 | P01 | PCB | local versus remote decoupling | KiCad boards | ngspice with extracted trace R/L | validated |
 | P03 | PCB | continuous versus slotted reference plane | KiCad boards | openEMS full-wave S-parameters | partial: slot mesh not converged |
 | P05 | PCB | symmetric versus asymmetric differential via | KiCad boards | four-port openEMS model blocked | blocked |
-| P11 | PCB | Kelvin versus shared-current shunt sensing | KiCad boards | ngspice with extracted copper resistance | partial: native connectivity pending |
-| M01 | mechanical | cantilever snap-fit | FreeCAD solid and CalculiX model | nonlinear beam and contact | partial: formulation, contact cycle and mesh pending |
-| M02 | mechanical | mounting boss and insert | FreeCAD solid and CalculiX model | axisymmetric axial load | partial: lateral and retention pending |
-| M03 | electromechanical | populated PCB and enclosure | KiCad STEP, FreeCAD base/lid, slicer | exact BRep interference, assembly motion, G-code | blocked: insertion collisions |
+| P11 | PCB | Kelvin versus shared-current shunt sensing | KiCad boards | ngspice with extracted copper resistance | validated |
+| M01 | mechanical | cantilever snap-fit | FreeCAD solid and CalculiX model | nonlinear beam and contact | partial: actual latch/catch cycle pending |
+| M02 | mechanical | mounting boss and insert | FreeCAD solid and CalculiX model | axial and 3D lateral load | validated: physical insert tests pending |
+| M03 | electromechanical | populated PCB and enclosure | KiCad STEP, FreeCAD base/lid, slicer | exact BRep interference, assembly motion, G-code | validated |
 
 ## Commands
 
@@ -66,17 +66,19 @@ The reports explicitly distinguish:
 6. complete product measurements.
 
 No physical coupon or product measurement is claimed. P05 is blocked because
-the openEMS model reported every signal and inner-plane box primitive as
-unused; its reported S-parameters are not physical evidence. P03's slot mesh is
-not converged (0.0382 S21 delta from 400 to 300 um), so its result is
-provisional and mesh independence is not demonstrated. P11's shared variant has two expected ERC warnings from
-intentionally unconnected shunt sense pads; native pad and force-tap
-verification is pending. M01 uses CPE4 plane strain and a 0.4 mm indenter
-stroke; the analytic limit, formulation, full contact cycle and mesh
-convergence remain open. M02 uses bulk isotropic PETG estimates, and its
-lateral loading and insert pull-out remain pending. M03's static fit is clean,
-but the +10 mm and +5 mm insertion samples collide at 5.405 and 14.016 mm3, so
-assembly motion is blocked. M03 has no ingress-protection, EMC, drop or thermal
+the original openEMS model reported every signal and inner-plane box primitive
+as unused; the reconfigured model is running and the gate remains blocked until
+the full four-port evidence passes. P03's slot mesh is not yet converged
+(0.0382 S21 delta from 400 to 300 um), so its result is provisional and mesh
+independence is not demonstrated. P11 now verifies actual track endpoints at
+the shunt and connector pads; the shared variant intentionally leaves the
+shunt sense pads floating and taps the force traces. M01 still uses a
+rectangular-beam contact study; the actual latch/catch contact cycle is the
+remaining software gate. M02 uses bulk isotropic PETG estimates; axial and 3D
+lateral structural models pass, while insert pull-out, torque-out and
+durability remain physical tests. M03's insertion and removal paths are now
+collision-free, with extracted boss centres, per-component model coverage and
+worst-case clearance. M03 has no ingress-protection, EMC, drop or thermal
 certification.
 
 ## Layout
@@ -97,8 +99,8 @@ outside version control. See `.gitignore`.
 
 ## Stopping point
 
-This is the seven-pattern proof of concept. The T0 evidence contract currently
-validates only P01; P03, P11, M01 and M02 are partial, and P05 and M03 are
-blocked. Do not expand to the broader PCB or mechanical pattern collection
-until these gates are closed. The core scene engine remains read-only and
-dependency-free.
+This is the seven-pattern proof of concept. P01, P11, M02 and M03 are validated;
+P03 and M01 are partial, and P05 is blocked. Physical coupon and product tests
+and agent benchmark trials remain pending. Do not expand to the broader PCB or
+mechanical pattern collection until P03, P05 and M01 are closed. The core scene
+engine remains read-only and dependency-free.

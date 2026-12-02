@@ -114,7 +114,10 @@ fingerprint. Binary inputs are hashed as bytes.
 Structural validation allows honest partial and blocked states. The strict
 completion command requires every pattern to be validated.
 
-## Current gates
+## Gates at T0 close
+
+These are the gates recorded at the end of T0. Later closures are recorded in
+[the gate status](ELECTROMECHANICAL-GATE-STATUS.md).
 
 | pattern | gate | open mandatory checks |
 | --- | --- | --- |
@@ -140,7 +143,7 @@ python tools/validate_skills.py
 | --- | --- |
 | unit suite | 187 passed, 8 subtests |
 | evidence contract | 0 structural errors |
-| strict completion | 6 expected failures: P03, P05, P11, M01, M02, M03 |
+| strict completion at T0 | 6 expected failures: P03, P05, P11, M01, M02, M03 |
 | pattern metadata | 7 patterns, 0 errors |
 | skills | 19 skills, 259 topics, 25 indexes, 0 errors |
 
