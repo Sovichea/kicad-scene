@@ -47,22 +47,33 @@ def beam_mesh(L: float, T: float, NX: int = 60, NY: int = 6):
     return nodes, coords, elements, nid
 
 
-def write_beam_input(path: Path, L: float, T: float, delta: float = 1.5):
-    nodes, coords, elements, _ = beam_mesh(L, T)
-    fixed = [nodes[(0, j)] for j in range(7)]
-    tip = [nodes[(60, j)] for j in range(7)]
+def write_beam_input(path: Path, L: float, T: float, delta: float = 1.5,
+                     nx: int = 60, ny: int = 6, nlgeom: bool = True,
+                     point_load_force: float | None = None):
+    nodes, coords, elements, _ = beam_mesh(L, T, nx, ny)
+    fixed = [nodes[(0, j)] for j in range(ny + 1)]
+    # Drive the neutral-axis tip node only.  Constraining the whole tip edge
+    # suppresses the free-end rotation and makes the beam artificially stiff.
+    tip = [nodes[(nx, ny // 2)]]
     lines = ["*NODE"]
     lines += [f"{n}, {x:.9g}, {y:.9g}, 0.0" for n, (x, y, _) in coords.items()]
-    lines += ["*ELEMENT, TYPE=CPE4, ELSET=EALL"]
+    lines += ["*ELEMENT, TYPE=CPS4, ELSET=EALL"]
     lines += [f"{e}, {', '.join(str(v) for v in conn)}" for e, conn in elements.items()]
     lines += ["*NSET, NSET=FIX"] + [str(n) for n in fixed]
     lines += ["*NSET, NSET=TIP"] + [str(n) for n in tip]
     lines += ["*MATERIAL, NAME=PETG", "*ELASTIC", f"{E}, {NU}",
               "*SOLID SECTION, ELSET=EALL, MATERIAL=PETG", f"{B}",
-              "*STEP, NLGEOM=YES, INC=400", "*STATIC", "0.005, 1.0",
-              "*BOUNDARY", "FIX, 1, 2", f"TIP, 2, 2, -{delta}",
-              "*NODE PRINT, NSET=FIX", "RF", "*NODE PRINT, NSET=TIP", "U",
-              "*EL PRINT, ELSET=EALL", "E", "*END STEP"]
+              f"*STEP, NLGEOM={'YES' if nlgeom else 'NO'}, INC=400", "*STATIC", "0.005, 1.0",
+              "*BOUNDARY", "FIX, 1, 2"]
+    if point_load_force is None:
+        lines += [f"TIP, 2, 2, -{delta}"]
+    else:
+        lines += ["*CLOAD", f"{tip[0]}, 2, -{point_load_force:.9g}"]
+    lines += [
+        "*NODE PRINT, NSET=FIX", "RF",
+        "*NODE PRINT, NSET=TIP", "U, RF",
+        "*EL PRINT, ELSET=EALL", "E", "*END STEP",
+    ]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return elements
 
@@ -91,9 +102,9 @@ def write_contact_input(path: Path, L: float, T: float, stroke: float = 0.4, fri
     bottom = [min(ind_elements) + i for i in range(NIX)]
     lines = ["*NODE"]
     lines += [f"{n}, {x:.9g}, {y:.9g}, 0.0" for n, (x, y, _) in coords.items()]
-    lines += ["*ELEMENT, TYPE=CPE4, ELSET=EBEAM"]
+    lines += ["*ELEMENT, TYPE=CPS4, ELSET=EBEAM"]
     lines += [f"{e}, {', '.join(str(v) for v in conn)}" for e, conn in beam_elements.items()]
-    lines += ["*ELEMENT, TYPE=CPE4, ELSET=EIND"]
+    lines += ["*ELEMENT, TYPE=CPS4, ELSET=EIND"]
     lines += [f"{e}, {', '.join(str(v) for v in conn)}" for e, conn in ind_elements.items()]
     lines += ["*NSET, NSET=FIX"] + [str(n) for n in fixed]
     lines += ["*NSET, NSET=BEAMTOP"] + [str(n) for n in top]
@@ -151,32 +162,102 @@ def main() -> int:
     result = {
         "schema": "em-evidence/1",
         "pattern": "M01",
+        "evidence_class": "simulation_with_assumed_material",
         "solver": {"name": "CalculiX", "version": "2.22"},
+        "formulation": "CPS4 plane stress with an 8 mm section thickness",
         "material": {"name": "PETG bulk estimate", "E_mpa": E, "nu": NU, "note": "Isotropic bulk estimate; printed orientation not modelled."},
         "variants": {},
     }
     for name, params in VARIANTS.items():
         L, T = params["L"], params["T"]
+        I = B * T**3 / 12
+        linear_force = 3 * E * I * 0.01 / L**3
+        linear_strain = 3 * T * 0.01 / (2 * L**2)
+        linear_runs = {}
+        for nx, ny in ((30, 3), (60, 6), (120, 12), (240, 24), (480, 48)):
+            linear_inp = OUT / f"m01_linear_{name}_{nx}x{ny}.inp"
+            write_beam_input(
+                linear_inp, L, T, delta=0.01, nx=nx, ny=ny, nlgeom=False,
+                point_load_force=linear_force,
+            )
+            linear_dat = run(ccx, linear_inp)
+            linear_fixed = parse_final(
+                linear_dat, "forces (fx,fy,fz) for set FIX"
+            )
+            linear_reaction = abs(sum(row[2] for row in linear_fixed))
+            linear_tip = parse_final(
+                linear_dat, "displacements (vx,vy,vz) for set TIP"
+            )
+            tip_displacement = linear_tip[0][2] if linear_tip else 0.0
+            linear_strains = parse_final(
+                linear_dat,
+                "strains (elem, integ.pnt.,exx,eyy,ezz,exy,exz,eyz) for set EALL",
+            )
+            root_ids = {1 + j * nx for j in range(ny)}
+            linear_root = [
+                abs(row[2]) for row in linear_strains if int(row[0]) in root_ids
+            ]
+            linear_max = max(linear_root) if linear_root else 0.0
+            linear_runs[f"{nx}x{ny}"] = {
+                "elements": nx * ny,
+                "tip_displacement_mm": tip_displacement,
+                "reaction_force_n": linear_reaction,
+                "max_root_strain": linear_max,
+                "displacement_error_percent": (
+                    abs(abs(tip_displacement) - 0.01) / 0.01 * 100
+                ),
+                "force_balance_error_percent": (
+                    abs(linear_reaction - linear_force) / linear_force * 100
+                ),
+                "strain_error_percent": (
+                    abs(linear_max - linear_strain) / linear_strain * 100
+                ),
+            }
+        finest = linear_runs["480x48"]
+
         beam_inp = OUT / f"m01_beam_{name}.inp"
-        elements = write_beam_input(beam_inp, L, T)
+        write_beam_input(beam_inp, L, T, delta=1.5, nx=60, ny=6, nlgeom=True)
         dat = run(ccx, beam_inp)
         fixed = parse_final(dat, "forces (fx,fy,fz) for set FIX")
         reaction = sum(row[2] for row in fixed)
-        strains = parse_final(dat, "strains (elem, integ.pnt.,exx,eyy,ezz,exy,exz,eyz) for set EALL")
-        root = [abs(row[2]) for row in strains if row[0] <= 6]
+        strains = parse_final(
+            dat, "strains (elem, integ.pnt.,exx,eyy,ezz,exy,exz,eyz) for set EALL"
+        )
+        root_ids = {1 + j * 60 for j in range(6)}
+        root = [abs(row[2]) for row in strains if int(row[0]) in root_ids]
         max_root_strain = max(root) if root else 0.0
-        I = B * T**3 / 12
         analytical_force = 3 * E * I * 1.5 / L**3
         analytical_strain = 3 * T * 1.5 / (2 * L**2)
+
         contact_inp = OUT / f"m01_contact_{name}.inp"
         write_contact_input(contact_inp, L, T)
         contact_dat = run(ccx, contact_inp)
         ind_force = parse_final(contact_dat, "forces (fx,fy,fz) for set IND")
         contact_force = abs(sum(row[2] for row in ind_force))
-        contact_strain_rows = parse_final(contact_dat, "strains (elem, integ.pnt.,exx,eyy,ezz,exy,exz,eyz) for set EBEAM")
-        contact_root = [abs(row[2]) for row in contact_strain_rows if row[0] <= 6]
+        contact_strain_rows = parse_final(
+            contact_dat,
+            "strains (elem, integ.pnt.,exx,eyy,ezz,exy,exz,eyz) for set EBEAM",
+        )
+        contact_root = [
+            abs(row[2]) for row in contact_strain_rows if int(row[0]) in root_ids
+        ]
         result["variants"][name] = {
             "parameters": {**params, "width_mm": B, "material": "PETG bulk estimate"},
+            "linear_benchmark": {
+                "tip_displacement_mm": 0.01,
+                "analytical_force_n": linear_force,
+                "analytical_root_strain": linear_strain,
+                "runs": linear_runs,
+                "finest_mesh": "480x48",
+                "displacement_error_percent": finest["displacement_error_percent"],
+                "force_balance_error_percent": finest["force_balance_error_percent"],
+                "strain_error_percent": finest["strain_error_percent"],
+                "passed": (
+                    finest["displacement_error_percent"] <= 3.0
+                    and finest["force_balance_error_percent"] <= 0.1
+                    and finest["strain_error_percent"] <= 3.0
+                ),
+            },
             "nonlinear_beam": {
                 "tip_displacement_mm": 1.5,
                 "reaction_force_n": reaction,
@@ -193,6 +274,56 @@ def main() -> int:
                 "friction_coefficient": 0.2,
             },
         }
+    prismatic = {}
+    Lp, Tp = 100.0, 1.5
+    Ip = B * Tp**3 / 12
+    prismatic_force = 3 * E * Ip * 0.01 / Lp**3
+    prismatic_strain = 3 * Tp * 0.01 / (2 * Lp**2)
+    for nx, ny in ((120, 12), (240, 24), (480, 48)):
+        inp = OUT / f"m01_prismatic_{nx}x{ny}.inp"
+        write_beam_input(
+            inp, Lp, Tp, delta=0.01, nx=nx, ny=ny, nlgeom=False,
+            point_load_force=prismatic_force,
+        )
+        dat = run(ccx, inp)
+        fixed = parse_final(dat, "forces (fx,fy,fz) for set FIX")
+        reaction = abs(sum(row[2] for row in fixed))
+        tip = parse_final(dat, "displacements (vx,vy,vz) for set TIP")
+        tip_displacement = tip[0][2] if tip else 0.0
+        strains = parse_final(
+            dat, "strains (elem, integ.pnt.,exx,eyy,ezz,exy,exz,eyz) for set EALL"
+        )
+        root_ids = {1 + j * nx for j in range(ny)}
+        root = [abs(row[2]) for row in strains if int(row[0]) in root_ids]
+        maximum = max(root) if root else 0.0
+        prismatic[f"{nx}x{ny}"] = {
+            "elements": nx * ny,
+            "tip_displacement_mm": tip_displacement,
+            "reaction_force_n": reaction,
+            "max_root_strain": maximum,
+            "displacement_error_percent": abs(abs(tip_displacement) - 0.01) / 0.01 * 100,
+            "force_balance_error_percent": abs(reaction - prismatic_force) / prismatic_force * 100,
+            "strain_error_percent": abs(maximum - prismatic_strain) / prismatic_strain * 100,
+        }
+    prismatic_finest = prismatic["480x48"]
+    result["prismatic_benchmark"] = {
+        "length_mm": Lp,
+        "thickness_mm": Tp,
+        "width_mm": B,
+        "tip_displacement_mm": 0.01,
+        "analytical_force_n": prismatic_force,
+        "analytical_root_strain": prismatic_strain,
+        "runs": prismatic,
+        "finest_mesh": "480x48",
+        "displacement_error_percent": prismatic_finest["displacement_error_percent"],
+        "force_balance_error_percent": prismatic_finest["force_balance_error_percent"],
+        "strain_error_percent": prismatic_finest["strain_error_percent"],
+        "passed": (
+            prismatic_finest["displacement_error_percent"] <= 3.0
+            and prismatic_finest["force_balance_error_percent"] <= 0.1
+            and prismatic_finest["strain_error_percent"] <= 3.0
+        ),
+    }
     result["status"] = "complete"
     (HERE / "evidence").mkdir(exist_ok=True)
     (HERE / "evidence" / "m01_fea.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")

@@ -6,6 +6,7 @@
     "name": "CalculiX",
     "version": "2.22"
   },
+  "formulation": "CPS4 plane stress with an 8 mm section thickness",
   "material": {
     "name": "PETG bulk estimate",
     "E_mpa": 2000.0,
@@ -21,19 +22,76 @@
         "width_mm": 8.0,
         "material": "PETG bulk estimate"
       },
+      "linear_benchmark": {
+        "tip_displacement_mm": 0.01,
+        "analytical_force_n": 0.005,
+        "analytical_root_strain": 2.4999999999999998e-05,
+        "runs": {
+          "30x3": {
+            "elements": 90,
+            "tip_displacement_mm": -0.007437881,
+            "reaction_force_n": 0.0050000000000000044,
+            "max_root_strain": 1.444287e-05,
+            "displacement_error_percent": 25.62119,
+            "force_balance_error_percent": 8.673617379884035e-14,
+            "strain_error_percent": 42.228519999999996
+          },
+          "60x6": {
+            "elements": 360,
+            "tip_displacement_mm": -0.00847157,
+            "reaction_force_n": 0.004999990000000001,
+            "max_root_strain": 1.781193e-05,
+            "displacement_error_percent": 15.284300000000005,
+            "force_balance_error_percent": 0.000199999999981465,
+            "strain_error_percent": 28.752279999999992
+          },
+          "120x12": {
+            "elements": 1440,
+            "tip_displacement_mm": -0.008784742,
+            "reaction_force_n": 0.005000006400000002,
+            "max_root_strain": 1.982179e-05,
+            "displacement_error_percent": 12.152580000000004,
+            "force_balance_error_percent": 0.00012800000004364875,
+            "strain_error_percent": 20.712839999999993
+          },
+          "240x24": {
+            "elements": 5760,
+            "tip_displacement_mm": -0.00886939,
+            "reaction_force_n": 0.0050000090399999995,
+            "max_root_strain": 2.211448e-05,
+            "displacement_error_percent": 11.306100000000006,
+            "force_balance_error_percent": 0.00018079999998879548,
+            "strain_error_percent": 11.542079999999999
+          },
+          "480x48": {
+            "elements": 23040,
+            "tip_displacement_mm": -0.008891817,
+            "reaction_force_n": 0.005000001540000002,
+            "max_root_strain": 2.560981e-05,
+            "displacement_error_percent": 11.081830000000004,
+            "force_balance_error_percent": 3.0800000033054387e-05,
+            "strain_error_percent": 2.4392400000000114
+          }
+        },
+        "finest_mesh": "480x48",
+        "displacement_error_percent": 11.081830000000004,
+        "force_balance_error_percent": 3.0800000033054387e-05,
+        "strain_error_percent": 2.4392400000000114,
+        "passed": false
+      },
       "nonlinear_beam": {
         "tip_displacement_mm": 1.5,
-        "reaction_force_n": 0.9628650000000007,
-        "max_root_strain": 0.003461987,
+        "reaction_force_n": 0.8875870000000001,
+        "max_root_strain": 0.003157822,
         "analytical_force_n": 0.75,
         "analytical_root_strain": 0.00375,
-        "force_ratio_fe_over_analytical": 1.283820000000001,
-        "strain_ratio_fe_over_analytical": 0.9231965333333334
+        "force_ratio_fe_over_analytical": 1.1834493333333336,
+        "strain_ratio_fe_over_analytical": 0.8420858666666666
       },
       "contact": {
         "indenter_stroke_mm": 0.4,
-        "indenter_contact_force_n": 0.19824477299906593,
-        "max_root_strain": 0.0007205187,
+        "indenter_contact_force_n": 0.19544317799919753,
+        "max_root_strain": 0.0006726363,
         "friction_coefficient": 0.2
       }
     },
@@ -45,22 +103,121 @@
         "width_mm": 8.0,
         "material": "PETG bulk estimate"
       },
+      "linear_benchmark": {
+        "tip_displacement_mm": 0.01,
+        "analytical_force_n": 0.3616898148148148,
+        "analytical_root_strain": 0.00026041666666666666,
+        "runs": {
+          "30x3": {
+            "elements": 90,
+            "tip_displacement_mm": -0.008856503,
+            "reaction_force_n": 0.36168979999999995,
+            "max_root_strain": 0.0001715116,
+            "displacement_error_percent": 11.434970000000003,
+            "force_balance_error_percent": 4.0960000166023746e-06,
+            "strain_error_percent": 34.139545600000005
+          },
+          "60x6": {
+            "elements": 360,
+            "tip_displacement_mm": -0.00920822,
+            "reaction_force_n": 0.36168978,
+            "max_root_strain": 0.0002016126,
+            "displacement_error_percent": 7.917800000000005,
+            "force_balance_error_percent": 9.625599998344115e-06,
+            "strain_error_percent": 22.580761599999995
+          },
+          "120x12": {
+            "elements": 1440,
+            "tip_displacement_mm": -0.00931714,
+            "reaction_force_n": 0.36168989,
+            "max_root_strain": 0.000232928,
+            "displacement_error_percent": 6.828600000000004,
+            "force_balance_error_percent": 2.0787200000995653e-05,
+            "strain_error_percent": 10.555647999999998
+          },
+          "240x24": {
+            "elements": 5760,
+            "tip_displacement_mm": -0.009354408,
+            "reaction_force_n": 0.361689724,
+            "max_root_strain": 0.0002742325,
+            "displacement_error_percent": 6.455920000000004,
+            "force_balance_error_percent": 2.510848000554233e-05,
+            "strain_error_percent": 5.3052800000000095
+          },
+          "480x48": {
+            "elements": 23040,
+            "tip_displacement_mm": -0.009371642,
+            "reaction_force_n": 0.36168982,
+            "max_root_strain": 0.0003300869,
+            "displacement_error_percent": 6.283580000000007,
+            "force_balance_error_percent": 1.4335999958348111e-06,
+            "strain_error_percent": 26.753369599999992
+          }
+        },
+        "finest_mesh": "480x48",
+        "displacement_error_percent": 6.283580000000007,
+        "force_balance_error_percent": 1.4335999958348111e-06,
+        "strain_error_percent": 26.753369599999992,
+        "passed": false
+      },
       "nonlinear_beam": {
         "tip_displacement_mm": 1.5,
-        "reaction_force_n": 66.568409,
-        "max_root_strain": 0.03452231,
+        "reaction_force_n": 59.762570999999994,
+        "max_root_strain": 0.03309153,
         "analytical_force_n": 54.25347222222222,
         "analytical_root_strain": 0.0390625,
-        "force_ratio_fe_over_analytical": 1.226988914688,
-        "strain_ratio_fe_over_analytical": 0.883771136
+        "force_ratio_fe_over_analytical": 1.101543708672,
+        "strain_ratio_fe_over_analytical": 0.847143168
       },
       "contact": {
         "indenter_stroke_mm": 0.4,
-        "indenter_contact_force_n": 13.339243659995562,
-        "max_root_strain": 0.006864499,
+        "indenter_contact_force_n": 12.93466270999633,
+        "max_root_strain": 0.006782465,
         "friction_coefficient": 0.2
       }
     }
+  },
+  "prismatic_benchmark": {
+    "length_mm": 100.0,
+    "thickness_mm": 1.5,
+    "width_mm": 8.0,
+    "tip_displacement_mm": 0.01,
+    "analytical_force_n": 0.000135,
+    "analytical_root_strain": 2.25e-06,
+    "runs": {
+      "120x12": {
+        "elements": 1440,
+        "tip_displacement_mm": -0.008041939,
+        "reaction_force_n": 0.00013499990000000054,
+        "max_root_strain": 1.585146e-06,
+        "displacement_error_percent": 19.580610000000004,
+        "force_balance_error_percent": 7.40740736776996e-05,
+        "strain_error_percent": 29.54906666666666
+      },
+      "240x24": {
+        "elements": 5760,
+        "tip_displacement_mm": -0.008663473,
+        "reaction_force_n": 0.00013499990000000032,
+        "max_root_strain": 1.766688e-06,
+        "displacement_error_percent": 13.365270000000004,
+        "force_balance_error_percent": 7.407407383832213e-05,
+        "strain_error_percent": 21.480533333333334
+      },
+      "480x48": {
+        "elements": 23040,
+        "tip_displacement_mm": -0.008835736,
+        "reaction_force_n": 0.0001350001039999998,
+        "max_root_strain": 1.920194e-06,
+        "displacement_error_percent": 11.642639999999998,
+        "force_balance_error_percent": 7.703703688983478e-05,
+        "strain_error_percent": 14.658044444444442
+      }
+    },
+    "finest_mesh": "480x48",
+    "displacement_error_percent": 11.642639999999998,
+    "force_balance_error_percent": 7.703703688983478e-05,
+    "strain_error_percent": 14.658044444444442,
+    "passed": false
   },
   "status": "complete"
 }
