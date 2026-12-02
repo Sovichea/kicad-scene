@@ -18,6 +18,23 @@ All geometry checks are headless. The only images used during validation are
 the SVG exports that provide an independent text-box oracle; the review tool
 itself never rasterises a design.
 
+## Electromechanical T0
+
+The seven-pattern PoC now has a versioned evidence contract and a strict
+completion gate. See [the T0 report](docs/ELECTROMECHANICAL-T0-REPORT.md).
+
+| check | result |
+| --- | --- |
+| unit suite | 183 passed, 8 subtests |
+| evidence contract | 0 structural errors |
+| strict completion | 6 expected failures: P03, P05, P11, M01, M02, M03 |
+| validated patterns | P01 only |
+| missing ERC reports | regenerated for P01 remote, P03 both, P05 both and P11 shared |
+| skills | 19 skills, 259 topics, 25 indexes, 0 errors |
+
+Reproduce with `python tools/em_evidence.py` and
+`python tools/em_evidence.py --strict`.
+
 ## Stabilization cycle (S0–S8)
 
 Baseline revision `3223263`. The cycle fixed correctness gaps found by

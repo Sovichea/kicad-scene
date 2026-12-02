@@ -9,15 +9,37 @@ package.
 ```bash
 python tools/validate_skills.py
 python tools/em_patterns.py
+python tools/em_evidence.py
 python tools/em_toolchain.py doctor --profile review --json
 python tools/em_retrieve.py --mechanism decoupling --evidence
 python -m pytest -q
 python -m kicad_scene --help
 ```
 
-These checks validate skill coverage, pattern metadata, the review profile and
-the existing scene engine. They do not require KiCad, FreeCAD, openEMS,
-ngspice, CalculiX or a slicer.
+These checks validate skill coverage, pattern metadata, the evidence contract,
+the review profile and the existing scene engine. They do not require KiCad,
+FreeCAD, openEMS, ngspice, CalculiX or a slicer.
+
+## Evidence contract and completion gate
+
+`electromechanical/evidence-contract.json` declares the required checks,
+native report counts, expected defects, evidence classes, input paths and
+fingerprints for each pattern. `electromechanical/evidence-index.json` is the
+committed summary.
+
+```powershell
+# Structural validation: honest partial and blocked patterns are allowed.
+python tools/em_evidence.py
+
+# Completion gate: fails while any pattern is partial or blocked.
+python tools/em_evidence.py --strict
+
+# Refresh the contract fingerprints and index after regenerating evidence.
+python tools/em_evidence.py --write-fingerprints --write-index
+```
+
+The current gates are P01 validated; P03, P11, M01 and M02 partial; P05 and M03
+blocked. The strict command is expected to fail until those gates close.
 
 ## Native KiCad checks
 
@@ -94,15 +116,16 @@ It writes actual G-code and a compact machine-readable report.
 
 | phase | status | evidence |
 | --- | --- | --- |
-| M0 baseline | passed | 160 baseline tests, 19 skills, 259 topics, 25 indexes |
+| M0 baseline | passed | 171 baseline tests, 19 skills, 259 topics, 25 indexes |
+| T0 evidence contract | partial | 183 tests; P01 validated, other gates open |
 | M1 toolchain | passed on Windows | all profiles ready; smoke RC, CAD and cantilever |
-| M2 interface | passed | M03 assembly JSON, exact BRep checks, negative fixtures |
+| M2 interface | partial | M03 static fit and negative fixtures pass; assembly motion blocked |
 | M3 pattern format | partial | all seven patterns present; P05 full-wave model is blocked |
-| M4 PCB simulations | partial | P01, P03 and P11 complete; P05 full-wave model failed and is not claimed |
-| M5 mechanical PoC | partial | M01 and M03 complete; M02 lateral and insert retention pending |
-| M6 evidence | passed for completed cases | reproducible JSON, CSV, MD and fingerprints |
+| M4 PCB simulations | partial | P01 validated; P03 mesh independence and P11 native connectivity pending; P05 blocked |
+| M5 mechanical PoC | partial | M01 formulation and contact cycle pending; M02 lateral and retention pending; M03 assembly motion blocked |
+| M6 evidence | partial | versioned contract, fingerprints and negative tests; only P01 meets all checks |
 | M7 retrieval | passed | deterministic index and compact queries |
 | M8 benchmark | deferred | fixtures and scoring schema only |
-| M9 CI | passed for lightweight checks | optional jobs documented |
+| M9 CI | passed for lightweight checks | strict completion command fails as expected |
 
 Do not mark a deferred or pending item as passed.

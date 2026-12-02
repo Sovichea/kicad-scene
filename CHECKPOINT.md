@@ -1,5 +1,33 @@
 # Checkpoint
 
+## Electromechanical stabilization
+
+T0 replaced the free-text electromechanical validation with a versioned,
+fail-closed evidence contract. See [the T0 report](docs/ELECTROMECHANICAL-T0-REPORT.md),
+[the evidence contract](electromechanical/evidence-contract.json) and [the
+evidence index](electromechanical/evidence-index.json).
+
+| pattern | gate | open mandatory checks |
+| --- | --- | --- |
+| P01 | validated | none |
+| P03 | partial | full-wave convergence and boundary sensitivity |
+| P05 | blocked | four-port model construction and convergence |
+| P11 | partial | native pad and force-tap connectivity |
+| M01 | partial | analytic limit, formulation, contact cycle and mesh convergence |
+| M02 | partial | axial convergence threshold, lateral load and insert retention |
+| M03 | blocked | collision-free insertion and removal motion |
+
+Baseline `4e4737d`: 171 tests, 19 skills, 259 topics and 25 indexes. T0 added
+12 focused negative tests and six missing ERC reports. Verification after T0:
+`python -m pytest -q` reports 183 passed and 8 subtests; `python
+tools/em_evidence.py` reports 0 structural errors; `python
+tools/em_evidence.py --strict` reports the six open gates and exits nonzero.
+The kicad-scene skill suite still reports 19 skills, 259 topics, 25 indexes and
+0 errors.
+
+Next: T1 fresh-machine bootstrap, then T2 P05 geometry. Do not mark P03, P05,
+P11, M01, M02 or M03 validated until their open checks pass.
+
 ## Status
 
 | checkpoint | state | evidence |
