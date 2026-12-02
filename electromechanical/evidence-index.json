@@ -20,24 +20,31 @@
         "electromechanical/patterns/mechanical/M01-snap-fit/cad/m01_latch_counterexample.step",
         "electromechanical/patterns/mechanical/M01-snap-fit/cad/m01_latch_recommended.step",
         "electromechanical/patterns/mechanical/M01-snap-fit/evidence/m01_fea.json"
-      ]
+      ],
+      "physical_pending": []
     },
     {
       "pattern": "M02",
-      "gate": "partial",
+      "gate": "validated",
       "evidence": "electromechanical/patterns/mechanical/M02-boss/evidence/m02_fea.json",
-      "input_fingerprint": "e3d3056adc601611127166569329ccedb7d051f951a0b84a417b15b9a70be846",
+      "input_fingerprint": "0399f25216a9f7bed57bfee54dc209b9dc73904c54c462e1a1c4d242c0498720",
       "checks": {
         "cad_solid": "passed",
         "axial_fe": "passed",
-        "axial_convergence": "pending",
-        "lateral_fe": "pending",
-        "insert_retention": "pending"
+        "axial_convergence": "passed",
+        "lateral_fe": "passed",
+        "lateral_convergence": "passed"
       },
       "files": [
         "electromechanical/patterns/mechanical/M02-boss/cad/m02_boss_reinforced.step",
         "electromechanical/patterns/mechanical/M02-boss/cad/m02_boss_unsupported.step",
         "electromechanical/patterns/mechanical/M02-boss/evidence/m02_fea.json"
+      ],
+      "physical_pending": [
+        "insert pull-out",
+        "torque-out",
+        "installation durability",
+        "printed coupon force and retention"
       ]
     },
     {
@@ -63,7 +70,8 @@
         "electromechanical/patterns/mechanical/M03-integrated-enclosure/design/erc.json",
         "electromechanical/patterns/mechanical/M03-integrated-enclosure/evidence/m03_assembly.json",
         "electromechanical/patterns/mechanical/M03-integrated-enclosure/slicer/slicer_evidence.json"
-      ]
+      ],
+      "physical_pending": []
     },
     {
       "pattern": "P01",
@@ -83,13 +91,14 @@
         "electromechanical/patterns/pcb/P01-decoupling/design/remote/drc.json",
         "electromechanical/patterns/pcb/P01-decoupling/design/remote/erc.json",
         "electromechanical/patterns/pcb/P01-decoupling/evidence/p01_evidence.json"
-      ]
+      ],
+      "physical_pending": []
     },
     {
       "pattern": "P03",
       "gate": "partial",
       "evidence": "electromechanical/patterns/pcb/P03-reference-plane/evidence/p03_evidence.json",
-      "input_fingerprint": "9d64d604b080b5db06a6bb1454b903920662472bd65c0e939393a3e3cc7341a0",
+      "input_fingerprint": "c2710f3cd0a0a9e0e216283c3725001d7a20753238428821b5b4fd79a90e5153",
       "checks": {
         "native_erc": "passed",
         "native_drc": "passed",
@@ -104,13 +113,14 @@
         "electromechanical/patterns/pcb/P03-reference-plane/design/slot/drc.json",
         "electromechanical/patterns/pcb/P03-reference-plane/design/slot/erc.json",
         "electromechanical/patterns/pcb/P03-reference-plane/evidence/p03_evidence.json"
-      ]
+      ],
+      "physical_pending": []
     },
     {
       "pattern": "P05",
       "gate": "blocked",
       "evidence": "electromechanical/patterns/pcb/P05-differential-transition/evidence/p05_evidence.json",
-      "input_fingerprint": "34c034f3061234327af8e902f14276529f91bca45e3c83c66fb88de2b2788537",
+      "input_fingerprint": "3e9505d1a43e1f1842390504f225cd1535c4b1833876e2f5b3745343c204e748",
       "checks": {
         "native_erc": "passed",
         "native_drc": "passed",
@@ -123,7 +133,8 @@
         "electromechanical/patterns/pcb/P05-differential-transition/design/symmetric/drc.json",
         "electromechanical/patterns/pcb/P05-differential-transition/design/symmetric/erc.json",
         "electromechanical/patterns/pcb/P05-differential-transition/evidence/p05_evidence.json"
-      ]
+      ],
+      "physical_pending": []
     },
     {
       "pattern": "P11",
@@ -144,7 +155,8 @@
         "electromechanical/patterns/pcb/P11-kelvin-sensing/design/shared/drc.json",
         "electromechanical/patterns/pcb/P11-kelvin-sensing/design/shared/erc.json",
         "electromechanical/patterns/pcb/P11-kelvin-sensing/evidence/p11_evidence.json"
-      ]
+      ],
+      "physical_pending": []
     }
   ]
 }

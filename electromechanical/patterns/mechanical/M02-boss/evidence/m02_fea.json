@@ -14,6 +14,7 @@
   },
   "load": {
     "axial_pullout_n": 50.0,
+    "lateral_n": 50.0,
     "insert_model": "bonded hole-wall load, not a thread model"
   },
   "variants": {
@@ -36,7 +37,10 @@
           -0.0006674077,
           -0.0007871511
         ],
-        "max_von_mises_mpa": 0.8885355526113667
+        "mean_top_axial_displacement_mm": -0.0028514774,
+        "mean_top_radial_displacement_mm": -0.00070649588,
+        "max_von_mises_mpa": 0.8885355526113667,
+        "p99_von_mises_mpa": 0.7266799159927835
       },
       "0.5": {
         "mesh_size_mm": 0.5,
@@ -60,7 +64,42 @@
           -0.0007591173,
           -0.0008720745
         ],
-        "max_von_mises_mpa": 1.065018270534016
+        "mean_top_axial_displacement_mm": -0.0028670034285714283,
+        "mean_top_radial_displacement_mm": -0.0007209997571428571,
+        "max_von_mises_mpa": 1.065018270534016,
+        "p99_von_mises_mpa": 0.7721524042699996
+      },
+      "lateral": {
+        "1.2": {
+          "nodes": 3363,
+          "elements": 13246,
+          "hole_nodes": 71,
+          "base_nodes": 788,
+          "top_nodes": 87,
+          "insert_nodes": 0,
+          "top_displacement_x_mean_mm": 0.010452314022988506,
+          "top_displacement_x_max_mm": 0.01060164,
+          "insert_displacement_x_mean_mm": null,
+          "max_von_mises_mpa": 1.7934135980073642,
+          "p99_von_mises_mpa": 1.0747822372451106,
+          "reaction_x_n": -50.0000003240179,
+          "equilibrium_error_percent": 6.480357939153691e-07
+        },
+        "0.8": {
+          "nodes": 9415,
+          "elements": 41986,
+          "hole_nodes": 158,
+          "base_nodes": 1760,
+          "top_nodes": 162,
+          "insert_nodes": 0,
+          "top_displacement_x_mean_mm": 0.01087604024691358,
+          "top_displacement_x_max_mm": 0.01099084,
+          "insert_displacement_x_mean_mm": null,
+          "max_von_mises_mpa": 2.361439526729975,
+          "p99_von_mises_mpa": 1.0889078525509148,
+          "reaction_x_n": -50.00000018457,
+          "equilibrium_error_percent": 3.691399967920006e-07
+        }
       }
     },
     "reinforced": {
@@ -82,7 +121,10 @@
           -0.0006527325,
           -0.0007816216
         ],
-        "max_von_mises_mpa": 0.8635190964142393
+        "mean_top_axial_displacement_mm": -0.0026402532,
+        "mean_top_radial_displacement_mm": -0.00069480186,
+        "max_von_mises_mpa": 0.8635190964142393,
+        "p99_von_mises_mpa": 0.6747597226764628
       },
       "0.5": {
         "mesh_size_mm": 0.5,
@@ -106,9 +148,112 @@
           -0.0007466777,
           -0.0008603754
         ],
-        "max_von_mises_mpa": 1.108576244237195
+        "mean_top_axial_displacement_mm": -0.002642378,
+        "mean_top_radial_displacement_mm": -0.0007105290571428571,
+        "max_von_mises_mpa": 1.108576244237195,
+        "p99_von_mises_mpa": 0.6935957974842265
+      },
+      "lateral": {
+        "1.2": {
+          "nodes": 3332,
+          "elements": 13059,
+          "hole_nodes": 71,
+          "base_nodes": 788,
+          "top_nodes": 87,
+          "insert_nodes": 0,
+          "top_displacement_x_mean_mm": 0.007835482275862069,
+          "top_displacement_x_max_mm": 0.007978748,
+          "insert_displacement_x_mean_mm": null,
+          "max_von_mises_mpa": 1.3565591291561063,
+          "p99_von_mises_mpa": 0.8929661576108613,
+          "reaction_x_n": -49.99999989055,
+          "equilibrium_error_percent": 2.1889999857194198e-07
+        },
+        "0.8": {
+          "nodes": 9336,
+          "elements": 41621,
+          "hole_nodes": 158,
+          "base_nodes": 1760,
+          "top_nodes": 162,
+          "insert_nodes": 0,
+          "top_displacement_x_mean_mm": 0.008196945827160493,
+          "top_displacement_x_max_mm": 0.008307778,
+          "insert_displacement_x_mean_mm": null,
+          "max_von_mises_mpa": 1.5613044794030178,
+          "p99_von_mises_mpa": 0.9291316317911217,
+          "reaction_x_n": -49.99999979184,
+          "equilibrium_error_percent": 4.1632000602476177e-07
+        }
       }
     }
   },
-  "status": "axial_complete_lateral_pending"
+  "status": "complete",
+  "lateral_load": {
+    "load_n": 50.0,
+    "direction": "x",
+    "insert_engagement_mm": 6.5,
+    "model": "bonded hole-wall lateral load, not a thread or pull-out model"
+  },
+  "lateral_convergence": {
+    "unsupported": {
+      "mesh_sizes_mm": [
+        1.2,
+        0.8
+      ],
+      "displacement_delta_percent": 4.053898715568086,
+      "stress_delta_percent": 1.314276959210931,
+      "criteria": {
+        "displacement_percent_max": 5.0,
+        "stress_percent_max": 10.0
+      },
+      "passed": true
+    },
+    "reinforced": {
+      "mesh_sizes_mm": [
+        1.2,
+        0.8
+      ],
+      "displacement_delta_percent": 4.613162771255915,
+      "stress_delta_percent": 4.050038612551838,
+      "criteria": {
+        "displacement_percent_max": 5.0,
+        "stress_percent_max": 10.0
+      },
+      "passed": true
+    }
+  },
+  "axial_convergence": {
+    "unsupported": {
+      "mesh_sizes_mm": [
+        0.8,
+        0.5
+      ],
+      "displacement_delta_percent": 0.5444906760063499,
+      "stress_delta_percent": 6.257567778668009,
+      "criteria": {
+        "displacement_percent_max": 5.0,
+        "stress_percent_max": 10.0
+      },
+      "passed": true
+    },
+    "reinforced": {
+      "mesh_sizes_mm": [
+        0.8,
+        0.5
+      ],
+      "displacement_delta_percent": 0.08047712999646733,
+      "stress_delta_percent": 2.7915232896607467,
+      "criteria": {
+        "displacement_percent_max": 5.0,
+        "stress_percent_max": 10.0
+      },
+      "passed": true
+    }
+  },
+  "physical_pending": [
+    "insert pull-out",
+    "torque-out",
+    "installation durability",
+    "printed coupon force and retention"
+  ]
 }

@@ -44,7 +44,7 @@
       "slug": "mounting-boss-insert",
       "title": "Mounting boss with threaded insert",
       "domain": "mechanical",
-      "status": "partial",
+      "status": "validated",
       "mechanism": [
         "boss",
         "threaded-insert",
@@ -73,7 +73,7 @@
         "wall thickness"
       ],
       "path": "electromechanical/patterns/mechanical/M02-boss/pattern.json",
-      "fingerprint_sha256": "4be786169fed6a6313e8fbb9e56c116933942c0125f49f413938dda7c28632e9"
+      "fingerprint_sha256": "8e662105e3c532e08fbeb0d599bc55ada272aa7712c25829a0435766ae98a5b4"
     },
     {
       "id": "M03",

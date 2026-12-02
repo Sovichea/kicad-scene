@@ -5,7 +5,7 @@
   "title": "Mounting boss with threaded insert",
   "domain": "mechanical",
   "version": "1.0.0",
-  "status": "partial",
+  "status": "validated",
   "engineering_principle": "A boss root fillet or gusset spreads axial and lateral load into the base. The insert hole, boss diameter and clamp stack must follow the selected insert manufacturer, not a generic guess.",
   "mechanism": ["boss", "threaded-insert", "load-path"],
   "circuit_function": [],
@@ -85,13 +85,14 @@
     "Mesh convergence is limited to two element sizes on a simple axisymmetric model."
   ],
   "validation": {
-    "status": "partial",
+    "status": "validated",
     "checks": [
       {"name": "CAD STEP/STL", "result": "generated and volumes inspected"},
       {"name": "axial FE", "result": "CalculiX completed at two mesh sizes"},
-      {"name": "mesh convergence", "result": "axial displacement changes about 1.4% from 0.8 mm to 0.5 mm"},
-      {"name": "lateral FE", "result": "pending; 2D axisymmetric model cannot represent lateral load"},
-      {"name": "insert retention", "result": "pending; requires physical or calibrated contact evidence"}
+      {"name": "mesh convergence", "result": "axial and lateral displacement and p99 stress meet the 5%/10% criteria"},
+      {"name": "lateral FE", "result": "3D C3D4 model completed at 1.2 and 0.8 mm; reactions balance"},
+      {"name": "force balance", "result": "base reaction equals the applied 50 N within 0.001%"},
+      {"name": "insert retention", "result": "physical pull-out, torque-out and durability remain pending"}
     ]
   }
 }

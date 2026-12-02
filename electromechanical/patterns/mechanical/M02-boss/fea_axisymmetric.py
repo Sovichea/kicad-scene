@@ -162,9 +162,14 @@ def main() -> int:
     result = {
         "schema": "em-evidence/1",
         "pattern": "M02",
+        "evidence_class": "simulation_with_assumed_material",
         "solver": {"name": "CalculiX", "version": "2.22", "mesh": "Gmsh 4.15"},
         "material": {"name": "PETG bulk estimate", "E_mpa": E, "nu": NU},
-        "load": {"axial_pullout_n": LOAD_N, "insert_model": "bonded hole-wall load, not a thread model"},
+        "load": {
+            "axial_pullout_n": LOAD_N,
+            "lateral_n": 50.0,
+            "insert_model": "bonded hole-wall load, not a thread model",
+        },
         "variants": {},
     }
     for name, fillet in (("unsupported", 0.0), ("reinforced", FILLET)):
@@ -205,11 +210,21 @@ def main() -> int:
                         mises = ((sxx - syy) ** 2 + (syy - szz) ** 2 + (szz - sxx) ** 2
                                  + 3 * (sxy ** 2 + sxz ** 2 + syz ** 2)) ** 0.5 / (2 ** 0.5)
                         stresses.append(mises)
+            ordered = sorted(stresses)
             result["variants"][name][str(mesh_size)] = {
                 **info,
                 "top_axial_displacement_mm": displacements,
                 "top_radial_displacement_mm": radial,
+                "mean_top_axial_displacement_mm": (
+                    sum(displacements) / len(displacements) if displacements else None
+                ),
+                "mean_top_radial_displacement_mm": (
+                    sum(radial) / len(radial) if radial else None
+                ),
                 "max_von_mises_mpa": max(stresses) if stresses else None,
+                "p99_von_mises_mpa": (
+                    ordered[int(0.99 * (len(ordered) - 1))] if ordered else None
+                ),
             }
     result["status"] = "axial_complete_lateral_pending"
     (HERE / "evidence").mkdir(exist_ok=True)

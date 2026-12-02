@@ -245,6 +245,18 @@ def validate_assertions(data, assertions: list[dict], errors: list[str], label: 
         except (KeyError, IndexError, ValueError):
             errors.append(f"{label}: missing assertion path {dotted}")
             continue
+        if "is_true" in assertion:
+            if value is not assertion["is_true"]:
+                errors.append(
+                    f"{label}: {dotted}={value!r} is not {assertion['is_true']!r}"
+                )
+            continue
+        if "equals" in assertion:
+            if value != assertion["equals"]:
+                errors.append(
+                    f"{label}: {dotted}={value!r} is not {assertion['equals']!r}"
+                )
+            continue
         if not finite_number(value):
             errors.append(f"{label}: assertion {dotted} is not a finite number")
             continue
@@ -540,6 +552,7 @@ def build_index(contract: dict) -> dict:
             "input_fingerprint": entry.get("input_fingerprint"),
             "checks": checks,
             "files": sorted(set(evidence_files)),
+            "physical_pending": entry.get("physical_pending", []),
         })
     return {
         "schema": "em-evidence-index/2",
