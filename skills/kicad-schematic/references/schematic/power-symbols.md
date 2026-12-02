@@ -1,7 +1,7 @@
 # Power symbols
 
 ## Engineering practice
-Use correct rail names and power flags only for actual power sources not recognized by ERC.
+Use the stock `power:GND` and standard KiCad supply symbols, with instance values for named rails. Create a project-specific power symbol only when the stock symbol does not match the net. Use correct rail names and power flags only for actual power sources not recognized by ERC.
 
 ## Inspection and acceptance
 Trace power drivers/sinks and run ERC. For geometric observations use targeted kicad-scene queries and native objects; electrical conclusions require the appropriate independent evidence.

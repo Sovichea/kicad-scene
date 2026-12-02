@@ -1,10 +1,10 @@
 # Return current vias
 
 ## Engineering practice
-Provide nearby same-reference connections at transitions, or a designed reference-transfer path.
+Provide nearby same-reference connections at transitions, or a designed reference-transfer path. For each SMD ground pad or exposed pad that depends on the plane, provide a nearby dedicated via and a short copper connection to the intended reference where the device and return path require it. Keep required component return vias separate from removable stitching.
 
 ## Inspection and acceptance
-Inspect actual filled copper and return topology. For geometric observations use targeted kicad-scene queries and native objects; electrical conclusions require the appropriate independent evidence.
+Inspect actual filled copper and return topology, including pad-to-plane connections, even when DRC passes. For geometric observations use targeted kicad-scene queries and native objects; electrical conclusions require the appropriate independent evidence.
 
 ## Limits
 Never short independent reference domains. Use exact component/interface specifications and fabrication constraints; record numerical requirements with source and applicability.

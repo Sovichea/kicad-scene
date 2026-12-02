@@ -9,7 +9,15 @@ Do not collapse a multi-pin IC into an anonymous passive block. Footprints
 follow the same reuse rule; custom footprint geometry is authored in
 millimetres from the manufacturer drawing.
 
+Choose A3 for sheets that need room for circuitry, labels or notes, and A4 for
+smaller sheets with adequate space. Keep whitespace rather than shrinking the
+drawing to fit. Use unfilled dashed boxes for functional blocks on child sheets
+and native hierarchical sheet symbols on the root.
+
 ## Inspection and acceptance
+Render every touched sheet with the installed KiCad version. Review the complete
+page for layout and alignment before zooming into dense areas, then fix
+overlaps, wires crossing text, inconsistent orientation and unnecessary gaps.
 Run scene lint/zoom/suggest and native ERC; inspect rendering selectively. For geometric observations use targeted kicad-scene queries and native objects; electrical conclusions require the appropriate independent evidence.
 
 ## Limits
