@@ -46,9 +46,10 @@ def base(obstructed: bool = False):
     # USB opening in the -X wall.  Enclosure y is centred on the board.
     usb = Part.makeBox(3.0, 10.0, 4.3, v(-BASE_W / 2 - 0.5, -5.0, 8.5))
     shell = shell.cut(usb)
-    # SMA opening in the +X wall; the edge-mount body is deeper below the
-    # board than the RF pad, so this is a rectangular service opening.
-    sma = Part.makeBox(5.0, 12.0, 12.0, v(BASE_W / 2 - 3.0, -6.0, 4.0))
+    # SMA opening in the +X wall.  The edge-mount body is deep and extends
+    # beyond the board edge, so the opening must clear the full insertion
+    # height; otherwise the body collides with the wall above the port.
+    sma = Part.makeBox(5.0, 14.0, BASE_T - 3.0, v(BASE_W / 2 - 3.0, -7.0, 4.0))
     shell = shell.cut(sma)
     if obstructed:
         # Deliberate counterexample: a rib in the USB plug insertion path.

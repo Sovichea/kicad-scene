@@ -27,7 +27,7 @@
       ]
     },
     "base": {
-      "volume_mm3": 13322.898196556243,
+      "volume_mm3": 13218.898196556233,
       "bbox_mm": [
         58.0,
         43.0,
@@ -77,28 +77,62 @@
     "lowest_component_to_boss_top_mm": -2.9400820166060004,
     "lowest_component_to_floor_mm": 1.5599179833939996,
     "worst_case_underside_mm": 0.1999999999999991,
-    "lid_lip_to_pcb_top_mm": 6.799999999999999
+    "lid_lip_to_pcb_top_mm": 6.859999999999999
+  },
+  "requirements": {
+    "landmark_tolerance_mm": 0.05,
+    "outline_tolerance_mm": 0.1,
+    "interference_tolerance_mm3": 0.001,
+    "minimum_underside_clearance_mm": 0.2,
+    "minimum_component_floor_clearance_mm": 0.0,
+    "minimum_lid_clearance_mm": 3.0,
+    "notes": [
+      "0.2 mm worst-case underside gap covers the boss height and PCB thickness tolerances and prevents PCB preload.",
+      "0.001 mm3 is the CAD kernel numerical tolerance for interference.",
+      "0.05 mm landmark and 0.1 mm outline tolerances are import and transform verification tolerances.",
+      "3.0 mm lid clearance keeps the lid lip and fasteners away from the tallest top-side part."
+    ]
   },
   "assembly_motion": [
     {
+      "direction": "insert",
       "extra_z_mm": 10.0,
-      "base_interference_mm3": 5.404866108140712
+      "base_interference_mm3": 0.0
     },
     {
+      "direction": "insert",
       "extra_z_mm": 5.0,
-      "base_interference_mm3": 14.015738111169435
+      "base_interference_mm3": 0.0
     },
     {
+      "direction": "insert",
       "extra_z_mm": 2.0,
       "base_interference_mm3": 0.0
     },
     {
+      "direction": "insert",
       "extra_z_mm": 0.0,
       "base_interference_mm3": 0.0
     },
     {
-      "extra_z_mm": -1.0,
-      "base_interference_mm3": 46.731190722148156
+      "direction": "remove",
+      "extra_z_mm": 0.0,
+      "base_interference_mm3": 0.0
+    },
+    {
+      "direction": "remove",
+      "extra_z_mm": 2.0,
+      "base_interference_mm3": 0.0
+    },
+    {
+      "direction": "remove",
+      "extra_z_mm": 5.0,
+      "base_interference_mm3": 0.0
+    },
+    {
+      "direction": "remove",
+      "extra_z_mm": 10.0,
+      "base_interference_mm3": 0.0
     }
   ],
   "component_model_coverage": {
@@ -106,6 +140,76 @@
     "board_only_step_volume_mm3": 2596.239714890961,
     "component_volume_mm3": 461.13151504129473,
     "missing_component_detected": true,
+    "models": [
+      {
+        "ref": "J1",
+        "present": true,
+        "volume_mm3": 43.83978491926689,
+        "bbox_board_mm": [
+          1.0114632919341495,
+          15.852246724612998,
+          8.98853920221385,
+          21.26975149618111,
+          1.3453998080549998,
+          4.281979248052
+        ]
+      },
+      {
+        "ref": "J2",
+        "present": true,
+        "volume_mm3": 416.73676371237605,
+        "bbox_board_mm": [
+          44.78999999999996,
+          10.993174156553,
+          62.320000005398,
+          22.26,
+          -3.4400820166060004,
+          7.3708819467549995
+        ]
+      },
+      {
+        "ref": "R1",
+        "present": true,
+        "volume_mm3": 0.16344845100064756,
+        "bbox_board_mm": [
+          24.5,
+          11.75,
+          25.5,
+          12.25,
+          1.5854,
+          1.9354
+        ]
+      },
+      {
+        "ref": "R2",
+        "present": true,
+        "volume_mm3": 0.16344845100064756,
+        "bbox_board_mm": [
+          24.5,
+          21.75,
+          25.5,
+          22.25,
+          1.5854,
+          1.9354
+        ]
+      },
+      {
+        "ref": "C1",
+        "present": true,
+        "volume_mm3": 0.22661663706143595,
+        "bbox_board_mm": [
+          14.5,
+          23.75,
+          15.5,
+          24.25,
+          1.5854,
+          2.0854
+        ]
+      }
+    ],
+    "missing_models": [],
+    "all_models_present": true,
+    "missing_sma_detected": true,
     "note": "NPTH mounting holes have no model by design; all electrical and connector parts have STEP models."
   },
   "negative_tests": {
@@ -113,7 +217,8 @@
     "mirrored_landmark_error_mm": 38.0,
     "underside_interference_mm3": 46.731190722148156,
     "obstructed_connector_interference_mm3": 183.75,
-    "missing_component_volume_mm3": 461.13151504129473
+    "missing_component_volume_mm3": 461.13151504129473,
+    "missing_sma_model_detected": true
   },
   "tolerance_stack": {
     "boss_height_mm": 4.5,
@@ -124,18 +229,24 @@
     "worst_case_underside_gap_mm": 0.19999999999999998,
     "status": "tolerance stack reported; no production tolerance analysis claimed"
   },
-  "status": "complete",
   "pass": {
     "landmarks": true,
     "outline": true,
     "static_interference": true,
     "connector_clearance": true,
     "underside_clearance": true,
-    "lowest_component_clearance": true,
+    "worst_case_underside": true,
+    "component_floor_clearance": true,
+    "lid_clearance": true,
+    "assembly_motion": true,
+    "removal_motion": true,
+    "component_models": true,
+    "missing_component_model_detected": true,
     "obstruction_detected": true,
     "offset_detected": true,
     "mirror_detected": true,
     "underside_interference_detected": true,
     "missing_component_detected": true
-  }
+  },
+  "status": "complete"
 }

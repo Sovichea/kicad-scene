@@ -715,7 +715,7 @@
     },
     "M03": {
       "pattern": "electromechanical/patterns/mechanical/M03-integrated-enclosure/pattern.json",
-      "gate": "blocked",
+      "gate": "validated",
       "evidence": "electromechanical/patterns/mechanical/M03-integrated-enclosure/evidence/m03_assembly.json",
       "required_checks": [
         "schematic_erc",
@@ -802,12 +802,12 @@
           "kind": "component_coverage"
         },
         "assembly_motion": {
-          "status": "failed",
+          "status": "passed",
           "evidence_class": "native_observation",
           "evidence": [
             "electromechanical/patterns/mechanical/M03-integrated-enclosure/evidence/m03_assembly.json"
           ],
-          "notes": "Insertion samples show 5.405 mm3 at +10 mm and 14.016 mm3 at +5 mm; the pass gate excludes them.",
+          "notes": "Insertion and removal samples are collision-free; the -1 mm underside case is a separate negative fixture.",
           "kind": "assembly_motion",
           "tolerance_mm3": 0.001
         },
@@ -847,7 +847,7 @@
         "electromechanical/patterns/mechanical/M03-integrated-enclosure/slicer/petg_0p2.ini",
         "electromechanical/patterns/mechanical/M03-integrated-enclosure/slicer_check.py"
       ],
-      "input_fingerprint": "2d4ded2f1256dd1b1373761b129fa12f90d9347b2b7f194816570b3d74ac6a5a"
+      "input_fingerprint": "2a5a896bbf828a9c8be700700ad3541fdfdd108b3625f85694e8cde6e1c9acd6"
     }
   }
 }

@@ -42,9 +42,9 @@
     },
     {
       "pattern": "M03",
-      "gate": "blocked",
+      "gate": "validated",
       "evidence": "electromechanical/patterns/mechanical/M03-integrated-enclosure/evidence/m03_assembly.json",
-      "input_fingerprint": "2d4ded2f1256dd1b1373761b129fa12f90d9347b2b7f194816570b3d74ac6a5a",
+      "input_fingerprint": "2a5a896bbf828a9c8be700700ad3541fdfdd108b3625f85694e8cde6e1c9acd6",
       "checks": {
         "schematic_erc": "passed",
         "pcb_drc": "passed",
@@ -52,7 +52,7 @@
         "landmarks": "passed",
         "static_interference": "passed",
         "component_coverage": "passed",
-        "assembly_motion": "failed",
+        "assembly_motion": "passed",
         "slicer": "passed"
       },
       "files": [

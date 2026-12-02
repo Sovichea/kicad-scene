@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import sys
 import traceback
 from pathlib import Path
@@ -131,6 +132,20 @@ def manifest() -> dict:
             "pcb_thickness_mm": 0.1,
             "lid_lip_mm": 0.2,
         },
+        "requirements": {
+            "landmark_tolerance_mm": 0.05,
+            "outline_tolerance_mm": 0.1,
+            "interference_tolerance_mm3": 0.001,
+            "minimum_underside_clearance_mm": 0.2,
+            "minimum_component_floor_clearance_mm": 0.0,
+            "minimum_lid_clearance_mm": 3.0,
+            "notes": [
+                "0.2 mm worst-case underside gap covers the boss height and PCB thickness tolerances and prevents PCB preload.",
+                "0.001 mm3 is the CAD kernel numerical tolerance for interference.",
+                "0.05 mm landmark and 0.1 mm outline tolerances are import and transform verification tolerances.",
+                "3.0 mm lid clearance keeps the lid lip and fasteners away from the tallest top-side part.",
+            ],
+        },
     }
     (DESIGN / "m03_interface.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     return data
@@ -153,9 +168,70 @@ def intersect_volume(a, b) -> float:
         return float("nan")
 
 
+def board_bbox(solid):
+    box = solid.BoundBox
+    return (box.XMin, -box.YMax, box.XMax, -box.YMin, box.ZMin, box.ZMax)
+
+
+def overlap(a0, a1, b0, b1) -> bool:
+    return min(a1, b1) - max(a0, b0) > 0.0
+
+
+def extract_boss_centres(base) -> list[tuple[float, float]]:
+    centres = []
+    for face in base.Faces:
+        surface = face.Surface
+        if not isinstance(surface, Part.Cylinder):
+            continue
+        if abs(surface.Axis.z) < 0.9 or surface.Radius < 2.0:
+            continue
+        if face.BoundBox.ZMax < 5.0:
+            continue
+        centre = face.CenterOfMass
+        point = (centre.x, centre.y)
+        if not any(math.dist(point, existing) < 1e-3 for existing in centres):
+            centres.append(point)
+    return sorted(centres)
+
+
+def match_components(components, envelopes) -> list[dict]:
+    matches = []
+    used = set()
+    for envelope in envelopes:
+        box = envelope["conservative_box_mm"]
+        best = None
+        for index, solid in enumerate(components):
+            if index in used:
+                continue
+            bounds = board_bbox(solid)
+            if not (
+                overlap(bounds[0], bounds[2], box[0], box[2])
+                and overlap(bounds[1], bounds[3], box[1], box[3])
+            ):
+                continue
+            area = (
+                max(0.0, min(bounds[2], box[2]) - max(bounds[0], box[0]))
+                * max(0.0, min(bounds[3], box[3]) - max(bounds[1], box[1]))
+            )
+            if best is None or area > best[0]:
+                best = (area, index, solid, bounds)
+        if best is None:
+            matches.append({"ref": envelope["ref"], "present": False})
+        else:
+            used.add(best[1])
+            matches.append({
+                "ref": envelope["ref"],
+                "present": True,
+                "volume_mm3": best[2].Volume,
+                "bbox_board_mm": list(best[3]),
+            })
+    return matches
+
+
 def main() -> int:
     data = manifest()
-    board = transformed(load_shape(CAD / "m03_board.step"), data)
+    raw_board = load_shape(CAD / "m03_board.step")
+    board = transformed(raw_board, data)
     board_body = transformed(load_board_body(), data)
     base = load_shape(CAD / "m03_base.step")
     lid = load_shape(CAD / "m03_lid.step")
@@ -168,14 +244,19 @@ def main() -> int:
     expected = (outline[2] - outline[0], outline[3] - outline[1])
     actual = (body_slice.BoundBox.XLength, body_slice.BoundBox.YLength)
 
-    # Landmark verification: transformed board holes against boss centres.
-    boss_centres = {name: (x, y) for name, (x, y) in zip(("H1", "H2", "H3", "H4"),
-                                                          [(-19, -11.5), (19, -11.5), (-19, 11.5), (19, 11.5)])}
+    # Landmark verification: board holes from the native board against boss
+    # centres extracted from the actual base STEP cylinders.
+    boss_centres = extract_boss_centres(base)
+    if len(boss_centres) != 4:
+        raise RuntimeError(f"expected 4 boss centres, found {len(boss_centres)}")
+
+    def nearest_boss(x, y):
+        return min(boss_centres, key=lambda c: (c[0] - x) ** 2 + (c[1] - y) ** 2)
+
     landmark_errors = {}
     for hole in data["mounting_holes"]:
         bx, by = hole["relative_mm"]
-        ex, ey = boss_centres[hole["ref"]]
-        landmark_errors[hole["ref"]] = ((bx - ex) ** 2 + (by - ey) ** 2) ** 0.5
+        landmark_errors[hole["ref"]] = math.dist((bx, by), nearest_boss(bx, by))
 
     plug = Part.makeBox(11.5, 9.0, 3.5, App.Vector(-31.0, -4.5, 8.5))
     board_common_base = intersect_volume(board, base)
@@ -186,18 +267,35 @@ def main() -> int:
     component_floor_clearance = board.BoundBox.ZMin - 3.0
     component_below_boss_top = board.BoundBox.ZMin - 7.5
 
-    # Assembly motion: move the board down from above and record any
-    # interference with the base.
+    # Assembly and removal motion: move the board through the base in both
+    # directions and record interference at every sampled position.
     motion = []
-    for z in (10.0, 5.0, 2.0, 0.0, -1.0):
-        moved = transformed(load_shape(CAD / "m03_board.step"), data, extra=(0.0, 0.0, z))
-        motion.append({"extra_z_mm": z, "base_interference_mm3": intersect_volume(moved, base)})
+    board_step = CAD / "m03_board.step"
+    for direction, samples in (
+        ("insert", (10.0, 5.0, 2.0, 0.0)),
+        ("remove", (0.0, 2.0, 5.0, 10.0)),
+    ):
+        for z in samples:
+            moved = transformed(load_shape(board_step), data, extra=(0.0, 0.0, z))
+            motion.append({
+                "direction": direction,
+                "extra_z_mm": z,
+                "base_interference_mm3": intersect_volume(moved, base),
+            })
+    insert_max = max(
+        item["base_interference_mm3"] for item in motion if item["direction"] == "insert"
+    )
+    remove_max = max(
+        item["base_interference_mm3"] for item in motion if item["direction"] == "remove"
+    )
 
     # Negative fixtures.
     offset = transformed(load_shape(CAD / "m03_board.step"), data, extra=(1.0, 0.0, 0.0))
     offset_landmark_error = max(
-        ((hole["relative_mm"][0] + 1.0 - boss_centres[hole["ref"]][0]) ** 2
-         + (hole["relative_mm"][1] - boss_centres[hole["ref"]][1]) ** 2) ** 0.5
+        math.dist(
+            (hole["relative_mm"][0] + 1.0, hole["relative_mm"][1]),
+            nearest_boss(hole["relative_mm"][0], hole["relative_mm"][1]),
+        )
         for hole in data["mounting_holes"]
     )
     mirrored = transformed(load_shape(CAD / "m03_board.step"), data)
@@ -205,8 +303,14 @@ def main() -> int:
     matrix.A11 = -1.0
     mirrored = mirrored.transformGeometry(matrix)
     mirrored_error = max(
-        max(abs(-hole["relative_mm"][0] - boss_centres[hole["ref"]][0]),
-            abs(hole["relative_mm"][1] - boss_centres[hole["ref"]][1]))
+        max(
+            abs(-hole["relative_mm"][0] - nearest_boss(
+                hole["relative_mm"][0], hole["relative_mm"][1]
+            )[0]),
+            abs(hole["relative_mm"][1] - nearest_boss(
+                hole["relative_mm"][0], hole["relative_mm"][1]
+            )[1]),
+        )
         for hole in data["mounting_holes"]
     )
     low_board = transformed(load_shape(CAD / "m03_board.step"), data, extra=(0.0, 0.0, -1.0))
@@ -214,6 +318,41 @@ def main() -> int:
     no_components = transformed(load_shape(CAD / "m03_board_no_components.step"), data)
     component_volume = board.Volume - no_components.Volume
     missing_component_detected = component_volume > 100.0
+
+    pcb_indices = [
+        index for index, solid in enumerate(raw_board.Solids)
+        if solid.Volume > 1000.0 and solid.BoundBox.ZLength < 2.0
+    ]
+    component_solids = [
+        solid for index, solid in enumerate(raw_board.Solids)
+        if index not in pcb_indices
+    ]
+    component_models = match_components(component_solids, data["component_envelopes"])
+    missing_models = [item["ref"] for item in component_models if not item["present"]]
+
+    j2_envelope = next(
+        envelope for envelope in data["component_envelopes"] if envelope["ref"] == "J2"
+    )
+    j2_box = j2_envelope["conservative_box_mm"]
+    j2_indices = []
+    for index, solid in enumerate(component_solids):
+        bounds = board_bbox(solid)
+        if (
+            overlap(bounds[0], bounds[2], j2_box[0], j2_box[2])
+            and overlap(bounds[1], bounds[3], j2_box[1], j2_box[3])
+        ):
+            j2_indices.append(index)
+    if j2_indices:
+        reduced = [
+            solid for index, solid in enumerate(component_solids)
+            if index != j2_indices[0]
+        ]
+        reduced_models = match_components(reduced, data["component_envelopes"])
+        missing_sma_detected = any(
+            item["ref"] == "J2" and not item["present"] for item in reduced_models
+        )
+    else:
+        missing_sma_detected = False
 
     report = {
         "schema": "em-assembly/1",
@@ -239,14 +378,19 @@ def main() -> int:
             "lowest_component_to_boss_top_mm": component_below_boss_top,
             "lowest_component_to_floor_mm": component_floor_clearance,
             "worst_case_underside_mm": under_clearance - data["tolerances"]["boss_height_mm"] - data["tolerances"]["pcb_thickness_mm"],
-            "lid_lip_to_pcb_top_mm": 16.4 - (8.0 + 1.6),
+            "lid_lip_to_pcb_top_mm": 16.4 - (8.0 + data["board"]["thickness_mm"]),
         },
+        "requirements": data["requirements"],
         "assembly_motion": motion,
         "component_model_coverage": {
             "full_step_volume_mm3": board.Volume,
             "board_only_step_volume_mm3": no_components.Volume,
             "component_volume_mm3": component_volume,
             "missing_component_detected": missing_component_detected,
+            "models": component_models,
+            "missing_models": missing_models,
+            "all_models_present": not missing_models,
+            "missing_sma_detected": missing_sma_detected,
             "note": "NPTH mounting holes have no model by design; all electrical and connector parts have STEP models.",
         },
         "negative_tests": {
@@ -255,6 +399,7 @@ def main() -> int:
             "underside_interference_mm3": low_interference,
             "obstructed_connector_interference_mm3": plug_common_base_obs,
             "missing_component_volume_mm3": component_volume,
+            "missing_sma_model_detected": missing_sma_detected,
         },
         "tolerance_stack": {
             "boss_height_mm": 4.5,
@@ -265,21 +410,48 @@ def main() -> int:
             "worst_case_underside_gap_mm": 0.5 - 0.2 - 0.1,
             "status": "tolerance stack reported; no production tolerance analysis claimed",
         },
-        "status": "complete",
     }
+    requirements = data["requirements"]
+    tolerance = requirements["interference_tolerance_mm3"]
     report["pass"] = {
-        "landmarks": report["landmarks"]["max_error_mm"] < 0.05,
-        "outline": max(abs(v) for v in report["outline_check"]["delta_mm"]) < 0.1,
-        "static_interference": board_common_base < 0.01 and board_common_lid < 0.01,
-        "connector_clearance": plug_common_base < 0.01,
-        "underside_clearance": under_clearance >= 0.3,
-        "lowest_component_clearance": component_floor_clearance >= 0.0,
+        "landmarks": (
+            report["landmarks"]["max_error_mm"]
+            <= requirements["landmark_tolerance_mm"]
+        ),
+        "outline": (
+            max(abs(v) for v in report["outline_check"]["delta_mm"])
+            <= requirements["outline_tolerance_mm"]
+        ),
+        "static_interference": (
+            board_common_base <= tolerance and board_common_lid <= tolerance
+        ),
+        "connector_clearance": plug_common_base <= tolerance,
+        "underside_clearance": (
+            under_clearance >= requirements["minimum_underside_clearance_mm"]
+        ),
+        "worst_case_underside": (
+            round(report["clearance"]["worst_case_underside_mm"], 6)
+            >= requirements["minimum_underside_clearance_mm"]
+        ),
+        "component_floor_clearance": (
+            component_floor_clearance
+            >= requirements["minimum_component_floor_clearance_mm"]
+        ),
+        "lid_clearance": (
+            report["clearance"]["lid_lip_to_pcb_top_mm"]
+            >= requirements["minimum_lid_clearance_mm"]
+        ),
+        "assembly_motion": insert_max <= tolerance,
+        "removal_motion": remove_max <= tolerance,
+        "component_models": not missing_models,
+        "missing_component_model_detected": missing_sma_detected,
         "obstruction_detected": plug_common_base_obs > 0.1,
         "offset_detected": offset_landmark_error > 0.5,
         "mirror_detected": mirrored_error > 0.1,
         "underside_interference_detected": low_interference > 0.1,
         "missing_component_detected": missing_component_detected,
     }
+    report["status"] = "complete" if all(report["pass"].values()) else "blocked"
     (EVIDENCE / "m03_assembly.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     lines = [
         "# M03 assembly report",
@@ -295,13 +467,21 @@ def main() -> int:
         f"| USB plug vs base | {plug_common_base:.4f} mm3 |",
         f"| USB plug vs obstructed base | {plug_common_base_obs:.4f} mm3 |",
         f"| underside clearance | {under_clearance:.3f} mm |",
+        f"| worst-case underside | {report['clearance']['worst_case_underside_mm']:.3f} mm |",
+        f"| lid clearance | {report['clearance']['lid_lip_to_pcb_top_mm']:.3f} mm |",
         f"| lowest component to floor | {component_floor_clearance:.3f} mm |",
+        f"| assembly motion max | {insert_max:.4f} mm3 |",
+        f"| removal motion max | {remove_max:.4f} mm3 |",
+        f"| component models present | {report['pass']['component_models']} |",
+        f"| missing SMA fixture detected | {missing_sma_detected} |",
         f"| missing component fixture detected | {missing_component_detected} |",
         f"| obstructed connector detected | {report['pass']['obstruction_detected']} |",
         f"| offset fixture detected | {report['pass']['offset_detected']} |",
         f"| mirror fixture detected | {report['pass']['mirror_detected']} |",
+        f"| status | {report['status']} |",
         "",
         "Interference uses exact BRep boolean intersections. Intended contacts (screw bosses, connector mating) are kept separate from unwanted interference.",
+        "Boss centres are extracted from the base STEP cylinders; board holes are read from the native board. Assembly and removal motion are sampled separately.",
     ]
     (EVIDENCE / "M03-ASSEMBLY.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))

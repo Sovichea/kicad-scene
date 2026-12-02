@@ -7,7 +7,7 @@
     "base": {
       "step": "cad\\m03_base.step",
       "stl": "cad\\m03_base.stl",
-      "volume_mm3": 13322.898196556243,
+      "volume_mm3": 13218.898196556233,
       "bbox_mm": [
         58.0,
         43.0,
@@ -17,7 +17,7 @@
     "base_obstructed": {
       "step": "cad\\m03_base_obstructed.step",
       "stl": "cad\\m03_base_obstructed.stl",
-      "volume_mm3": 13602.898196556245,
+      "volume_mm3": 13498.898196556233,
       "bbox_mm": [
         58.0,
         43.0,

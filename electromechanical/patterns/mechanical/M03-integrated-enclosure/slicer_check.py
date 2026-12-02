@@ -61,8 +61,13 @@ def main() -> int:
     result = {
         "schema": "em-slicer/1",
         "pattern": "M03",
-        "slicer": {"path": str(slicer), "version": "2.9.7"},
-        "profile": str(PROFILE.relative_to(HERE)),
+        "evidence_class": "native_observation",
+        "slicer": {
+            "name": "PrusaSlicer",
+            "version": "2.9.7",
+            "resolved_by": "tools/em_toolchain.py",
+        },
+        "profile": PROFILE.relative_to(HERE).as_posix(),
         "parts": {},
     }
     for stem in ("m03_base", "m03_base_obstructed", "m03_lid"):

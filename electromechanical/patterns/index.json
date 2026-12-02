@@ -80,7 +80,7 @@
       "slug": "integrated-pcb-enclosure",
       "title": "Integrated PCB and enclosure",
       "domain": "electromechanical",
-      "status": "blocked",
+      "status": "validated",
       "mechanism": [
         "pcb-to-enclosure",
         "assembly",
@@ -119,7 +119,7 @@
         "antenna keepout"
       ],
       "path": "electromechanical/patterns/mechanical/M03-integrated-enclosure/pattern.json",
-      "fingerprint_sha256": "586afa6b6c72eb78066492bf6d3f1984fddede5227d474b654eb31e14186053a"
+      "fingerprint_sha256": "82d6507bf54b0d6deb669594113f8f7bece451eb64f17b0787f8e22308178f47"
     },
     {
       "id": "P01",

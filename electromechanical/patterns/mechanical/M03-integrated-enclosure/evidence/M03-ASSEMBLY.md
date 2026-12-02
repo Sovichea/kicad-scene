@@ -11,22 +11,18 @@ Board fingerprint: `914b78e392f36ed7e44e8debe414e48c61e7a39e84d06bdda9dd89bef479
 | USB plug vs base | 0.0000 mm3 |
 | USB plug vs obstructed base | 183.7500 mm3 |
 | underside clearance | 0.500 mm |
+| worst-case underside | 0.200 mm |
+| lid clearance | 6.860 mm |
 | lowest component to floor | 1.560 mm |
+| assembly motion max | 0.0000 mm3 |
+| removal motion max | 0.0000 mm3 |
+| component models present | True |
+| missing SMA fixture detected | True |
 | missing component fixture detected | True |
 | obstructed connector detected | True |
 | offset fixture detected | True |
 | mirror fixture detected | True |
+| status | complete |
 
 Interference uses exact BRep boolean intersections. Intended contacts (screw bosses, connector mating) are kept separate from unwanted interference.
-
-## Assembly motion
-
-| extra z | base interference |
-| ---: | ---: |
-| +10 mm | 5.4049 mm3 |
-| +5 mm | 14.0157 mm3 |
-| +2 mm | 0.0000 mm3 |
-| 0 mm | 0.0000 mm3 |
-| -1 mm | 46.7312 mm3 |
-
-The static fit is clean, but the +10 mm and +5 mm insertion samples collide. The -1 mm sample is the underside-interference negative fixture. Assembly motion is a separate gate and is blocked until the insertion and removal path is collision-free.
+Boss centres are extracted from the base STEP cylinders; board holes are read from the native board. Assembly and removal motion are sampled separately.

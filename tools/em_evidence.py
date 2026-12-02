@@ -372,10 +372,6 @@ def validate_check(root: Path, pattern_id: str, check_id: str, check: dict, erro
                             f"{label}: status {status} but assembly motion is "
                             f"{maximum} mm3"
                         )
-            if "assembly_motion" in json_data.get("pass", {}):
-                errors.append(
-                    f"{label}: assembly motion must be a separate gate, not a pass flag"
-                )
     elif kind == "p11_connectivity":
         if json_data is None:
             errors.append(f"{label}: connectivity check without JSON evidence")
@@ -410,6 +406,10 @@ def validate_check(root: Path, pattern_id: str, check_id: str, check: dict, erro
             coverage = json_data.get("component_model_coverage", {})
             if coverage.get("missing_component_detected") is not True:
                 errors.append(f"{label}: missing component was not detected")
+            if coverage.get("all_models_present") is not True:
+                errors.append(f"{label}: one or more component models are missing")
+            if coverage.get("missing_sma_detected") is not True:
+                errors.append(f"{label}: the missing-SMA fixture was not detected")
             if not finite_number(coverage.get("component_volume_mm3")) or coverage.get(
                 "component_volume_mm3"
             ) <= 0:

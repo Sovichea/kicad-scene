@@ -254,5 +254,19 @@
     "wall_thickness_mm": 0.2,
     "pcb_thickness_mm": 0.1,
     "lid_lip_mm": 0.2
+  },
+  "requirements": {
+    "landmark_tolerance_mm": 0.05,
+    "outline_tolerance_mm": 0.1,
+    "interference_tolerance_mm3": 0.001,
+    "minimum_underside_clearance_mm": 0.2,
+    "minimum_component_floor_clearance_mm": 0.0,
+    "minimum_lid_clearance_mm": 3.0,
+    "notes": [
+      "0.2 mm worst-case underside gap covers the boss height and PCB thickness tolerances and prevents PCB preload.",
+      "0.001 mm3 is the CAD kernel numerical tolerance for interference.",
+      "0.05 mm landmark and 0.1 mm outline tolerances are import and transform verification tolerances.",
+      "3.0 mm lid clearance keeps the lid lip and fasteners away from the tallest top-side part."
+    ]
   }
 }
