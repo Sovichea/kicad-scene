@@ -40,3 +40,7 @@ Read only topics relevant to the task. More than one specialization can apply; c
 - [pin types](references/schematic/pin-types.md)
 - [power symbols](references/schematic/power-symbols.md)
 - [readability](references/schematic/readability.md)
+
+## Optimizer design intent
+
+Map each board footprint to its actual schematic sheet-instance path, including repeated instances and nested hierarchy. Identify unassigned footprints explicitly. Supply block membership, inter-sheet interfaces, actual pin roles and critical topology to the optimizer. Use native net and terminal identities, not component prefixes or sheet names alone. Sheet cohesion is a placement preference with explicit cross-group exceptions. Avoid inferring proximity requirements solely from connectivity.

@@ -51,3 +51,7 @@ Read only topics relevant to the task. More than one specialization can apply; c
 - [uart](references/interfaces/uart.md)
 - [usb 2](references/interfaces/usb-2.md)
 - [usb 3](references/interfaces/usb-3.md)
+
+## Optimizer pair intent
+
+Declare the actual two member nets, endpoint pin identities, series components and branches, including both orientations of reversible connectors. Specify per-layer width and edge-to-edge gap, allowed layers, legal paired via geometry, permitted uncoupled fanout and a justified geometric length mismatch budget. Measure complete paths, not just one locally matched corridor. Compare planar length, layer transitions, parallel target-gap overlap and minimum clearance separately. When blocked, negotiate explicitly permitted neighbor routes or local poses while preserving existing connections. A geometric length match does not establish electrical skew, impedance or signal quality.

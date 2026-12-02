@@ -44,3 +44,7 @@ Read only topics relevant to the task. More than one specialization can apply; c
 - [reverse polarity](references/protection/reverse-polarity.md)
 - [surge and eft](references/protection/surge-and-eft.md)
 - [tvs selection](references/protection/tvs-selection.md)
+
+## Agent-owned EMC assessment
+
+EMC is outside the geometric optimizer's acceptance scope. Use optimizer evidence (actual geometry, widths, route lengths, layer transitions, polygon continuity and projected reference voids) as input to the agent's aggressor/victim/return-path analysis. Set justified constraints before optimization and review any tradeoffs afterward. Do not interpret a connected reference plane or zero clearance violations as low EMI or compliance; do not require the optimizer to predict radiation or embed universal EMC rules. Use external analysis and measurements as applicable.

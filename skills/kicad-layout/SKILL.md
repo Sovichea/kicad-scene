@@ -66,3 +66,7 @@ Read only topics relevant to the task. More than one specialization can apply; c
 - [signal vias](references/vias/signal-vias.md)
 - [via in pad and microvias](references/vias/via-in-pad-and-microvias.md)
 - [via stubs and backdrilling](references/vias/via-stubs-and-backdrilling.md)
+
+## Experimental optimizer intent
+
+When available, load [kicad-optimizer](../kicad-optimizer/SKILL.md) for supported operations. Floorplan coherent sheet groups around fixed anchors; distinguish fixed, protected and flexible objects. Reserve legal pad escapes and via sites before placing flexible passives. Use pad-axis alignment and local trial routing to assess placement. For the CT200h-style four-layer policy, give F.Cu and B.Cu equal base costs, penalize In2.Cu, and protect In1.Cu; change layer permissions only with explicit project-specific authorization. Evaluate permitted layers jointly rather than exhaust top routing first. Negotiate local rip-up or displacement of authorized blockers, rebuild every affected connection, and compare against the immutable baseline. Use straight-sided copper regions with locally legal necks instead of uniform trace widths for every power connection. Geometry acceptance never establishes electrical or manufacturing acceptance.

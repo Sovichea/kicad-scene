@@ -31,3 +31,7 @@ Read only topics relevant to the task. More than one specialization can apply; c
 - [input output filters](references/power-electronics/input-output-filters.md)
 - [power stage validation](references/power-electronics/power-stage-validation.md)
 - [switch node](references/power-electronics/switch-node.md)
+
+## Optimizer power-stage intent
+
+Classify VIN, VOUT, PGND, switch node, bootstrap, feedback, compensation and current-sense nets by their circuit function and device reference layout. Protect the switching loop topology and bounded switch-node area; do not let quiet-rail copper expansion alter them. Specify actual pad escape widths and allowed polygon envelopes, current paths, placement mobility and return connections. Review any proposed reroute of a power-stage net before accepting it, even when the optimizer reports zero geometric violations.

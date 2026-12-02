@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / "skills"
 EXPECTED = {
     "kicad-engineering": 0,
+    "kicad-optimizer": 6,
     "kicad-schematic": 16,
     "kicad-library": 8,
     "kicad-layout": 36,
@@ -67,7 +68,7 @@ def main():
             rel = target.split("#", 1)[0]
             if rel and not (p.parent / rel).exists():
                 errors.append(f"{p}: broken relative link {target}")
-    if count != 259 or indexes != 25:
+    if count != 265 or indexes != 26:
         errors.append(f"coverage mismatch: {count} topics, {indexes} indexes")
     for error in errors:
         print(error, file=sys.stderr)
