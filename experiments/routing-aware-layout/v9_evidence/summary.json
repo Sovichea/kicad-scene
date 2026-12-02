@@ -1,0 +1,124 @@
+{
+  "status": "accepted",
+  "source_revision": "ff67019d3ece50f9f83f6afc1f8d4b627c92ecb7",
+  "baseline_digest": "6516c485f073ed3751ac5cb59e4eba0d068853d10f10c3581df1a193dd8417a9",
+  "candidate_digest": "953624102e4a2f35ee94bfd8cc57def8eb46482a959080c0eee1376b085bb8c3",
+  "trials": [
+    {
+      "name": "spur_only",
+      "status": "rejected",
+      "bank_counts": [
+        10,
+        16
+      ],
+      "reason": "blocked_no_legal_transition"
+    },
+    {
+      "name": "spur_and_irq",
+      "status": "accepted_trial",
+      "bank_counts": [
+        16,
+        16
+      ],
+      "tested": 3150,
+      "feasible": 540,
+      "pair_lengths_mm": [
+        5.143548698896887,
+        5.27320223561604
+      ],
+      "pair_skew_mm": 0.12965353671915292,
+      "bottom_overlap_mm": 2.299999999999997,
+      "bottom_gap_mm": 0.16400000000001114,
+      "via_pairs": [
+        [
+          [
+            76.1,
+            83.3
+          ],
+          [
+            74.9,
+            82.7
+          ]
+        ],
+        [
+          [
+            79.6,
+            84.4
+          ],
+          [
+            79.6,
+            83.2
+          ]
+        ]
+      ],
+      "repairs": [
+        {
+          "net": "/Status and Test Points/USB_VBUS",
+          "length_mm": 2.672792206135785,
+          "vias": 0
+        },
+        {
+          "net": "/TPMS_IRQ",
+          "length_mm": 30.13000358937498,
+          "vias": 2
+        }
+      ]
+    }
+  ],
+  "before": {
+    "segments": 595,
+    "vias": 173,
+    "length_mm": 940.97,
+    "usb_signed_mismatch_mm": [
+      -4.064534997868851,
+      -2.8180883884621277
+    ],
+    "transitions": [
+      2,
+      0
+    ]
+  },
+  "after": {
+    "segments": 598,
+    "vias": 174,
+    "length_mm": 943.06,
+    "usb_signed_mismatch_mm": [
+      -1.1595506573847931,
+      0.0868959520219299
+    ],
+    "transitions": [
+      2,
+      2
+    ],
+    "non_ground_links": [
+      134,
+      134
+    ],
+    "ground_terminals": [
+      103,
+      103
+    ],
+    "ground_components": 1,
+    "inner_plane_components": [
+      1,
+      1
+    ],
+    "new_clearance_pairs": 0,
+    "new_overlaps": 0,
+    "hole_pairs": 0,
+    "edge_pairs": 0,
+    "movable_courtyard_overlaps": 0,
+    "source_pad_envelope_pairs": 5,
+    "fixed_bbox_overlaps": 1,
+    "all_poses_unchanged": true,
+    "all_power_polygons_unchanged": true
+  },
+  "tests": {
+    "new_passed": 9,
+    "pair_and_negotiation_suite_passed": 25,
+    "baseline_reconstructed": true,
+    "rerun_accepted": true,
+    "native_drc": "not_run",
+    "scope": "local measured result, not CI execution"
+  }
+}

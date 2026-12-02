@@ -1,0 +1,192 @@
+{
+  "schema": "layout-negotiation/1",
+  "baseline_digest": "6516c485f073ed3751ac5cb59e4eba0d068853d10f10c3581df1a193dd8417a9",
+  "max_trials": 3,
+  "grid_mm": 0.05,
+  "placement_gap_mm": 0.08,
+  "pair": {
+    "members": [
+      {
+        "net": "/USB_D_P",
+        "start": [
+          "U10",
+          "4"
+        ],
+        "end": [
+          "R25",
+          "1"
+        ]
+      },
+      {
+        "net": "/USB_D_N",
+        "start": [
+          "U10",
+          "6"
+        ],
+        "end": [
+          "R24",
+          "1"
+        ]
+      }
+    ],
+    "width_mm": 0.13,
+    "gap_mm": 0.16,
+    "via_diameter_mm": 0.45,
+    "via_drill_mm": 0.2,
+    "via_gap_mm_assumed": 0.25,
+    "search_box_mm": [
+      73.7,
+      79.7,
+      80.5,
+      85.5
+    ],
+    "via_bank_boxes_mm": [
+      [
+        74.3,
+        80.4,
+        77.4,
+        84.0
+      ],
+      [
+        77.6,
+        81.0,
+        79.8,
+        85.3
+      ]
+    ],
+    "via_step_mm": 0.2,
+    "via_center_spacings_mm": [
+      0.2,
+      0.4,
+      0.6,
+      0.8,
+      1,
+      1.2,
+      1.4,
+      1.6,
+      1.8,
+      2.0,
+      2.2,
+      2.4
+    ],
+    "max_fanout_distance_mm": 2.6,
+    "bank_candidate_limit": 16,
+    "min_parallel_mm": 0.65,
+    "max_skew_mm_assumed": 0.25,
+    "max_pair_trials": 3000,
+    "max_corridors": 10000,
+    "bank_x_staggers_mm": [
+      [
+        0,
+        0.4,
+        0.8,
+        1.2,
+        1.6,
+        2,
+        2.4
+      ],
+      [
+        0,
+        -0.4,
+        0.4,
+        -0.8,
+        0.8
+      ]
+    ],
+    "lane_signs": [
+      1,
+      -1
+    ]
+  },
+  "mutable_nets": [
+    "/USB_D_P",
+    "/USB_D_N",
+    "/TPMS_IRQ",
+    "/Status and Test Points/USB_VBUS"
+  ],
+  "protected_nets": [
+    "+3V3_AON",
+    "GND"
+  ],
+  "mobility": {},
+  "spur": {
+    "net": "/Status and Test Points/USB_VBUS",
+    "layer": "F.Cu",
+    "path": [
+      [
+        77.5,
+        83.0
+      ],
+      [
+        77.1,
+        83.4
+      ],
+      [
+        75.7,
+        83.4
+      ],
+      [
+        75.5,
+        83.2
+      ],
+      [
+        75.5,
+        82.8
+      ]
+    ],
+    "terminal": [
+      "U10",
+      "5"
+    ],
+    "junction": [
+      77.5,
+      83
+    ],
+    "width_mm": 0.2,
+    "max_layer": 1,
+    "max_length_mm": 8,
+    "max_vias": 2,
+    "region_mm": [
+      73,
+      79.5,
+      80.5,
+      86
+    ]
+  },
+  "net_rules": {
+    "/TPMS_IRQ": {
+      "terminals": [
+        [
+          "U8",
+          "6"
+        ],
+        [
+          "U9",
+          "20"
+        ]
+      ],
+      "width_mm": 0.2,
+      "max_layer": 2,
+      "max_length_mm": 40,
+      "max_vias": 4,
+      "region_mm": [
+        60,
+        76,
+        92,
+        91
+      ]
+    }
+  },
+  "trials": [
+    {
+      "name": "spur_only",
+      "ripup_nets": []
+    },
+    {
+      "name": "spur_and_irq",
+      "ripup_nets": [
+        "/TPMS_IRQ"
+      ]
+    }
+  ]
+}
