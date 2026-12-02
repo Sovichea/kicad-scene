@@ -1,0 +1,1544 @@
+{
+  "before": {
+    "1": [
+      {
+        "step_mm": 0.05,
+        "nodes": 24736,
+        "disconnected_cells": 0,
+        "cases": {
+          "active_86mA": {
+            "loads_ma": {
+              "U9": 35,
+              "U7": 32,
+              "U8": 17,
+              "U1": 2
+            },
+            "source_current_ma": 86.000000044626,
+            "max_kcl_residual_a": 1.8895995879120164e-12,
+            "loss_mw": 0.237520053303891,
+            "load_drop_mv": {
+              "U9.3": 3.1034614022498195,
+              "U9.15": 2.3856194613118586,
+              "U7.6": 2.9098452386732543,
+              "U7.8": 2.8012866389826323,
+              "U8.4": 1.867802895290386,
+              "U8.9": 2.815607105611916,
+              "U8.11": 3.1313241621568544,
+              "U8.14": 3.223267971688867,
+              "U8.15": 3.230590063017277,
+              "U8.18": 3.3228402253382066,
+              "U1.3": 0.12267319728563215,
+              "U1.5": 0.11796297369436333
+            },
+            "worst_load_drop_mv": 3.3240053951111865
+          },
+          "startup_150mA": {
+            "loads_ma": {
+              "U9": 61,
+              "U7": 56,
+              "U8": 30,
+              "U1": 3
+            },
+            "source_current_ma": 150.00000007829445,
+            "max_kcl_residual_a": 4.774625139702948e-12,
+            "loss_mw": 0.7273842360071688,
+            "load_drop_mv": {
+              "U9.3": 5.418231344538758,
+              "U9.15": 4.167135390332522,
+              "U7.6": 5.087748081742804,
+              "U7.8": 4.897770532284215,
+              "U8.4": 3.2853252992649344,
+              "U8.9": 4.957920964563487,
+              "U8.11": 5.515068711398225,
+              "U8.14": 5.677322492923286,
+              "U8.15": 5.690243830561654,
+              "U8.18": 5.853038234657363,
+              "U1.3": 0.18400979592844827,
+              "U1.5": 0.176944460541545
+            },
+            "worst_load_drop_mv": 5.85509441660968
+          },
+          "stress_300mA": {
+            "loads_ma": {
+              "U9": 140,
+              "U7": 100,
+              "U8": 30,
+              "U1": 30
+            },
+            "source_current_ma": 300.00000011780213,
+            "max_kcl_residual_a": 4.433786671143025e-12,
+            "loss_mw": 2.5810187762423062,
+            "load_drop_mv": {
+              "U9.3": 11.33507127321926,
+              "U9.15": 8.46370350947598,
+              "U7.6": 9.7077553878858,
+              "U7.8": 9.368509763852243,
+              "U8.4": 4.360443532707964,
+              "U8.9": 6.033039198609408,
+              "U8.11": 6.59018694559649,
+              "U8.14": 6.752440727140843,
+              "U8.15": 6.765362064779494,
+              "U8.18": 6.928156468879905,
+              "U1.3": 1.8400979592844813,
+              "U1.5": 1.7694446054154493
+            },
+            "worst_load_drop_mv": 11.349514262045002
+          }
+        }
+      },
+      {
+        "step_mm": 0.025,
+        "nodes": 101668,
+        "disconnected_cells": 0,
+        "cases": {
+          "active_86mA": {
+            "loads_ma": {
+              "U9": 35,
+              "U7": 32,
+              "U8": 17,
+              "U1": 2
+            },
+            "source_current_ma": 86.00000067391112,
+            "max_kcl_residual_a": 4.284828047929068e-11,
+            "loss_mw": 0.22119363813668147,
+            "load_drop_mv": {
+              "U9.3": 2.9138676420888148,
+              "U9.15": 2.26536177158825,
+              "U7.6": 2.7804031237000997,
+              "U7.8": 2.6755672033656355,
+              "U8.4": 1.7837782574774517,
+              "U8.9": 2.432928350849547,
+              "U8.11": 2.6581006882951717,
+              "U8.14": 2.746707245566081,
+              "U8.15": 2.753797445352401,
+              "U8.18": 2.8166000300499094,
+              "U1.3": 0.11109107392551242,
+              "U1.5": 0.10675489080990744
+            },
+            "worst_load_drop_mv": 2.917480002767551
+          },
+          "startup_150mA": {
+            "loads_ma": {
+              "U9": 61,
+              "U7": 56,
+              "U8": 30,
+              "U1": 3
+            },
+            "source_current_ma": 150.00000118222562,
+            "max_kcl_residual_a": 1.1021938917110674e-10,
+            "loss_mw": 0.6771872567521413,
+            "load_drop_mv": {
+              "U9.3": 5.087321430217759,
+              "U9.15": 3.9570683416308947,
+              "U7.6": 4.8614287867041766,
+              "U7.8": 4.677965926118872,
+              "U8.4": 3.137639858505041,
+              "U8.9": 4.28319884673642,
+              "U8.11": 4.680561795151209,
+              "U8.14": 4.836926307618123,
+              "U8.15": 4.84943842488809,
+              "U8.18": 4.960266515530664,
+              "U1.3": 0.1666366108879516,
+              "U1.5": 0.1601323362145439
+            },
+            "worst_load_drop_mv": 5.093617258829272
+          },
+          "stress_300mA": {
+            "loads_ma": {
+              "U9": 140,
+              "U7": 100,
+              "U8": 30,
+              "U1": 30
+            },
+            "source_current_ma": 300.0000017796306,
+            "max_kcl_residual_a": 9.458744898438454e-11,
+            "loss_mw": 2.431115781522216,
+            "load_drop_mv": {
+              "U9.3": 10.631290570849504,
+              "U9.15": 8.037267088866487,
+              "U7.6": 9.274606676929324,
+              "U7.8": 8.946994425883696,
+              "U8.4": 4.15367918981859,
+              "U8.9": 5.299238185250756,
+              "U8.11": 5.696601135524281,
+              "U8.14": 5.852965648369414,
+              "U8.15": 5.865477765640146,
+              "U8.18": 5.976305856291473,
+              "U1.3": 1.66636610886677,
+              "U1.5": 1.6013233621326977
+            },
+            "worst_load_drop_mv": 10.64574001356445
+          }
+        }
+      }
+    ],
+    "7": [
+      {
+        "step_mm": 0.05,
+        "nodes": 4390,
+        "disconnected_cells": 0,
+        "cases": {
+          "input_100mA": {
+            "loads_ma": {
+              "U11": 100
+            },
+            "source_current_ma": 100.00000000014678,
+            "max_kcl_residual_a": 4.6629367034256575e-15,
+            "loss_mw": 0.10134860274350538,
+            "load_drop_mv": {
+              "U11.3": 0.9879192724348489,
+              "U11.4": 1.0390527824321938
+            },
+            "worst_load_drop_mv": 1.0405731047205942
+          }
+        }
+      },
+      {
+        "step_mm": 0.025,
+        "nodes": 17510,
+        "disconnected_cells": 0,
+        "cases": {
+          "input_100mA": {
+            "loads_ma": {
+              "U11": 100
+            },
+            "source_current_ma": 100.00000000010603,
+            "max_kcl_residual_a": 4.884981308350689e-15,
+            "loss_mw": 0.10131133452903478,
+            "load_drop_mv": {
+              "U11.3": 0.9880804988894568,
+              "U11.4": 1.038146191688693
+            },
+            "worst_load_drop_mv": 1.0400096001397745
+          }
+        }
+      }
+    ]
+  },
+  "after": {
+    "1": [
+      {
+        "step_mm": 0.05,
+        "nodes": 46013,
+        "disconnected_cells": 0,
+        "cases": {
+          "active_86mA": {
+            "loads_ma": {
+              "U9": 35,
+              "U7": 32,
+              "U8": 17,
+              "U1": 2
+            },
+            "source_current_ma": 86.00000001648823,
+            "max_kcl_residual_a": 6.821210263296962e-13,
+            "loss_mw": 0.0715957838595577,
+            "load_drop_mv": {
+              "U9.3": 0.8982692771588376,
+              "U9.15": 0.5923292830819211,
+              "U7.6": 0.8660935299289774,
+              "U7.8": 0.8132418243403554,
+              "U8.4": 0.7418718678444121,
+              "U8.9": 1.034652662046407,
+              "U8.11": 1.132207051576174,
+              "U8.14": 1.194421838823065,
+              "U8.15": 1.1963665553450304,
+              "U8.18": 1.2367914916703313,
+              "U1.3": 0.06193093612781552,
+              "U1.5": 0.05946327910534492
+            },
+            "worst_load_drop_mv": 1.2376931957993302
+          },
+          "startup_150mA": {
+            "loads_ma": {
+              "U9": 61,
+              "U7": 56,
+              "U8": 30,
+              "U1": 3
+            },
+            "source_current_ma": 150.0000000289401,
+            "max_kcl_residual_a": 1.3642420526593924e-12,
+            "loss_mw": 0.2194688156743798,
+            "load_drop_mv": {
+              "U9.3": 1.5674070959681485,
+              "U9.15": 1.0341973920055187,
+              "U7.6": 1.5148870122983782,
+              "U7.8": 1.4223965275184267,
+              "U8.4": 1.3068345215046084,
+              "U8.9": 1.823506511271484,
+              "U8.11": 1.9956613163253445,
+              "U8.14": 2.1054521173529497,
+              "U8.15": 2.1088839700387694,
+              "U8.18": 2.1802220929657694,
+              "U1.3": 0.09289640419168929,
+              "U1.5": 0.0891949186579834
+            },
+            "worst_load_drop_mv": 2.181813335546355
+          },
+          "stress_300mA": {
+            "loads_ma": {
+              "U9": 140,
+              "U7": 100,
+              "U8": 30,
+              "U1": 30
+            },
+            "source_current_ma": 300.00000004109535,
+            "max_kcl_residual_a": 1.3642420526593924e-12,
+            "loss_mw": 0.7528804756744019,
+            "load_drop_mv": {
+              "U9.3": 3.380473229507993,
+              "U9.15": 2.156713253201047,
+              "U7.6": 2.815958456155265,
+              "U7.8": 2.6507968761913125,
+              "U8.4": 1.540939658816415,
+              "U8.9": 2.05761164862544,
+              "U8.11": 2.2297664536924056,
+              "U8.14": 2.3395572547226187,
+              "U8.15": 2.3429891074084543,
+              "U8.18": 2.4143272303357697,
+              "U1.3": 0.9289640419172491,
+              "U1.5": 0.8919491865801898
+            },
+            "worst_load_drop_mv": 3.3912252884354643
+          }
+        }
+      },
+      {
+        "step_mm": 0.025,
+        "nodes": 183484,
+        "disconnected_cells": 0,
+        "cases": {
+          "active_86mA": {
+            "loads_ma": {
+              "U9": 35,
+              "U7": 32,
+              "U8": 17,
+              "U1": 2
+            },
+            "source_current_ma": 86.0000002420371,
+            "max_kcl_residual_a": 2.4556356947869062e-11,
+            "loss_mw": 0.070202841617139,
+            "load_drop_mv": {
+              "U9.3": 0.8809343078389258,
+              "U9.15": 0.5788943368696183,
+              "U7.6": 0.8543645266836473,
+              "U7.8": 0.8009196603458988,
+              "U8.4": 0.7322560805642409,
+              "U8.9": 1.0050922931064505,
+              "U8.11": 1.1029058526764632,
+              "U8.14": 1.164333390522582,
+              "U8.15": 1.1661813200832933,
+              "U8.18": 1.2000225412393355,
+              "U1.3": 0.061611261060926584,
+              "U1.5": 0.05910600825336911
+            },
+            "worst_load_drop_mv": 1.2008958937715992
+          },
+          "startup_150mA": {
+            "loads_ma": {
+              "U9": 61,
+              "U7": 56,
+              "U8": 30,
+              "U1": 3
+            },
+            "source_current_ma": 150.00000042521313,
+            "max_kcl_residual_a": 3.456079866737127e-11,
+            "loss_mw": 0.21519269938362956,
+            "load_drop_mv": {
+              "U9.3": 1.5371564577530261,
+              "U9.15": 1.010743936920817,
+              "U7.6": 1.4943709702584684,
+              "U7.8": 1.40084245416741,
+              "U8.4": 1.2899259776292016,
+              "U8.9": 1.7714016468145497,
+              "U8.11": 1.9440138107596747,
+              "U8.14": 2.0524153481347067,
+              "U8.15": 2.0556764003006673,
+              "U8.18": 2.1153962023407393,
+              "U1.3": 0.09241689159113567,
+              "U1.5": 0.08865901237979945
+            },
+            "worst_load_drop_mv": 2.1169374126917937
+          },
+          "stress_300mA": {
+            "loads_ma": {
+              "U9": 140,
+              "U7": 100,
+              "U8": 30,
+              "U1": 30
+            },
+            "source_current_ma": 300.00000056957794,
+            "max_kcl_residual_a": 3.456079866737127e-11,
+            "loss_mw": 0.739164311159666,
+            "load_drop_mv": {
+              "U9.3": 3.315453307923215,
+              "U9.15": 2.1072934240448826,
+              "U7.6": 2.7777481238138564,
+              "U7.8": 2.6107329165084026,
+              "U8.4": 1.5180077900577855,
+              "U8.9": 1.9994834599188485,
+              "U8.11": 2.172095624058733,
+              "U8.14": 2.2804971614808442,
+              "U8.15": 2.2837582136468133,
+              "U8.18": 2.343478015687152,
+              "U1.3": 0.9241689159110478,
+              "U1.5": 0.8865901237976855
+            },
+            "worst_load_drop_mv": 3.3261900320954507
+          }
+        }
+      }
+    ],
+    "7": [
+      {
+        "step_mm": 0.05,
+        "nodes": 5163,
+        "disconnected_cells": 0,
+        "cases": {
+          "input_100mA": {
+            "loads_ma": {
+              "U11": 100
+            },
+            "source_current_ma": 100.00000000003237,
+            "max_kcl_residual_a": 2.220446049250313e-15,
+            "loss_mw": 0.05372127000676324,
+            "load_drop_mv": {
+              "U11.3": 0.5275637588837355,
+              "U11.4": 0.5468616412511224
+            },
+            "worst_load_drop_mv": 0.5477488285049675
+          }
+        }
+      },
+      {
+        "step_mm": 0.025,
+        "nodes": 20602,
+        "disconnected_cells": 0,
+        "cases": {
+          "input_100mA": {
+            "loads_ma": {
+              "U11": 100
+            },
+            "source_current_ma": 99.9999999999997,
+            "max_kcl_residual_a": 2.220446049250313e-15,
+            "loss_mw": 0.053482563958384195,
+            "load_drop_mv": {
+              "U11.3": 0.5256966493075478,
+              "U11.4": 0.5439546298600587
+            },
+            "worst_load_drop_mv": 0.5453388134994778
+          }
+        }
+      }
+    ]
+  },
+  "added_area_mm2": {
+    "1/F.Cu": 45.40049238105884,
+    "1/B.Cu": 7.179399037351271,
+    "7/F.Cu": 1.9897062293324783,
+    "7/B.Cu": 0.0
+  },
+  "polygon_count": 18,
+  "width_trials": [
+    {
+      "track": 10,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 2.5413366785886535,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 11,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 2.9642474804721965,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 12,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 3.1077966232327956,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 13,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 20.868213776777694,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 14,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 5.03282462707662,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 15,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 2.2246592483241773e-10,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 66,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0787555399230119,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 67,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 68,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 2.4073378729133556e-06,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 69,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 1.1220742834409007e-10,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 70,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 1.5814599562909615,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 71,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 3.7898794016410635,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 72,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 4.018971704375256,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 73,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 74,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 3.088769269514081,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 75,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 3.088769269514081,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 76,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 77,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 4.22888223748977,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 78,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.5057103053143969,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 79,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 5.861876353021412e-09,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 80,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 3.088769269514081,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 81,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 82,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 4.018971704375256,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 83,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 4.13939300786216,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 84,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 3.884761230307713,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 85,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 4.2658078213202355,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 86,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 7.80988628389458,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 87,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 88,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 91,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 92,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 94,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 95,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 3.0992466324499057,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 96,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 3.13418787372118,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 97,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 2.13212701967518,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 98,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 99,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 7.854920714679473e-10,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 100,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 7.576806598934792e-10,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 101,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 5.235196977045657e-10,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 102,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 2.6588281933708553e-10,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 103,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 4.7109688629707456e-11,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 104,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 2.5413366785886535,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 105,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 2.9642474804721965,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 106,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 3.1077966232327956,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 107,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 20.868213776777694,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 108,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 20.002992589934546,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 109,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 113,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 114,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 1.1978662132144753,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 115,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 116,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 117,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.007221315872750732,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 118,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 119,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 120,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 27.9448820731187,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 121,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 28.31868505569387,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 122,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 29.389760934160087,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 123,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 26.693251802185813,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 161,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 190.50797645554528,
+      "target_width_mm": 1.2000000000000002
+    },
+    {
+      "track": 162,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 163,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 166,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 195,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 2.1389541028092478e-10,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 196,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 2.1323332748183114e-10,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 197,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 2.251434778387554e-05,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 198,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 9.065608747766072,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 199,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 20.258434085035113,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 200,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 35.34424498056028,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 201,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 49.52645200599524,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 202,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 37.880483989566514,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 203,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 10.65672839567272,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 204,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 26.33063928258793,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 205,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 76.22799633462617,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 206,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 99.20442134342557,
+      "target_width_mm": 0.8
+    },
+    {
+      "track": 207,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 78.48106168966,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 231,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 1.7822339045806834e-09,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 232,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.7188905876447219,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 233,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 8.170232138480408,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 234,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 14.770992370588655,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 235,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 9.475703588013406,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 236,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 238,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 239,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 5.69666551968799,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 307,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 8.165545041770203,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 308,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.5889952362607289,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 309,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 25.321978895447607,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 310,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 54.84491051261215,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 311,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 93.91608291880516,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 312,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 139.03411150913172,
+      "target_width_mm": 1.0
+    },
+    {
+      "track": 313,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 126.48495784310052,
+      "target_width_mm": 0.8
+    },
+    {
+      "track": 314,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 315,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 42.68493649434628,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 316,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 69.33539490407223,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 317,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 60.258225593853524,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 318,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 319,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 3.730616248737934,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 320,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.25941809718810294,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 321,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 47.041328935804046,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 322,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 51.54700649165612,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 323,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 324,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 168.31553206592278,
+      "target_width_mm": 1.2000000000000002
+    },
+    {
+      "track": 325,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 239.442235071477,
+      "target_width_mm": 1.6
+    },
+    {
+      "track": 326,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 205.28307767178998,
+      "target_width_mm": 1.4000000000000001
+    },
+    {
+      "track": 327,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 21.974238546535254,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 328,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 39.615157579745535,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 329,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 70.31292446513908,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 330,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 69.32570346030275,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 331,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 67.24386471541078,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 332,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 333,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 51.399036699772246,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 334,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 68.79828674934933,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 335,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 29.21449106210456,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 422,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 3.6224871098947443e-09,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 423,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 4.122782320849418e-09,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 424,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 1.3306420823478457e-10,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 425,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 2.629861601814658e-10,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 426,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 5.684899688957417e-10,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 427,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 494,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 26.442479807537936,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 495,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 498,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 499,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 6.996135775666788,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 500,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 199.56413627812157,
+      "target_width_mm": 1.4000000000000001
+    },
+    {
+      "track": 501,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 502,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 1.5982545574761557e-08,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 503,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 9.793376425425781e-09,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 504,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 7.4501057110962246e-09,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 505,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 506,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 98.111276632383,
+      "target_width_mm": 0.8
+    },
+    {
+      "track": 507,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 509,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 510,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 511,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 20.84677079830596,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 512,
+      "net": 1,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 28.976724735474487,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 89,
+      "net": 1,
+      "layer": "B.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 90,
+      "net": 1,
+      "layer": "B.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 93,
+      "net": 1,
+      "layer": "B.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 110,
+      "net": 1,
+      "layer": "B.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 111,
+      "net": 1,
+      "layer": "B.Cu",
+      "estimated_peak_ma": 30.473857832924097,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 112,
+      "net": 1,
+      "layer": "B.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.4
+    },
+    {
+      "track": 164,
+      "net": 1,
+      "layer": "B.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 165,
+      "net": 1,
+      "layer": "B.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 237,
+      "net": 1,
+      "layer": "B.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 496,
+      "net": 1,
+      "layer": "B.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 497,
+      "net": 1,
+      "layer": "B.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 508,
+      "net": 1,
+      "layer": "B.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 133,
+      "net": 7,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 29.120339314955274,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 134,
+      "net": 7,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 85.33466707845062,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 135,
+      "net": 7,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 40.53255312773785,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 136,
+      "net": 7,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 137,
+      "net": 7,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.5534081051814013,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 138,
+      "net": 7,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 139,
+      "net": 7,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 1.8717671075501063e-08,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 140,
+      "net": 7,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 1.093941507536379e-09,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 141,
+      "net": 7,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 85.7009468738605,
+      "target_width_mm": 0.6000000000000001
+    },
+    {
+      "track": 142,
+      "net": 7,
+      "layer": "F.Cu",
+      "estimated_peak_ma": 0.0,
+      "target_width_mm": 0.6000000000000001
+    }
+  ],
+  "outline_vertices": 645,
+  "non_octilinear_edges": 0,
+  "limitations": [
+    "86 mA and aggregate 150 mA scenarios from project baseline; startup allocation assumed. 300 mA and 100 mA input are illustrative independent stress scenarios, not measured or rated peaks. U1 includes other small loads as proxy. Equal split among device supply pins assumed. Ideal ground and source; no ground drop, regulator dynamics, transient, impedance or thermal qualification. Via plating and thickness assumed. Receive-only CC1101; no TX case.",
+    "Additive region outlines are octilinear; underlying pad and track envelopes remain rounded. Minimum finished copper neck and thermal relief are not validated."
+  ],
+  "status": "accepted_geometric_dc_region_candidate",
+  "geometry_gate": "passed",
+  "numerical_scope": "two pitches only; ideal ground; no convergence certification"
+}
