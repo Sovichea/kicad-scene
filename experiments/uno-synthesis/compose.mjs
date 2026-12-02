@@ -10,7 +10,7 @@ export function composeUno(base,plan,render,api){
  // the circuit composition. Only coordinate transforms and serialization are automated.
  function tools(s){
   const p=(ref,n,unit=1)=>s.pin(ref,n,unit),w=(net,...points)=>s.connect(net,...points),l=(net,at,side="R",kind="local")=>s.label(net,at,side,kind),v=(net,at)=>s.powerSymbol(net,at),nc=(ref,n,unit=1)=>s.noConnect(ref,n,unit),pl=(ref,n,kind="local",len=3,unit=1)=>s.pinLabel(ref,n,kind,len,unit);
-  const put=(ref,x,y,a=0,style="top",unit=1)=>{s.placeSymbol(ref,x,y,a,unit);if(style==="right")s.fieldPair(ref,x+4,y-1,"start",unit);else if(style==="left")s.fieldPair(ref,x-4,y-1,"end",unit);else if(style==="bottom")s.fieldPair(ref,x,y+4,"middle",unit);else if(Array.isArray(style))s.fieldPair(ref,style[0],style[1],style[2]||"middle",unit);else s.fieldPair(ref,x,y-6,"middle",unit)};
+  const put=(ref,x,y,a=0,style="top",unit=1)=>{s.placeSymbol(ref,x,y,a,unit);if(style==="right")s.fieldPair(ref,x+(a?7:4),y-1,a?"middle":"start",unit);else if(style==="left")s.fieldPair(ref,x-4,y-1,"end",unit);else if(style==="bottom")s.fieldPair(ref,x,y+4,"middle",unit);else if(Array.isArray(style))s.fieldPair(ref,style[0],style[1],style[2]||"middle",unit);else s.fieldPair(ref,x,y-6,"middle",unit)};
   const port=(net,at,side="R")=>l(net,at,side,"port"),gl=(net,at,side="R")=>l(net,at,side,"global");
   return {p,w,l,v,nc,pl,put,port,gl}
  }
@@ -46,7 +46,7 @@ export function composeUno(base,plan,render,api){
  put("U1",85,59,0,[95,94,"start"]);put("C7",42,24,0,"right");put("C8",57,24,0,"right");put("C9",62,50,0,"right");put("J2",62,127,0,[62,118]);
  w("+5V",p("C7",1),[42,17],[57,17],[85,17],[87,17],p("U1",20));w("+5V",[57,17],p("C8",1));w("+5V",[85,17],p("U1",7));v("+5V",[70,17]); // split point on shared rail
  w("GND",p("C7",2),[42,35],[57,35],p("C8",2));v("GND",[49,35]);
- w("AREF",p("U1",21),[62,35],p("C9",1));w("GND",p("C9",2),[62,58]);v("GND",[62,58]);w("AREF",[62,35],[62,39],[53,39]);port("AREF",[53,39],"L");
+ w("AREF",p("U1",21),[62,35],p("C9",1));w("GND",p("C9",2),[62,58]);v("GND",[62,58]);w("AREF",[62,35],[62,43],[53,43]);port("AREF",[53,43],"L");
  w("GND",p("U1",8),[85,96]);v("GND",[85,96]);
  put("Y1",140,36,0,[140,30]);put("R4",140,24,270);
  w("XTAL1",p("U1",9),[120,47],[120,36],p("Y1",1));w("XTAL1",[120,36],[120,24],p("R4",1));
@@ -66,7 +66,7 @@ export function composeUno(base,plan,render,api){
  }
  {
  const s=sh("usb"),{p,w,l,v,nc,pl,put,port,gl}=tools(s);
- s.block("USB-to-UART controller",8,10,169,101).block("Activity LEDs",171,85,224,129).block("DTR pull-down",135,103,166,129).block("USB ISP",8,104,82,130);
+ s.block("USB-to-UART controller",8,10,169,101).block("Activity LEDs",171,85,224,129).block("DTR pull-down",135,103,158,129).block("USB ISP",8,104,82,130);
  put("U2",117,65,0,[125,95,"start"]);put("J3",25,55,0,[25,42]);put("F1",25,23,180,"right");put("R7",55,51,270);put("R6",55,61,270,"bottom");
  w("VBUS",p("J3",1),[34,51],[34,30],[25,30],p("F1",1));
  w("USBVCC",p("F1",2),[25,15],[30,15]);l("USBVCC",[30,15]);
@@ -88,7 +88,7 @@ export function composeUno(base,plan,render,api){
  put("R13",184,98,0,"right");put("D6",184,110,270,"right");put("R14",204,98,0,"right");put("D7",204,110,270,"right");
  w("+5V",p("R13",1),[184,92],[204,92],p("R14",1));v("+5V",[194,92]);
  w("RX_LED_A",p("R13",2),p("D6",2));w("TX_LED_A",p("R14",2),p("D7",2));
- w("RX_LED_CTL",p("U2",10),[177,81],[177,114],[184,114],p("D6",1));w("TX_LED_CTL",p("U2",11),[169,83],[169,120],[204,120],p("D7",1));
+ w("RX_LED_CTL",p("U2",10),[168,81],[168,114],[184,114],p("D6",1));w("TX_LED_CTL",p("U2",11),[163,83],[163,120],[204,120],p("D7",1));
  put("R10",147,114,0,"right");w("DTR",p("U2",13),[147,87],p("R10",1));w("DTR",[147,92],[155,92]);port("DTR",[155,92]);w("GND",p("R10",2),[147,122]);v("GND",[147,122]);
  put("J4",55,117,0,[55,109]);for(const n of [1,3,4,5])pl("J4",n,"local",4);for(const n of [2,6]){const a=p("J4",n),b=[a[0]+5,a[1]];w(n===2?"+5V":"GND",a,b);gl(n===2?"+5V":"GND",b)}
  for(const n of [15,16,17])pl("U2",n,"local",4);for(const n of [5,6,7,12,14,18,19,20,21,22,23,25,26])nc("U2",n);

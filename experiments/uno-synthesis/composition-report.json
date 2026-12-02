@@ -1,0 +1,72 @@
+{
+  "baseline": "5dd41d1daa578ceae6c6c148b6f3848ad7aeb57d",
+  "status": "structural_validation_native_erc_pending",
+  "sheets": {
+    "power": {
+      "instances": 16,
+      "physicalPins": 39,
+      "connected": 37,
+      "nc": 2,
+      "wires": 55,
+      "junctions": 8,
+      "powerSymbols": 13,
+      "localLabels": 1,
+      "globalLabels": 0,
+      "ports": 2,
+      "crossings": 0
+    },
+    "mcu": {
+      "instances": 11,
+      "physicalPins": 53,
+      "connected": 53,
+      "nc": 0,
+      "wires": 74,
+      "junctions": 8,
+      "powerSymbols": 7,
+      "localLabels": 4,
+      "globalLabels": 2,
+      "ports": 23,
+      "crossings": 0
+    },
+    "usb": {
+      "instances": 21,
+      "physicalPins": 80,
+      "connected": 67,
+      "nc": 13,
+      "wires": 98,
+      "junctions": 5,
+      "powerSymbols": 10,
+      "localLabels": 10,
+      "globalLabels": 2,
+      "ports": 4,
+      "crossings": 0
+    },
+    "headers": {
+      "instances": 7,
+      "physicalPins": 39,
+      "connected": 38,
+      "nc": 1,
+      "wires": 41,
+      "junctions": 1,
+      "powerSymbols": 1,
+      "localLabels": 3,
+      "globalLabels": 6,
+      "ports": 23,
+      "crossings": 0
+    }
+  },
+  "serializedConnectivity": {
+    "status": "pass",
+    "physicalPins": 211,
+    "connectedPins": 195,
+    "noConnectPins": 16,
+    "netPartitions": 54,
+    "rootPorts": 52,
+    "wires": 320,
+    "uniqueUuids": 911
+  },
+  "negativeTests": {
+    "removedWire": "rejected",
+    "removedNoConnect": "rejected"
+  }
+}

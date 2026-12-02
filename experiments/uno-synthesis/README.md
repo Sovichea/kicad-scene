@@ -2,7 +2,21 @@
 
 Four native KiCad child sheets under a root sheet. The circuit uses actual legacy symbol definitions from the pinned public 2020 forks, including the two ATmega aliases, and selected footprint names discovered in the pinned footprint tree. Only the two MCU footprints are copied and checked for numbered copper pad parity. All other footprints are candidates, not verified land patterns. Source-fixture.json retains the extracted definitions and blob IDs. A narrow selected-symbol projection converts the exercised legacy drawing commands to modern native symbols and the renderer geometry contract; it is not a general legacy migration engine. Reference: Arduino UNO Rev3 schematic (https://docs.arduino.cc/resources/schematics/A000066-schematics.pdf), CC BY-SA; adaptation, not an exact clone. Library upstream CC BY-SA terms apply to copied definitions.
 
-Run `node experiments/uno-synthesis/verify.mjs` from repository root to reproduce the files and structural report. Open `uno-compatible.kicad_sch` in a separate copy in KiCad 10. Serve repository root using `python -m http.server 8000 --bind 127.0.0.1` then visit /experiments/uno-synthesis/preview.html for browser rendering. Uses existing renderer module. The synthesized schematic uses global labels on short pin-endpoint wires and geometry-derived row packing. Root sheet hierarchy is native, but explicit hierarchical ports/local wire synthesis are not implemented. This design omits the reference's USB ESD protection components, ferrite/ground filtering, reset-enable jumper, test points, and breakout for the USB MCU. Verify USB firmware GPIO assignment, power selection, regulator capacitor requirements, protection, thermal design, mechanical pin order and package suitability before fabrication. Native ERC, independent KiCad netlist parity, renderer visual comparison and full catalog-driven authoring integration remain pending. No PCB is generated. Do not fabricate this PoC.
+## Topology-first composition
+
+The separate authoring layer in `packages/authoring/` resolves actual symbol pins, places and rotates symbols, places fields, and emits explicitly specified wires, junctions, power symbols, labels, no-connects and hierarchical interfaces. `compose.mjs` describes the layout of the four functional sheets. There is no automatic row packing or label-every-pin fallback in this composition. The old synthesizer is retained as the pin-intent and library fixture baseline; its report is not the revised drawing report.
+
+Run from repository root:
+
+```sh
+node experiments/uno-synthesis/verify.mjs --write
+node experiments/uno-synthesis/verify.mjs
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+Open /experiments/uno-synthesis/preview.html for SVG previews, or open uno-compatible.kicad_sch in KiCad 10. The SVGs reuse the repository's library symbol renderer and the same authored positions and wire geometry, not native eeschema plot output. The independent checker reads the serialized native files, reconstructs physical pin partitions through wire segments, scoped labels, power symbols and sheet ports, and compares them with the original intent. It also checks no-connect identities and UUID uniqueness. See composition-report.json. Negative tests remove a wire and a no-connect marker.
+
+Native KiCad loading, ERC and independent KiCad netlist export parity are still pending. This design retains the original circuit omissions: USB ESD protection, ferrite/ground filtering, reset-enable jumper, test points and USB MCU breakout. Verify USB firmware GPIO assignment, power selection, regulator capacitor requirements, protection, thermal design, mechanical pin order and package suitability before fabrication. No PCB is generated. Do not fabricate this PoC.
 
 The subset of converted symbol libraries and both MCU footprints can be passed to the existing offline compiler using:
 ```
