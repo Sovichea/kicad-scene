@@ -1,0 +1,14 @@
+{
+  "members": [
+    {"net":"/ESP32-H2 and BLE/USB_D+", "start":["R25","2"], "end":["U9","27"]},
+    {"net":"/ESP32-H2 and BLE/USB_D-", "start":["R24","2"], "end":["U9","26"]}
+  ],
+  "layer":"F.Cu", "width_mm":0.13, "gap_mm":0.16,
+  "gap_margin_mm":0.003, "clearance_margin_mm":0.003,
+  "max_skew_mm_assumed":0.10, "minimum_segment_mm":0.10,
+  "search_box_mm":[80.3,82.8,84.6,87.4],
+  "corridor_start_box_mm":[81.1,84.1,83.0,85.8],
+  "search_step_mm":0.10,
+  "corridor_lengths_mm":[2.2,2.0,1.8,1.6,1.4,1.2,1.0,0.8,0.6],
+  "scope":"Explicit geometric intent for the CT200h resistor-to-MCU USB subpair. Width and gap from native project; skew and search parameters are experimental. No impedance or EMC validation."
+}

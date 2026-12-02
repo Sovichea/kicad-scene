@@ -1,0 +1,108 @@
+{
+  "status": "accepted_geometric_candidate",
+  "members": [
+    {
+      "net": "/ESP32-H2 and BLE/USB_D+",
+      "start": [
+        "R25",
+        "2"
+      ],
+      "end": [
+        "U9",
+        "27"
+      ]
+    },
+    {
+      "net": "/ESP32-H2 and BLE/USB_D-",
+      "start": [
+        "R24",
+        "2"
+      ],
+      "end": [
+        "U9",
+        "26"
+      ]
+    }
+  ],
+  "before": {
+    "lengths_mm": [
+      4.281980515339472,
+      4.57193000900064
+    ],
+    "skew_mm": 0.28994949366116796,
+    "parallel_target_gap_overlap_mm": 0.0,
+    "minimum_trace_edge_gap_mm": 0.669999999999997,
+    "bends": 2,
+    "right_angle_bends": 0
+  },
+  "after": {
+    "lengths_mm": [
+      4.6766265560047575,
+      4.753022917537535
+    ],
+    "skew_mm": 0.07639636153277785,
+    "parallel_target_gap_overlap_mm": 2.200000115102273,
+    "minimum_trace_edge_gap_mm": 0.16299959427957683,
+    "bends": 7,
+    "right_angle_bends": 1
+  },
+  "common_corridor_mm": 2.2,
+  "tested": 16121,
+  "feasible": 597,
+  "paths": [
+    [
+      [
+        80.81,
+        84.7
+      ],
+      [
+        81.892818,
+        84.7
+      ],
+      [
+        83.452044,
+        86.259226
+      ],
+      [
+        83.452044,
+        86.95
+      ],
+      [
+        84.15,
+        86.95
+      ]
+    ],
+    [
+      [
+        80.81,
+        83.2
+      ],
+      [
+        81.133398,
+        83.2
+      ],
+      [
+        82.103591,
+        84.170193
+      ],
+      [
+        82.103591,
+        84.496409
+      ],
+      [
+        83.757182,
+        86.15
+      ],
+      [
+        84.15,
+        86.15
+      ]
+    ]
+  ],
+  "limitations": [
+    "Single same-layer corridor family, two-terminal pair only. No paired-via routing yet.",
+    "Length and gap are geometric measurements; no impedance, timing or EMC claim.",
+    "Skew budget is provisional agent intent, not USB compliance."
+  ],
+  "geometry_gate": "passed"
+}

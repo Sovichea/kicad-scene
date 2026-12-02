@@ -1,0 +1,11 @@
+test_clean_collinear (test_pair_route.PairTests.test_clean_collinear) ... ok
+test_existing_pair_via_rejected (test_pair_route.PairTests.test_existing_pair_via_rejected) ... ok
+test_parallel_measurement (test_pair_route.PairTests.test_parallel_measurement) ... ok
+test_polygon_obstacle_rollback (test_pair_route.PairTests.test_polygon_obstacle_rollback) ... ok
+test_protected_geometry_regression (test_pair_route.PairTests.test_protected_geometry_regression) ... ok
+test_real_local_pair (test_pair_route.PairTests.test_real_local_pair) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.503s
+
+OK
