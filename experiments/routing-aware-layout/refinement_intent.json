@@ -1,0 +1,154 @@
+{
+  "schema": "route-refinement/1",
+  "baseline_digest": "953624102e4a2f35ee94bfd8cc57def8eb46482a959080c0eee1376b085bb8c3",
+  "grid_mm": 0.05,
+  "protected_nets": [
+    "+3V3_AON",
+    "GND",
+    "/ESP32-H2 and BLE/USB_D+",
+    "/ESP32-H2 and BLE/USB_D-",
+    "/Status and Test Points/USB_DN_CONN",
+    "/Status and Test Points/USB_DP_CONN",
+    "/USB_D_N",
+    "/USB_D_P"
+  ],
+  "nets": {
+    "/CAN_RXD": {
+      "terminals": [
+        [
+          "U1",
+          "4"
+        ],
+        [
+          "U9",
+          "16"
+        ]
+      ],
+      "width_mm": 0.2,
+      "max_layer": 2,
+      "region_mm": [
+        77.15,
+        57.0,
+        93.65,
+        86.45
+      ]
+    },
+    "/CAN_STB": {
+      "terminals": [
+        [
+          "U1",
+          "8"
+        ],
+        [
+          "U9",
+          "12"
+        ]
+      ],
+      "width_mm": 0.2,
+      "max_layer": 1,
+      "region_mm": [
+        74.85,
+        59.0,
+        96.85,
+        86.45
+      ]
+    },
+    "/CAN_TXD": {
+      "terminals": [
+        [
+          "U1",
+          "1"
+        ],
+        [
+          "U9",
+          "21"
+        ]
+      ],
+      "width_mm": 0.2,
+      "max_layer": 2,
+      "region_mm": [
+        77.15,
+        59.0,
+        91.5,
+        86.45
+      ]
+    },
+    "/ESP32-H2 and BLE/JTAG_STRAP": {
+      "terminals": [
+        [
+          "R20",
+          "1"
+        ],
+        [
+          "U9",
+          "25"
+        ]
+      ],
+      "width_mm": 0.2,
+      "max_layer": 1,
+      "region_mm": [
+        81.45,
+        78.0,
+        96.0,
+        87.65
+      ]
+    },
+    "/GNSS Receiver/GNSS_WAKE_UP": {
+      "terminals": [
+        [
+          "Q1",
+          "3"
+        ],
+        [
+          "U7",
+          "5"
+        ]
+      ],
+      "width_mm": 0.2,
+      "max_layer": 1,
+      "region_mm": [
+        81.05,
+        63.0,
+        93.35,
+        67.95
+      ]
+    },
+    "/TPMS_IRQ": {
+      "terminals": [
+        [
+          "U8",
+          "6"
+        ],
+        [
+          "U9",
+          "20"
+        ]
+      ],
+      "width_mm": 0.2,
+      "max_layer": 1,
+      "region_mm": [
+        62.5,
+        80.7,
+        90.45,
+        91.55
+      ]
+    }
+  },
+  "via_cost_multipliers": [
+    1,
+    2,
+    4
+  ],
+  "max_trials": 24,
+  "layer_policy": {
+    "layer_costs": {
+      "F.Cu": 1.0,
+      "B.Cu": 1.0,
+      "In2.Cu": 1.65
+    },
+    "via_cost": 30.0,
+    "inner2_via_extra": 12.0,
+    "bend_cost": 5.0,
+    "extra_45_degree_turn_cost": 3.0
+  }
+}
