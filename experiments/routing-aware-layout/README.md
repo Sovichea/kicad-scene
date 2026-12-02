@@ -45,3 +45,8 @@ The branch contains the independently reproducible local fixture, local planner,
 ## Layer-policy refinement (after V3)
 
 See [LAYER-POLICY.md](LAYER-POLICY.md) for the equal outer-layer routing cost fix and controlled CT200h rerun. The V3 table above is historical evidence. The added `route.py` and `repair.py` share the configured cost model; the full-board geometry and remaining support files are supplied in the updated experiment archive. This branch is still an experimental research branch, not a production PCB writer.
+
+
+## V4 hierarchy-aware experiment
+
+[V4.md](V4.md) supersedes the V3-only reproduction instructions above for the new candidate. The six native schematic-sheet memberships, full compact geometry fixture, group intent, staged router, viewer, tests and measured evidence are now included in this directory. Follow the V4 reproduction commands and keep the production engine separate. Generated layout files are experimental and not fabrication-ready.

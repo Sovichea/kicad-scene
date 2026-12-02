@@ -1,0 +1,489 @@
+{
+  "summary": {
+    "footprints": 93,
+    "fixed_anchors": 8,
+    "pad_records": 348,
+    "copper_nets": 55,
+    "segments": 570,
+    "vias": 169,
+    "route_length_mm": 881.93,
+    "non_ground_links_attempted": 134,
+    "non_ground_grid_success": 130,
+    "non_ground_geometric_links_connected": 132,
+    "non_ground_geometric_links_required": 134,
+    "non_ground_nets_connected": 52,
+    "non_ground_nets_total": 54,
+    "ground": {
+      "terminals": 103,
+      "attached": 103,
+      "unattached": [],
+      "model_connected_groups": 1,
+      "largest_model_group": 103,
+      "plane_model_present": true
+    },
+    "new_copper_clearance_pairs": 0,
+    "new_copper_overlap_pairs": 0,
+    "native_pad_envelope_clearance_pairs": 5,
+    "hole_clearance_pairs": 0,
+    "edge_or_keepout_pairs": 0,
+    "movable_courtyard_overlaps": [],
+    "fixed_bbox_overlaps": [
+      [
+        "H1",
+        "J1",
+        11.865
+      ]
+    ]
+  },
+  "net_connectivity": {
+    "+3V3_AON": {
+      "terminals": 40,
+      "connected_groups": 1,
+      "joined_links": 39,
+      "required_links": 39,
+      "unconnected_groups": []
+    },
+    "/315 MHz TPMS Receiver/CC1101_DCOUPL": {
+      "terminals": 2,
+      "connected_groups": 1,
+      "joined_links": 1,
+      "required_links": 1,
+      "unconnected_groups": []
+    },
+    "/315 MHz TPMS Receiver/CC1101_RBIAS": {
+      "terminals": 2,
+      "connected_groups": 1,
+      "joined_links": 1,
+      "required_links": 1,
+      "unconnected_groups": []
+    },
+    "/315 MHz TPMS Receiver/TPMS_ANT_FEED": {
+      "terminals": 2,
+      "connected_groups": 1,
+      "joined_links": 1,
+      "required_links": 1,
+      "unconnected_groups": []
+    },
+    "/315 MHz TPMS Receiver/XOSC_Q1": {
+      "terminals": 3,
+      "connected_groups": 1,
+      "joined_links": 2,
+      "required_links": 2,
+      "unconnected_groups": []
+    },
+    "/315 MHz TPMS Receiver/XOSC_Q2": {
+      "terminals": 3,
+      "connected_groups": 1,
+      "joined_links": 2,
+      "required_links": 2,
+      "unconnected_groups": []
+    },
+    "/Automotive Power Supply/VBAT_PROTECTED": {
+      "terminals": 6,
+      "connected_groups": 1,
+      "joined_links": 5,
+      "required_links": 5,
+      "unconnected_groups": []
+    },
+    "/CAN_RXD": {
+      "terminals": 2,
+      "connected_groups": 2,
+      "joined_links": 0,
+      "required_links": 1,
+      "unconnected_groups": [
+        [
+          "U1.4@79.137,59.025"
+        ],
+        [
+          "U9.16@91.650,84.450"
+        ]
+      ]
+    },
+    "/CAN_STB": {
+      "terminals": 2,
+      "connected_groups": 1,
+      "joined_links": 1,
+      "required_links": 1,
+      "unconnected_groups": []
+    },
+    "/CAN_TXD": {
+      "terminals": 2,
+      "connected_groups": 2,
+      "joined_links": 0,
+      "required_links": 1,
+      "unconnected_groups": [
+        [
+          "U1.1@79.137,60.975"
+        ],
+        [
+          "U9.21@87.650,84.450"
+        ]
+      ]
+    },
+    "/CHIP_EN": {
+      "terminals": 4,
+      "connected_groups": 1,
+      "joined_links": 3,
+      "required_links": 3,
+      "unconnected_groups": []
+    },
+    "/ESP32-H2 and BLE/JTAG_STRAP": {
+      "terminals": 2,
+      "connected_groups": 1,
+      "joined_links": 1,
+      "required_links": 1,
+      "unconnected_groups": []
+    },
+    "/ESP32-H2 and BLE/USB_D+": {
+      "terminals": 2,
+      "connected_groups": 1,
+      "joined_links": 1,
+      "required_links": 1,
+      "unconnected_groups": []
+    },
+    "/ESP32-H2 and BLE/USB_D-": {
+      "terminals": 2,
+      "connected_groups": 1,
+      "joined_links": 1,
+      "required_links": 1,
+      "unconnected_groups": []
+    },
+    "/GNSS Receiver/GNSS_ANT_FEED": {
+      "terminals": 4,
+      "connected_groups": 1,
+      "joined_links": 3,
+      "required_links": 3,
+      "unconnected_groups": []
+    },
+    "/GNSS Receiver/GNSS_RF_IN": {
+      "terminals": 3,
+      "connected_groups": 1,
+      "joined_links": 2,
+      "required_links": 2,
+      "unconnected_groups": []
+    },
+    "/GNSS Receiver/GNSS_WAKE_UP": {
+      "terminals": 2,
+      "connected_groups": 1,
+      "joined_links": 1,
+      "required_links": 1,
+      "unconnected_groups": []
+    },
+    "/GNSS_RUN_N": {
+      "terminals": 3,
+      "connected_groups": 1,
+      "joined_links": 2,
+      "required_links": 2,
+      "unconnected_groups": []
+    },
+    "/GNSS_RXD": {
+      "terminals": 3,
+      "connected_groups": 1,
+      "joined_links": 2,
+      "required_links": 2,
+      "unconnected_groups": []
+    },
+    "/GNSS_TXD": {
+      "terminals": 3,
+      "connected_groups": 1,
+      "joined_links": 2,
+      "required_links": 2,
+      "unconnected_groups": []
+    },
+    "/OBD-II and CAN/CAN_H": {
+      "terminals": 3,
+      "connected_groups": 1,
+      "joined_links": 2,
+      "required_links": 2,
+      "unconnected_groups": []
+    },
+    "/OBD-II and CAN/CAN_L": {
+      "terminals": 3,
+      "connected_groups": 1,
+      "joined_links": 2,
+      "required_links": 2,
+      "unconnected_groups": []
+    },
+    "/OBD-II and CAN/CHASSIS_GND": {
+      "terminals": 3,
+      "connected_groups": 1,
+      "joined_links": 2,
+      "required_links": 2,
+      "unconnected_groups": []
+    },
+    "/STATUS_BOOT": {
+      "terminals": 4,
+      "connected_groups": 1,
+      "joined_links": 3,
+      "required_links": 3,
+      "unconnected_groups": []
+    },
+    "/Status and Test Points/USB_CC1": {
+      "terminals": 2,
+      "connected_groups": 1,
+      "joined_links": 1,
+      "required_links": 1,
+      "unconnected_groups": []
+    },
+    "/Status and Test Points/USB_CC2": {
+      "terminals": 2,
+      "connected_groups": 1,
+      "joined_links": 1,
+      "required_links": 1,
+      "unconnected_groups": []
+    },
+    "/Status and Test Points/USB_DN_CONN": {
+      "terminals": 3,
+      "connected_groups": 1,
+      "joined_links": 2,
+      "required_links": 2,
+      "unconnected_groups": []
+    },
+    "/Status and Test Points/USB_DP_CONN": {
+      "terminals": 3,
+      "connected_groups": 1,
+      "joined_links": 2,
+      "required_links": 2,
+      "unconnected_groups": []
+    },
+    "/Status and Test Points/USB_VBUS": {
+      "terminals": 6,
+      "connected_groups": 1,
+      "joined_links": 5,
+      "required_links": 5,
+      "unconnected_groups": []
+    },
+    "/TPMS_CS_N": {
+      "terminals": 4,
+      "connected_groups": 1,
+      "joined_links": 3,
+      "required_links": 3,
+      "unconnected_groups": []
+    },
+    "/TPMS_IRQ": {
+      "terminals": 2,
+      "connected_groups": 1,
+      "joined_links": 1,
+      "required_links": 1,
+      "unconnected_groups": []
+    },
+    "/TPMS_MISO": {
+      "terminals": 3,
+      "connected_groups": 1,
+      "joined_links": 2,
+      "required_links": 2,
+      "unconnected_groups": []
+    },
+    "/TPMS_MOSI": {
+      "terminals": 3,
+      "connected_groups": 1,
+      "joined_links": 2,
+      "required_links": 2,
+      "unconnected_groups": []
+    },
+    "/TPMS_SCK": {
+      "terminals": 3,
+      "connected_groups": 1,
+      "joined_links": 2,
+      "required_links": 2,
+      "unconnected_groups": []
+    },
+    "/USB_D_N": {
+      "terminals": 2,
+      "connected_groups": 1,
+      "joined_links": 1,
+      "required_links": 1,
+      "unconnected_groups": []
+    },
+    "/USB_D_P": {
+      "terminals": 2,
+      "connected_groups": 1,
+      "joined_links": 1,
+      "required_links": 1,
+      "unconnected_groups": []
+    },
+    "/VBAT_OBD": {
+      "terminals": 2,
+      "connected_groups": 1,
+      "joined_links": 1,
+      "required_links": 1,
+      "unconnected_groups": []
+    },
+    "/VBAT_SENSE": {
+      "terminals": 4,
+      "connected_groups": 1,
+      "joined_links": 3,
+      "required_links": 3,
+      "unconnected_groups": []
+    },
+    "Net-(C27-Pad1)": {
+      "terminals": 3,
+      "connected_groups": 1,
+      "joined_links": 2,
+      "required_links": 2,
+      "unconnected_groups": []
+    },
+    "Net-(C29-Pad1)": {
+      "terminals": 2,
+      "connected_groups": 1,
+      "joined_links": 1,
+      "required_links": 1,
+      "unconnected_groups": []
+    },
+    "Net-(C30-Pad1)": {
+      "terminals": 3,
+      "connected_groups": 1,
+      "joined_links": 2,
+      "required_links": 2,
+      "unconnected_groups": []
+    },
+    "Net-(C31-Pad1)": {
+      "terminals": 3,
+      "connected_groups": 1,
+      "joined_links": 2,
+      "required_links": 2,
+      "unconnected_groups": []
+    },
+    "Net-(D3-A)": {
+      "terminals": 2,
+      "connected_groups": 1,
+      "joined_links": 1,
+      "required_links": 1,
+      "unconnected_groups": []
+    },
+    "Net-(D4-A2)": {
+      "terminals": 3,
+      "connected_groups": 1,
+      "joined_links": 2,
+      "required_links": 2,
+      "unconnected_groups": []
+    },
+    "Net-(J3-SHIELD)": {
+      "terminals": 5,
+      "connected_groups": 1,
+      "joined_links": 4,
+      "required_links": 4,
+      "unconnected_groups": []
+    },
+    "Net-(R28-Pad1)": {
+      "terminals": 2,
+      "connected_groups": 1,
+      "joined_links": 1,
+      "required_links": 1,
+      "unconnected_groups": []
+    },
+    "Net-(R29-Pad2)": {
+      "terminals": 2,
+      "connected_groups": 1,
+      "joined_links": 1,
+      "required_links": 1,
+      "unconnected_groups": []
+    },
+    "Net-(R33-Pad2)": {
+      "terminals": 2,
+      "connected_groups": 1,
+      "joined_links": 1,
+      "required_links": 1,
+      "unconnected_groups": []
+    },
+    "Net-(SW3-B)": {
+      "terminals": 2,
+      "connected_groups": 1,
+      "joined_links": 1,
+      "required_links": 1,
+      "unconnected_groups": []
+    },
+    "Net-(U11-BOOT)": {
+      "terminals": 2,
+      "connected_groups": 1,
+      "joined_links": 1,
+      "required_links": 1,
+      "unconnected_groups": []
+    },
+    "Net-(U11-SW)": {
+      "terminals": 3,
+      "connected_groups": 1,
+      "joined_links": 2,
+      "required_links": 2,
+      "unconnected_groups": []
+    },
+    "Net-(U11-VCC)": {
+      "terminals": 2,
+      "connected_groups": 1,
+      "joined_links": 1,
+      "required_links": 1,
+      "unconnected_groups": []
+    },
+    "Net-(U8-RF_N)": {
+      "terminals": 3,
+      "connected_groups": 1,
+      "joined_links": 2,
+      "required_links": 2,
+      "unconnected_groups": []
+    },
+    "Net-(U8-RF_P)": {
+      "terminals": 3,
+      "connected_groups": 1,
+      "joined_links": 2,
+      "required_links": 2,
+      "unconnected_groups": []
+    }
+  },
+  "clearance_findings": [],
+  "overlaps": [],
+  "pad_only_envelope_findings": [
+    {
+      "layer": "F.Cu",
+      "a": "U8.8@63.500,82.713",
+      "b": "U8.21@63.500,83.650",
+      "net_a": 5,
+      "net_b": 39,
+      "distance_mm": 0.1995,
+      "required_mm": 0.2
+    },
+    {
+      "layer": "F.Cu",
+      "a": "U8.8@63.500,82.713",
+      "b": "U8.21@63.500,84.600",
+      "net_a": 5,
+      "net_b": 39,
+      "distance_mm": 0.1995,
+      "required_mm": 0.2
+    },
+    {
+      "layer": "F.Cu",
+      "a": "U8.12@61.613,84.100",
+      "b": "U8.21@63.500,84.600",
+      "net_a": 55,
+      "net_b": 39,
+      "distance_mm": 0.1995,
+      "required_mm": 0.2
+    },
+    {
+      "layer": "F.Cu",
+      "a": "U8.13@61.613,84.600",
+      "b": "U8.21@62.550,84.600",
+      "net_a": 54,
+      "net_b": 39,
+      "distance_mm": 0.1995,
+      "required_mm": 0.2
+    },
+    {
+      "layer": "F.Cu",
+      "a": "U8.13@61.613,84.600",
+      "b": "U8.21@63.500,84.600",
+      "net_a": 54,
+      "net_b": 39,
+      "distance_mm": 0.1995,
+      "required_mm": 0.2
+    }
+  ],
+  "hole_clearance": [],
+  "edge_findings": [],
+  "limitations": [
+    "Conservative rectangular pad envelopes not exact native pad polygons; geometric distance audit only.",
+    "Counts of violation pairs may include multiple segments of one underlying issue.",
+    "Inner plane connectivity is evaluated only if geometric plane proxies are present; not native zone fill verification.",
+    "Source board net labels used; no independent schematic parity or functional validation."
+  ]
+}

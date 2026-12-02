@@ -1,0 +1,14 @@
+{
+  "source_revision":"ff67019d3ece50f9f83f6afc1f8d4b627c92ecb7",
+  "root_uuid":"58b47c89-85cd-4c52-bf0b-000000000001",
+  "root_blob":"c48f5be99f9d6222d65e5fc23fd320c775befc5f",
+  "sheets":[
+    {"id":"58b47c89-85cd-4c52-bf0b-000000000002","name":"OBD-II and CAN","file":"obd-can.kicad_sch","blob":"82d9a4decd6834320a7877ccaacf0b094a946324","refs":"U1 C1 C2 J1 D1 R1"},
+    {"id":"58b47c89-85cd-4c52-bf0b-000000000018","name":"Automotive Power Supply","file":"automotive-power.kicad_sch","blob":"e099763e55b9c2d7abfd5ed1527c03d58e5e27ab","refs":"C45 F1 U11 C44 C47 D5 SW3 R33 R34 C43 R35 C42 L5 C46 D4"},
+    {"id":"58b47c89-85cd-4c52-bf0b-000000000034","name":"ESP32-H2 and BLE","file":"esp32h2-ble.kicad_sch","blob":"7fc4ab8b3b6ab91032f7c02255482a64a5dc1c2d","refs":"C36 C38 R25 R17 U9 R20 C37 C40 R21 R19 R18 R22 R16 R23 R24 R15 C39"},
+    {"id":"58b47c89-85cd-4c52-bf0b-000000000082","name":"Status and Test Points","file":"status-test.kicad_sch","blob":"8670630a6b0763b6c4965601732aa1497c8aee3e","refs":"D3 R31 U10 R30 J3 R28 R26 R29 R32 C41 R27 TP8 TP7 SW1 TP2 TP1 SW2"},
+    {"id":"58b47c89-85cd-4c52-bf0b-00000000009c","name":"GNSS Receiver","file":"gnss.kicad_sch","blob":"725a5e61001a792cebbc830cc8cd55bab16c7bc7","refs":"U7 D2 R12 AE1 C18 C19 Q1 C15 C16 C17 R11"},
+    {"id":"58b47c89-85cd-4c52-bf0b-0000000000aa","name":"315 MHz TPMS Receiver","file":"tpms.kicad_sch","blob":"674cb9e0d00ea8667803295a413ba2ab871ed880","refs":"R13 C31 R10 L4 C21 C25 L1 AE2 L2 C34 C30 C27 C20 C28 C29 C33 C22 C24 C26 Y1 C23 C32 L3 U8 C35"}
+  ],
+  "board_only":["H1","H2"]
+}

@@ -1,0 +1,46 @@
+{
+  "layers": {
+    "In1.Cu": {
+      "area_mm2": 2127.146,
+      "area_fraction": 0.910496,
+      "components": 1,
+      "removed_floating_islands": 0,
+      "removed_area_mm2": 0,
+      "signal_track_count": 0,
+      "signal_length_mm": 0,
+      "incremental_track_void_area_mm2": 0.0
+    },
+    "In2.Cu": {
+      "area_mm2": 2119.13,
+      "area_fraction": 0.907065,
+      "components": 1,
+      "removed_floating_islands": 0,
+      "removed_area_mm2": 0,
+      "signal_track_count": 6,
+      "signal_length_mm": 18.477,
+      "incremental_track_void_area_mm2": 8.016
+    }
+  },
+  "critical_reference_projection": [
+    {
+      "layer": "F.Cu",
+      "reference": "In1.Cu",
+      "critical_centerline_mm": 105.147,
+      "projected_void_mm": 6.99,
+      "coverage_fraction": 0.933517
+    },
+    {
+      "layer": "B.Cu",
+      "reference": "In2.Cu",
+      "critical_centerline_mm": 2.814,
+      "projected_void_mm": 1.524,
+      "coverage_fraction": 0.458582
+    }
+  ],
+  "limitations": [
+    "Solid-connect 2D ground fill proxy using rounded envelope geometry; no thermal reliefs, minimum-neck or fabrication fill validation.",
+    "Ground-plane connectivity and projected centerline coverage are geometric indicators, not return-current or EMC validation.",
+    "Source drilled slots are approximated as circular holes."
+  ],
+  "inner2_new_track_void_crossing_by_critical_bottom_centerline_mm": 0.0
+}

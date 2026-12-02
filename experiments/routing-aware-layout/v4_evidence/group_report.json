@@ -1,0 +1,272 @@
+{
+  "before": {
+    "315 MHz TPMS Receiver": {
+      "members": 25,
+      "fixed": [
+        "AE2"
+      ],
+      "outside_region": [
+        "Y1"
+      ],
+      "declared_exceptions": {},
+      "mean_anchor_distance_mm": 5.522,
+      "flexible_distance_outside_mm": 0
+    },
+    "Automotive Power Supply": {
+      "members": 15,
+      "fixed": [
+        "SW3"
+      ],
+      "outside_region": [],
+      "declared_exceptions": {},
+      "mean_anchor_distance_mm": 7.931,
+      "flexible_distance_outside_mm": 0
+    },
+    "GNSS Receiver": {
+      "members": 11,
+      "fixed": [
+        "AE1"
+      ],
+      "outside_region": [],
+      "declared_exceptions": {
+        "Q1": "Existing protected GNSS wake circuit; relocation deferred"
+      },
+      "mean_anchor_distance_mm": 9.094,
+      "flexible_distance_outside_mm": 0
+    },
+    "OBD-II and CAN": {
+      "members": 6,
+      "fixed": [
+        "J1"
+      ],
+      "outside_region": [],
+      "declared_exceptions": {},
+      "mean_anchor_distance_mm": 4.315,
+      "flexible_distance_outside_mm": 0
+    },
+    "ESP32-H2 and BLE": {
+      "members": 17,
+      "fixed": [
+        "U9"
+      ],
+      "outside_region": [
+        "R16",
+        "R17",
+        "R18",
+        "R19",
+        "R24",
+        "R25"
+      ],
+      "declared_exceptions": {},
+      "mean_anchor_distance_mm": 12.785,
+      "flexible_distance_outside_mm": 43.5
+    },
+    "Status and Test Points": {
+      "members": 17,
+      "fixed": [
+        "J3"
+      ],
+      "outside_region": [],
+      "declared_exceptions": {
+        "D3": "Existing indicator location at side of enclosure",
+        "R27": "Indicator support",
+        "R28": "Indicator support",
+        "R29": "Reset switch support",
+        "SW1": "Existing service access",
+        "SW2": "Existing service access",
+        "TP1": "Existing probe access",
+        "TP2": "Existing probe access",
+        "TP7": "Existing probe access",
+        "TP8": "Existing probe access"
+      },
+      "mean_anchor_distance_mm": 22.321,
+      "flexible_distance_outside_mm": 0
+    }
+  },
+  "after": {
+    "315 MHz TPMS Receiver": {
+      "members": 25,
+      "fixed": [
+        "AE2"
+      ],
+      "outside_region": [
+        "Y1"
+      ],
+      "declared_exceptions": {},
+      "mean_anchor_distance_mm": 5.522,
+      "flexible_distance_outside_mm": 0
+    },
+    "Automotive Power Supply": {
+      "members": 15,
+      "fixed": [
+        "SW3"
+      ],
+      "outside_region": [],
+      "declared_exceptions": {},
+      "mean_anchor_distance_mm": 7.931,
+      "flexible_distance_outside_mm": 0
+    },
+    "GNSS Receiver": {
+      "members": 11,
+      "fixed": [
+        "AE1"
+      ],
+      "outside_region": [],
+      "declared_exceptions": {
+        "Q1": "Existing protected GNSS wake circuit; relocation deferred"
+      },
+      "mean_anchor_distance_mm": 9.094,
+      "flexible_distance_outside_mm": 0
+    },
+    "OBD-II and CAN": {
+      "members": 6,
+      "fixed": [
+        "J1"
+      ],
+      "outside_region": [],
+      "declared_exceptions": {},
+      "mean_anchor_distance_mm": 4.315,
+      "flexible_distance_outside_mm": 0
+    },
+    "ESP32-H2 and BLE": {
+      "members": 17,
+      "fixed": [
+        "U9"
+      ],
+      "outside_region": [
+        "R24",
+        "R25"
+      ],
+      "declared_exceptions": {},
+      "mean_anchor_distance_mm": 11.278,
+      "flexible_distance_outside_mm": 0.0
+    },
+    "Status and Test Points": {
+      "members": 17,
+      "fixed": [
+        "J3"
+      ],
+      "outside_region": [],
+      "declared_exceptions": {
+        "D3": "Existing indicator location at side of enclosure",
+        "R27": "Indicator support",
+        "R28": "Indicator support",
+        "R29": "Reset switch support",
+        "SW1": "Existing service access",
+        "SW2": "Existing service access",
+        "TP1": "Existing probe access",
+        "TP2": "Existing probe access",
+        "TP7": "Existing probe access",
+        "TP8": "Existing probe access"
+      },
+      "mean_anchor_distance_mm": 22.321,
+      "flexible_distance_outside_mm": 0
+    }
+  },
+  "moves": [
+    {
+      "ref": "R16",
+      "sheet": "ESP32-H2 and BLE",
+      "from": [
+        67.5,
+        86.0
+      ],
+      "to": [
+        89.5,
+        79.5
+      ],
+      "turn": 0
+    },
+    {
+      "ref": "R17",
+      "sheet": "ESP32-H2 and BLE",
+      "from": [
+        69.0,
+        85.0
+      ],
+      "to": [
+        88.0,
+        79.5
+      ],
+      "turn": 1
+    },
+    {
+      "ref": "R18",
+      "sheet": "ESP32-H2 and BLE",
+      "from": [
+        69.0,
+        87.0
+      ],
+      "to": [
+        86.5,
+        79.5
+      ],
+      "turn": 0
+    },
+    {
+      "ref": "R19",
+      "sheet": "ESP32-H2 and BLE",
+      "from": [
+        69.0,
+        82.5
+      ],
+      "to": [
+        85.0,
+        79.5
+      ],
+      "turn": 1
+    },
+    {
+      "ref": "R20",
+      "sheet": "ESP32-H2 and BLE",
+      "from": [
+        84.3,
+        82.5
+      ],
+      "to": [
+        94.0,
+        79.5
+      ],
+      "turn": 1
+    },
+    {
+      "ref": "R21",
+      "sheet": "ESP32-H2 and BLE",
+      "from": [
+        85.8,
+        83.0
+      ],
+      "to": [
+        95.5,
+        79.5
+      ],
+      "turn": 0
+    },
+    {
+      "ref": "R22",
+      "sheet": "ESP32-H2 and BLE",
+      "from": [
+        82.3,
+        84.5
+      ],
+      "to": [
+        83.5,
+        79.5
+      ],
+      "turn": 1
+    },
+    {
+      "ref": "R23",
+      "sheet": "ESP32-H2 and BLE",
+      "from": [
+        87.8,
+        83.0
+      ],
+      "to": [
+        91.5,
+        79.0
+      ],
+      "turn": 0
+    }
+  ]
+}

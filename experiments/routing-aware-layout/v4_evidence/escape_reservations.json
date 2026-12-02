@@ -1,0 +1,48 @@
+{
+  "reservations": [
+    {
+      "ref": "U9",
+      "pin": "16",
+      "net": 8,
+      "status": "reserved",
+      "at": [
+        91.65,
+        83.75
+      ]
+    },
+    {
+      "ref": "U9",
+      "pin": "21",
+      "net": 10,
+      "status": "reserved",
+      "at": [
+        87.65,
+        83.75
+      ]
+    },
+    {
+      "ref": "U9",
+      "pin": "10",
+      "net": 38,
+      "status": "reserved",
+      "at": [
+        96.65,
+        86.15
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "net": 8,
+      "a": "U1.4@79.137,59.025",
+      "b": "U9.16@91.650,84.450",
+      "reason": "Separate copper components in independent geometric audit"
+    },
+    {
+      "net": 10,
+      "a": "U1.1@79.137,60.975",
+      "b": "U9.21@87.650,84.450",
+      "reason": "Separate copper components in independent geometric audit"
+    }
+  ]
+}

@@ -5,7 +5,14 @@ fixture_report.json
 baseline_candidate.json
 placement.json
 candidate.json
-escape_report.json
 audit.json
 plane_report.json
 *.log
+
+layer_baseline_placement.json
+group_report.json
+stage_report.json
+repair_log.json
+ct200h_layer_policy.html
+ct200h_v4_viewer.html
+*.so

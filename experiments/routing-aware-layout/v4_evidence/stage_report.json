@@ -1,0 +1,37 @@
+[
+  {
+    "sheet": "315 MHz TPMS Receiver",
+    "local_links": 32,
+    "failed_attempts": 0
+  },
+  {
+    "sheet": "Automotive Power Supply",
+    "local_links": 17,
+    "failed_attempts": 0
+  },
+  {
+    "sheet": "GNSS Receiver",
+    "local_links": 12,
+    "failed_attempts": 0
+  },
+  {
+    "sheet": "OBD-II and CAN",
+    "local_links": 9,
+    "failed_attempts": 0
+  },
+  {
+    "sheet": "ESP32-H2 and BLE",
+    "local_links": 22,
+    "failed_attempts": 0
+  },
+  {
+    "sheet": "Status and Test Points",
+    "local_links": 20,
+    "failed_attempts": 0
+  },
+  {
+    "sheet": "inter-sheet",
+    "local_links": 22,
+    "failed_attempts": 4
+  }
+]

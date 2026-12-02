@@ -1,0 +1,144 @@
+{
+  "groups": {
+    "315 MHz TPMS Receiver": {
+      "priority": 10,
+      "region": [
+        54.25,
+        74,
+        71,
+        94.75
+      ],
+      "primary": "U8",
+      "flexible": []
+    },
+    "Automotive Power Supply": {
+      "priority": 20,
+      "region": [
+        54.25,
+        56.5,
+        89.5,
+        79.5
+      ],
+      "primary": "U11",
+      "flexible": []
+    },
+    "GNSS Receiver": {
+      "priority": 30,
+      "region": [
+        86,
+        57,
+        106.75,
+        78.6
+      ],
+      "primary": "U7",
+      "flexible": [],
+      "exceptions": {
+        "Q1": "Existing protected GNSS wake circuit; relocation deferred"
+      }
+    },
+    "OBD-II and CAN": {
+      "priority": 40,
+      "region": [
+        64,
+        56.5,
+        84,
+        64.5
+      ],
+      "primary": "U1",
+      "flexible": []
+    },
+    "ESP32-H2 and BLE": {
+      "priority": 50,
+      "region": [
+        79.5,
+        78.5,
+        99.5,
+        95
+      ],
+      "primary": "U9",
+      "flexible": [
+        "R16",
+        "R17",
+        "R18",
+        "R19",
+        "R20",
+        "R21",
+        "R22",
+        "R23"
+      ],
+      "fanout_keepclear": [
+        [
+          83.1,
+          82.65,
+          96.99,
+          83.6
+        ],
+        [
+          82.2,
+          84.2,
+          83.55,
+          91.8
+        ],
+        [
+          96.55,
+          84.2,
+          98.0,
+          91.8
+        ]
+      ],
+      "exceptions": {},
+      "reserve_escape": [
+        {
+          "ref": "U9",
+          "pin": "16",
+          "direction": [
+            0,
+            -1
+          ]
+        },
+        {
+          "ref": "U9",
+          "pin": "21",
+          "direction": [
+            0,
+            -1
+          ]
+        },
+        {
+          "ref": "U9",
+          "pin": "10",
+          "direction": [
+            1,
+            0
+          ]
+        }
+      ]
+    },
+    "Status and Test Points": {
+      "priority": 60,
+      "region": [
+        70,
+        81,
+        81,
+        95
+      ],
+      "primary": "J3",
+      "flexible": [],
+      "exceptions": {
+        "D3": "Existing indicator location at side of enclosure",
+        "R27": "Indicator support",
+        "R28": "Indicator support",
+        "R29": "Reset switch support",
+        "SW1": "Existing service access",
+        "SW2": "Existing service access",
+        "TP1": "Existing probe access",
+        "TP2": "Existing probe access",
+        "TP7": "Existing probe access",
+        "TP8": "Existing probe access"
+      }
+    }
+  },
+  "placement_gap_mm": 0.08,
+  "grid_mm": 0.5,
+  "preserve_unlisted": true
+}
