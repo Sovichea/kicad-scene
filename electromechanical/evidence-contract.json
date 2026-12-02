@@ -1,0 +1,851 @@
+{
+  "schema": "em-evidence-contract/1",
+  "version": "1.0.0",
+  "states": [
+    "available",
+    "executed",
+    "passed",
+    "failed",
+    "blocked",
+    "pending",
+    "not_applicable",
+    "illustrative"
+  ],
+  "evidence_classes": [
+    "native_observation",
+    "analytical",
+    "simulation_with_assumed_parameters",
+    "simulation_with_extracted_parameters",
+    "simulation_with_assumed_material",
+    "simulation_with_extracted_geometry",
+    "observed_geometry_plus_exact_cad_boolean",
+    "full_wave_simulation_with_extracted_geometry",
+    "four_port_full_wave_simulation_with_extracted_geometry",
+    "simulation_with_extracted_geometry_and_assumed_shunt_tcr",
+    "physical_measurement",
+    "illustrative"
+  ],
+  "patterns": {
+    "P01": {
+      "pattern": "electromechanical/patterns/pcb/P01-decoupling/pattern.json",
+      "gate": "validated",
+      "evidence": "electromechanical/patterns/pcb/P01-decoupling/evidence/p01_evidence.json",
+      "required_checks": [
+        "native_erc",
+        "native_drc",
+        "simulation_ac",
+        "simulation_transient",
+        "analytic_limit"
+      ],
+      "checks": {
+        "native_erc": {
+          "status": "passed",
+          "evidence_class": "native_observation",
+          "reports": [
+            {
+              "path": "electromechanical/patterns/pcb/P01-decoupling/design/local/erc.json",
+              "kind": "erc",
+              "violations": 0,
+              "geometry": "electromechanical/patterns/pcb/P01-decoupling/design/local/p01_local.kicad_pcb",
+              "geometry_sha256": "6f1d227707130a7a4cd2cf59966ea3627db9877582af8a45cb007cc858b32982"
+            },
+            {
+              "path": "electromechanical/patterns/pcb/P01-decoupling/design/remote/erc.json",
+              "kind": "erc",
+              "violations": 0,
+              "geometry": "electromechanical/patterns/pcb/P01-decoupling/design/remote/p01_remote.kicad_pcb",
+              "geometry_sha256": "a7ed230d5b22d4f119ae41fa50e238d4c275881a3010f83895d4bd6a72c9869d"
+            }
+          ]
+        },
+        "native_drc": {
+          "status": "passed",
+          "evidence_class": "native_observation",
+          "reports": [
+            {
+              "path": "electromechanical/patterns/pcb/P01-decoupling/design/local/drc.json",
+              "kind": "drc",
+              "violations": 0,
+              "unconnected": 0,
+              "parity": 0,
+              "geometry": "electromechanical/patterns/pcb/P01-decoupling/design/local/p01_local.kicad_pcb",
+              "geometry_sha256": "6f1d227707130a7a4cd2cf59966ea3627db9877582af8a45cb007cc858b32982"
+            },
+            {
+              "path": "electromechanical/patterns/pcb/P01-decoupling/design/remote/drc.json",
+              "kind": "drc",
+              "violations": 0,
+              "unconnected": 0,
+              "parity": 0,
+              "geometry": "electromechanical/patterns/pcb/P01-decoupling/design/remote/p01_remote.kicad_pcb",
+              "geometry_sha256": "a7ed230d5b22d4f119ae41fa50e238d4c275881a3010f83895d4bd6a72c9869d"
+            }
+          ]
+        },
+        "simulation_ac": {
+          "status": "passed",
+          "evidence_class": "simulation_with_extracted_parameters",
+          "evidence": [
+            "electromechanical/patterns/pcb/P01-decoupling/evidence/p01_evidence.json"
+          ],
+          "notes": "R and L are geometry-derived estimates; this is not a complete loop extraction.",
+          "assertions": [
+            {
+              "path": "variants.local.pdn.impedance_at_10mhz_ohm",
+              "min": 0.0
+            },
+            {
+              "path": "variants.remote.pdn.impedance_at_10mhz_ohm",
+              "min": 0.0
+            },
+            {
+              "path": "comparison.remote_penalty_ratio",
+              "min": 1.0
+            }
+          ],
+          "required_keys": [
+            "variants",
+            "convergence",
+            "comparison",
+            "analytical_checks"
+          ]
+        },
+        "simulation_transient": {
+          "status": "passed",
+          "evidence_class": "simulation_with_extracted_parameters",
+          "evidence": [
+            "electromechanical/patterns/pcb/P01-decoupling/evidence/p01_evidence.json"
+          ],
+          "assertions": [
+            {
+              "path": "variants.local.convergence.droop_delta_v",
+              "max": 0.001
+            },
+            {
+              "path": "variants.remote.convergence.droop_delta_v",
+              "max": 0.001
+            },
+            {
+              "path": "comparison.remote_penalty_v",
+              "min": 0.0
+            }
+          ]
+        },
+        "analytic_limit": {
+          "status": "passed",
+          "evidence_class": "analytical",
+          "evidence": [
+            "electromechanical/patterns/pcb/P01-decoupling/evidence/p01_evidence.json"
+          ],
+          "assertions": [
+            {
+              "path": "analytical_checks.0.local_ohm",
+              "min": 0.0
+            },
+            {
+              "path": "analytical_checks.1.remote_nh",
+              "min": 0.0
+            }
+          ]
+        }
+      },
+      "inputs": [
+        "electromechanical/patterns/pcb/P01-decoupling/evidence/local/pdn_ac.cir",
+        "electromechanical/patterns/pcb/P01-decoupling/evidence/local/pdn_tran.cir",
+        "electromechanical/patterns/pcb/P01-decoupling/evidence/remote/pdn_ac.cir",
+        "electromechanical/patterns/pcb/P01-decoupling/evidence/remote/pdn_tran.cir"
+      ],
+      "input_paths": [
+        "electromechanical/patterns/pcb/P01-decoupling/evidence/local/pdn_ac.cir",
+        "electromechanical/patterns/pcb/P01-decoupling/evidence/local/pdn_tran.cir",
+        "electromechanical/patterns/pcb/P01-decoupling/evidence/remote/pdn_ac.cir",
+        "electromechanical/patterns/pcb/P01-decoupling/evidence/remote/pdn_tran.cir",
+        "electromechanical/patterns/pcb/P01-decoupling/evidence.py",
+        "electromechanical/patterns/pcb/P01-decoupling/generate.py",
+        "electromechanical/patterns/pcb/P01-decoupling/pattern.json"
+      ],
+      "input_fingerprint": "e3a59f02c24d6234081e6a8f07fc98294e61fecaa479365f564f529b9a6793bb"
+    },
+    "P03": {
+      "pattern": "electromechanical/patterns/pcb/P03-reference-plane/pattern.json",
+      "gate": "partial",
+      "evidence": "electromechanical/patterns/pcb/P03-reference-plane/evidence/p03_evidence.json",
+      "required_checks": [
+        "native_erc",
+        "native_drc",
+        "full_wave",
+        "passivity",
+        "mesh_convergence",
+        "boundary_sensitivity"
+      ],
+      "checks": {
+        "native_erc": {
+          "status": "passed",
+          "evidence_class": "native_observation",
+          "reports": [
+            {
+              "path": "electromechanical/patterns/pcb/P03-reference-plane/design/continuous/erc.json",
+              "kind": "erc",
+              "violations": 0,
+              "geometry": "electromechanical/patterns/pcb/P03-reference-plane/design/continuous/p03_continuous.kicad_pcb",
+              "geometry_sha256": "350b11e4205e3eff0d8406050b0770ad7986a6942c1d47aa7435ee1b74e4dad0"
+            },
+            {
+              "path": "electromechanical/patterns/pcb/P03-reference-plane/design/slot/erc.json",
+              "kind": "erc",
+              "violations": 0,
+              "geometry": "electromechanical/patterns/pcb/P03-reference-plane/design/slot/p03_slot.kicad_pcb",
+              "geometry_sha256": "46776696b23aa7cec195e6c0bb4950e2090ae1c6cbe34e31b8c6ffea3ac7e24b"
+            }
+          ]
+        },
+        "native_drc": {
+          "status": "passed",
+          "evidence_class": "native_observation",
+          "reports": [
+            {
+              "path": "electromechanical/patterns/pcb/P03-reference-plane/design/continuous/drc.json",
+              "kind": "drc",
+              "violations": 0,
+              "unconnected": 0,
+              "parity": 0,
+              "geometry": "electromechanical/patterns/pcb/P03-reference-plane/design/continuous/p03_continuous.kicad_pcb",
+              "geometry_sha256": "350b11e4205e3eff0d8406050b0770ad7986a6942c1d47aa7435ee1b74e4dad0"
+            },
+            {
+              "path": "electromechanical/patterns/pcb/P03-reference-plane/design/slot/drc.json",
+              "kind": "drc",
+              "violations": 0,
+              "unconnected": 0,
+              "parity": 0,
+              "geometry": "electromechanical/patterns/pcb/P03-reference-plane/design/slot/p03_slot.kicad_pcb",
+              "geometry_sha256": "46776696b23aa7cec195e6c0bb4950e2090ae1c6cbe34e31b8c6ffea3ac7e24b"
+            }
+          ]
+        },
+        "full_wave": {
+          "status": "passed",
+          "evidence_class": "simulation_with_extracted_geometry",
+          "evidence": [
+            "electromechanical/patterns/pcb/P03-reference-plane/evidence/p03_evidence.json"
+          ],
+          "assertions": [
+            {
+              "path": "variants.continuous.runs.fine.s21_at_5ghz",
+              "min": 0.0,
+              "max": 1.0
+            },
+            {
+              "path": "variants.slot.runs.fine.s21_at_5ghz",
+              "min": 0.0,
+              "max": 1.0
+            }
+          ],
+          "required_keys": [
+            "variants",
+            "comparison",
+            "boundary_conditions",
+            "material"
+          ]
+        },
+        "passivity": {
+          "status": "passed",
+          "evidence_class": "simulation_with_extracted_geometry",
+          "evidence": [
+            "electromechanical/patterns/pcb/P03-reference-plane/evidence/p03_evidence.json"
+          ],
+          "assertions": [
+            {
+              "path": "variants.continuous.runs.coarse.passivity_max",
+              "max": 1.0
+            },
+            {
+              "path": "variants.continuous.runs.fine.passivity_max",
+              "max": 1.0
+            },
+            {
+              "path": "variants.slot.runs.coarse.passivity_max",
+              "max": 1.0
+            },
+            {
+              "path": "variants.slot.runs.fine.passivity_max",
+              "max": 1.0
+            }
+          ]
+        },
+        "mesh_convergence": {
+          "status": "pending",
+          "evidence_class": "simulation_with_extracted_geometry",
+          "evidence": [
+            "electromechanical/patterns/pcb/P03-reference-plane/evidence/p03_evidence.json"
+          ],
+          "notes": "The 400-to-300 um slot S21 change is 0.0382; mesh independence is not demonstrated."
+        },
+        "boundary_sensitivity": {
+          "status": "pending",
+          "evidence_class": "simulation_with_extracted_geometry",
+          "evidence": [
+            "electromechanical/patterns/pcb/P03-reference-plane/evidence/p03_evidence.json"
+          ],
+          "notes": "Port and boundary sensitivity have not been evaluated; the current result is provisional."
+        }
+      },
+      "inputs": [],
+      "input_paths": [
+        "electromechanical/patterns/pcb/P03-reference-plane/evidence.py",
+        "electromechanical/patterns/pcb/P03-reference-plane/evidence_model.py",
+        "electromechanical/patterns/pcb/P03-reference-plane/generate.py",
+        "electromechanical/patterns/pcb/P03-reference-plane/pattern.json"
+      ],
+      "input_fingerprint": "9fbc7c97024286f29a5a24a7d0a35c00251f76a4393e95967a251291b8b933cd"
+    },
+    "P05": {
+      "pattern": "electromechanical/patterns/pcb/P05-differential-transition/pattern.json",
+      "gate": "blocked",
+      "evidence": "electromechanical/patterns/pcb/P05-differential-transition/evidence/p05_evidence.json",
+      "required_checks": [
+        "native_erc",
+        "native_drc",
+        "full_wave",
+        "mesh_convergence"
+      ],
+      "checks": {
+        "native_erc": {
+          "status": "passed",
+          "evidence_class": "native_observation",
+          "reports": [
+            {
+              "path": "electromechanical/patterns/pcb/P05-differential-transition/design/symmetric/erc.json",
+              "kind": "erc",
+              "violations": 0,
+              "geometry": "electromechanical/patterns/pcb/P05-differential-transition/design/symmetric/p05_symmetric.kicad_pcb",
+              "geometry_sha256": "69f6aa5453897fe7bc7401d3164182c90f9d047914b22231626d4b859e73ecd1"
+            },
+            {
+              "path": "electromechanical/patterns/pcb/P05-differential-transition/design/asymmetric/erc.json",
+              "kind": "erc",
+              "violations": 0,
+              "geometry": "electromechanical/patterns/pcb/P05-differential-transition/design/asymmetric/p05_asymmetric.kicad_pcb",
+              "geometry_sha256": "5ab4711bbf8a2f7d60e48d69e4c56b730423ad2ad407905f0533b37574492dae"
+            }
+          ]
+        },
+        "native_drc": {
+          "status": "passed",
+          "evidence_class": "native_observation",
+          "reports": [
+            {
+              "path": "electromechanical/patterns/pcb/P05-differential-transition/design/symmetric/drc.json",
+              "kind": "drc",
+              "violations": 0,
+              "unconnected": 0,
+              "parity": 0,
+              "geometry": "electromechanical/patterns/pcb/P05-differential-transition/design/symmetric/p05_symmetric.kicad_pcb",
+              "geometry_sha256": "69f6aa5453897fe7bc7401d3164182c90f9d047914b22231626d4b859e73ecd1"
+            },
+            {
+              "path": "electromechanical/patterns/pcb/P05-differential-transition/design/asymmetric/drc.json",
+              "kind": "drc",
+              "violations": 0,
+              "unconnected": 0,
+              "parity": 0,
+              "geometry": "electromechanical/patterns/pcb/P05-differential-transition/design/asymmetric/p05_asymmetric.kicad_pcb",
+              "geometry_sha256": "5ab4711bbf8a2f7d60e48d69e4c56b730423ad2ad407905f0533b37574492dae"
+            }
+          ]
+        },
+        "full_wave": {
+          "status": "failed",
+          "evidence_class": "simulation_with_extracted_geometry",
+          "evidence": [
+            "electromechanical/patterns/pcb/P05-differential-transition/evidence/p05_evidence.json"
+          ],
+          "notes": "All signal and inner-plane primitives were reported unused; the asymmetric case was not completed.",
+          "required_keys": [
+            "failure",
+            "observed",
+            "limitations"
+          ]
+        },
+        "mesh_convergence": {
+          "status": "blocked",
+          "evidence_class": "simulation_with_extracted_geometry",
+          "evidence": [
+            "electromechanical/patterns/pcb/P05-differential-transition/evidence/p05_evidence.json"
+          ],
+          "notes": "Convergence cannot be evaluated until the model uses the actual conductors."
+        }
+      },
+      "inputs": [],
+      "input_paths": [
+        "electromechanical/patterns/pcb/P05-differential-transition/evidence.py",
+        "electromechanical/patterns/pcb/P05-differential-transition/generate.py",
+        "electromechanical/patterns/pcb/P05-differential-transition/pattern.json"
+      ],
+      "input_fingerprint": "057b02b53d9a06892c6e2cee21c954411773e170f73895dfa3f7ba90a0d1d957"
+    },
+    "P11": {
+      "pattern": "electromechanical/patterns/pcb/P11-kelvin-sensing/pattern.json",
+      "gate": "partial",
+      "evidence": "electromechanical/patterns/pcb/P11-kelvin-sensing/evidence/p11_evidence.json",
+      "required_checks": [
+        "native_erc",
+        "native_drc",
+        "dc_simulation",
+        "analytic_limit",
+        "temperature_sensitivity",
+        "native_connectivity"
+      ],
+      "checks": {
+        "native_erc": {
+          "status": "passed",
+          "evidence_class": "native_observation",
+          "reports": [
+            {
+              "path": "electromechanical/patterns/pcb/P11-kelvin-sensing/design/kelvin/erc.json",
+              "kind": "erc",
+              "violations": 0,
+              "geometry": "electromechanical/patterns/pcb/P11-kelvin-sensing/design/kelvin/p11_kelvin.kicad_pcb",
+              "geometry_sha256": "96a7b5d318400416559a3f43b3b40a13db5206475efda6c893becdb117483d08"
+            },
+            {
+              "path": "electromechanical/patterns/pcb/P11-kelvin-sensing/design/shared/erc.json",
+              "kind": "erc",
+              "violations": 0,
+              "geometry": "electromechanical/patterns/pcb/P11-kelvin-sensing/design/shared/p11_shared.kicad_pcb",
+              "geometry_sha256": "d33bde6a735523c38e24bb9daafc4b663be93363dfbc7840670afb5f94b26fa3"
+            }
+          ],
+          "expected_defects": [
+            {
+              "report": "electromechanical/patterns/pcb/P11-kelvin-sensing/design/shared/erc.json",
+              "type": "isolated_pin_label",
+              "count": 2,
+              "reason": "The shared-current counterexample intentionally leaves the shunt sense pads unconnected; the sense connection is taken from the force traces at J2."
+            }
+          ]
+        },
+        "native_drc": {
+          "status": "passed",
+          "evidence_class": "native_observation",
+          "reports": [
+            {
+              "path": "electromechanical/patterns/pcb/P11-kelvin-sensing/design/kelvin/drc.json",
+              "kind": "drc",
+              "violations": 0,
+              "unconnected": 0,
+              "parity": 0,
+              "geometry": "electromechanical/patterns/pcb/P11-kelvin-sensing/design/kelvin/p11_kelvin.kicad_pcb",
+              "geometry_sha256": "96a7b5d318400416559a3f43b3b40a13db5206475efda6c893becdb117483d08"
+            },
+            {
+              "path": "electromechanical/patterns/pcb/P11-kelvin-sensing/design/shared/drc.json",
+              "kind": "drc",
+              "violations": 0,
+              "unconnected": 0,
+              "parity": 0,
+              "geometry": "electromechanical/patterns/pcb/P11-kelvin-sensing/design/shared/p11_shared.kicad_pcb",
+              "geometry_sha256": "d33bde6a735523c38e24bb9daafc4b663be93363dfbc7840670afb5f94b26fa3"
+            }
+          ]
+        },
+        "dc_simulation": {
+          "status": "passed",
+          "evidence_class": "simulation_with_extracted_parameters",
+          "evidence": [
+            "electromechanical/patterns/pcb/P11-kelvin-sensing/evidence/p11_evidence.json"
+          ],
+          "assertions": [
+            {
+              "path": "comparison.error_20c_percent.kelvin",
+              "max": 0.01
+            },
+            {
+              "path": "comparison.error_20c_percent.shared",
+              "min": 70.0
+            },
+            {
+              "path": "comparison.error_45c_percent.shared",
+              "min": 75.0
+            }
+          ],
+          "required_keys": [
+            "variants",
+            "comparison"
+          ]
+        },
+        "analytic_limit": {
+          "status": "passed",
+          "evidence_class": "analytical",
+          "evidence": [
+            "electromechanical/patterns/pcb/P11-kelvin-sensing/evidence/p11_evidence.json"
+          ],
+          "assertions": [
+            {
+              "path": "comparison.shared_error_predicted_from_copper_percent",
+              "min": 70.0,
+              "max": 75.0
+            },
+            {
+              "path": "comparison.kelvin_sense_path_ohm",
+              "min": 0.0
+            }
+          ]
+        },
+        "temperature_sensitivity": {
+          "status": "passed",
+          "evidence_class": "simulation_with_extracted_parameters",
+          "evidence": [
+            "electromechanical/patterns/pcb/P11-kelvin-sensing/evidence/p11_evidence.json"
+          ],
+          "assertions": [
+            {
+              "path": "comparison.error_45c_percent.kelvin",
+              "max": 0.2
+            },
+            {
+              "path": "comparison.error_45c_percent.shared",
+              "min": 75.0
+            }
+          ]
+        },
+        "native_connectivity": {
+          "status": "pending",
+          "evidence_class": "native_observation",
+          "evidence": [
+            "electromechanical/patterns/pcb/P11-kelvin-sensing/evidence/p11_evidence.json"
+          ],
+          "notes": "Dedicated Kelvin pads and force-path taps have not yet been checked from native connectivity."
+        }
+      },
+      "inputs": [
+        "electromechanical/patterns/pcb/P11-kelvin-sensing/evidence/kelvin/dc_20c.cir",
+        "electromechanical/patterns/pcb/P11-kelvin-sensing/evidence/kelvin/dc_45c.cir",
+        "electromechanical/patterns/pcb/P11-kelvin-sensing/evidence/shared/dc_20c.cir",
+        "electromechanical/patterns/pcb/P11-kelvin-sensing/evidence/shared/dc_45c.cir"
+      ],
+      "input_paths": [
+        "electromechanical/patterns/pcb/P11-kelvin-sensing/evidence/kelvin/dc_20c.cir",
+        "electromechanical/patterns/pcb/P11-kelvin-sensing/evidence/kelvin/dc_45c.cir",
+        "electromechanical/patterns/pcb/P11-kelvin-sensing/evidence/shared/dc_20c.cir",
+        "electromechanical/patterns/pcb/P11-kelvin-sensing/evidence/shared/dc_45c.cir",
+        "electromechanical/patterns/pcb/P11-kelvin-sensing/evidence.py",
+        "electromechanical/patterns/pcb/P11-kelvin-sensing/generate.py",
+        "electromechanical/patterns/pcb/P11-kelvin-sensing/pattern.json"
+      ],
+      "input_fingerprint": "c9571a3132db320de62d0eb145a457102e1eacb3e8d994f46aa65fdf4f3302bf"
+    },
+    "M01": {
+      "pattern": "electromechanical/patterns/mechanical/M01-snap-fit/pattern.json",
+      "gate": "partial",
+      "evidence": "electromechanical/patterns/mechanical/M01-snap-fit/evidence/m01_fea.json",
+      "required_checks": [
+        "cad_solid",
+        "analytic_beam",
+        "nonlinear_beam",
+        "formulation",
+        "contact_cycle",
+        "mesh_convergence"
+      ],
+      "checks": {
+        "cad_solid": {
+          "status": "passed",
+          "evidence_class": "native_observation",
+          "evidence": [
+            "electromechanical/patterns/mechanical/M01-snap-fit/cad/m01_latch_recommended.step",
+            "electromechanical/patterns/mechanical/M01-snap-fit/cad/m01_latch_counterexample.step",
+            "electromechanical/patterns/mechanical/M01-snap-fit/cad/m01_catch.step"
+          ],
+          "kind": "files",
+          "files": [
+            "electromechanical/patterns/mechanical/M01-snap-fit/cad/m01_latch_recommended.step",
+            "electromechanical/patterns/mechanical/M01-snap-fit/cad/m01_latch_counterexample.step",
+            "electromechanical/patterns/mechanical/M01-snap-fit/cad/m01_catch.step"
+          ]
+        },
+        "analytic_beam": {
+          "status": "pending",
+          "evidence_class": "analytical",
+          "evidence": [
+            "electromechanical/patterns/mechanical/M01-snap-fit/evidence/m01_fea.json"
+          ],
+          "notes": "FE force is 23-28% above the slender-beam limit; element formulation, root constraints, mesh and load scaling are not reconciled."
+        },
+        "nonlinear_beam": {
+          "status": "passed",
+          "evidence_class": "simulation_with_assumed_material",
+          "evidence": [
+            "electromechanical/patterns/mechanical/M01-snap-fit/evidence/m01_fea.json"
+          ],
+          "assertions": [
+            {
+              "path": "variants.recommended.nonlinear_beam.reaction_force_n",
+              "min": 0.0
+            },
+            {
+              "path": "variants.recommended.nonlinear_beam.max_root_strain",
+              "min": 0.0
+            }
+          ]
+        },
+        "formulation": {
+          "status": "pending",
+          "evidence_class": "simulation_with_assumed_material",
+          "evidence": [
+            "electromechanical/patterns/mechanical/M01-snap-fit/evidence/m01_fea.json"
+          ],
+          "notes": "CPE4 is plane strain; plane stress or a justified 3D formulation and width/force scaling must be verified."
+        },
+        "contact_cycle": {
+          "status": "pending",
+          "evidence_class": "simulation_with_assumed_material",
+          "evidence": [
+            "electromechanical/patterns/mechanical/M01-snap-fit/evidence/m01_fea.json"
+          ],
+          "notes": "Only a 0.4 mm indenter stroke is modeled; full engagement and release are not evaluated."
+        },
+        "mesh_convergence": {
+          "status": "pending",
+          "evidence_class": "simulation_with_assumed_material",
+          "evidence": [
+            "electromechanical/patterns/mechanical/M01-snap-fit/evidence/m01_fea.json"
+          ],
+          "notes": "No mesh convergence study is committed for the latch or contact model."
+        }
+      },
+      "inputs": [],
+      "input_paths": [
+        "electromechanical/patterns/mechanical/M01-snap-fit/cad/m01_catch.step",
+        "electromechanical/patterns/mechanical/M01-snap-fit/cad/m01_latch_counterexample.step",
+        "electromechanical/patterns/mechanical/M01-snap-fit/cad/m01_latch_recommended.step",
+        "electromechanical/patterns/mechanical/M01-snap-fit/fea_compare.py",
+        "electromechanical/patterns/mechanical/M01-snap-fit/generate_cad.py",
+        "electromechanical/patterns/mechanical/M01-snap-fit/pattern.json"
+      ],
+      "input_fingerprint": "bdd6949edb8bbe104ee75b5abff36e9c7a74b0abc14e3fa27c176e5d97411ac3"
+    },
+    "M02": {
+      "pattern": "electromechanical/patterns/mechanical/M02-boss/pattern.json",
+      "gate": "partial",
+      "evidence": "electromechanical/patterns/mechanical/M02-boss/evidence/m02_fea.json",
+      "required_checks": [
+        "cad_solid",
+        "axial_fe",
+        "axial_convergence",
+        "lateral_fe",
+        "insert_retention"
+      ],
+      "checks": {
+        "cad_solid": {
+          "status": "passed",
+          "evidence_class": "native_observation",
+          "evidence": [
+            "electromechanical/patterns/mechanical/M02-boss/cad/m02_boss_unsupported.step",
+            "electromechanical/patterns/mechanical/M02-boss/cad/m02_boss_reinforced.step"
+          ],
+          "kind": "files",
+          "files": [
+            "electromechanical/patterns/mechanical/M02-boss/cad/m02_boss_unsupported.step",
+            "electromechanical/patterns/mechanical/M02-boss/cad/m02_boss_reinforced.step"
+          ]
+        },
+        "axial_fe": {
+          "status": "passed",
+          "evidence_class": "simulation_with_assumed_material",
+          "evidence": [
+            "electromechanical/patterns/mechanical/M02-boss/evidence/m02_fea.json"
+          ],
+          "assertions": [
+            {
+              "path": [
+                "variants",
+                "unsupported",
+                "0.5",
+                "max_von_mises_mpa"
+              ],
+              "min": 0.0
+            },
+            {
+              "path": [
+                "variants",
+                "reinforced",
+                "0.5",
+                "max_von_mises_mpa"
+              ],
+              "min": 0.0
+            }
+          ]
+        },
+        "axial_convergence": {
+          "status": "pending",
+          "evidence_class": "simulation_with_assumed_material",
+          "evidence": [
+            "electromechanical/patterns/mechanical/M02-boss/evidence/m02_fea.json"
+          ],
+          "notes": "No acceptance threshold is declared; the observed axial displacement change is about 1.4% from 0.8 mm to 0.5 mm."
+        },
+        "lateral_fe": {
+          "status": "pending",
+          "evidence_class": "simulation_with_assumed_material",
+          "evidence": [
+            "electromechanical/patterns/mechanical/M02-boss/evidence/m02_fea.json"
+          ],
+          "notes": "The axisymmetric model cannot represent lateral loading; no 3D lateral case is committed."
+        },
+        "insert_retention": {
+          "status": "pending",
+          "evidence_class": "simulation_with_assumed_material",
+          "evidence": [
+            "electromechanical/patterns/mechanical/M02-boss/evidence/m02_fea.json"
+          ],
+          "notes": "Bonded-hole-wall load is not pull-out, thread slip or torque-out evidence."
+        }
+      },
+      "inputs": [],
+      "input_paths": [
+        "electromechanical/patterns/mechanical/M02-boss/cad/m02_boss_reinforced.step",
+        "electromechanical/patterns/mechanical/M02-boss/cad/m02_boss_unsupported.step",
+        "electromechanical/patterns/mechanical/M02-boss/fea_axisymmetric.py",
+        "electromechanical/patterns/mechanical/M02-boss/generate_cad.py",
+        "electromechanical/patterns/mechanical/M02-boss/pattern.json"
+      ],
+      "input_fingerprint": "e52b4995f350e008269820bbced61733678e0ed3f47eb53379830b6cb1074537"
+    },
+    "M03": {
+      "pattern": "electromechanical/patterns/mechanical/M03-integrated-enclosure/pattern.json",
+      "gate": "blocked",
+      "evidence": "electromechanical/patterns/mechanical/M03-integrated-enclosure/evidence/m03_assembly.json",
+      "required_checks": [
+        "schematic_erc",
+        "pcb_drc",
+        "step_export",
+        "landmarks",
+        "static_interference",
+        "component_coverage",
+        "assembly_motion",
+        "slicer"
+      ],
+      "checks": {
+        "schematic_erc": {
+          "status": "passed",
+          "evidence_class": "native_observation",
+          "reports": [
+            {
+              "path": "electromechanical/patterns/mechanical/M03-integrated-enclosure/design/erc.json",
+              "kind": "erc",
+              "violations": 0,
+              "geometry": "electromechanical/patterns/mechanical/M03-integrated-enclosure/design/m03_board.kicad_pcb",
+              "geometry_sha256": "914b78e392f36ed7e44e8debe414e48c61e7a39e84d06bdda9dd89bef47912f2"
+            }
+          ]
+        },
+        "pcb_drc": {
+          "status": "passed",
+          "evidence_class": "native_observation",
+          "reports": [
+            {
+              "path": "electromechanical/patterns/mechanical/M03-integrated-enclosure/design/drc.json",
+              "kind": "drc",
+              "violations": 0,
+              "unconnected": 0,
+              "parity": 0,
+              "geometry": "electromechanical/patterns/mechanical/M03-integrated-enclosure/design/m03_board.kicad_pcb",
+              "geometry_sha256": "914b78e392f36ed7e44e8debe414e48c61e7a39e84d06bdda9dd89bef47912f2"
+            }
+          ]
+        },
+        "step_export": {
+          "status": "passed",
+          "evidence_class": "native_observation",
+          "evidence": [
+            "electromechanical/patterns/mechanical/M03-integrated-enclosure/cad/m03_board.step",
+            "electromechanical/patterns/mechanical/M03-integrated-enclosure/cad/m03_base.step",
+            "electromechanical/patterns/mechanical/M03-integrated-enclosure/cad/m03_lid.step"
+          ],
+          "kind": "files",
+          "files": [
+            "electromechanical/patterns/mechanical/M03-integrated-enclosure/cad/m03_board.step",
+            "electromechanical/patterns/mechanical/M03-integrated-enclosure/cad/m03_base.step",
+            "electromechanical/patterns/mechanical/M03-integrated-enclosure/cad/m03_lid.step"
+          ]
+        },
+        "landmarks": {
+          "status": "passed",
+          "evidence_class": "native_observation",
+          "evidence": [
+            "electromechanical/patterns/mechanical/M03-integrated-enclosure/evidence/m03_assembly.json"
+          ],
+          "assertions": [
+            {
+              "path": "landmarks.max_error_mm",
+              "max": 0.01
+            }
+          ]
+        },
+        "static_interference": {
+          "status": "passed",
+          "evidence_class": "native_observation",
+          "evidence": [
+            "electromechanical/patterns/mechanical/M03-integrated-enclosure/evidence/m03_assembly.json"
+          ],
+          "kind": "assembly_static",
+          "tolerance_mm3": 0.001
+        },
+        "component_coverage": {
+          "status": "passed",
+          "evidence_class": "native_observation",
+          "evidence": [
+            "electromechanical/patterns/mechanical/M03-integrated-enclosure/evidence/m03_assembly.json"
+          ],
+          "kind": "component_coverage"
+        },
+        "assembly_motion": {
+          "status": "failed",
+          "evidence_class": "native_observation",
+          "evidence": [
+            "electromechanical/patterns/mechanical/M03-integrated-enclosure/evidence/m03_assembly.json"
+          ],
+          "notes": "Insertion samples show 5.405 mm3 at +10 mm and 14.016 mm3 at +5 mm; the pass gate excludes them.",
+          "kind": "assembly_motion",
+          "tolerance_mm3": 0.001
+        },
+        "slicer": {
+          "status": "passed",
+          "evidence_class": "native_observation",
+          "evidence": [
+            "electromechanical/patterns/mechanical/M03-integrated-enclosure/slicer/slicer_evidence.json"
+          ],
+          "kind": "slicer",
+          "files": [
+            "electromechanical/patterns/mechanical/M03-integrated-enclosure/slicer/m03_base.gcode",
+            "electromechanical/patterns/mechanical/M03-integrated-enclosure/slicer/m03_lid.gcode",
+            "electromechanical/patterns/mechanical/M03-integrated-enclosure/slicer/m03_base_obstructed.gcode"
+          ]
+        }
+      },
+      "inputs": [
+        "electromechanical/patterns/mechanical/M03-integrated-enclosure/slicer/petg_0p2.ini",
+        "electromechanical/patterns/mechanical/M03-integrated-enclosure/cad/m03_board.step",
+        "electromechanical/patterns/mechanical/M03-integrated-enclosure/cad/m03_base.step",
+        "electromechanical/patterns/mechanical/M03-integrated-enclosure/cad/m03_lid.step"
+      ],
+      "input_paths": [
+        "electromechanical/patterns/mechanical/M03-integrated-enclosure/assembly_check.py",
+        "electromechanical/patterns/mechanical/M03-integrated-enclosure/cad/m03_base.step",
+        "electromechanical/patterns/mechanical/M03-integrated-enclosure/cad/m03_base_obstructed.step",
+        "electromechanical/patterns/mechanical/M03-integrated-enclosure/cad/m03_board.step",
+        "electromechanical/patterns/mechanical/M03-integrated-enclosure/cad/m03_board_no_components.step",
+        "electromechanical/patterns/mechanical/M03-integrated-enclosure/cad/m03_lid.step",
+        "electromechanical/patterns/mechanical/M03-integrated-enclosure/design/m03_board.kicad_pcb",
+        "electromechanical/patterns/mechanical/M03-integrated-enclosure/design/m03_board.kicad_pro",
+        "electromechanical/patterns/mechanical/M03-integrated-enclosure/design/m03_board.kicad_sch",
+        "electromechanical/patterns/mechanical/M03-integrated-enclosure/generate_enclosure.py",
+        "electromechanical/patterns/mechanical/M03-integrated-enclosure/generate_pcb.py",
+        "electromechanical/patterns/mechanical/M03-integrated-enclosure/pattern.json",
+        "electromechanical/patterns/mechanical/M03-integrated-enclosure/slicer/petg_0p2.ini",
+        "electromechanical/patterns/mechanical/M03-integrated-enclosure/slicer_check.py"
+      ],
+      "input_fingerprint": "b8098844488c0890b5458ff08e75933acb51b0b4c9404be58e5a4fbb3e6dea0e"
+    }
+  }
+}

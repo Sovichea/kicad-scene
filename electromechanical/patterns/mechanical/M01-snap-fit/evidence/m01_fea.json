@@ -1,6 +1,7 @@
 {
   "schema": "em-evidence/1",
   "pattern": "M01",
+  "evidence_class": "simulation_with_assumed_material",
   "solver": {
     "name": "CalculiX",
     "version": "2.22"

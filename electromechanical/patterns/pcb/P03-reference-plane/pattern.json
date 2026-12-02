@@ -5,7 +5,7 @@
   "title": "Continuous versus interrupted reference plane",
   "domain": "pcb",
   "version": "1.0.0",
-  "status": "validated",
+  "status": "partial",
   "engineering_principle": "A return current follows the path of least impedance. A slot under a microstrip interrupts the nearby return path and raises S11 while reducing S21.",
   "mechanism": ["return-path", "reference-plane", "slot"],
   "circuit_function": ["transmission-line"],
@@ -88,13 +88,13 @@
     "Solver caches and field dumps are not committed."
   ],
   "validation": {
-    "status": "validated",
+    "status": "partial",
     "checks": [
       {"name": "schematic ERC", "result": "0 violations"},
       {"name": "PCB DRC", "result": "0 violations, 0 unconnected items for both variants"},
       {"name": "kicad-scene lint", "result": "no findings for both boards"},
       {"name": "openEMS", "result": "continuous and slot completed at 400 um and 300 um"},
-      {"name": "mesh convergence", "result": "S21 slot delta 0.0382 absolute from 400 to 300 um"}
+      {"name": "mesh convergence", "result": "provisional; S21 slot delta 0.0382 absolute from 400 to 300 um; mesh independence not demonstrated"}
     ]
   }
 }

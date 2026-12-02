@@ -47,6 +47,17 @@ def validate_one(path: Path) -> tuple[dict, list[str]]:
             errors.append(f"{path}: missing {key}")
     if pattern.get("schema") != "em-pattern/1":
         errors.append(f"{path}: unexpected schema {pattern.get('schema')!r}")
+    validation = pattern.get("validation", {})
+    allowed = {"validated", "partial", "blocked", "pending", "illustrative"}
+    if validation.get("status") not in allowed:
+        errors.append(f"{path}: invalid validation status {validation.get('status')!r}")
+    if validation.get("status") != pattern.get("status"):
+        errors.append(
+            f"{path}: validation status {validation.get('status')!r} "
+            f"does not match pattern status {pattern.get('status')!r}"
+        )
+    if not validation.get("checks"):
+        errors.append(f"{path}: validation has no checks")
     for rel in iter_native_paths(pattern):
         candidate = path.parent / rel
         if not candidate.exists():
@@ -84,7 +95,7 @@ def build_index(patterns: list[tuple[Path, dict]]) -> dict:
             "joint_type": pattern.get("joint_type", []),
             "design_stage": pattern.get("design_stage", []),
             "constraints": pattern.get("constraints", []),
-            "path": str(path.relative_to(ROOT)),
+            "path": path.relative_to(ROOT).as_posix(),
             "fingerprint_sha256": sha256(path),
         }
         entries.append(entry)

@@ -11,3 +11,5 @@ Slot penalty at 5 GHz: **-1.18 dB**.
 Mesh convergence (coarse to fine) at 5 GHz: delta |S21| = 0.0382.
 
 The model uses a PEC metal approximation, FR4 epsilon_r 4.4, loss tangent 0.02, and the actual filled copper zones from the two native boards.  Solver caches are removed.
+
+The 0.0382 delta shows that the slot mesh is not converged. This result is provisional; the evidence gate is partial until mesh and boundary sensitivity are resolved.

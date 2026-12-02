@@ -5,7 +5,7 @@
   "title": "Mounting boss with threaded insert",
   "domain": "mechanical",
   "version": "1.0.0",
-  "status": "validated_axial_lateral_pending",
+  "status": "partial",
   "engineering_principle": "A boss root fillet or gusset spreads axial and lateral load into the base. The insert hole, boss diameter and clamp stack must follow the selected insert manufacturer, not a generic guess.",
   "mechanism": ["boss", "threaded-insert", "load-path"],
   "circuit_function": [],

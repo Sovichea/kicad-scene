@@ -5,7 +5,7 @@
   "title": "Cantilever snap-fit joint",
   "domain": "mechanical",
   "version": "1.0.0",
-  "status": "validated",
+  "status": "partial",
   "engineering_principle": "A cantilever snap-fit stores insertion energy in a beam and releases it behind an undercut. Long, thin, filleted beams spread the root strain; short, thick, sharp-root beams concentrate strain and force.",
   "mechanism": ["snap-fit", "cantilever", "undercut", "contact"],
   "circuit_function": [],
@@ -90,12 +90,12 @@
     "The CAD fillet and the FE faceted fillet are not identical geometry."
   ],
   "validation": {
-    "status": "validated",
+    "status": "partial",
     "checks": [
       {"name": "CAD STEP/STL", "result": "generated and volumes inspected"},
-      {"name": "analytical beam limit", "result": "FE force and root strain are within the expected nonlinear range"},
-      {"name": "nonlinear beam", "result": "CalculiX completed with reaction force and root strain"},
-      {"name": "contact", "result": "CalculiX completed with a nonzero contact force"},
+      {"name": "analytical beam limit", "result": "FE force is 23-28% above the slender-beam limit; not reconciled"},
+      {"name": "nonlinear beam", "result": "CalculiX completed with reaction force and root strain; formulation check pending"},
+      {"name": "contact", "result": "0.4 mm indenter stroke only; full engagement and release pending"},
       {"name": "mesh convergence", "result": "not separately reported for M01; the 60 x 6 mesh is the committed model"}
     ]
   }

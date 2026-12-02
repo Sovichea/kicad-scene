@@ -5,7 +5,7 @@
   "title": "Integrated PCB and enclosure",
   "domain": "electromechanical",
   "version": "1.0.0",
-  "status": "validated",
+  "status": "blocked",
   "engineering_principle": "A populated PCB and a printable enclosure must share one coordinate transform, one mounting datum and one connector/service envelope. Exact BRep interference and assembly motion checks distinguish intended contact from collision.",
   "mechanism": ["pcb-to-enclosure", "assembly", "interference"],
   "circuit_function": ["power-input", "rf-output"],
@@ -113,14 +113,15 @@
     "Tolerance stack is reported, not statistically analyzed."
   ],
   "validation": {
-    "status": "validated",
+    "status": "blocked",
     "checks": [
       {"name": "schematic ERC", "result": "0 violations"},
       {"name": "PCB DRC", "result": "0 violations, 0 unconnected items"},
       {"name": "kicad-scene lint", "result": "one intentional SMA overhang info"},
       {"name": "STEP export", "result": "populated PCB STEP generated, 3D models resolved"},
       {"name": "assembly landmarks", "result": "maximum error 0.000 mm"},
-      {"name": "BRep interference", "result": "0 mm3 for recommended assembly; obstructed and missing-model variants detected"},
+      {"name": "BRep interference", "result": "0 mm3 for the static recommended assembly; obstructed and missing-model variants detected"},
+      {"name": "assembly motion", "result": "failed: 5.405 mm3 at +10 mm and 14.016 mm3 at +5 mm"},
       {"name": "slicer", "result": "base and lid G-code generated; no supports required"}
     ]
   }

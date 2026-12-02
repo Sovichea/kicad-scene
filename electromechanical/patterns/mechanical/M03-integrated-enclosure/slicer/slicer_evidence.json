@@ -1,6 +1,7 @@
 {
   "schema": "em-slicer/1",
   "pattern": "M03",
+  "evidence_class": "native_observation",
   "slicer": {
     "path": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\toolchain\\prusaslicer\\2.9.7\\PrusaSlicer-2.9.7\\prusa-slicer-console.exe",
     "version": "2.9.7"

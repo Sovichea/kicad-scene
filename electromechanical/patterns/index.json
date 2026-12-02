@@ -7,7 +7,7 @@
       "slug": "cantilever-snap-fit",
       "title": "Cantilever snap-fit joint",
       "domain": "mechanical",
-      "status": "validated",
+      "status": "partial",
       "mechanism": [
         "snap-fit",
         "cantilever",
@@ -36,15 +36,15 @@
         "undercut",
         "retention"
       ],
-      "path": "electromechanical\\patterns\\mechanical\\M01-snap-fit\\pattern.json",
-      "fingerprint_sha256": "af9a6baab3d072be3cfd8eef5007069de3ba49c8f1310b154872f2dddfcc1f2a"
+      "path": "electromechanical/patterns/mechanical/M01-snap-fit/pattern.json",
+      "fingerprint_sha256": "79d2d2cd5398092fbdd742d5ec1a801faadb529932ec5a7c26e2b814599ec7fb"
     },
     {
       "id": "M02",
       "slug": "mounting-boss-insert",
       "title": "Mounting boss with threaded insert",
       "domain": "mechanical",
-      "status": "validated_axial_lateral_pending",
+      "status": "partial",
       "mechanism": [
         "boss",
         "threaded-insert",
@@ -72,15 +72,15 @@
         "screw access",
         "wall thickness"
       ],
-      "path": "electromechanical\\patterns\\mechanical\\M02-boss\\pattern.json",
-      "fingerprint_sha256": "8cbd1b7145a207a122d5ec5e8958ff5dd84669dd01c8b130f2ea1c717783720a"
+      "path": "electromechanical/patterns/mechanical/M02-boss/pattern.json",
+      "fingerprint_sha256": "4be786169fed6a6313e8fbb9e56c116933942c0125f49f413938dda7c28632e9"
     },
     {
       "id": "M03",
       "slug": "integrated-pcb-enclosure",
       "title": "Integrated PCB and enclosure",
       "domain": "electromechanical",
-      "status": "validated",
+      "status": "blocked",
       "mechanism": [
         "pcb-to-enclosure",
         "assembly",
@@ -118,8 +118,8 @@
         "lid clearance",
         "antenna keepout"
       ],
-      "path": "electromechanical\\patterns\\mechanical\\M03-integrated-enclosure\\pattern.json",
-      "fingerprint_sha256": "439f1625970e1b196a5581edc78be1baf75c7dcf7dcbc71e927a6d24656c6337"
+      "path": "electromechanical/patterns/mechanical/M03-integrated-enclosure/pattern.json",
+      "fingerprint_sha256": "586afa6b6c72eb78066492bf6d3f1984fddede5227d474b654eb31e14186053a"
     },
     {
       "id": "P01",
@@ -157,7 +157,7 @@
         "load-step droop",
         "C1 placement"
       ],
-      "path": "electromechanical\\patterns\\pcb\\P01-decoupling\\pattern.json",
+      "path": "electromechanical/patterns/pcb/P01-decoupling/pattern.json",
       "fingerprint_sha256": "77076b5ea343a681d6dce6c819a5683b2b4b4594f1a08a9eaec729512716c8a4"
     },
     {
@@ -165,7 +165,7 @@
       "slug": "reference-plane-discontinuity",
       "title": "Continuous versus interrupted reference plane",
       "domain": "pcb",
-      "status": "validated",
+      "status": "partial",
       "mechanism": [
         "return-path",
         "reference-plane",
@@ -197,8 +197,8 @@
         "return-current continuity",
         "slot clearance"
       ],
-      "path": "electromechanical\\patterns\\pcb\\P03-reference-plane\\pattern.json",
-      "fingerprint_sha256": "958df7eea2dbe88d63dc098b65c217c83d4e9fcfae5025cef93cbedf3310b82f"
+      "path": "electromechanical/patterns/pcb/P03-reference-plane/pattern.json",
+      "fingerprint_sha256": "d1050a4ea23ceaebc0ef62714dc5a34d7457344a78f7510ae371f71ebedf4353"
     },
     {
       "id": "P05",
@@ -237,7 +237,7 @@
         "Scd21",
         "delay imbalance"
       ],
-      "path": "electromechanical\\patterns\\pcb\\P05-differential-transition\\pattern.json",
+      "path": "electromechanical/patterns/pcb/P05-differential-transition/pattern.json",
       "fingerprint_sha256": "97b8bee5ae5ef23c03508ca88ce015f12bcb18d92a947ff83864a22b79d665eb"
     },
     {
@@ -245,7 +245,7 @@
       "slug": "kelvin-sensing",
       "title": "Kelvin versus shared-current shunt sensing",
       "domain": "pcb",
-      "status": "validated",
+      "status": "partial",
       "mechanism": [
         "current-sensing",
         "kelvin",
@@ -276,8 +276,8 @@
         "shunt measurement accuracy",
         "force and sense trace separation"
       ],
-      "path": "electromechanical\\patterns\\pcb\\P11-kelvin-sensing\\pattern.json",
-      "fingerprint_sha256": "9e519d91c2bb86c73880fb58a717b8a7ba129a33bf415fa0397d65e147ef322e"
+      "path": "electromechanical/patterns/pcb/P11-kelvin-sensing/pattern.json",
+      "fingerprint_sha256": "0ccb971852f6f26d3d29e849cf6b07acdd159a045d6abd3a9ff809b68552c734"
     }
   ]
 }
