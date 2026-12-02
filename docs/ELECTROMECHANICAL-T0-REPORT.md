@@ -105,6 +105,12 @@ pattern status, report collections, expected defects, finite numbers, evidence
 paths, input fingerprints and the committed index. `tools/em_patterns.py`
 rejects a pattern status that disagrees with its validation status.
 
+Fingerprints use `sha256-normalized-text-v2`. Paths are repository-relative
+POSIX paths, native and simulation input directories are traversed recursively,
+JSON inputs are canonicalized, and text inputs are hashed with LF line endings.
+This makes a Windows CRLF checkout and a Linux LF checkout produce the same
+fingerprint. Binary inputs are hashed as bytes.
+
 Structural validation allows honest partial and blocked states. The strict
 completion command requires every pattern to be validated.
 
@@ -132,7 +138,7 @@ python tools/validate_skills.py
 
 | check | result |
 | --- | --- |
-| unit suite | 183 passed, 8 subtests |
+| unit suite | 187 passed, 8 subtests |
 | evidence contract | 0 structural errors |
 | strict completion | 6 expected failures: P03, P05, P11, M01, M02, M03 |
 | pattern metadata | 7 patterns, 0 errors |

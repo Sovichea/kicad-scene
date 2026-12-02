@@ -1,6 +1,7 @@
 {
   "schema": "em-evidence-contract/1",
   "version": "1.0.0",
+  "fingerprint_algorithm": "sha256-normalized-text-v2",
   "states": [
     "available",
     "executed",
@@ -164,7 +165,7 @@
         "electromechanical/patterns/pcb/P01-decoupling/generate.py",
         "electromechanical/patterns/pcb/P01-decoupling/pattern.json"
       ],
-      "input_fingerprint": "e3a59f02c24d6234081e6a8f07fc98294e61fecaa479365f564f529b9a6793bb"
+      "input_fingerprint": "ae2e276e74c5977aef702bd7d8a60c169b88c9548ea7f3fe1732ee72acc1f229"
     },
     "P03": {
       "pattern": "electromechanical/patterns/pcb/P03-reference-plane/pattern.json",
@@ -297,7 +298,7 @@
         "electromechanical/patterns/pcb/P03-reference-plane/generate.py",
         "electromechanical/patterns/pcb/P03-reference-plane/pattern.json"
       ],
-      "input_fingerprint": "9fbc7c97024286f29a5a24a7d0a35c00251f76a4393e95967a251291b8b933cd"
+      "input_fingerprint": "9d64d604b080b5db06a6bb1454b903920662472bd65c0e939393a3e3cc7341a0"
     },
     "P05": {
       "pattern": "electromechanical/patterns/pcb/P05-differential-transition/pattern.json",
@@ -382,7 +383,7 @@
         "electromechanical/patterns/pcb/P05-differential-transition/generate.py",
         "electromechanical/patterns/pcb/P05-differential-transition/pattern.json"
       ],
-      "input_fingerprint": "057b02b53d9a06892c6e2cee21c954411773e170f73895dfa3f7ba90a0d1d957"
+      "input_fingerprint": "34c034f3061234327af8e902f14276529f91bca45e3c83c66fb88de2b2788537"
     },
     "P11": {
       "pattern": "electromechanical/patterns/pcb/P11-kelvin-sensing/pattern.json",
@@ -533,7 +534,7 @@
         "electromechanical/patterns/pcb/P11-kelvin-sensing/generate.py",
         "electromechanical/patterns/pcb/P11-kelvin-sensing/pattern.json"
       ],
-      "input_fingerprint": "c9571a3132db320de62d0eb145a457102e1eacb3e8d994f46aa65fdf4f3302bf"
+      "input_fingerprint": "aa54a1976dbec5f7d341bdbbf18130ffd6895d83904d4de3689f5e8b3ad594aa"
     },
     "M01": {
       "pattern": "electromechanical/patterns/mechanical/M01-snap-fit/pattern.json",
@@ -622,7 +623,7 @@
         "electromechanical/patterns/mechanical/M01-snap-fit/generate_cad.py",
         "electromechanical/patterns/mechanical/M01-snap-fit/pattern.json"
       ],
-      "input_fingerprint": "bdd6949edb8bbe104ee75b5abff36e9c7a74b0abc14e3fa27c176e5d97411ac3"
+      "input_fingerprint": "8943d82dd75ecf1db0c8cdbef28a6bd14470d5efc5cb0eb704851feb15235a7f"
     },
     "M02": {
       "pattern": "electromechanical/patterns/mechanical/M02-boss/pattern.json",
@@ -709,7 +710,7 @@
         "electromechanical/patterns/mechanical/M02-boss/generate_cad.py",
         "electromechanical/patterns/mechanical/M02-boss/pattern.json"
       ],
-      "input_fingerprint": "e52b4995f350e008269820bbced61733678e0ed3f47eb53379830b6cb1074537"
+      "input_fingerprint": "e3d3056adc601611127166569329ccedb7d051f951a0b84a417b15b9a70be846"
     },
     "M03": {
       "pattern": "electromechanical/patterns/mechanical/M03-integrated-enclosure/pattern.json",
@@ -845,7 +846,7 @@
         "electromechanical/patterns/mechanical/M03-integrated-enclosure/slicer/petg_0p2.ini",
         "electromechanical/patterns/mechanical/M03-integrated-enclosure/slicer_check.py"
       ],
-      "input_fingerprint": "b8098844488c0890b5458ff08e75933acb51b0b4c9404be58e5a4fbb3e6dea0e"
+      "input_fingerprint": "2d4ded2f1256dd1b1373761b129fa12f90d9347b2b7f194816570b3d74ac6a5a"
     }
   }
 }

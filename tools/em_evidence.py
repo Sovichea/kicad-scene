@@ -31,13 +31,39 @@ ALLOWED_CLASSES = {
     "simulation_with_extracted_geometry_and_assumed_shunt_tcr",
     "physical_measurement", "illustrative",
 }
-EXCLUDED_SUFFIXES = {".stl", ".gcode", ".csv", ".svg", ".log"}
+GENERATED_DIRS = {"scene", "__pycache__", ".git", "build", "dist", "outputs"}
+GENERATED_SUFFIXES = {".stl", ".gcode", ".log", ".svg"}
+TEXT_SUFFIXES = {
+    ".json", ".md", ".py", ".txt", ".cir", ".inp", ".ini", ".csv",
+    ".kicad_pcb", ".kicad_sch", ".kicad_pro", ".kicad_prl",
+    ".kicad_sym", ".kicad_mod", ".step", ".stp", ".xml",
+}
+FINGERPRINT_ALGORITHM = "sha256-normalized-text-v2"
 FAILED_STATES = {"failed", "blocked"}
 PENDING_STATES = {"pending", "available", "executed"}
 
 
+def canonical_bytes(path: Path) -> bytes:
+    suffix = path.suffix.lower()
+    if suffix == ".json":
+        try:
+            data = json.loads(path.read_text(encoding="utf-8-sig"))
+            return json.dumps(
+                data, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+            ).encode("utf-8")
+        except Exception:
+            pass
+    if suffix in TEXT_SUFFIXES:
+        try:
+            text = path.read_text(encoding="utf-8-sig")
+        except UnicodeDecodeError:
+            return path.read_bytes()
+        return text.replace("\r\n", "\n").replace("\r", "\n").encode("utf-8")
+    return path.read_bytes()
+
+
 def sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    return hashlib.sha256(canonical_bytes(path)).hexdigest()
 
 
 def load_json(path: Path):
@@ -101,20 +127,30 @@ def collect_inputs(root: Path, entry: dict) -> list[Path]:
         collected.append(pattern_path.parent / value)
     for value in entry.get("inputs", []):
         collected.append(root / value)
+
     files = []
     seen = set()
+
+    def add(path: Path) -> None:
+        path = path.resolve()
+        if not path.is_file():
+            return
+        if any(part in GENERATED_DIRS for part in path.parts):
+            return
+        if path.suffix.lower() in GENERATED_SUFFIXES:
+            return
+        if path in seen:
+            return
+        seen.add(path)
+        files.append(path)
+
     for path in collected:
         path = path.resolve()
         if path.is_dir():
-            continue
-        if path.suffix.lower() in EXCLUDED_SUFFIXES:
-            continue
-        if "scene" in path.parts or "__pycache__" in path.parts:
-            continue
-        if path in seen:
-            continue
-        seen.add(path)
-        files.append(path)
+            for child in sorted(path.rglob("*")):
+                add(child)
+        else:
+            add(path)
     return sorted(files)
 
 
@@ -504,6 +540,12 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     if contract.get("schema") != "em-evidence-contract/1":
         errors.append(f"contract: unexpected schema {contract.get('schema')!r}")
+    if contract.get("fingerprint_algorithm") != FINGERPRINT_ALGORITHM:
+        errors.append(
+            "contract: fingerprint algorithm is "
+            f"{contract.get('fingerprint_algorithm')!r}, expected "
+            f"{FINGERPRINT_ALGORITHM!r}"
+        )
     if set(contract.get("states", [])) != ALLOWED_STATES:
         errors.append("contract: state list is not canonical")
     if set(contract.get("evidence_classes", [])) != ALLOWED_CLASSES:

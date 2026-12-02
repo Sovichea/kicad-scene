@@ -117,7 +117,7 @@ It writes actual G-code and a compact machine-readable report.
 | phase | status | evidence |
 | --- | --- | --- |
 | M0 baseline | passed | 171 baseline tests, 19 skills, 259 topics, 25 indexes |
-| T0 evidence contract | partial | 183 tests; P01 validated, other gates open |
+| T0 evidence contract | partial | 187 tests; P01 validated, other gates open |
 | M1 toolchain | passed on Windows | all profiles ready; smoke RC, CAD and cantilever |
 | M2 interface | partial | M03 static fit and negative fixtures pass; assembly motion blocked |
 | M3 pattern format | partial | all seven patterns present; P05 full-wave model is blocked |

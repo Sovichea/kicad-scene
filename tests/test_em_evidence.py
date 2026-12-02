@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import hashlib
 import json
 import sys
 from pathlib import Path
@@ -17,7 +16,7 @@ def write_json(path: Path, data: dict) -> None:
 
 
 def sha(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    return em_evidence.sha256(path)
 
 
 def refresh(tmp_path: Path, entry: dict) -> None:
@@ -220,6 +219,51 @@ def test_strict_rejects_partial(tmp_path):
     errors = errors_for(tmp_path, entry, strict=True)
     assert not any("does not match gate" in error for error in errors)
     assert any("strict completion requires validated" in error for error in errors)
+
+
+def test_fingerprint_normalizes_line_endings(tmp_path):
+    lf = tmp_path / "lf.txt"
+    crlf = tmp_path / "crlf.txt"
+    lf.write_bytes(b"line one\nline two\n")
+    crlf.write_bytes(b"line one\r\nline two\r\n")
+    assert em_evidence.sha256(lf) == em_evidence.sha256(crlf)
+
+
+def test_fingerprint_normalizes_json(tmp_path):
+    one = tmp_path / "one.json"
+    two = tmp_path / "two.json"
+    one.write_text('{"a": 1, "b": [2, 3]}\n', encoding="utf-8")
+    two.write_text('{\r\n  "b": [2, 3],\r\n  "a": 1\r\n}\r\n', encoding="utf-8")
+    assert em_evidence.sha256(one) == em_evidence.sha256(two)
+
+
+def test_collect_inputs_recurses_native_directory(tmp_path):
+    pattern_dir = tmp_path / "patterns" / "P"
+    (pattern_dir / "cad").mkdir(parents=True)
+    (pattern_dir / "cad" / "a.step").write_text("a", encoding="utf-8")
+    write_json(pattern_dir / "pattern.json", {
+        "schema": "em-pattern/1",
+        "id": "P",
+        "status": "partial",
+        "native": {"cad": "cad"},
+        "generators": [],
+        "validation": {"status": "partial", "checks": [{"name": "x", "result": "y"}]},
+    })
+    entry = {"pattern": "patterns/P/pattern.json", "inputs": []}
+    files = em_evidence.collect_inputs(tmp_path, entry)
+    assert "a.step" in {path.name for path in files}
+    nested = pattern_dir / "cad" / "nested"
+    nested.mkdir()
+    (nested / "b.step").write_text("b", encoding="utf-8")
+    files = em_evidence.collect_inputs(tmp_path, entry)
+    assert "b.step" in {path.name for path in files}
+
+
+def test_contract_declares_fingerprint_algorithm():
+    contract = json.loads(
+        (ROOT / "electromechanical" / "evidence-contract.json").read_text(encoding="utf-8")
+    )
+    assert contract["fingerprint_algorithm"] == em_evidence.FINGERPRINT_ALGORITHM
 
 
 def test_committed_contract_gates():

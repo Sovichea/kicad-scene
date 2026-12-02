@@ -25,7 +25,7 @@ completion gate. See [the T0 report](docs/ELECTROMECHANICAL-T0-REPORT.md).
 
 | check | result |
 | --- | --- |
-| unit suite | 183 passed, 8 subtests |
+| unit suite | 187 passed, 8 subtests |
 | evidence contract | 0 structural errors |
 | strict completion | 6 expected failures: P03, P05, P11, M01, M02, M03 |
 | validated patterns | P01 only |

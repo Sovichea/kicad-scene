@@ -18,8 +18,8 @@ evidence index](electromechanical/evidence-index.json).
 | M03 | blocked | collision-free insertion and removal motion |
 
 Baseline `4e4737d`: 171 tests, 19 skills, 259 topics and 25 indexes. T0 added
-12 focused negative tests and six missing ERC reports. Verification after T0:
-`python -m pytest -q` reports 183 passed and 8 subtests; `python
+16 focused negative tests and six missing ERC reports. Verification after T0:
+`python -m pytest -q` reports 187 passed and 8 subtests; `python
 tools/em_evidence.py` reports 0 structural errors; `python
 tools/em_evidence.py --strict` reports the six open gates and exits nonzero.
 The kicad-scene skill suite still reports 19 skills, 259 topics, 25 indexes and
