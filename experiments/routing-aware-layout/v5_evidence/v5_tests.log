@@ -1,0 +1,30 @@
+test_fixed_anchor (test_escape.EscapeTests.test_fixed_anchor) ... ok
+test_local_escape (test_escape.EscapeTests.test_local_escape) ... ok
+test_pad_alignment (test_escape.EscapeTests.test_pad_alignment) ... ok
+test_simplify (test_escape.EscapeTests.test_simplify) ... ok
+test_configured_cost_changes_route_choice (test_layer_policy.LayerPolicyTests.test_configured_cost_changes_route_choice) ... ok
+test_equal_outer_layers (test_layer_policy.LayerPolicyTests.test_equal_outer_layers) ... ok
+test_inner_when_both_outer_layers_blocked (test_layer_policy.LayerPolicyTests.test_inner_when_both_outer_layers_blocked) ... ok
+test_invalid_policy (test_layer_policy.LayerPolicyTests.test_invalid_policy) ... ok
+test_no_inner_for_outer_only_net (test_layer_policy.LayerPolicyTests.test_no_inner_for_outer_only_net) ... ok
+test_prefer_other_outer_layer_over_inner (test_layer_policy.LayerPolicyTests.test_prefer_other_outer_layer_over_inner) ... ok
+test_score_includes_bends_and_inner_surcharge (test_layer_policy.LayerPolicyTests.test_score_includes_bends_and_inner_surcharge) ... ok
+test_duplicate_reference_rejected (test_group_plan.GroupPlanTests.test_duplicate_reference_rejected) ... ok
+test_fixed_and_protected_geometry (test_group_plan.GroupPlanTests.test_fixed_and_protected_geometry) ... ok
+test_group_cohesion_and_fanout (test_group_plan.GroupPlanTests.test_group_cohesion_and_fanout) ... ok
+test_locked_anchor_and_cross_group_intent_rejected (test_group_plan.GroupPlanTests.test_locked_anchor_and_cross_group_intent_rejected) ... ok
+test_native_instance_membership (test_group_plan.GroupPlanTests.test_native_instance_membership) ... ok
+test_schedule_local_before_cross (test_group_plan.GroupPlanTests.test_schedule_local_before_cross) ... ok
+test_unmapped_footprint_rejected (test_group_plan.GroupPlanTests.test_unmapped_footprint_rejected) ... ok
+test_blocked_endpoint (test_corridor.CorridorTests.test_blocked_endpoint) ... ok
+test_detour_and_no_corner_cut (test_corridor.CorridorTests.test_detour_and_no_corner_cut) ... ok
+test_equal_outer_costs (test_corridor.CorridorTests.test_equal_outer_costs) ... ok
+test_gate_accepts_improvement (test_corridor.CorridorTests.test_gate_accepts_improvement) ... ok
+test_gate_rejects_regressions (test_corridor.CorridorTests.test_gate_rejects_regressions) ... ok
+test_outer_preferred_for_open_grid (test_corridor.CorridorTests.test_outer_preferred_for_open_grid) ... ok
+test_secondary_layer_only_if_permitted (test_corridor.CorridorTests.test_secondary_layer_only_if_permitted) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 11.680s
+
+OK

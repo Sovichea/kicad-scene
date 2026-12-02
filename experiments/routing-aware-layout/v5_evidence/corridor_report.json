@@ -1,0 +1,569 @@
+{
+  "status": "accepted",
+  "source_revision": "ff67019d3ece50f9f83f6afc1f8d4b627c92ecb7",
+  "target_nets": [
+    "/CAN_RXD",
+    "/CAN_TXD"
+  ],
+  "baseline": {
+    "footprints": 93,
+    "fixed_anchors": 8,
+    "pad_records": 348,
+    "copper_nets": 55,
+    "segments": 570,
+    "vias": 169,
+    "route_length_mm": 881.93,
+    "non_ground_links_attempted": 134,
+    "non_ground_grid_success": 130,
+    "non_ground_geometric_links_connected": 132,
+    "non_ground_geometric_links_required": 134,
+    "non_ground_nets_connected": 52,
+    "non_ground_nets_total": 54,
+    "ground": {
+      "terminals": 103,
+      "attached": 103,
+      "unattached": [],
+      "model_connected_groups": 1,
+      "largest_model_group": 103,
+      "plane_model_present": true
+    },
+    "new_copper_clearance_pairs": 0,
+    "new_copper_overlap_pairs": 0,
+    "native_pad_envelope_clearance_pairs": 5,
+    "hole_clearance_pairs": 0,
+    "edge_or_keepout_pairs": 0,
+    "movable_courtyard_overlaps": [],
+    "fixed_bbox_overlaps": [
+      [
+        "H1",
+        "J1",
+        11.865
+      ]
+    ]
+  },
+  "baseline_planes": {
+    "layers": {
+      "In1.Cu": {
+        "area_mm2": 2127.146,
+        "area_fraction": 0.910496,
+        "components": 1,
+        "removed_floating_islands": 0,
+        "removed_area_mm2": 0,
+        "signal_track_count": 0,
+        "signal_length_mm": 0,
+        "incremental_track_void_area_mm2": 0.0
+      },
+      "In2.Cu": {
+        "area_mm2": 2119.13,
+        "area_fraction": 0.907065,
+        "components": 1,
+        "removed_floating_islands": 0,
+        "removed_area_mm2": 0,
+        "signal_track_count": 6,
+        "signal_length_mm": 18.477,
+        "incremental_track_void_area_mm2": 8.016
+      }
+    },
+    "critical_reference_projection": [
+      {
+        "layer": "F.Cu",
+        "reference": "In1.Cu",
+        "critical_centerline_mm": 105.147,
+        "projected_void_mm": 6.99,
+        "coverage_fraction": 0.933517
+      },
+      {
+        "layer": "B.Cu",
+        "reference": "In2.Cu",
+        "critical_centerline_mm": 2.814,
+        "projected_void_mm": 1.524,
+        "coverage_fraction": 0.458582
+      }
+    ],
+    "limitations": [
+      "Solid-connect 2D ground fill proxy using rounded envelope geometry; no thermal reliefs, minimum-neck or fabrication fill validation.",
+      "Ground-plane connectivity and projected centerline coverage are geometric indicators, not return-current or EMC validation.",
+      "Source drilled slots are approximated as circular holes."
+    ],
+    "inner2_new_track_void_crossing_by_critical_bottom_centerline_mm": 0.0
+  },
+  "trials": [
+    {
+      "allow": 1,
+      "order": [
+        8,
+        10
+      ],
+      "cost": 2513.2854967367443,
+      "paths": [
+        {
+          "net": 8,
+          "name": "/CAN_RXD",
+          "width": 0.2,
+          "permission": 1,
+          "cost": 1178.2224381515891,
+          "terminals": [
+            "U1.4@79.137,59.025",
+            "U9.16@91.650,84.450"
+          ],
+          "method": "obstacle-informed corridor search"
+        },
+        {
+          "net": 10,
+          "name": "/CAN_TXD",
+          "width": 0.2,
+          "permission": 1,
+          "cost": 1335.0630585851552,
+          "terminals": [
+            "U1.1@79.137,60.975",
+            "U9.21@87.650,84.450"
+          ],
+          "method": "obstacle-informed corridor search"
+        }
+      ],
+      "summary": {
+        "footprints": 93,
+        "fixed_anchors": 8,
+        "pad_records": 348,
+        "copper_nets": 55,
+        "segments": 591,
+        "vias": 173,
+        "route_length_mm": 993.44,
+        "non_ground_links_attempted": 134,
+        "non_ground_grid_success": 130,
+        "non_ground_geometric_links_connected": 134,
+        "non_ground_geometric_links_required": 134,
+        "non_ground_nets_connected": 54,
+        "non_ground_nets_total": 54,
+        "ground": {
+          "terminals": 103,
+          "attached": 103,
+          "unattached": [],
+          "model_connected_groups": 1,
+          "largest_model_group": 103,
+          "plane_model_present": true
+        },
+        "new_copper_clearance_pairs": 0,
+        "new_copper_overlap_pairs": 0,
+        "native_pad_envelope_clearance_pairs": 5,
+        "hole_clearance_pairs": 0,
+        "edge_or_keepout_pairs": 0,
+        "movable_courtyard_overlaps": [],
+        "fixed_bbox_overlaps": [
+          [
+            "H1",
+            "J1",
+            11.865
+          ]
+        ]
+      },
+      "planes": {
+        "layers": {
+          "In1.Cu": {
+            "area_mm2": 2125.38,
+            "area_fraction": 0.90974,
+            "components": 1,
+            "removed_floating_islands": 0,
+            "removed_area_mm2": 0,
+            "signal_track_count": 0,
+            "signal_length_mm": 0,
+            "incremental_track_void_area_mm2": 0.0
+          },
+          "In2.Cu": {
+            "area_mm2": 2117.364,
+            "area_fraction": 0.906309,
+            "components": 1,
+            "removed_floating_islands": 0,
+            "removed_area_mm2": 0,
+            "signal_track_count": 6,
+            "signal_length_mm": 18.477,
+            "incremental_track_void_area_mm2": 8.016
+          }
+        },
+        "critical_reference_projection": [
+          {
+            "layer": "F.Cu",
+            "reference": "In1.Cu",
+            "critical_centerline_mm": 105.147,
+            "projected_void_mm": 6.99,
+            "coverage_fraction": 0.933517
+          },
+          {
+            "layer": "B.Cu",
+            "reference": "In2.Cu",
+            "critical_centerline_mm": 2.814,
+            "projected_void_mm": 1.524,
+            "coverage_fraction": 0.458582
+          }
+        ],
+        "limitations": [
+          "Solid-connect 2D ground fill proxy using rounded envelope geometry; no thermal reliefs, minimum-neck or fabrication fill validation.",
+          "Ground-plane connectivity and projected centerline coverage are geometric indicators, not return-current or EMC validation.",
+          "Source drilled slots are approximated as circular holes."
+        ],
+        "inner2_new_track_void_crossing_by_critical_bottom_centerline_mm": 0.0
+      },
+      "errors": []
+    },
+    {
+      "allow": 1,
+      "order": [
+        10,
+        8
+      ],
+      "cost": 2515.628642487252,
+      "paths": [
+        {
+          "net": 10,
+          "name": "/CAN_TXD",
+          "width": 0.2,
+          "permission": 1,
+          "cost": 1315.4650788387082,
+          "terminals": [
+            "U1.1@79.137,60.975",
+            "U9.21@87.650,84.450"
+          ],
+          "method": "obstacle-informed corridor search"
+        },
+        {
+          "net": 8,
+          "name": "/CAN_RXD",
+          "width": 0.2,
+          "permission": 1,
+          "cost": 1200.1635636485437,
+          "terminals": [
+            "U1.4@79.137,59.025",
+            "U9.16@91.650,84.450"
+          ],
+          "method": "obstacle-informed corridor search"
+        }
+      ],
+      "summary": {
+        "footprints": 93,
+        "fixed_anchors": 8,
+        "pad_records": 348,
+        "copper_nets": 55,
+        "segments": 591,
+        "vias": 173,
+        "route_length_mm": 993.56,
+        "non_ground_links_attempted": 134,
+        "non_ground_grid_success": 130,
+        "non_ground_geometric_links_connected": 134,
+        "non_ground_geometric_links_required": 134,
+        "non_ground_nets_connected": 54,
+        "non_ground_nets_total": 54,
+        "ground": {
+          "terminals": 103,
+          "attached": 103,
+          "unattached": [],
+          "model_connected_groups": 1,
+          "largest_model_group": 103,
+          "plane_model_present": true
+        },
+        "new_copper_clearance_pairs": 0,
+        "new_copper_overlap_pairs": 0,
+        "native_pad_envelope_clearance_pairs": 5,
+        "hole_clearance_pairs": 0,
+        "edge_or_keepout_pairs": 0,
+        "movable_courtyard_overlaps": [],
+        "fixed_bbox_overlaps": [
+          [
+            "H1",
+            "J1",
+            11.865
+          ]
+        ]
+      },
+      "planes": {
+        "layers": {
+          "In1.Cu": {
+            "area_mm2": 2125.37,
+            "area_fraction": 0.909736,
+            "components": 1,
+            "removed_floating_islands": 0,
+            "removed_area_mm2": 0,
+            "signal_track_count": 0,
+            "signal_length_mm": 0,
+            "incremental_track_void_area_mm2": 0.0
+          },
+          "In2.Cu": {
+            "area_mm2": 2117.354,
+            "area_fraction": 0.906304,
+            "components": 1,
+            "removed_floating_islands": 0,
+            "removed_area_mm2": 0,
+            "signal_track_count": 6,
+            "signal_length_mm": 18.477,
+            "incremental_track_void_area_mm2": 8.016
+          }
+        },
+        "critical_reference_projection": [
+          {
+            "layer": "F.Cu",
+            "reference": "In1.Cu",
+            "critical_centerline_mm": 105.147,
+            "projected_void_mm": 6.99,
+            "coverage_fraction": 0.933517
+          },
+          {
+            "layer": "B.Cu",
+            "reference": "In2.Cu",
+            "critical_centerline_mm": 2.814,
+            "projected_void_mm": 1.524,
+            "coverage_fraction": 0.458582
+          }
+        ],
+        "limitations": [
+          "Solid-connect 2D ground fill proxy using rounded envelope geometry; no thermal reliefs, minimum-neck or fabrication fill validation.",
+          "Ground-plane connectivity and projected centerline coverage are geometric indicators, not return-current or EMC validation.",
+          "Source drilled slots are approximated as circular holes."
+        ],
+        "inner2_new_track_void_crossing_by_critical_bottom_centerline_mm": 0.0
+      },
+      "errors": []
+    },
+    {
+      "allow": 2,
+      "order": [
+        8,
+        10
+      ],
+      "cost": 1719.5719182205157,
+      "paths": [
+        {
+          "net": 8,
+          "name": "/CAN_RXD",
+          "width": 0.2,
+          "permission": 2,
+          "cost": 886.0989750055435,
+          "terminals": [
+            "U1.4@79.137,59.025",
+            "U9.16@91.650,84.450"
+          ],
+          "method": "obstacle-informed corridor search"
+        },
+        {
+          "net": 10,
+          "name": "/CAN_TXD",
+          "width": 0.2,
+          "permission": 2,
+          "cost": 833.4729432149721,
+          "terminals": [
+            "U1.1@79.137,60.975",
+            "U9.21@87.650,84.450"
+          ],
+          "method": "obstacle-informed corridor search"
+        }
+      ],
+      "summary": {
+        "footprints": 93,
+        "fixed_anchors": 8,
+        "pad_records": 348,
+        "copper_nets": 55,
+        "segments": 584,
+        "vias": 173,
+        "route_length_mm": 940.34,
+        "non_ground_links_attempted": 134,
+        "non_ground_grid_success": 130,
+        "non_ground_geometric_links_connected": 134,
+        "non_ground_geometric_links_required": 134,
+        "non_ground_nets_connected": 54,
+        "non_ground_nets_total": 54,
+        "ground": {
+          "terminals": 103,
+          "attached": 103,
+          "unattached": [],
+          "model_connected_groups": 1,
+          "largest_model_group": 103,
+          "plane_model_present": true
+        },
+        "new_copper_clearance_pairs": 0,
+        "new_copper_overlap_pairs": 0,
+        "native_pad_envelope_clearance_pairs": 5,
+        "hole_clearance_pairs": 0,
+        "edge_or_keepout_pairs": 0,
+        "movable_courtyard_overlaps": [],
+        "fixed_bbox_overlaps": [
+          [
+            "H1",
+            "J1",
+            11.865
+          ]
+        ]
+      },
+      "planes": {
+        "layers": {
+          "In1.Cu": {
+            "area_mm2": 2125.323,
+            "area_fraction": 0.909716,
+            "components": 1,
+            "removed_floating_islands": 0,
+            "removed_area_mm2": 0,
+            "signal_track_count": 0,
+            "signal_length_mm": 0,
+            "incremental_track_void_area_mm2": 0.0
+          },
+          "In2.Cu": {
+            "area_mm2": 2108.227,
+            "area_fraction": 0.902398,
+            "components": 1,
+            "removed_floating_islands": 0,
+            "removed_area_mm2": 0,
+            "signal_track_count": 12,
+            "signal_length_mm": 38.118,
+            "incremental_track_void_area_mm2": 17.096
+          }
+        },
+        "critical_reference_projection": [
+          {
+            "layer": "F.Cu",
+            "reference": "In1.Cu",
+            "critical_centerline_mm": 105.147,
+            "projected_void_mm": 6.99,
+            "coverage_fraction": 0.933517
+          },
+          {
+            "layer": "B.Cu",
+            "reference": "In2.Cu",
+            "critical_centerline_mm": 2.814,
+            "projected_void_mm": 1.524,
+            "coverage_fraction": 0.458582
+          }
+        ],
+        "limitations": [
+          "Solid-connect 2D ground fill proxy using rounded envelope geometry; no thermal reliefs, minimum-neck or fabrication fill validation.",
+          "Ground-plane connectivity and projected centerline coverage are geometric indicators, not return-current or EMC validation.",
+          "Source drilled slots are approximated as circular holes."
+        ],
+        "inner2_new_track_void_crossing_by_critical_bottom_centerline_mm": 0.0
+      },
+      "errors": []
+    },
+    {
+      "allow": 2,
+      "order": [
+        10,
+        8
+      ],
+      "cost": 1708.9026794049728,
+      "paths": [
+        {
+          "net": 10,
+          "name": "/CAN_TXD",
+          "width": 0.2,
+          "permission": 2,
+          "cost": 814.1729432149727,
+          "terminals": [
+            "U1.1@79.137,60.975",
+            "U9.21@87.650,84.450"
+          ],
+          "method": "obstacle-informed corridor search"
+        },
+        {
+          "net": 8,
+          "name": "/CAN_RXD",
+          "width": 0.2,
+          "permission": 2,
+          "cost": 894.72973619,
+          "terminals": [
+            "U1.4@79.137,59.025",
+            "U9.16@91.650,84.450"
+          ],
+          "method": "obstacle-informed corridor search"
+        }
+      ],
+      "summary": {
+        "footprints": 93,
+        "fixed_anchors": 8,
+        "pad_records": 348,
+        "copper_nets": 55,
+        "segments": 584,
+        "vias": 173,
+        "route_length_mm": 940.34,
+        "non_ground_links_attempted": 134,
+        "non_ground_grid_success": 130,
+        "non_ground_geometric_links_connected": 134,
+        "non_ground_geometric_links_required": 134,
+        "non_ground_nets_connected": 54,
+        "non_ground_nets_total": 54,
+        "ground": {
+          "terminals": 103,
+          "attached": 103,
+          "unattached": [],
+          "model_connected_groups": 1,
+          "largest_model_group": 103,
+          "plane_model_present": true
+        },
+        "new_copper_clearance_pairs": 0,
+        "new_copper_overlap_pairs": 0,
+        "native_pad_envelope_clearance_pairs": 5,
+        "hole_clearance_pairs": 0,
+        "edge_or_keepout_pairs": 0,
+        "movable_courtyard_overlaps": [],
+        "fixed_bbox_overlaps": [
+          [
+            "H1",
+            "J1",
+            11.865
+          ]
+        ]
+      },
+      "planes": {
+        "layers": {
+          "In1.Cu": {
+            "area_mm2": 2125.366,
+            "area_fraction": 0.909734,
+            "components": 1,
+            "removed_floating_islands": 0,
+            "removed_area_mm2": 0,
+            "signal_track_count": 0,
+            "signal_length_mm": 0,
+            "incremental_track_void_area_mm2": 0.0
+          },
+          "In2.Cu": {
+            "area_mm2": 2108.689,
+            "area_fraction": 0.902596,
+            "components": 1,
+            "removed_floating_islands": 0,
+            "removed_area_mm2": 0,
+            "signal_track_count": 12,
+            "signal_length_mm": 37.297,
+            "incremental_track_void_area_mm2": 16.677
+          }
+        },
+        "critical_reference_projection": [
+          {
+            "layer": "F.Cu",
+            "reference": "In1.Cu",
+            "critical_centerline_mm": 105.147,
+            "projected_void_mm": 6.99,
+            "coverage_fraction": 0.933517
+          },
+          {
+            "layer": "B.Cu",
+            "reference": "In2.Cu",
+            "critical_centerline_mm": 2.814,
+            "projected_void_mm": 1.524,
+            "coverage_fraction": 0.458582
+          }
+        ],
+        "limitations": [
+          "Solid-connect 2D ground fill proxy using rounded envelope geometry; no thermal reliefs, minimum-neck or fabrication fill validation.",
+          "Ground-plane connectivity and projected centerline coverage are geometric indicators, not return-current or EMC validation.",
+          "Source drilled slots are approximated as circular holes."
+        ],
+        "inner2_new_track_void_crossing_by_critical_bottom_centerline_mm": 0.0
+      },
+      "errors": []
+    }
+  ],
+  "selected": {
+    "allow": 2,
+    "order": [
+      10,
+      8
+    ],
+    "cost": 1708.9026794049728
+  },
+  "limits": "Bounded order and layer-policy comparison, no global optimality or electrical validation"
+}
