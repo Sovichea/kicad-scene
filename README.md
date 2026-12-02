@@ -395,4 +395,4 @@ Generated artifacts stay under `outputs/`, which is ignored by Git.
 
 ## Engineering agent skills
 
-The [engineering skill suite](skills/README.md) provides a coordinator and 12 specialist skills, with 185 selectively loaded topic references covering circuit design, PCB layout, SI, PI, RF, analog, EMC, power electronics, thermal, manufacturing and simulation. The scene engine remains independently installable. The skills provide guidance, not simulated/physical proof of electrical performance. Validate local skill structure with `python tools/validate_skills.py`.
+The [engineering skill suite](skills/README.md) provides a coordinator and 18 specialist skills, with 259 selectively loaded topic references covering electronics, PCB engineering, enclosure design, additive manufacturing, fastening, materials, mechanical manufacturing and simulation. Mechanical CAD and solvers are separate optional tools. The scene engine remains independently installable. The skills provide guidance, not simulated/physical proof of electrical performance. Validate local skill structure with `python tools/validate_skills.py`.

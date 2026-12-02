@@ -19,6 +19,12 @@ EXPECTED = {
     "kicad-thermal": 6,
     "kicad-manufacturing": 18,
     "kicad-simulation": 10,
+    "mechanical-enclosure": 16,
+    "mechanical-additive": 14,
+    "mechanical-fastening": 12,
+    "mechanical-materials": 10,
+    "mechanical-dfm": 12,
+    "mechanical-simulation": 10,
 }
 
 def main():
@@ -61,7 +67,7 @@ def main():
             rel = target.split("#", 1)[0]
             if rel and not (p.parent / rel).exists():
                 errors.append(f"{p}: broken relative link {target}")
-    if count != 185 or indexes != 19:
+    if count != 259 or indexes != 25:
         errors.append(f"coverage mismatch: {count} topics, {indexes} indexes")
     for error in errors:
         print(error, file=sys.stderr)

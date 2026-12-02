@@ -1,6 +1,6 @@
 ---
 name: kicad-engineering
-description: Design, inspect, modify and verify KiCad schematics, PCB layouts, symbols and footprints. Use for electrical engineering, component placement, routing, RF, high-speed digital, differential and analog circuits, power integrity, EMI/EMC, vias, grounding and manufacturing review using kicad-scene and native KiCad.
+description: Design, inspect, modify and verify KiCad schematics, PCB layouts, symbols and footprints. Use for electrical engineering, component placement, routing, RF, high-speed digital, differential and analog circuits, power integrity, EMI/EMC, vias, grounding and manufacturing review using kicad-scene and native KiCad. Coordinate PCB and enclosure, 3D printing, mechanical joints, material selection and electromechanical verification when relevant.
 ---
 
 # KiCad engineering
@@ -17,6 +17,10 @@ Use native KiCad files as the authority. kicad-scene is a read-only geometric in
 6. Apply targeted native edits or use appropriate KiCad authoring APIs. Preserve unrelated objects and constraints. Refill zones and rebuild the scene after actual edits.
 7. Compare baseline and final scenes with review, inspect relevant geometry and use suggest only for supported geometric defects. Independently run applicable native ERC/DRC including unconnected and schematic-parity findings. Review electrical design, SI/PI/EMC, mechanical and assembly requirements separately. Use selective render/STEP inspection if geometric or physical uncertainty remains.
 8. Report changes, design intent, sources, constraints, observed findings, calculations/simulations, pending checks and limitations. Never silently waive a requirement, change manufacturing rules to clear DRC, or fix unrelated baseline defects without scope justification.
+
+## Electromechanical workflow
+
+For an enclosure or product assembly, establish PCB/enclosure interface control before placement: board revision, outline, thickness, datums, mounting features, component/connector envelopes on both sides, plug/cable swept volumes, antenna keepouts, thermal paths, isolation and assembly access. Use populated KiCad STEP export with explicit coordinate transform and model-coverage audit; check native CAD solids and worst-case tolerances. Do not infer 3D fit from scene bounding boxes. Select exact production process/material and validate actual parts. Keep mechanical tools and optional solver dependencies separate from the scene engine.
 
 ## Reference routing
 
@@ -36,7 +40,7 @@ A geometric proxy (distance, loop area, route length) is not a measurement of im
 
 ## Specialist skill suite
 
-This skill coordinates a suite of 12 independently discoverable specialist skills. Load only those applicable to the actual task, then read their linked references on demand. When all skills are installed side by side, use the following local paths; if a specialist is unavailable, use the compact references above and obtain authoritative device guidance.
+This skill coordinates a suite of 18 independently discoverable specialist skills. Load only those applicable to the actual task, then read their linked references on demand. When all skills are installed side by side, use the following local paths; if a specialist is unavailable, use the compact references above and obtain authoritative device guidance.
 
 - [kicad-schematic](../kicad-schematic/SKILL.md): Design electronic circuit architecture and native KiCad schematics; use for requirements, power tree, component selection, interfaces, symbols, netlists, ERC and schematic-to-PCB parity.
 - [kicad-library](../kicad-library/SKILL.md): Create, inspect and validate KiCad symbols, footprints and project libraries; use for pin maps, package land patterns, pad numbering, paste, mask, courtyard and 3D fit.
@@ -52,3 +56,14 @@ This skill coordinates a suite of 12 independently discoverable specialist skill
 - [kicad-simulation](../kicad-simulation/SKILL.md): Plan, run and interpret circuit, parasitic, transmission-line, full-wave EM and thermal simulations for KiCad designs and engineering pattern validation.
 
 A net can require multiple specialties: for example, a USB-C interface may need schematic, SI, EMC, layout, power and manufacturing review. Resolve conflicts using the actual constraint and physical mechanism, not a majority of general guidelines. No specialist instruction overrides authoritative safety, device, interface or fabrication requirements.
+
+## Mechanical specializations
+
+- [mechanical-enclosure](../mechanical-enclosure/SKILL.md): Design electronic enclosures and integrated PCB assemblies; use for STEP integration, mounting, standoffs, connector cutouts, cable relief, lids, buttons, thermal airflow, sealing, RF, EMC, drop and serviceability.
+- [mechanical-additive](../mechanical-additive/SKILL.md): Design functional parts and enclosures for FFF/FDM, SLA, SLS and other additive processes; use for print orientation, anisotropy, layer settings, wall thickness, supports, tolerances, inserts, calibration and slicer validation.
+- [mechanical-fastening](../mechanical-fastening/SKILL.md): Design plastic and mechanical joints, snap fits, screws, inserts, bosses, captured nuts, press fits, adhesives, hinges and retention; use for force, strain, creep, fatigue and serviceable assemblies.
+- [mechanical-materials](../mechanical-materials/SKILL.md): Select and evaluate engineering materials for enclosures and printed or molded parts; use for PLA, PETG, ABS, ASA, PA, PC, TPU, composites, temperature, creep and environmental compatibility.
+- [mechanical-dfm](../mechanical-dfm/SKILL.md): Design mechanical products for manufacturing and assembly; use for injection molding, machining, sheet metal, tooling, draft, undercuts, tolerance stackups, drawings and production transition.
+- [mechanical-simulation](../mechanical-simulation/SKILL.md): Plan, execute and interpret structural, contact, fatigue, thermal, modal and tolerance simulations for CAD and PCB enclosures; use for snap-fit force/strain, bosses, load paths and reproducible validation.
+
+Select only the applicable mechanical skills; combine with RF, EMC, PCB layout, thermal and manufacturing as needed. For multi-domain changes, use the same PCB and CAD revisions and independently verify electrical, mechanical and product-level requirements.

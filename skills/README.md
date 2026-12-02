@@ -1,10 +1,10 @@
-# KiCad engineering skill suite
+# Electromechanical engineering skill suite
 
-13 Agent Skills (one coordinator and 12 specialists), 185 focused engineering topic references, 19 topic indexes, plus the original five consolidated PCB references in the coordinator. These are authored engineering checklists, not a simulation-validated pattern library or a comprehensive normative standards collection.
+19 Agent Skills (one coordinator and 18 specialists), 259 focused engineering topic references (185 electrical and 74 mechanical), 25 topic indexes, plus the original five consolidated PCB references in the coordinator. These are authored engineering checklists, not a simulation-validated pattern library or a comprehensive normative standards collection.
 
 ## Installation and use
 
-Copy the complete set of 13 skill directories into a supported client's documented skills directory, keeping directory names and relative paths intact. Each specialist has its own local references, so it can also be installed separately. See the [Agent Skills specification](https://agentskills.io/specification). The repository does not yet provide automatic toolchain provisioning or verified agent-client installation adapters. Discover installed tools and validate capabilities before use. Do not install optional solvers for unrelated tasks.
+Copy the complete set of 19 skill directories into a supported client's documented skills directory, keeping directory names and relative paths intact. Each specialist has its own local references, so it can also be installed separately. See the [Agent Skills specification](https://agentskills.io/specification). The repository does not yet provide automatic toolchain provisioning or verified agent-client installation adapters. Discover installed tools and validate capabilities before use. Do not install optional solvers for unrelated tasks.
 
 Start with [kicad-engineering](kicad-engineering/SKILL.md) for a cross-domain task; activate only the necessary specialists. Follow local topic links rather than reading all references. The existing coordinator's [PCB source registry](kicad-engineering/references/pcb/sources.md) and topic-specific publisher links are starting points. Source links are not a claim that every referenced document was read in full; exact device and standard requirements must be retrieved and checked before deriving numeric constraints.
 
@@ -23,9 +23,17 @@ Start with [kicad-engineering](kicad-engineering/SKILL.md) for a cross-domain ta
 | [kicad-thermal](kicad-thermal/SKILL.md) | thermal | 6 |
 | [kicad-manufacturing](kicad-manufacturing/SKILL.md) | manufacturing, testing | 18 |
 | [kicad-simulation](kicad-simulation/SKILL.md) | simulation | 10 |
+| [mechanical-enclosure](mechanical-enclosure/SKILL.md) | enclosure | 16 |
+| [mechanical-additive](mechanical-additive/SKILL.md) | additive | 14 |
+| [mechanical-fastening](mechanical-fastening/SKILL.md) | fastening | 12 |
+| [mechanical-materials](mechanical-materials/SKILL.md) | materials | 10 |
+| [mechanical-dfm](mechanical-dfm/SKILL.md) | dfm | 12 |
+| [mechanical-simulation](mechanical-simulation/SKILL.md) | simulation | 10 |
+
+For mechanical work, see the [mechanical engineering source registry](mechanical-sources.md). Use native parametric CAD and populated KiCad STEP assemblies with explicit units, datums and tolerance/assembly checks. Mechanical tools, slicers and solvers are optional and separate from the read-only scene engine.
 
 ## Validation and limitations
 
-Run `python tools/validate_skills.py` to check expected coverage, required frontmatter, relative links, unique filenames and required topic sections. This is structural validation only. Each reference distinguishes practices, inspection/acceptance, limitations and sources; numerical constraints remain project-specific. Engineering review, client activation testing, native KiCad verification and actual simulations remain separate validation steps. Do not claim the skill suite improves agent design quality until controlled held-out benchmarks demonstrate it.
+Run `python tools/validate_skills.py` to check expected coverage, required frontmatter, relative links and required topic sections. This is structural validation only. Each reference distinguishes practices, inspection/acceptance, limitations and sources; numerical constraints remain project-specific. Engineering review, client activation testing, native KiCad/CAD verification, manufactured-part tests and actual simulations remain separate validation steps. Do not claim the skill suite improves agent design quality until controlled held-out benchmarks demonstrate it.
 
 The planned native KiCad and simulation-backed pattern library remains a separate research task. Keep the core engine independent, dependency-free and read-only.
