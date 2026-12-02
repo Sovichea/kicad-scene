@@ -376,6 +376,33 @@ def validate_check(root: Path, pattern_id: str, check_id: str, check: dict, erro
                 errors.append(
                     f"{label}: assembly motion must be a separate gate, not a pass flag"
                 )
+    elif kind == "p11_connectivity":
+        if json_data is None:
+            errors.append(f"{label}: connectivity check without JSON evidence")
+        else:
+            variants = json_data.get("variants", {})
+            for name in ("kelvin", "shared"):
+                connectivity = variants.get(name, {}).get("connectivity", {})
+                pads = connectivity.get("pads", {})
+                checks = connectivity.get("checks", {})
+                if checks.get("all_checks") is not True:
+                    errors.append(f"{label}: {name} connectivity checks did not pass")
+                if not all(
+                    finite_number(pads.get(key, {}).get("connected_tracks"))
+                    for key in ("R1.1", "R1.2", "R1.3", "R1.4", "J1.1", "J1.2", "J2.1", "J2.2")
+                ):
+                    errors.append(f"{label}: {name} connectivity pad data is incomplete")
+                    continue
+                if name == "kelvin":
+                    if pads["R1.2"]["connected_tracks"] < 1 or pads["R1.3"]["connected_tracks"] < 1:
+                        errors.append(f"{label}: kelvin sense pads are not connected")
+                    if pads["J2.1"]["net"] != "SENSE_P" or pads["J2.2"]["net"] != "SENSE_N":
+                        errors.append(f"{label}: kelvin connector is not on the sense nets")
+                else:
+                    if pads["R1.2"]["connected_tracks"] != 0 or pads["R1.3"]["connected_tracks"] != 0:
+                        errors.append(f"{label}: shared sense pads must remain floating")
+                    if pads["J2.1"]["net"] != "FORCE_P" or pads["J2.2"]["net"] != "FORCE_N":
+                        errors.append(f"{label}: shared taps are not on the force nets")
     elif kind == "component_coverage":
         if json_data is None:
             errors.append(f"{label}: coverage check without JSON evidence")

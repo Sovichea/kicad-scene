@@ -36,6 +36,7 @@ COPPER_TCR = 0.00393
 COPPER_THICKNESS = 0.035
 TAP_P = (8.0, 6.0)
 TAP_N = (12.0, 15.0)
+PAD_TOLERANCE_MM = 0.05
 
 
 def sha256(path: Path) -> str:
@@ -49,6 +50,74 @@ def path_resistance(board, net: str, start, end) -> dict:
         "length_mm": sum(track.length for track in path),
         "resistance_ohm": resistance,
         "segments": [{"length_mm": track.length, "width_mm": track.width} for track in path],
+    }
+
+
+def pad_connections(board, ref: str, number: str):
+    pad = board.footprints[ref].pads[number]
+    tracks = [
+        track for track in board.tracks
+        if track.net == pad.net and (
+            math.dist(track.start, pad.at) <= PAD_TOLERANCE_MM
+            or math.dist(track.end, pad.at) <= PAD_TOLERANCE_MM
+        )
+    ]
+    return pad, tracks
+
+
+def connectivity(board, variant: str) -> dict:
+    pads = {}
+    for ref, number in (
+        ("R1", "1"), ("R1", "2"), ("R1", "3"), ("R1", "4"),
+        ("J1", "1"), ("J1", "2"), ("J2", "1"), ("J2", "2"),
+    ):
+        pad, tracks = pad_connections(board, ref, number)
+        pads[f"{ref}.{number}"] = {
+            "net": pad.net,
+            "connected_tracks": len(tracks),
+            "at_mm": [round(pad.at[0], 4), round(pad.at[1], 4)],
+        }
+    force_path = all(
+        pads[key]["connected_tracks"] >= 1
+        for key in ("R1.1", "R1.4", "J1.1", "J1.2")
+    )
+    if variant == "kelvin":
+        checks = {
+            "kelvin_sense_pads_connected": (
+                pads["R1.2"]["connected_tracks"] >= 1
+                and pads["R1.3"]["connected_tracks"] >= 1
+            ),
+            "kelvin_sense_connector_connected": (
+                pads["J2.1"]["connected_tracks"] >= 1
+                and pads["J2.2"]["connected_tracks"] >= 1
+            ),
+            "kelvin_sense_nets": (
+                pads["R1.2"]["net"] == "SENSE_P"
+                and pads["R1.3"]["net"] == "SENSE_N"
+                and pads["J2.1"]["net"] == "SENSE_P"
+                and pads["J2.2"]["net"] == "SENSE_N"
+            ),
+            "force_path_connected": force_path,
+        }
+    else:
+        checks = {
+            "shared_sense_pads_floating": (
+                pads["R1.2"]["connected_tracks"] == 0
+                and pads["R1.3"]["connected_tracks"] == 0
+            ),
+            "shared_taps_on_force": (
+                pads["J2.1"]["net"] == "FORCE_P"
+                and pads["J2.2"]["net"] == "FORCE_N"
+                and pads["J2.1"]["connected_tracks"] >= 1
+                and pads["J2.2"]["connected_tracks"] >= 1
+            ),
+            "force_path_connected": force_path,
+        }
+    checks["all_checks"] = all(checks.values())
+    return {
+        "pad_tolerance_mm": PAD_TOLERANCE_MM,
+        "pads": pads,
+        "checks": checks,
     }
 
 
@@ -184,6 +253,7 @@ def main() -> int:
             "board": str(board_path.relative_to(ROOT)),
             "board_sha256": sha256(board_path),
             "model": model,
+            "connectivity": connectivity(board, name),
             "max_error_percent_20c": error_20,
             "max_error_percent_45c": error_45,
             "predicted_extra_copper_error_percent_20c": predicted_20,
@@ -215,6 +285,27 @@ def main() -> int:
         "The Kelvin variant uses the shunt's dedicated sense pads. The shared variant taps the force traces, "
         "so the measured voltage includes the copper drop between the tap and the shunt. "
         "The shunt TCR is assumed, not measured. This is not a calibrated current-sense accuracy claim.",
+        "",
+        "## Native connectivity",
+        "",
+        "| variant | R1.2 tracks | R1.3 tracks | J2.1 tracks | J2.2 tracks | checks |",
+        "| --- | ---: | ---: | ---: | ---: | --- |",
+    ]
+    for name in ("kelvin", "shared"):
+        pads = result["variants"][name]["connectivity"]["pads"]
+        checks = result["variants"][name]["connectivity"]["checks"]
+        lines.append(
+            f"| {name} | {pads['R1.2']['connected_tracks']} | "
+            f"{pads['R1.3']['connected_tracks']} | "
+            f"{pads['J2.1']['connected_tracks']} | "
+            f"{pads['J2.2']['connected_tracks']} | "
+            f"{'pass' if checks['all_checks'] else 'fail'} |"
+        )
+    lines += [
+        "",
+        "Connectivity uses actual track endpoints within 0.05 mm of the pad centre. "
+        "Net names alone are not accepted as proof of connection. The shared variant "
+        "intentionally leaves the shunt sense pads floating and taps the force traces at J2.",
     ]
     (EVIDENCE / "P11-REPORT.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(json.dumps(result["comparison"], indent=2))

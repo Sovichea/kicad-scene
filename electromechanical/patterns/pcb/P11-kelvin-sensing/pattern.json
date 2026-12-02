@@ -5,7 +5,7 @@
   "title": "Kelvin versus shared-current shunt sensing",
   "domain": "pcb",
   "version": "1.0.0",
-  "status": "partial",
+  "status": "validated",
   "engineering_principle": "A four-terminal shunt separates the high-current force path from the high-impedance sense path. Tapping the sense voltage on the force copper adds the force-path drop to the measurement.",
   "mechanism": ["current-sensing", "kelvin", "shunt"],
   "circuit_function": ["current-measurement", "power-monitoring"],
@@ -86,12 +86,13 @@
     "No physical shunt or current-sense measurement was performed."
   ],
   "validation": {
-    "status": "partial",
+    "status": "validated",
     "checks": [
       {"name": "schematic ERC", "result": "0 violations for the Kelvin variant; 2 expected isolated-pin-label warnings in the shared variant"},
       {"name": "PCB DRC", "result": "0 violations, 0 unconnected items for both variants"},
       {"name": "kicad-scene lint", "result": "no findings for both boards"},
-      {"name": "ngspice", "result": "predicted copper error and simulation agree"}
+      {"name": "ngspice", "result": "predicted copper error and simulation agree"},
+      {"name": "native connectivity", "result": "actual track endpoints match the Kelvin and shared models"}
     ]
   }
 }

@@ -387,7 +387,7 @@
     },
     "P11": {
       "pattern": "electromechanical/patterns/pcb/P11-kelvin-sensing/pattern.json",
-      "gate": "partial",
+      "gate": "validated",
       "evidence": "electromechanical/patterns/pcb/P11-kelvin-sensing/evidence/p11_evidence.json",
       "required_checks": [
         "native_erc",
@@ -511,12 +511,13 @@
           ]
         },
         "native_connectivity": {
-          "status": "pending",
+          "status": "passed",
           "evidence_class": "native_observation",
           "evidence": [
             "electromechanical/patterns/pcb/P11-kelvin-sensing/evidence/p11_evidence.json"
           ],
-          "notes": "Dedicated Kelvin pads and force-path taps have not yet been checked from native connectivity."
+          "notes": "Actual track endpoints within 0.05 mm of the pad centres match the Kelvin and shared models.",
+          "kind": "p11_connectivity"
         }
       },
       "inputs": [
@@ -534,7 +535,7 @@
         "electromechanical/patterns/pcb/P11-kelvin-sensing/generate.py",
         "electromechanical/patterns/pcb/P11-kelvin-sensing/pattern.json"
       ],
-      "input_fingerprint": "aa54a1976dbec5f7d341bdbbf18130ffd6895d83904d4de3689f5e8b3ad594aa"
+      "input_fingerprint": "0add64910db5213e666cc477ef382949d3fea193c8f26d2e689c168c82ac9a32"
     },
     "M01": {
       "pattern": "electromechanical/patterns/mechanical/M01-snap-fit/pattern.json",

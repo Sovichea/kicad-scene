@@ -27,6 +27,82 @@
         "sense_p_ohm": 0.05386057142857141,
         "sense_n_ohm": 0.05253371674285713
       },
+      "connectivity": {
+        "pad_tolerance_mm": 0.05,
+        "pads": {
+          "R1.1": {
+            "net": "FORCE_P",
+            "connected_tracks": 1,
+            "at_mm": [
+              14.3,
+              8.625
+            ]
+          },
+          "R1.2": {
+            "net": "SENSE_P",
+            "connected_tracks": 1,
+            "at_mm": [
+              15.7,
+              8.625
+            ]
+          },
+          "R1.3": {
+            "net": "SENSE_N",
+            "connected_tracks": 1,
+            "at_mm": [
+              15.7,
+              11.375
+            ]
+          },
+          "R1.4": {
+            "net": "FORCE_N",
+            "connected_tracks": 1,
+            "at_mm": [
+              14.3,
+              11.375
+            ]
+          },
+          "J1.1": {
+            "net": "FORCE_P",
+            "connected_tracks": 1,
+            "at_mm": [
+              3.0,
+              6.0
+            ]
+          },
+          "J1.2": {
+            "net": "FORCE_N",
+            "connected_tracks": 1,
+            "at_mm": [
+              3.0,
+              8.54
+            ]
+          },
+          "J2.1": {
+            "net": "SENSE_P",
+            "connected_tracks": 1,
+            "at_mm": [
+              27.0,
+              10.0
+            ]
+          },
+          "J2.2": {
+            "net": "SENSE_N",
+            "connected_tracks": 1,
+            "at_mm": [
+              27.0,
+              12.54
+            ]
+          }
+        },
+        "checks": {
+          "kelvin_sense_pads_connected": true,
+          "kelvin_sense_connector_connected": true,
+          "kelvin_sense_nets": true,
+          "force_path_connected": true,
+          "all_checks": true
+        }
+      },
       "max_error_percent_20c": 7.692307918843584e-07,
       "max_error_percent_45c": 0.1250007272727222,
       "predicted_extra_copper_error_percent_20c": 0.0,
@@ -45,6 +121,81 @@
         "rest_n_ohm": 0.006763292754151509,
         "sense_p_ohm": 0.07125714285714284,
         "sense_n_ohm": 0.05862742857142855
+      },
+      "connectivity": {
+        "pad_tolerance_mm": 0.05,
+        "pads": {
+          "R1.1": {
+            "net": "FORCE_P",
+            "connected_tracks": 1,
+            "at_mm": [
+              14.3,
+              8.625
+            ]
+          },
+          "R1.2": {
+            "net": "SENSE_P",
+            "connected_tracks": 0,
+            "at_mm": [
+              15.7,
+              8.625
+            ]
+          },
+          "R1.3": {
+            "net": "SENSE_N",
+            "connected_tracks": 0,
+            "at_mm": [
+              15.7,
+              11.375
+            ]
+          },
+          "R1.4": {
+            "net": "FORCE_N",
+            "connected_tracks": 1,
+            "at_mm": [
+              14.3,
+              11.375
+            ]
+          },
+          "J1.1": {
+            "net": "FORCE_P",
+            "connected_tracks": 1,
+            "at_mm": [
+              3.0,
+              6.0
+            ]
+          },
+          "J1.2": {
+            "net": "FORCE_N",
+            "connected_tracks": 1,
+            "at_mm": [
+              3.0,
+              8.54
+            ]
+          },
+          "J2.1": {
+            "net": "FORCE_P",
+            "connected_tracks": 1,
+            "at_mm": [
+              27.0,
+              10.0
+            ]
+          },
+          "J2.2": {
+            "net": "FORCE_N",
+            "connected_tracks": 1,
+            "at_mm": [
+              27.0,
+              12.54
+            ]
+          }
+        },
+        "checks": {
+          "shared_sense_pads_floating": true,
+          "shared_taps_on_force": true,
+          "force_path_connected": true,
+          "all_checks": true
+        }
       },
       "max_error_percent_20c": 72.92800577777778,
       "max_error_percent_45c": 80.21818225,

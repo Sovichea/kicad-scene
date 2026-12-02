@@ -245,7 +245,7 @@
       "slug": "kelvin-sensing",
       "title": "Kelvin versus shared-current shunt sensing",
       "domain": "pcb",
-      "status": "partial",
+      "status": "validated",
       "mechanism": [
         "current-sensing",
         "kelvin",
@@ -277,7 +277,7 @@
         "force and sense trace separation"
       ],
       "path": "electromechanical/patterns/pcb/P11-kelvin-sensing/pattern.json",
-      "fingerprint_sha256": "0ccb971852f6f26d3d29e849cf6b07acdd159a045d6abd3a9ff809b68552c734"
+      "fingerprint_sha256": "9ed4aa2c4478508bce0ddcc0aaa76d530f1de820712281991d30e82235c496d8"
     }
   ]
 }

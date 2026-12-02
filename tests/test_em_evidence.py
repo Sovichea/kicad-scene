@@ -275,7 +275,7 @@ def test_committed_contract_gates():
         "P01": "validated",
         "P03": "partial",
         "P05": "blocked",
-        "P11": "partial",
+        "P11": "validated",
         "M01": "partial",
         "M02": "partial",
         "M03": "blocked",

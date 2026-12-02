@@ -127,16 +127,16 @@
     },
     {
       "pattern": "P11",
-      "gate": "partial",
+      "gate": "validated",
       "evidence": "electromechanical/patterns/pcb/P11-kelvin-sensing/evidence/p11_evidence.json",
-      "input_fingerprint": "aa54a1976dbec5f7d341bdbbf18130ffd6895d83904d4de3689f5e8b3ad594aa",
+      "input_fingerprint": "0add64910db5213e666cc477ef382949d3fea193c8f26d2e689c168c82ac9a32",
       "checks": {
         "native_erc": "passed",
         "native_drc": "passed",
         "dc_simulation": "passed",
         "analytic_limit": "passed",
         "temperature_sensitivity": "passed",
-        "native_connectivity": "pending"
+        "native_connectivity": "passed"
       },
       "files": [
         "electromechanical/patterns/pcb/P11-kelvin-sensing/design/kelvin/drc.json",
