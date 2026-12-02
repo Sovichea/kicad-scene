@@ -40,3 +40,8 @@ python -m unittest -v test_escape.py
 The fixture-only report matched the full-input local report exactly in this environment. Four regression tests passed. Do not feed fixture placement into the global router. For the whole-board run, the full downloaded experiment bundle includes the previous V2 baseline candidate, original geometry and all supporting scripts. Run `python escape_placement.py` without `--fixture`, `python apply_plan.py`, `python audit.py`, `python repair.py`, `python fill_planes.py`, `python audit.py`, `python finish.py`, `python make_viewer.py`. `candidate.json` and `audit.json` are final generated full-board evidence. Rebuild router.so from source; binaries are not committed. The local planner and replay adapter are isolated from core and use the prior experimental routing backend. No merge to main until user reviews the PoC. Stop at the demonstrated local feasibility result rather than forcing a production board.
 
 The branch contains the independently reproducible local fixture, local planner, C++ kernel, and integration adapter. The full-board V2 input and remaining backend/viewer files are distributed in the V3 experiment archive, not required for fixture-only tests. Do not run the integration adapter without the full experiment archive.
+
+
+## Layer-policy refinement (after V3)
+
+See [LAYER-POLICY.md](LAYER-POLICY.md) for the equal outer-layer routing cost fix and controlled CT200h rerun. The V3 table above is historical evidence. The added `route.py` and `repair.py` share the configured cost model; the full-board geometry and remaining support files are supplied in the updated experiment archive. This branch is still an experimental research branch, not a production PCB writer.

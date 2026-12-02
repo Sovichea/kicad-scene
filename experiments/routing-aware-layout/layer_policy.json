@@ -1,0 +1,7 @@
+{
+  "layer_costs": {"F.Cu": 1.0, "B.Cu": 1.0, "In2.Cu": 1.65},
+  "via_cost": 30.0,
+  "inner2_via_extra": 12.0,
+  "bend_cost": 5.0,
+  "extra_45_degree_turn_cost": 3.0
+}
