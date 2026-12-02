@@ -1,0 +1,1397 @@
+{
+  "schema": "native-pcb-export-report/1",
+  "status": "structural_roundtrip_passed_native_verification_pending",
+  "source_revision": "ff67019d3ece50f9f83f6afc1f8d4b627c92ecb7",
+  "source_blob": "33f158bdb656fa5f3c8be2e1bdbf28cdd2d03809",
+  "candidate_sha256": "ae074b7218b11964c8d5aa7fec64bbd53140c7375c85eff2af5a74ab01b12ec0",
+  "native_format": "20260206",
+  "footprints": 93,
+  "pad_records": 348,
+  "named_nets": 92,
+  "changed_poses": 85,
+  "fixed_anchors": [
+    "AE1",
+    "AE2",
+    "H1",
+    "H2",
+    "J1",
+    "J3",
+    "SW3",
+    "U9"
+  ],
+  "native_locked_footprints": 7,
+  "preserved_unpositioned_properties": 76,
+  "max_pad_center_error_mm": 0.0005000000000023874,
+  "tracks": 598,
+  "vias": 174,
+  "power_zone_outlines": 18,
+  "reference_zone_outlines": 2,
+  "duplicate_rounded_adjacent_vertices_removed": 20,
+  "removed_old_segments": 741,
+  "removed_old_vias": 274,
+  "removed_old_zones": 6,
+  "removed_empty_groups": 1,
+  "preserved_native_footprint_data_except_poses_and_text_pad_angles": true,
+  "serialized_ast_roundtrip": true,
+  "unique_uuid_count": 2438,
+  "poses": [
+    {
+      "ref": "AE1",
+      "before": [
+        104.7,
+        75.7,
+        0
+      ],
+      "after": [
+        104.7,
+        75.7,
+        0
+      ],
+      "fixed": true
+    },
+    {
+      "ref": "AE2",
+      "before": [
+        55.6,
+        93.5,
+        0
+      ],
+      "after": [
+        55.6,
+        93.5,
+        0
+      ],
+      "fixed": true
+    },
+    {
+      "ref": "C1",
+      "before": [
+        74.88,
+        63.5,
+        0
+      ],
+      "after": [
+        81,
+        60.2,
+        270
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C2",
+      "before": [
+        78.12,
+        63.5,
+        0
+      ],
+      "after": [
+        77.5,
+        62.7,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C15",
+      "before": [
+        90.4,
+        73,
+        0
+      ],
+      "after": [
+        89,
+        66,
+        90
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C16",
+      "before": [
+        93.6,
+        73,
+        0
+      ],
+      "after": [
+        88.5,
+        69,
+        180
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C17",
+      "before": [
+        96.8,
+        73,
+        0
+      ],
+      "after": [
+        87,
+        66,
+        90
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C18",
+      "before": [
+        101.3,
+        71.2,
+        -90
+      ],
+      "after": [
+        102.9,
+        69.3,
+        -90
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C19",
+      "before": [
+        103.2,
+        72.65,
+        0
+      ],
+      "after": [
+        104.5,
+        72,
+        270
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C20",
+      "before": [
+        64.6,
+        81.9,
+        90
+      ],
+      "after": [
+        67.2,
+        83.6,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C21",
+      "before": [
+        63.85,
+        79.75,
+        -90
+      ],
+      "after": [
+        63.98,
+        80.2,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C22",
+      "before": [
+        58.3,
+        79.75,
+        90
+      ],
+      "after": [
+        61.4,
+        79.6,
+        180
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C23",
+      "before": [
+        59.7,
+        90.08,
+        -90
+      ],
+      "after": [
+        61.9,
+        88.5,
+        -90
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C24",
+      "before": [
+        60.8,
+        90.08,
+        -90
+      ],
+      "after": [
+        60.9,
+        88.5,
+        -90
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C25",
+      "before": [
+        59.8,
+        81.85,
+        90
+      ],
+      "after": [
+        67.5,
+        84.8,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C26",
+      "before": [
+        65.7,
+        81.9,
+        90
+      ],
+      "after": [
+        63,
+        78.3,
+        270
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C27",
+      "before": [
+        57.6,
+        84.3,
+        0
+      ],
+      "after": [
+        59.65,
+        83,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C28",
+      "before": [
+        57.6,
+        87.1,
+        0
+      ],
+      "after": [
+        59.65,
+        86,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C29",
+      "before": [
+        57.55,
+        81.95,
+        0
+      ],
+      "after": [
+        57.7,
+        81.6,
+        180
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C30",
+      "before": [
+        56.4,
+        89.4,
+        180
+      ],
+      "after": [
+        57.7,
+        87,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C31",
+      "before": [
+        56.4,
+        91.1,
+        180
+      ],
+      "after": [
+        57.6,
+        89.3,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C32",
+      "before": [
+        58,
+        93.5,
+        90
+      ],
+      "after": [
+        55.9,
+        91.4,
+        90
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C33",
+      "before": [
+        61.9,
+        90.08,
+        -90
+      ],
+      "after": [
+        59.9,
+        87.5,
+        -90
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C34",
+      "before": [
+        63,
+        90.08,
+        -90
+      ],
+      "after": [
+        64.4,
+        88.5,
+        -90
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C35",
+      "before": [
+        64.1,
+        90.08,
+        -90
+      ],
+      "after": [
+        62.9,
+        90,
+        180
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C36",
+      "before": [
+        90.3,
+        82.35,
+        0
+      ],
+      "after": [
+        92.3,
+        81.5,
+        90
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C37",
+      "before": [
+        93.7,
+        82.35,
+        0
+      ],
+      "after": [
+        95.3,
+        82.5,
+        180
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C38",
+      "before": [
+        98,
+        89.1,
+        -90
+      ],
+      "after": [
+        95.3,
+        81,
+        180
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C39",
+      "before": [
+        98,
+        91.3,
+        -90
+      ],
+      "after": [
+        90.3,
+        83,
+        180
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C40",
+      "before": [
+        98,
+        84.3,
+        -90
+      ],
+      "after": [
+        97.8,
+        87.2,
+        -90
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C41",
+      "before": [
+        82,
+        90.6,
+        -90
+      ],
+      "after": [
+        77.5,
+        83.5,
+        -90
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C42",
+      "before": [
+        79.5,
+        65.8,
+        180
+      ],
+      "after": [
+        76.7,
+        70.2,
+        180
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C43",
+      "before": [
+        81.45,
+        68,
+        180
+      ],
+      "after": [
+        80.5,
+        73,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C44",
+      "before": [
+        86.15,
+        65.2,
+        0
+      ],
+      "after": [
+        83.2,
+        67.9,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C45",
+      "before": [
+        87.5,
+        68.05,
+        90
+      ],
+      "after": [
+        83.2,
+        70.4,
+        270
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C46",
+      "before": [
+        91.2,
+        77,
+        0
+      ],
+      "after": [
+        85.9,
+        76.5,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "C47",
+      "before": [
+        70,
+        79,
+        0
+      ],
+      "after": [
+        78,
+        75.5,
+        90
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "D1",
+      "before": [
+        70,
+        58.6,
+        0
+      ],
+      "after": [
+        72.5,
+        59,
+        180
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "D2",
+      "before": [
+        103.1,
+        74,
+        180
+      ],
+      "after": [
+        103,
+        77.5,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "D3",
+      "before": [
+        99.9,
+        77.9,
+        -90
+      ],
+      "after": [
+        98.2,
+        79,
+        90
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "D4",
+      "before": [
+        64.45,
+        67,
+        180
+      ],
+      "after": [
+        64.8,
+        69.3,
+        180
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "D5",
+      "before": [
+        84.25,
+        62.4,
+        180
+      ],
+      "after": [
+        73.2,
+        66.5,
+        180
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "F1",
+      "before": [
+        65,
+        62.5,
+        180
+      ],
+      "after": [
+        65.4,
+        62.3,
+        180
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "H1",
+      "before": [
+        58.25,
+        54.25,
+        0
+      ],
+      "after": [
+        58.25,
+        54.25,
+        0
+      ],
+      "fixed": true
+    },
+    {
+      "ref": "H2",
+      "before": [
+        102.75,
+        90.75,
+        0
+      ],
+      "after": [
+        102.75,
+        90.75,
+        0
+      ],
+      "fixed": true
+    },
+    {
+      "ref": "J1",
+      "before": [
+        80,
+        50,
+        0
+      ],
+      "after": [
+        80,
+        50,
+        0
+      ],
+      "fixed": true
+    },
+    {
+      "ref": "J3",
+      "before": [
+        75.48,
+        91.325,
+        0
+      ],
+      "after": [
+        75.48,
+        91.325,
+        0
+      ],
+      "fixed": true
+    },
+    {
+      "ref": "L1",
+      "before": [
+        57.6,
+        83.1,
+        180
+      ],
+      "after": [
+        59.65,
+        81.6,
+        180
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "L2",
+      "before": [
+        57.6,
+        85.7,
+        0
+      ],
+      "after": [
+        59.65,
+        84.5,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "L3",
+      "before": [
+        58,
+        88.7,
+        90
+      ],
+      "after": [
+        57.7,
+        85.5,
+        90
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "L4",
+      "before": [
+        58,
+        91.2,
+        90
+      ],
+      "after": [
+        55.9,
+        87.7,
+        90
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "L5",
+      "before": [
+        85.9,
+        73.6,
+        -90
+      ],
+      "after": [
+        86.5,
+        73,
+        -90
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "Q1",
+      "before": [
+        87,
+        79.4,
+        0
+      ],
+      "after": [
+        84,
+        65,
+        180
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "R1",
+      "before": [
+        66,
+        58.6,
+        0
+      ],
+      "after": [
+        74,
+        61.7,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "R10",
+      "before": [
+        67.1,
+        81.3,
+        90
+      ],
+      "after": [
+        67,
+        81.5,
+        90
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "R11",
+      "before": [
+        94.2,
+        79,
+        0
+      ],
+      "after": [
+        92.5,
+        74,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "R12",
+      "before": [
+        102.7,
+        71.2,
+        -90
+      ],
+      "after": [
+        104.4,
+        69.8,
+        -90
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "R13",
+      "before": [
+        66.3,
+        87.95,
+        0
+      ],
+      "after": [
+        63,
+        88.3,
+        270
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "R15",
+      "before": [
+        98,
+        86.6,
+        -90
+      ],
+      "after": [
+        97.8,
+        89.2,
+        90
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "R16",
+      "before": [
+        66.3,
+        85.75,
+        0
+      ],
+      "after": [
+        89.5,
+        79.5,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "R17",
+      "before": [
+        66.3,
+        86.85,
+        0
+      ],
+      "after": [
+        88,
+        79.5,
+        90
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "R18",
+      "before": [
+        66.3,
+        89,
+        0
+      ],
+      "after": [
+        86.5,
+        79.5,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "R19",
+      "before": [
+        66.3,
+        84.6,
+        0
+      ],
+      "after": [
+        85,
+        79.5,
+        90
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "R20",
+      "before": [
+        81.3,
+        81.9,
+        0
+      ],
+      "after": [
+        94,
+        79.5,
+        90
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "R21",
+      "before": [
+        89,
+        58.2,
+        0
+      ],
+      "after": [
+        95.5,
+        79.5,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "R22",
+      "before": [
+        91.8,
+        58.2,
+        0
+      ],
+      "after": [
+        83.5,
+        79.5,
+        90
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "R23",
+      "before": [
+        86,
+        82.3,
+        0
+      ],
+      "after": [
+        91.5,
+        79,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "R24",
+      "before": [
+        78.94,
+        83.4625,
+        0
+      ],
+      "after": [
+        80.3,
+        83.2,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "R25",
+      "before": [
+        78.94,
+        84.5375,
+        0
+      ],
+      "after": [
+        80.3,
+        84.7,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "R26",
+      "before": [
+        68.9,
+        90.6,
+        -90
+      ],
+      "after": [
+        71.5,
+        85,
+        90
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "R27",
+      "before": [
+        99.7,
+        73.9,
+        -90
+      ],
+      "after": [
+        99.7,
+        78,
+        -90
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "R28",
+      "before": [
+        99.7,
+        80.7,
+        180
+      ],
+      "after": [
+        100.2,
+        80,
+        180
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "R29",
+      "before": [
+        99.7,
+        84.2,
+        0
+      ],
+      "after": [
+        98.3,
+        85.7,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "R30",
+      "before": [
+        72.6,
+        85.9,
+        180
+      ],
+      "after": [
+        73.5,
+        86,
+        180
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "R31",
+      "before": [
+        79.3,
+        85.9,
+        0
+      ],
+      "after": [
+        77.5,
+        86,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "R32",
+      "before": [
+        82,
+        88.5,
+        -90
+      ],
+      "after": [
+        78,
+        82,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "R33",
+      "before": [
+        73,
+        74.5,
+        -90
+      ],
+      "after": [
+        80,
+        75.5,
+        -90
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "R34",
+      "before": [
+        73,
+        78.2,
+        -90
+      ],
+      "after": [
+        82,
+        77.5,
+        -90
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "R35",
+      "before": [
+        73,
+        81.7,
+        -90
+      ],
+      "after": [
+        79,
+        78,
+        180
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "SW1",
+      "before": [
+        103.6,
+        80.45,
+        0
+      ],
+      "after": [
+        103.7,
+        80,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "SW2",
+      "before": [
+        103.6,
+        84.65,
+        0
+      ],
+      "after": [
+        103.7,
+        84.3,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "SW3",
+      "before": [
+        57.05,
+        66.9,
+        -90
+      ],
+      "after": [
+        57.05,
+        66.9,
+        -90
+      ],
+      "fixed": true
+    },
+    {
+      "ref": "TP1",
+      "before": [
+        102.25,
+        57,
+        0
+      ],
+      "after": [
+        103.8,
+        57.5,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "TP2",
+      "before": [
+        102.255545,
+        59.658426,
+        0
+      ],
+      "after": [
+        100.8,
+        59,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "TP7",
+      "before": [
+        105,
+        57,
+        0
+      ],
+      "after": [
+        103.8,
+        61.5,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "TP8",
+      "before": [
+        105.005545,
+        59.658426,
+        0
+      ],
+      "after": [
+        101.8,
+        54.5,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "U1",
+      "before": [
+        75,
+        60.5,
+        0
+      ],
+      "after": [
+        78,
+        60,
+        180
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "U7",
+      "before": [
+        94.5,
+        66.1,
+        0
+      ],
+      "after": [
+        96.2,
+        65.7,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "U8",
+      "before": [
+        61.8,
+        85.2,
+        180
+      ],
+      "after": [
+        63.5,
+        84.6,
+        180
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "U9",
+      "before": [
+        90.05,
+        92.05,
+        180
+      ],
+      "after": [
+        90.05,
+        92.05,
+        180
+      ],
+      "fixed": true
+    },
+    {
+      "ref": "U10",
+      "before": [
+        75.5,
+        84,
+        0
+      ],
+      "after": [
+        75.5,
+        83.7,
+        90
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "U11",
+      "before": [
+        84.7,
+        68,
+        0
+      ],
+      "after": [
+        80.7,
+        70.3,
+        0
+      ],
+      "fixed": false
+    },
+    {
+      "ref": "Y1",
+      "before": [
+        61.05,
+        78.95,
+        180
+      ],
+      "after": [
+        62.6,
+        75.5,
+        180
+      ],
+      "fixed": false
+    }
+  ],
+  "pending": [
+    "Native KiCad 10 open/load",
+    "Refill zones and compare actual copper",
+    "Native DRC, unconnected and schematic parity against source project",
+    "Silk/text and fabrication/assembly review",
+    "Agent-side electrical and EMC review"
+  ],
+  "limits": [
+    "Front-side templates, source format 20260206 named nets, rectangular outline, through vias and hole-free zone outlines only.",
+    "Zone cutouts and ground fills delegated to native refill; no filled-polygon parity claimed.",
+    "Native zone defaults: 0.2 mm clearance, 0.16 mm minimum thickness; actual copper may change on refill.",
+    "Structural roundtrip is not KiCad import or DRC."
+  ],
+  "tests": [
+    {
+      "name": "stale source",
+      "pass": true,
+      "error": "source fingerprint mismatch"
+    },
+    {
+      "name": "wrong layers",
+      "pass": true,
+      "error": "layer stack mismatch"
+    },
+    {
+      "name": "moved fixed anchor",
+      "pass": true,
+      "error": "fixed component moved AE1"
+    },
+    {
+      "name": "wrong pad net",
+      "pass": true,
+      "error": "pad net mismatch AE1"
+    },
+    {
+      "name": "wrong pad position",
+      "pass": true,
+      "error": "pad position mismatch AE1 0.09999999999999432"
+    },
+    {
+      "name": "unknown track net",
+      "pass": true,
+      "error": "invalid segment"
+    },
+    {
+      "name": "degenerate polygon",
+      "pass": true,
+      "error": "invalid rounded zone vertices"
+    },
+    {
+      "name": "missing footprint",
+      "pass": true,
+      "error": "footprint membership mismatch"
+    }
+  ],
+  "tests_passed": 8
+}

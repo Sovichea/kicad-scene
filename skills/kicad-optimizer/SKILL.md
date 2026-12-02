@@ -27,4 +27,8 @@ Use this skill only when the optional experimental optimizer is actually availab
 
 ## Current capability boundary
 
-The experimental branch contains versioned CT200h reports V3–V9. V9 demonstrates explicit scoped rip-up and restoration with actual-board paired-via routing. It does not yet implement automatic blocker selection, generic hierarchical floorplanning, arbitrary topology rerouting or unrestricted component relocation. Locate `experiments/routing-aware-layout/V9.md` and `negotiation_intent.json` in the repository if available. Do not mistake an installed skill for installed experimental code.
+The experimental branch contains versioned CT200h reports V3–V12. V9 demonstrates explicit scoped rip-up and restoration with actual-board paired-via routing. It does not yet implement automatic blocker selection, generic hierarchical floorplanning, arbitrary topology rerouting or unrestricted component relocation. Locate `experiments/routing-aware-layout/V9.md` and `negotiation_intent.json` in the repository if available. Do not mistake an installed skill for installed experimental code.
+
+## Native candidate export
+
+V12 provides a narrow optional template-backed native exporter. Check `experiments/routing-aware-layout/V12.md` and the supported source format. Verify source fingerprint and preserve native footprint, net and schematic identities. Export only to a separate candidate path; do not modify the user's native project. Generated zones are unfilled. Require actual native load, refill, DRC/unconnected and schematic parity before declaring native acceptance. Electrical and EMC assessment remain agent-owned.
