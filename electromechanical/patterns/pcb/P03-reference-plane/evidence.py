@@ -52,8 +52,13 @@ VARIANTS = {
 }
 EVIDENCE = HERE / "evidence"
 F_MAX = 6e9
-RESOLUTION = 400  # um
-FINE_RESOLUTION = 300  # um
+RESOLUTIONS = (400, 300, 200, 150)  # um
+CONVERGENCE = {
+    "s21_abs_delta_max": 0.01,
+    "s11_abs_delta_max": 0.02,
+    "penalty_db_delta_max": 0.1,
+}
+BOUNDARY = {"margin_um": 4000.0, "pml_layers": 12, "z_margin_um": 4000.0}
 ER = 4.4
 LOSS_TANGENT = 0.02
 
@@ -176,6 +181,7 @@ def write_csv(path: Path, f, s11, s21) -> None:
 
 def main() -> int:
     EVIDENCE.mkdir(parents=True, exist_ok=True)
+    labels = [f"{resolution}um" for resolution in RESOLUTIONS]
     result = {
         "schema": "em-evidence/1",
         "pattern": "P03",
@@ -183,73 +189,153 @@ def main() -> int:
         "solver": {"name": "openEMS", "version": "0.37.0", "csxcad": "0.7.0"},
         "geometry_source": "native KiCad filled F.Cu and B.Cu zones",
         "excitation": f"Gaussian, 1-{F_MAX/1e9:.0f} GHz, port 1",
-        "boundary_conditions": ["PML_8", "PML_8", "PML_8", "PML_8", "PEC", "MUR"],
+        "boundary_conditions": ["PML_8", "PML_8", "MUR", "MUR", "MUR", "MUR"],
         "material": {"substrate": "FR4", "epsilon_r": ER, "loss_tangent": LOSS_TANGENT, "metal": "PEC"},
+        "convergence_criteria": CONVERGENCE,
         "variants": {},
     }
     for name, board_path in VARIANTS.items():
         board = parse_board(board_path)
         variant = {"board": str(board_path.relative_to(ROOT)), "board_sha256": sha256(board_path)}
         runs = {}
-        for label, resolution in (("coarse", RESOLUTION), ("fine", FINE_RESOLUTION)):
+        for resolution, label in zip(RESOLUTIONS, labels):
             sim_path = EVIDENCE / name / f"sim_{label}"
             if sim_path.exists():
                 shutil.rmtree(sim_path)
             sim_path.mkdir(parents=True)
             print(f"P03 {name} {label}: {resolution} um mesh", flush=True)
-            frequency, s11, s21, geometry = evidence_model.build(board, sim_path.resolve(), resolution)
-            run = {
-                "frequency_hz": frequency,
-                "s11": s11,
-                "s21": s21,
-                "geometry": geometry,
-            }
+            frequency, s11, s21, geometry = evidence_model.build(
+                board, sim_path.resolve(), resolution
+            )
             run_dir = EVIDENCE / name / label
             run_dir.mkdir(parents=True, exist_ok=True)
-            write_csv(run_dir / "s_parameters.csv", run["frequency_hz"], run["s11"], run["s21"])
-            s21_at_5g = float(abs(run["s21"][np.argmin(abs(run["frequency_hz"] - 5e9))]))
-            s11_at_5g = float(abs(run["s11"][np.argmin(abs(run["frequency_hz"] - 5e9))]))
+            write_csv(run_dir / "s_parameters.csv", frequency, s11, s21)
+            s21_at_5g = float(abs(s21[np.argmin(abs(frequency - 5e9))]))
+            s11_at_5g = float(abs(s11[np.argmin(abs(frequency - 5e9))]))
             runs[label] = {
                 "mesh_resolution_um": resolution,
-                "geometry": run["geometry"],
+                "geometry": geometry,
                 "s21_at_5ghz": s21_at_5g,
                 "s11_at_5ghz": s11_at_5g,
-                "s21_min": float(np.min(np.abs(run["s21"]))),
-                "s21_min_frequency_hz": float(run["frequency_hz"][np.argmin(np.abs(run["s21"]))]),
-                "passivity_max": float(np.max(np.abs(run["s11"]) ** 2 + np.abs(run["s21"]) ** 2)),
+                "s21_min": float(np.min(np.abs(s21))),
+                "s21_min_frequency_hz": float(frequency[np.argmin(np.abs(s21))]),
+                "passivity_max": float(np.max(np.abs(s11) ** 2 + np.abs(s21) ** 2)),
             }
-            # Remove the large solver cache; committed CSV/JSON is the evidence.
             shutil.rmtree(sim_path, ignore_errors=True)
         variant["runs"] = runs
-        variant["mesh_convergence"] = {
-            "s21_abs_delta": abs(runs["fine"]["s21_at_5ghz"] - runs["coarse"]["s21_at_5ghz"]),
-            "s11_abs_delta": abs(runs["fine"]["s11_at_5ghz"] - runs["coarse"]["s11_at_5ghz"]),
-        }
         result["variants"][name] = variant
-        print(f"P03 {name}: S21(5 GHz)={runs['fine']['s21_at_5ghz']:.4f}, delta={variant['mesh_convergence']['s21_abs_delta']:.4f}", flush=True)
-    cont = result["variants"]["continuous"]["runs"]["fine"]
-    slot = result["variants"]["slot"]["runs"]["fine"]
-    result["comparison"] = {
-        "s21_at_5ghz": {"continuous": cont["s21_at_5ghz"], "slot": slot["s21_at_5ghz"]},
-        "s21_penalty_db": 20 * math.log10(slot["s21_at_5ghz"] / cont["s21_at_5ghz"]),
-        "s11_at_5ghz": {"continuous": cont["s11_at_5ghz"], "slot": slot["s11_at_5ghz"]},
-        "slot_min_s21": slot["s21_min"],
-        "slot_min_frequency_hz": slot["s21_min_frequency_hz"],
+        print(
+            f"P03 {name}: finest S21(5 GHz)={runs[labels[-1]]['s21_at_5ghz']:.4f}",
+            flush=True,
+        )
+
+    continuous = result["variants"]["continuous"]["runs"]
+    slot = result["variants"]["slot"]["runs"]
+    penalty_db = [
+        20 * math.log10(slot[label]["s21_at_5ghz"] / continuous[label]["s21_at_5ghz"])
+        for label in labels
+    ]
+    s21_deltas = [
+        abs(slot[current]["s21_at_5ghz"] - slot[previous]["s21_at_5ghz"])
+        for previous, current in zip(labels, labels[1:])
+    ]
+    s11_deltas = [
+        abs(slot[current]["s11_at_5ghz"] - slot[previous]["s11_at_5ghz"])
+        for previous, current in zip(labels, labels[1:])
+    ]
+    penalty_deltas = [abs(b - a) for a, b in zip(penalty_db, penalty_db[1:])]
+    convergence = {
+        "resolutions_um": list(RESOLUTIONS),
+        "s21_abs_deltas": s21_deltas,
+        "s11_abs_deltas": s11_deltas,
+        "penalty_db": penalty_db,
+        "penalty_db_deltas": penalty_deltas,
+        "s21_abs_delta": s21_deltas[-1],
+        "s11_abs_delta": s11_deltas[-1],
+        "penalty_db_delta": penalty_deltas[-1],
+        "criteria": CONVERGENCE,
     }
-    # Plots from the committed CSV data.
+    convergence["passed"] = (
+        convergence["s21_abs_delta"] <= CONVERGENCE["s21_abs_delta_max"]
+        and convergence["s11_abs_delta"] <= CONVERGENCE["s11_abs_delta_max"]
+        and convergence["penalty_db_delta"] <= CONVERGENCE["penalty_db_delta_max"]
+    )
+    result["mesh_convergence"] = convergence
+
+    boundary_sim = EVIDENCE / "slot" / "boundary_200um"
+    if boundary_sim.exists():
+        shutil.rmtree(boundary_sim)
+    boundary_sim.mkdir(parents=True)
+    print("P03 slot boundary sensitivity: 200 um, larger domain", flush=True)
+    board = parse_board(VARIANTS["slot"])
+    frequency, s11, s21, _ = evidence_model.build(
+        board, boundary_sim.resolve(), 200, **BOUNDARY
+    )
+    shutil.rmtree(boundary_sim, ignore_errors=True)
+    boundary_s21 = float(abs(s21[np.argmin(abs(frequency - 5e9))]))
+    boundary_s11 = float(abs(s11[np.argmin(abs(frequency - 5e9))]))
+    baseline = slot["200um"]
+    boundary = {
+        "configuration": BOUNDARY,
+        "s21_at_5ghz": boundary_s21,
+        "s11_at_5ghz": boundary_s11,
+        "s21_abs_delta": abs(boundary_s21 - baseline["s21_at_5ghz"]),
+        "s11_abs_delta": abs(boundary_s11 - baseline["s11_at_5ghz"]),
+        "criteria": CONVERGENCE,
+    }
+    boundary["passed"] = (
+        boundary["s21_abs_delta"] <= CONVERGENCE["s21_abs_delta_max"]
+        and boundary["s11_abs_delta"] <= CONVERGENCE["s11_abs_delta_max"]
+    )
+    result["boundary_sensitivity"] = boundary
+
+    finest = labels[-1]
+    cont = continuous[finest]
+    slot_finest = slot[finest]
+    result["comparison"] = {
+        "s21_at_5ghz": {
+            "continuous": cont["s21_at_5ghz"],
+            "slot": slot_finest["s21_at_5ghz"],
+        },
+        "s21_penalty_db": 20 * math.log10(
+            slot_finest["s21_at_5ghz"] / cont["s21_at_5ghz"]
+        ),
+        "s11_at_5ghz": {
+            "continuous": cont["s11_at_5ghz"],
+            "slot": slot_finest["s11_at_5ghz"],
+        },
+        "slot_min_s21": slot_finest["s21_min"],
+        "slot_min_frequency_hz": slot_finest["s21_min_frequency_hz"],
+        "finest_resolution_um": RESOLUTIONS[-1],
+    }
+
     sys.path.insert(0, str(ROOT / "electromechanical" / "lib"))
     from svg_plot import line_plot
 
     for name in VARIANTS:
-        rows = list(csv.DictReader((EVIDENCE / name / "fine" / "s_parameters.csv").open(encoding="utf-8")))
+        rows = list(csv.DictReader(
+            (EVIDENCE / name / finest / "s_parameters.csv").open(encoding="utf-8")
+        ))
         f = [float(row["frequency_hz"]) for row in rows]
         s11 = [float(row["s11_db"]) for row in rows]
         s21 = [float(row["s21_db"]) for row in rows]
-        line_plot(EVIDENCE / name / "s_parameters.svg",
-                  [("S11", list(zip(f, s11)), "#1f77b4"), ("S21", list(zip(f, s21)), "#d62728")],
-                  f"P03 {name}: full-wave S-parameters", "frequency (Hz)", "magnitude (dB)", x_log=True)
-    result["status"] = "complete"
-    (EVIDENCE / "p03_evidence.json").write_text(json.dumps(result, indent=2, default=float) + "\n", encoding="utf-8")
+        line_plot(
+            EVIDENCE / name / "s_parameters.svg",
+            [("S11", list(zip(f, s11)), "#1f77b4"),
+             ("S21", list(zip(f, s21)), "#d62728")],
+            f"P03 {name}: full-wave S-parameters",
+            "frequency (Hz)",
+            "magnitude (dB)",
+            x_log=True,
+        )
+
+    result["status"] = (
+        "complete" if convergence["passed"] and boundary["passed"] else "incomplete"
+    )
+    (EVIDENCE / "p03_evidence.json").write_text(
+        json.dumps(result, indent=2, default=float) + "\n", encoding="utf-8"
+    )
+
     lines = [
         "# P03 reference-plane evidence",
         "",
@@ -259,16 +345,41 @@ def main() -> int:
         "| --- | ---: | ---: | ---: |",
     ]
     for name in ("continuous", "slot"):
-        item = result["variants"][name]["runs"]["fine"]
-        lines.append(f"| {name} | {item['s21_at_5ghz']:.4f} | {item['s11_at_5ghz']:.4f} | {item['s21_min']:.4f} |")
+        item = result["variants"][name]["runs"][finest]
+        lines.append(
+            f"| {name} | {item['s21_at_5ghz']:.4f} | {item['s11_at_5ghz']:.4f} | "
+            f"{item['s21_min']:.4f} |"
+        )
     lines += [
         "",
         f"Slot penalty at 5 GHz: **{result['comparison']['s21_penalty_db']:.2f} dB**.",
-        f"Mesh convergence (coarse to fine) at 5 GHz: "
-        f"delta |S21| = {result['variants']['slot']['mesh_convergence']['s21_abs_delta']:.4f}.",
+        "",
+        "| mesh (um) | slot S21 | slot S11 | penalty (dB) |",
+        "| ---: | ---: | ---: | ---: |",
+    ]
+    for label, penalty in zip(labels, penalty_db):
+        lines.append(
+            f"| {label[:-2]} | {slot[label]['s21_at_5ghz']:.4f} | "
+            f"{slot[label]['s11_at_5ghz']:.4f} | {penalty:.3f} |"
+        )
+    lines += [
+        "",
+        f"Last successive delta: |S21| = {convergence['s21_abs_delta']:.4f}, "
+        f"|S11| = {convergence['s11_abs_delta']:.4f}, "
+        f"penalty = {convergence['penalty_db_delta']:.4f} dB.",
+        f"Convergence criteria: |S21| <= {CONVERGENCE['s21_abs_delta_max']}, "
+        f"|S11| <= {CONVERGENCE['s11_abs_delta_max']}, "
+        f"penalty <= {CONVERGENCE['penalty_db_delta_max']} dB. "
+        f"Passed: **{convergence['passed']}**.",
+        f"Boundary sensitivity at 200 um: |S21| delta = "
+        f"{boundary['s21_abs_delta']:.4f}, |S11| delta = "
+        f"{boundary['s11_abs_delta']:.4f}. Passed: **{boundary['passed']}**.",
         "",
         "The model uses a PEC metal approximation, FR4 epsilon_r 4.4, loss tangent 0.02, "
-        "and the actual filled copper zones from the two native boards.  Solver caches are removed.",
+        "and the actual filled copper zones from the two native boards. Solver caches are removed.",
+        "",
+        "The convergence criterion is a review threshold: 0.01 linear |S21| is about 0.1 dB, "
+        "below 10% of the approximately 1.2 dB slot penalty. It is not a product requirement.",
     ]
     (EVIDENCE / "P03-REPORT.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(json.dumps(result["comparison"], indent=2))

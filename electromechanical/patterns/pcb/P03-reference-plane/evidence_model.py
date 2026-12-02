@@ -22,7 +22,8 @@ def _bbox(points):
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def build(board, sim_path: Path, resolution_um: int):
+def build(board, sim_path: Path, resolution_um: int, margin_um: float = 3000.0,
+          pml_layers: int = 8, z_margin_um: float = 3000.0):
     rf = next(zone for zone in board.zones if zone.net == "RF" and zone.layer == "F.Cu")
     gnd = next(zone for zone in board.zones if zone.net == "GND" and zone.layer == "B.Cu")
     rx0, ry0, rx1, ry1 = _bbox(rf.outline)
@@ -54,24 +55,29 @@ def build(board, sim_path: Path, resolution_um: int):
     # The ground plane must be inside the domain, not on a PEC boundary.
     # Otherwise the boundary shorts the slot and the two variants cannot
     # differ.
-    FDTD.SetBoundaryCond(["PML_8", "PML_8", "MUR", "MUR", "MUR", "MUR"])
+    boundary = f"PML_{int(pml_layers)}"
+    FDTD.SetBoundaryCond([boundary, boundary, "MUR", "MUR", "MUR", "MUR"])
     CSX = ContinuousStructure()
     FDTD.SetCSX(CSX)
     mesh = CSX.GetGrid()
     mesh.SetDeltaUnit(1e-6)
 
-    edge_res = max(15.0, resolution_um / 8)
+    edge_res = max(30.0, resolution_um / 4)
     edge_mesh = np.array([-1 / 3, 2 / 3]) * edge_res
-    mesh.AddLine("x", [line_x0, line_x1])
+    x_min = min(line_x0, gnd_x0, -board_w / 2) - margin_um
+    x_max = max(line_x1, gnd_x1, board_w / 2) + margin_um
+    y_min = min(gnd_y0, -board_w / 2) - margin_um
+    y_max = max(gnd_y1, board_w / 2) + margin_um
+    mesh.AddLine("x", [x_min, x_max, line_x0, line_x1])
     mesh.SmoothMeshLines("x", resolution_um, ratio=1.5)
-    mesh.AddLine("y", [0])
+    mesh.AddLine("y", [y_min, y_max, 0])
     mesh.AddLine("y", line_w / 2 + edge_mesh)
     mesh.AddLine("y", board_w / 2)
     mesh.SmoothMeshLines("y", max(50.0, resolution_um / 4), ratio=1.5)
     ypos = mesh.GetLines("y")
     mesh.AddLine("y", -ypos[ypos > 0])
     copper = 35.0
-    mesh.AddLine("z", [-2000, -copper, 0, h_um, h_um + 3000])
+    mesh.AddLine("z", [-z_margin_um, -copper, 0, h_um, h_um + z_margin_um])
     mesh.SmoothMeshLines("z", resolution_um, ratio=1.5)
 
     substrate = CSX.AddMaterial("FR4", epsilon=ER, kappa=2 * math.pi * F_MAX * EPS0 * ER * LOSS_TANGENT)
@@ -108,4 +114,7 @@ def build(board, sim_path: Path, resolution_um: int):
                     cxmm(holes[0][2]) / 1000, cymm(holes[0][3]) / 1000] if holes else None,
         "substrate_height_mm": h,
         "resolution_um": resolution_um,
+        "margin_um": margin_um,
+        "pml_layers": pml_layers,
+        "z_margin_um": z_margin_um,
     }

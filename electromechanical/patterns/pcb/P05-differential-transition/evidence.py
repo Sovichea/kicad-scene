@@ -110,7 +110,7 @@ def build_model(board, sim_path: Path, resolution_um: int, excite_port: int):
         raise RuntimeError(f"expected two signal vias, got {len(signal_vias)}")
 
     FDTD = openEMS(EndCriteria=1e-3)
-    FDTD.SetNumberOfTimeSteps(18000)
+    FDTD.SetNumberOfTimeSteps(80000)
     FDTD.SetGaussExcite(F_MAX / 2, F_MAX / 2)
     FDTD.SetBoundaryCond(["PML_8", "PML_8", "PML_8", "PML_8", "PEC", "MUR"])
     CSX = ContinuousStructure()
@@ -141,10 +141,16 @@ def build_model(board, sim_path: Path, resolution_um: int, excite_port: int):
     mesh.AddLine("y", ys)
     mesh.SmoothMeshLines("x", resolution_um, ratio=1.5)
     mesh.SmoothMeshLines("y", resolution_um, ratio=1.5)
-    for level in (0, copper, z_in2 - copper / 2, z_in2 + copper / 2,
-                  z_in1 - copper / 2, z_in1 + copper / 2, h_um - copper, h_um):
-        mesh.AddLine("z", [level])
     mesh.SmoothMeshLines("z", resolution_um, ratio=1.5)
+    # Keep the 35 um copper layers on explicit cell boundaries.  Smoothing
+    # before adding these lines prevents the thin layers from being merged
+    # away and discarded by the FDTD engine.
+    mesh.AddLine("z", [
+        0, copper,
+        z_in2 - copper / 2, z_in2 + copper / 2,
+        z_in1 - copper / 2, z_in1 + copper / 2,
+        h_um - copper, h_um,
+    ])
 
     substrate = CSX.AddMaterial("FR4", epsilon=ER, kappa=2 * math.pi * F_MAX * EPS0 * ER * LOSS_TANGENT)
     substrate.AddBox([bx0 * U, by0 * U, 0], [bx1 * U, by1 * U, h_um])
@@ -156,14 +162,18 @@ def build_model(board, sim_path: Path, resolution_um: int, excite_port: int):
             z0, z1 = h_um - copper, h_um
         else:
             z0, z1 = 0.0, copper
-        metal.AddBox([x0 * U, y0 * U, z0], [x1 * U, y1 * U, z1])
+        metal.AddBox([x0 * U, y0 * U, z0], [x1 * U, y1 * U, z1], priority=10)
 
     # Inner ground planes with exact rectangular antipads around signal vias.
     for layer, z_plane in (("In1.Cu", z_in1), ("In2.Cu", z_in2)):
         ground = CSX.AddMetal(f"gnd_{layer}")
         for x0, y0, x1, y1 in split_plane((gx0 * U, gy0 * U, gx1 * U, gy1 * U),
                                           [(hx0 * U, hy0 * U, hx1 * U, hy1 * U) for hx0, hy0, hx1, hy1 in holes]):
-            ground.AddBox([x0, y0, z_plane - copper / 2], [x1, y1, z_plane + copper / 2])
+            ground.AddBox(
+                [x0, y0, z_plane - copper / 2],
+                [x1, y1, z_plane + copper / 2],
+                priority=10,
+            )
 
     # Signal and ground via barrels.
     for via in signal_vias:
@@ -202,6 +212,7 @@ def build_model(board, sim_path: Path, resolution_um: int, excite_port: int):
         ports.append(FDTD.AddLumpedPort(number, 50, start, stop, "z", excite=excite,
                                         priority=100, edges2grid="all"))
 
+    CSX.Write2XML(str(sim_path / "model.xml"))
     FDTD.Run(str(sim_path), cleanup=False)
     f = np.linspace(1e9, F_MAX, 701)
     for port in ports:
