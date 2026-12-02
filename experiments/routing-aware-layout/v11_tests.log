@@ -1,0 +1,17 @@
+test_arbitrary_layer_count_audit (test_geometry_v11.GeometryTests.test_arbitrary_layer_count_audit) ... ok
+test_bad_terminal (test_geometry_v11.GeometryTests.test_bad_terminal) ... ok
+test_budget_rollback (test_geometry_v11.GeometryTests.test_budget_rollback) ... ok
+test_cross_net_short (test_geometry_v11.GeometryTests.test_cross_net_short) ... ok
+test_ct200h_snapshot (test_geometry_v11.GeometryTests.test_ct200h_snapshot) ... ok
+test_generic_route (test_geometry_v11.GeometryTests.test_generic_route) ... ok
+test_invalid_id (test_geometry_v11.GeometryTests.test_invalid_id) ... ok
+test_invalid_number (test_geometry_v11.GeometryTests.test_invalid_number) ... ok
+test_layer_specific_keepout (test_geometry_v11.GeometryTests.test_layer_specific_keepout) ... ok
+test_protected (test_geometry_v11.GeometryTests.test_protected) ... ok
+test_region_preserved (test_geometry_v11.GeometryTests.test_region_preserved) ... ok
+test_stale (test_geometry_v11.GeometryTests.test_stale) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 1.148s
+
+OK

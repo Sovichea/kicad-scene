@@ -1,0 +1,1306 @@
+{
+  "schema": "pcb-geometry-audit/1",
+  "digest": "d106c675b08e997a695b847dcea3e55c230cccfa732873e97ef6a07f7bcb6d1c",
+  "nets": {
+    "+3V3_AON": {
+      "terminals": 40,
+      "components": 1,
+      "joined": 39,
+      "required": 39,
+      "groups": [
+        [
+          "C15:0",
+          "C16:0",
+          "C17:0",
+          "C1:0",
+          "C23:0",
+          "C24:0",
+          "C25:0",
+          "C26:0",
+          "C2:0",
+          "C33:0",
+          "C34:0",
+          "C35:0",
+          "C36:0",
+          "C37:0",
+          "C38:0",
+          "C39:0",
+          "C46:0",
+          "L5:1",
+          "R10:1",
+          "R11:0",
+          "R15:0",
+          "R19:1",
+          "R21:1",
+          "R22:1",
+          "R23:1",
+          "R27:0",
+          "TP1:0",
+          "U11:9",
+          "U1:2",
+          "U1:4",
+          "U7:5",
+          "U7:7",
+          "U8:12",
+          "U8:14",
+          "U8:17",
+          "U8:18",
+          "U8:21",
+          "U8:7",
+          "U9:14",
+          "U9:2"
+        ]
+      ]
+    },
+    "/315 MHz TPMS Receiver/CC1101_DCOUPL": {
+      "terminals": 2,
+      "components": 1,
+      "joined": 1,
+      "required": 1,
+      "groups": [
+        [
+          "C20:0",
+          "U8:8"
+        ]
+      ]
+    },
+    "/315 MHz TPMS Receiver/CC1101_RBIAS": {
+      "terminals": 2,
+      "components": 1,
+      "joined": 1,
+      "required": 1,
+      "groups": [
+        [
+          "R13:0",
+          "U8:20"
+        ]
+      ]
+    },
+    "/315 MHz TPMS Receiver/TPMS_ANT_FEED": {
+      "terminals": 2,
+      "components": 1,
+      "joined": 1,
+      "required": 1,
+      "groups": [
+        [
+          "AE2:0",
+          "C32:0"
+        ]
+      ]
+    },
+    "/315 MHz TPMS Receiver/XOSC_Q1": {
+      "terminals": 3,
+      "components": 1,
+      "joined": 2,
+      "required": 2,
+      "groups": [
+        [
+          "C21:0",
+          "U8:11",
+          "Y1:0"
+        ]
+      ]
+    },
+    "/315 MHz TPMS Receiver/XOSC_Q2": {
+      "terminals": 3,
+      "components": 1,
+      "joined": 2,
+      "required": 2,
+      "groups": [
+        [
+          "C22:0",
+          "U8:13",
+          "Y1:2"
+        ]
+      ]
+    },
+    "/Automotive Power Supply/VBAT_PROTECTED": {
+      "terminals": 6,
+      "components": 1,
+      "joined": 5,
+      "required": 5,
+      "groups": [
+        [
+          "C42:0",
+          "C43:0",
+          "D5:0",
+          "R33:0",
+          "U11:4",
+          "U11:5"
+        ]
+      ]
+    },
+    "/CAN_RXD": {
+      "terminals": 2,
+      "components": 1,
+      "joined": 1,
+      "required": 1,
+      "groups": [
+        [
+          "U1:3",
+          "U9:15"
+        ]
+      ]
+    },
+    "/CAN_STB": {
+      "terminals": 2,
+      "components": 1,
+      "joined": 1,
+      "required": 1,
+      "groups": [
+        [
+          "U1:7",
+          "U9:11"
+        ]
+      ]
+    },
+    "/CAN_TXD": {
+      "terminals": 2,
+      "components": 1,
+      "joined": 1,
+      "required": 1,
+      "groups": [
+        [
+          "U1:0",
+          "U9:20"
+        ]
+      ]
+    },
+    "/CHIP_EN": {
+      "terminals": 4,
+      "components": 1,
+      "joined": 3,
+      "required": 3,
+      "groups": [
+        [
+          "C40:1",
+          "R15:1",
+          "R29:0",
+          "U9:7"
+        ]
+      ]
+    },
+    "/ESP32-H2 and BLE/JTAG_STRAP": {
+      "terminals": 2,
+      "components": 1,
+      "joined": 1,
+      "required": 1,
+      "groups": [
+        [
+          "R20:0",
+          "U9:24"
+        ]
+      ]
+    },
+    "/ESP32-H2 and BLE/USB_D+": {
+      "terminals": 2,
+      "components": 1,
+      "joined": 1,
+      "required": 1,
+      "groups": [
+        [
+          "R25:1",
+          "U9:26"
+        ]
+      ]
+    },
+    "/ESP32-H2 and BLE/USB_D-": {
+      "terminals": 2,
+      "components": 1,
+      "joined": 1,
+      "required": 1,
+      "groups": [
+        [
+          "R24:1",
+          "U9:25"
+        ]
+      ]
+    },
+    "/GNSS Receiver/GNSS_ANT_FEED": {
+      "terminals": 4,
+      "components": 1,
+      "joined": 3,
+      "required": 3,
+      "groups": [
+        [
+          "AE1:0",
+          "C19:0",
+          "D2:3",
+          "R12:1"
+        ]
+      ]
+    },
+    "/GNSS Receiver/GNSS_RF_IN": {
+      "terminals": 3,
+      "components": 1,
+      "joined": 2,
+      "required": 2,
+      "groups": [
+        [
+          "C18:0",
+          "R12:0",
+          "U7:10"
+        ]
+      ]
+    },
+    "/GNSS Receiver/GNSS_WAKE_UP": {
+      "terminals": 2,
+      "components": 1,
+      "joined": 1,
+      "required": 1,
+      "groups": [
+        [
+          "Q1:2",
+          "U7:4"
+        ]
+      ]
+    },
+    "/GNSS_RUN_N": {
+      "terminals": 3,
+      "components": 1,
+      "joined": 2,
+      "required": 2,
+      "groups": [
+        [
+          "Q1:0",
+          "R11:1",
+          "U9:12"
+        ]
+      ]
+    },
+    "/GNSS_RXD": {
+      "terminals": 3,
+      "components": 1,
+      "joined": 2,
+      "required": 2,
+      "groups": [
+        [
+          "R22:0",
+          "U7:1",
+          "U9:29"
+        ]
+      ]
+    },
+    "/GNSS_TXD": {
+      "terminals": 3,
+      "components": 1,
+      "joined": 2,
+      "required": 2,
+      "groups": [
+        [
+          "R21:0",
+          "U7:2",
+          "U9:23"
+        ]
+      ]
+    },
+    "/OBD-II and CAN/CAN_H": {
+      "terminals": 3,
+      "components": 1,
+      "joined": 2,
+      "required": 2,
+      "groups": [
+        [
+          "D1:0",
+          "J1:5",
+          "U1:6"
+        ]
+      ]
+    },
+    "/OBD-II and CAN/CAN_L": {
+      "terminals": 3,
+      "components": 1,
+      "joined": 2,
+      "required": 2,
+      "groups": [
+        [
+          "D1:1",
+          "J1:13",
+          "U1:5"
+        ]
+      ]
+    },
+    "/OBD-II and CAN/CHASSIS_GND": {
+      "terminals": 3,
+      "components": 1,
+      "joined": 2,
+      "required": 2,
+      "groups": [
+        [
+          "D1:2",
+          "J1:3",
+          "R1:0"
+        ]
+      ]
+    },
+    "/STATUS_BOOT": {
+      "terminals": 4,
+      "components": 1,
+      "joined": 3,
+      "required": 3,
+      "groups": [
+        [
+          "D3:0",
+          "R23:0",
+          "SW1:0",
+          "U9:22"
+        ]
+      ]
+    },
+    "/Status and Test Points/USB_CC1": {
+      "terminals": 2,
+      "components": 1,
+      "joined": 1,
+      "required": 1,
+      "groups": [
+        [
+          "J3:4",
+          "R30:0"
+        ]
+      ]
+    },
+    "/Status and Test Points/USB_CC2": {
+      "terminals": 2,
+      "components": 1,
+      "joined": 1,
+      "required": 1,
+      "groups": [
+        [
+          "J3:12",
+          "R31:0"
+        ]
+      ]
+    },
+    "/Status and Test Points/USB_DN_CONN": {
+      "terminals": 3,
+      "components": 1,
+      "joined": 2,
+      "required": 2,
+      "groups": [
+        [
+          "J3:14",
+          "J3:6",
+          "U10:0"
+        ]
+      ]
+    },
+    "/Status and Test Points/USB_DP_CONN": {
+      "terminals": 3,
+      "components": 1,
+      "joined": 2,
+      "required": 2,
+      "groups": [
+        [
+          "J3:13",
+          "J3:5",
+          "U10:2"
+        ]
+      ]
+    },
+    "/Status and Test Points/USB_VBUS": {
+      "terminals": 8,
+      "components": 1,
+      "joined": 7,
+      "required": 7,
+      "groups": [
+        [
+          "C41:0",
+          "J3:11",
+          "J3:16",
+          "J3:3",
+          "J3:8",
+          "R32:0",
+          "TP7:0",
+          "U10:4"
+        ]
+      ]
+    },
+    "/TPMS_CS_N": {
+      "terminals": 4,
+      "components": 1,
+      "joined": 3,
+      "required": 3,
+      "groups": [
+        [
+          "R10:0",
+          "R19:0",
+          "U8:10",
+          "U9:21"
+        ]
+      ]
+    },
+    "/TPMS_IRQ": {
+      "terminals": 2,
+      "components": 1,
+      "joined": 1,
+      "required": 1,
+      "groups": [
+        [
+          "U8:9",
+          "U9:19"
+        ]
+      ]
+    },
+    "/TPMS_MISO": {
+      "terminals": 3,
+      "components": 1,
+      "joined": 2,
+      "required": 2,
+      "groups": [
+        [
+          "R16:0",
+          "U8:5",
+          "U9:8"
+        ]
+      ]
+    },
+    "/TPMS_MOSI": {
+      "terminals": 3,
+      "components": 1,
+      "joined": 2,
+      "required": 2,
+      "groups": [
+        [
+          "R18:0",
+          "U8:23",
+          "U9:18"
+        ]
+      ]
+    },
+    "/TPMS_SCK": {
+      "terminals": 3,
+      "components": 1,
+      "joined": 2,
+      "required": 2,
+      "groups": [
+        [
+          "R17:0",
+          "U8:4",
+          "U9:17"
+        ]
+      ]
+    },
+    "/USB_D_N": {
+      "terminals": 2,
+      "components": 1,
+      "joined": 1,
+      "required": 1,
+      "groups": [
+        [
+          "R24:0",
+          "U10:5"
+        ]
+      ]
+    },
+    "/USB_D_P": {
+      "terminals": 2,
+      "components": 1,
+      "joined": 1,
+      "required": 1,
+      "groups": [
+        [
+          "R25:0",
+          "U10:3"
+        ]
+      ]
+    },
+    "/VBAT_OBD": {
+      "terminals": 2,
+      "components": 1,
+      "joined": 1,
+      "required": 1,
+      "groups": [
+        [
+          "F1:0",
+          "J1:15"
+        ]
+      ]
+    },
+    "/VBAT_SENSE": {
+      "terminals": 4,
+      "components": 1,
+      "joined": 3,
+      "required": 3,
+      "groups": [
+        [
+          "C47:0",
+          "R34:1",
+          "R35:0",
+          "U9:9"
+        ]
+      ]
+    },
+    "GND": {
+      "terminals": 107,
+      "components": 1,
+      "joined": 106,
+      "required": 106,
+      "groups": [
+        [
+          "C15:1",
+          "C16:1",
+          "C17:1",
+          "C18:1",
+          "C19:1",
+          "C1:1",
+          "C20:1",
+          "C21:1",
+          "C22:1",
+          "C23:1",
+          "C24:1",
+          "C25:1",
+          "C26:1",
+          "C28:0",
+          "C29:1",
+          "C2:1",
+          "C30:1",
+          "C31:1",
+          "C33:1",
+          "C34:1",
+          "C35:1",
+          "C36:1",
+          "C37:1",
+          "C38:1",
+          "C39:1",
+          "C40:0",
+          "C41:1",
+          "C42:1",
+          "C43:1",
+          "C44:1",
+          "C46:1",
+          "C47:1",
+          "D2:2",
+          "D4:0",
+          "J1:4",
+          "J3:10",
+          "J3:17",
+          "J3:2",
+          "J3:9",
+          "Q1:1",
+          "R13:1",
+          "R16:1",
+          "R17:1",
+          "R18:1",
+          "R1:1",
+          "R20:1",
+          "R26:1",
+          "R28:1",
+          "R30:1",
+          "R31:1",
+          "R32:1",
+          "R35:1",
+          "SW2:1",
+          "TP2:0",
+          "TP8:0",
+          "U10:1",
+          "U11:10",
+          "U11:2",
+          "U1:1",
+          "U7:0",
+          "U7:11",
+          "U7:9",
+          "U8:19",
+          "U8:22",
+          "U8:24",
+          "U8:25",
+          "U8:26",
+          "U8:27",
+          "U8:28",
+          "U8:29",
+          "U8:30",
+          "U8:31",
+          "U8:32",
+          "U8:33",
+          "U8:34",
+          "U9:0",
+          "U9:1",
+          "U9:10",
+          "U9:13",
+          "U9:35",
+          "U9:36",
+          "U9:37",
+          "U9:38",
+          "U9:39",
+          "U9:40",
+          "U9:41",
+          "U9:42",
+          "U9:43",
+          "U9:44",
+          "U9:45",
+          "U9:46",
+          "U9:47",
+          "U9:48",
+          "U9:49",
+          "U9:50",
+          "U9:51",
+          "U9:52",
+          "U9:53",
+          "U9:54",
+          "U9:55",
+          "U9:56",
+          "U9:57",
+          "U9:58",
+          "U9:59",
+          "U9:60",
+          "Y1:1",
+          "Y1:3"
+        ]
+      ]
+    },
+    "Net-(C27-Pad1)": {
+      "terminals": 3,
+      "components": 1,
+      "joined": 2,
+      "required": 2,
+      "groups": [
+        [
+          "C27:0",
+          "L2:0",
+          "L3:1"
+        ]
+      ]
+    },
+    "Net-(C29-Pad1)": {
+      "terminals": 2,
+      "components": 1,
+      "joined": 1,
+      "required": 1,
+      "groups": [
+        [
+          "C29:0",
+          "L1:1"
+        ]
+      ]
+    },
+    "Net-(C30-Pad1)": {
+      "terminals": 3,
+      "components": 1,
+      "joined": 2,
+      "required": 2,
+      "groups": [
+        [
+          "C30:0",
+          "L3:0",
+          "L4:1"
+        ]
+      ]
+    },
+    "Net-(C31-Pad1)": {
+      "terminals": 3,
+      "components": 1,
+      "joined": 2,
+      "required": 2,
+      "groups": [
+        [
+          "C31:0",
+          "C32:1",
+          "L4:0"
+        ]
+      ]
+    },
+    "Net-(D3-A)": {
+      "terminals": 2,
+      "components": 1,
+      "joined": 1,
+      "required": 1,
+      "groups": [
+        [
+          "D3:1",
+          "R27:1"
+        ]
+      ]
+    },
+    "Net-(D4-A2)": {
+      "terminals": 3,
+      "components": 1,
+      "joined": 2,
+      "required": 2,
+      "groups": [
+        [
+          "D4:1",
+          "D5:1",
+          "SW3:2"
+        ]
+      ]
+    },
+    "Net-(J3-SHIELD)": {
+      "terminals": 5,
+      "components": 1,
+      "joined": 4,
+      "required": 4,
+      "groups": [
+        [
+          "J3:18",
+          "J3:19",
+          "J3:20",
+          "J3:21",
+          "R26:0"
+        ]
+      ]
+    },
+    "Net-(R28-Pad1)": {
+      "terminals": 2,
+      "components": 1,
+      "joined": 1,
+      "required": 1,
+      "groups": [
+        [
+          "R28:0",
+          "SW1:1"
+        ]
+      ]
+    },
+    "Net-(R29-Pad2)": {
+      "terminals": 2,
+      "components": 1,
+      "joined": 1,
+      "required": 1,
+      "groups": [
+        [
+          "R29:1",
+          "SW2:0"
+        ]
+      ]
+    },
+    "Net-(R33-Pad2)": {
+      "terminals": 2,
+      "components": 1,
+      "joined": 1,
+      "required": 1,
+      "groups": [
+        [
+          "R33:1",
+          "R34:0"
+        ]
+      ]
+    },
+    "Net-(SW3-B)": {
+      "terminals": 2,
+      "components": 1,
+      "joined": 1,
+      "required": 1,
+      "groups": [
+        [
+          "F1:1",
+          "SW3:3"
+        ]
+      ]
+    },
+    "Net-(U11-BOOT)": {
+      "terminals": 2,
+      "components": 1,
+      "joined": 1,
+      "required": 1,
+      "groups": [
+        [
+          "C45:0",
+          "U11:7"
+        ]
+      ]
+    },
+    "Net-(U11-SW)": {
+      "terminals": 3,
+      "components": 1,
+      "joined": 2,
+      "required": 2,
+      "groups": [
+        [
+          "C45:1",
+          "L5:0",
+          "U11:6"
+        ]
+      ]
+    },
+    "Net-(U11-VCC)": {
+      "terminals": 2,
+      "components": 1,
+      "joined": 1,
+      "required": 1,
+      "groups": [
+        [
+          "C44:0",
+          "U11:8"
+        ]
+      ]
+    },
+    "Net-(U8-RF_N)": {
+      "terminals": 3,
+      "components": 1,
+      "joined": 2,
+      "required": 2,
+      "groups": [
+        [
+          "C28:1",
+          "L2:1",
+          "U8:16"
+        ]
+      ]
+    },
+    "Net-(U8-RF_P)": {
+      "terminals": 3,
+      "components": 1,
+      "joined": 2,
+      "required": 2,
+      "groups": [
+        [
+          "C27:1",
+          "L1:0",
+          "U8:15"
+        ]
+      ]
+    },
+    "unconnected-(J1-Pad1)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "J1:0"
+        ]
+      ]
+    },
+    "unconnected-(J1-Pad10)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "J1:9"
+        ]
+      ]
+    },
+    "unconnected-(J1-Pad11)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "J1:10"
+        ]
+      ]
+    },
+    "unconnected-(J1-Pad12)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "J1:11"
+        ]
+      ]
+    },
+    "unconnected-(J1-Pad13)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "J1:12"
+        ]
+      ]
+    },
+    "unconnected-(J1-Pad15)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "J1:14"
+        ]
+      ]
+    },
+    "unconnected-(J1-Pad2)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "J1:1"
+        ]
+      ]
+    },
+    "unconnected-(J1-Pad3)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "J1:2"
+        ]
+      ]
+    },
+    "unconnected-(J1-Pad7)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "J1:6"
+        ]
+      ]
+    },
+    "unconnected-(J1-Pad8)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "J1:7"
+        ]
+      ]
+    },
+    "unconnected-(J1-Pad9)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "J1:8"
+        ]
+      ]
+    },
+    "unconnected-(J3-SBU1-PadA8)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "J3:7"
+        ]
+      ]
+    },
+    "unconnected-(J3-SBU2-PadB8)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "J3:15"
+        ]
+      ]
+    },
+    "unconnected-(SW3-C-Pad3)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "SW3:4"
+        ]
+      ]
+    },
+    "unconnected-(U11-PGOOD-Pad2)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "U11:3"
+        ]
+      ]
+    },
+    "unconnected-(U7-1PPS-Pad4)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "U7:3"
+        ]
+      ]
+    },
+    "unconnected-(U7-ANTON-Pad13)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "U7:12"
+        ]
+      ]
+    },
+    "unconnected-(U7-RESERVED-Pad15)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "U7:14"
+        ]
+      ]
+    },
+    "unconnected-(U7-RESERVED-Pad16)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "U7:15"
+        ]
+      ]
+    },
+    "unconnected-(U7-RESERVED-Pad17)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "U7:16"
+        ]
+      ]
+    },
+    "unconnected-(U7-RESERVED-Pad7)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "U7:6"
+        ]
+      ]
+    },
+    "unconnected-(U7-RESET_N-Pad9)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "U7:8"
+        ]
+      ]
+    },
+    "unconnected-(U7-SET-Pad18)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "U7:17"
+        ]
+      ]
+    },
+    "unconnected-(U7-VDD_RF-Pad14)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "U7:13"
+        ]
+      ]
+    },
+    "unconnected-(U8-GDO2-Pad3)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "U8:6"
+        ]
+      ]
+    },
+    "unconnected-(U9-GPIO24{slash}FSPICS2{slash}U0TXD-Pad31)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "U9:30"
+        ]
+      ]
+    },
+    "unconnected-(U9-GPIO2{slash}FSPIWP{slash}ADC1_CH1{slash}MTMS-Pad5)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "U9:4"
+        ]
+      ]
+    },
+    "unconnected-(U9-GPIO3{slash}FSPIHD{slash}ADC1_CH2{slash}MTDO-Pad6)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "U9:5"
+        ]
+      ]
+    },
+    "unconnected-(U9-NC-Pad17)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "U9:16"
+        ]
+      ]
+    },
+    "unconnected-(U9-NC-Pad28)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "U9:27"
+        ]
+      ]
+    },
+    "unconnected-(U9-NC-Pad29)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "U9:28"
+        ]
+      ]
+    },
+    "unconnected-(U9-NC-Pad32)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "U9:31"
+        ]
+      ]
+    },
+    "unconnected-(U9-NC-Pad33)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "U9:32"
+        ]
+      ]
+    },
+    "unconnected-(U9-NC-Pad34)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "U9:33"
+        ]
+      ]
+    },
+    "unconnected-(U9-NC-Pad35)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "U9:34"
+        ]
+      ]
+    },
+    "unconnected-(U9-NC-Pad4)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "U9:3"
+        ]
+      ]
+    },
+    "unconnected-(U9-NC-Pad7)": {
+      "terminals": 1,
+      "components": 1,
+      "joined": 0,
+      "required": 0,
+      "groups": [
+        [
+          "U9:6"
+        ]
+      ]
+    }
+  },
+  "findings": [],
+  "baseline_pad_findings": [
+    [
+      "clearance",
+      "F.Cu",
+      "U8:11",
+      "U8:29"
+    ],
+    [
+      "clearance",
+      "F.Cu",
+      "U8:11",
+      "U8:31"
+    ],
+    [
+      "clearance",
+      "F.Cu",
+      "U8:15",
+      "U8:29"
+    ],
+    [
+      "clearance",
+      "F.Cu",
+      "U8:16",
+      "U8:29"
+    ],
+    [
+      "clearance",
+      "F.Cu",
+      "U8:16",
+      "U8:33"
+    ]
+  ],
+  "fixed_overlap": [
+    [
+      "placement",
+      "H1",
+      "J1"
+    ]
+  ],
+  "joined_links": 242,
+  "required_links": 242,
+  "limitations": [
+    "Extracted pad shapes and circular drill geometry; no native rule parity, fabrication, SI/PI or EMC acceptance.",
+    "Pad-only findings, source holes and fixed overlaps are not release approval."
+  ]
+}

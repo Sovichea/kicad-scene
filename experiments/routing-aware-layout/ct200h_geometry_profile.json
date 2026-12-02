@@ -1,0 +1,44 @@
+{
+  "rules": {
+    "clearance_mm": 0.15,
+    "hole_clearance_mm": 0.25,
+    "edge_clearance_mm": 0.25,
+    "net_clearance_mm": {
+      "/315 MHz TPMS Receiver/TPMS_ANT_FEED": 0.2,
+      "/315 MHz TPMS Receiver/XOSC_Q1": 0.2,
+      "/315 MHz TPMS Receiver/XOSC_Q2": 0.2,
+      "/GNSS Receiver/GNSS_ANT_FEED": 0.2,
+      "/GNSS Receiver/GNSS_RF_IN": 0.2,
+      "Net-(C27-Pad1)": 0.2,
+      "Net-(C29-Pad1)": 0.2,
+      "Net-(C30-Pad1)": 0.2,
+      "Net-(C31-Pad1)": 0.2,
+      "Net-(U8-RF_N)": 0.2,
+      "Net-(U8-RF_P)": 0.2
+    }
+  },
+  "keepouts": [
+    {
+      "id": "module-antenna",
+      "layers": [
+        "F.Cu",
+        "In1.Cu",
+        "In2.Cu",
+        "B.Cu"
+      ],
+      "shape": {
+        "kind": "rect",
+        "bounds": [
+          83.45,
+          94.95,
+          96.65,
+          100.35
+        ]
+      }
+    }
+  ],
+  "plane_nets": {
+    "In1.Cu": "GND",
+    "In2.Cu": "GND"
+  }
+}
