@@ -17,15 +17,16 @@ Keep the Python package `kicad_scene` and CLI backward compatible while extracti
 | Schematic | Planned topology-to-schematic synthesis | Shared design and library contracts; no layout dependency |
 | Layout | `experiments/routing-aware-layout/`, frozen PoC | Shared geometry and intent contracts; optional numerical dependencies isolated |
 | Native | Existing `native.py` verification and experimental native exporter | Native import/export adapters and headless verification; core remains independently usable |
-| Viewer | Experimental viewers; future common scene viewer | Consume versioned data; does not own geometry or electrical decisions |
+| Viewer | `packages/renderer/`, browser-side library renderer; experimental PCB viewers | Consume versioned data; pure TypeScript/ES module, no runtime dependencies, does not own geometry or electrical decisions |
 | Skills | `skills/`, current 20-skill experiment suite | Discover actual capabilities and supply intent; distinguish demonstrated from planned |
 
-Shared schema evolution belongs under `schemas/`. Existing `kicad-scene/2` snapshots and experimental `pcb-geometry/1` are not silently changed. The first library-object contract is an authoring-oriented projection with original native definitions; its geometry includes all symbol units/styles and pad options, rather than pretending the existing first-unit review projection is lossless. Future adapters can produce `kicad-scene/2` views without changing this preservation layer.
+Shared schema evolution belongs under `schemas/`. Existing `kicad-scene/2` snapshots and experimental `pcb-geometry/1` are not silently changed. The first library-object contract is an authoring-oriented projection with original native definitions; its geometry includes all symbol units/styles and pad options, rather than pretending the existing first-unit review projection is lossless. The browser renderer consumes library-object/1 directly without changing the preservation layer. Future adapters can render `kicad-scene/2` views and complete design scenes.
 
 ## Static library distribution
 
 - `kicad-scene`: compiler, versioned contracts, small fixtures and tests, design engines and skills. No generated full catalog, public-site source, private design publication or mandatory network access.
 - Future separate `kicad-scene-library`: generated public catalog, browser UI, GitHub Pages workflow, upstream license notices and pinned compiler/library revisions. Created by the user after local compiler validation. No submodules or coupled release requirement.
+- No pre-rendered SVG collection: retrieve only visible or selected component records and render them on demand with the small browser module. The host UI owns virtualization, fetch concurrency and caching. See [renderer](../packages/renderer/README.md).
 - The static HTTP interface is a directed tree of manifest, category indexes, per-library indexes and individual object JSON. An agent retrieves lists, decides which objects are relevant, then requests full records. The browser uses the same resources; no server-side search service.
 - Local paths and alternate catalog roots remain supported. Generated data is ignored by Git under `outputs/`.
 
