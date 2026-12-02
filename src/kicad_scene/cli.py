@@ -8,6 +8,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+from . import library as library_mod
 from . import libfp, libsym, native, pcb, probe as probe_mod, project, review as review_mod, rules, rules_lib, sch, select, spatial, suggestion as suggestion_mod
 from .part import check as parity_check
 from .part import load_spec
@@ -702,6 +703,8 @@ def build_parser() -> argparse.ArgumentParser:
     verify.add_argument("--kicad-cli", dest="kicad_cli")
     verify.add_argument("--native-timeout", dest="native_timeout", type=float, default=120.0)
     verify.set_defaults(func=cmd_verify)
+
+    library_mod.add_parser(sub)
 
     return parser
 

@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KiCad scene library object v1",
+  "type": "object",
+  "required": [
+    "schema",
+    "kind",
+    "id",
+    "library",
+    "name",
+    "metadata",
+    "coordinates",
+    "geometry",
+    "native"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kicad-scene-library-object/1"
+    },
+    "kind": {
+      "enum": [
+        "symbol",
+        "footprint"
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "library": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "metadata": {
+      "type": "object"
+    },
+    "coordinates": {
+      "type": "object",
+      "required": [
+        "units",
+        "space"
+      ],
+      "properties": {
+        "units": {
+          "const": "mm"
+        },
+        "space": {
+          "enum": [
+            "native symbol local, y up",
+            "native footprint local, y down"
+          ]
+        }
+      }
+    },
+    "geometry": {
+      "type": "object"
+    },
+    "native": {
+      "type": "object",
+      "required": [
+        "text",
+        "sha256",
+        "source"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "source": {
+          "type": "object",
+          "required": [
+            "path",
+            "sha256",
+            "bytes"
+          ],
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "header": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "symbol"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "geometry": {
+            "required": [
+              "groups",
+              "properties",
+              "attributes",
+              "pin_numbers"
+            ]
+          },
+          "native": {
+            "required": [
+              "header"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "footprint"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "geometry": {
+            "required": [
+              "pads",
+              "pad_numbers",
+              "graphics",
+              "models",
+              "properties",
+              "attributes"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

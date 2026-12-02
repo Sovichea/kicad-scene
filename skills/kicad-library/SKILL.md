@@ -29,3 +29,7 @@ Read only topics relevant to the task. More than one specialization can apply; c
 - [paste mask](references/library/paste-mask.md)
 - [symbol geometry](references/library/symbol-geometry.md)
 - [symbol pins](references/library/symbol-pins.md)
+
+## Static library catalog (agent-native development branch)
+
+Discover `kicad-scene library --help`. Where supported, compile a local catalog from explicit symbol and footprint roots with `library build` and validate it with `library verify`. Use installed stock libraries or a validated catalog, not guessed component definitions. The data contract is `kicad-scene-library/1` with manifest-relative paths: retrieve the manifest, the relevant symbols/footprints category index, then the selected library index, shortlist exact identities, and fetch only the necessary object records. Use source revision/hash and catalog ID in design provenance. An absent manifest or failed hash/count check blocks catalog use. Do not fetch the whole collection into agent context. A declared footprint association is not pin-pad compatibility: inspect the actual pin and pad records against the device datasheet. Check multi-unit/style geometry, inheritance and native source; the authoring object format is not the old review snapshot. Do not assume an online catalog, dynamic search endpoint, native export support or UI exists. Public distribution requires separate explicit approval and licensing review.

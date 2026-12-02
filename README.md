@@ -409,3 +409,7 @@ python tools/em_smoke.py
 The proof of concept keeps the core runtime dependency-free. Native KiCad, FreeCAD, openEMS, ngspice, Gmsh, CalculiX and the slicer remain optional external tools. The pattern evidence records what actually ran and what remains pending; see [CHECKPOINT.md](CHECKPOINT.md) and [VALIDATION.md](VALIDATION.md).
 
 On this experimental branch, the optional routing-aware layout experiments are isolated under `experiments/routing-aware-layout/`. The optimizer skill coordinates explicit design intent; it does not imply production authoring or EMC analysis capability.
+
+## Agent-native development branch
+
+The [architecture plan](docs/AGENT-NATIVE-ARCHITECTURE.md) introduces independent library, schematic, layout, native and viewer boundaries without relocating the existing read-only core. The [static library compiler](docs/LIBRARY-COMPILER.md) is implemented: `kicad-scene library build --symbols <path> --footprints <path> --output outputs/library` and `kicad-scene library verify outputs/library`. It reads local libraries without running KiCad. Generated catalog data stays outside Git history; a separate public Pages repository is planned after full-corpus validation. No hosted service is required.
