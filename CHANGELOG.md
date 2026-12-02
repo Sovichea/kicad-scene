@@ -4,6 +4,28 @@
 
 ### Added
 
+- Optional electromechanical toolchain doctor/plan/install/uninstall commands
+  with project-local downloads, pinned hashes and portable skill installation.
+- Seven-pattern electromechanical proof of concept: P01, P03, P05, P11, M01,
+  M02 and M03, with native KiCad/FreeCAD geometry and compact evidence.
+- ngspice PDN and Kelvin-sense evidence, openEMS full-wave reference-plane
+  evidence, a blocked differential-transition model, CalculiX beam/contact and boss models,
+  exact BRep enclosure interference checks, and PrusaSlicer G-code.
+- Deterministic pattern index and compact `em_retrieve.py` queries.
+- Benchmark fixtures and scoring schema for the four agent workflows; actual
+  model trials remain deferred.
+
+### Changed
+
+- Engineering skill installation guidance now uses the toolchain manager, and
+  the KiCad library skills require stock symbol/footprint reuse before custom
+  objects, visible pin names and numbers on custom ICs, a 100 mil symbol grid,
+  and millimetre footprint geometry.
+- The lightweight CI job validates skill structure, pattern metadata, the review
+  profile and pattern retrieval without optional solvers.
+
+### Added (earlier cycle)
+
 - Deterministic `.kicad_pro` resolution with explicit ambiguity and missing
   sheet diagnostics.
 - Project rule extraction with CLI > project > defaults precedence; unsupported

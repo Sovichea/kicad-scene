@@ -1,0 +1,17 @@
+* P01 extracted PDN model
+V1 src 0 DC 5 AC 0
+Rsrc src n1 0.05
+Rload_tr n1 n2 0.02738294889
+Lload_tr n2 vdd 6.90065537022e-09
+Rc1 vdd c1n 0.0398591774615
+Lc1 c1n c1p 5.40462313785e-09
+Cc1 c1p 0 1e-07
+Rc2 vdd c2n 0.0158605714286
+Lc2 c2n c2p 3.73692438507e-09
+Cc2 c2p 0 1e-05
+Istep vdd 0 PWL(0 0 1u 0 1.01e-06 0.5 10u 0.5 1.001e-05 0 20u 0)
+.control
+tran 5n 20u
+wrdata tran.csv v(vdd)
+.endc
+.end

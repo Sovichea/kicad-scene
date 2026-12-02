@@ -1,0 +1,219 @@
+{
+  "schema": "em-evidence/1",
+  "pattern": "P01",
+  "evidence_class": "simulation_with_extracted_parameters",
+  "tool": {
+    "ngspice": "47",
+    "python": "3.12.10",
+    "kicad_scene": "0.1.0"
+  },
+  "assumptions": [
+    "100 nF C1: ESR 20 mOhm, ESL 0.4 nH (assumed, same in both variants)",
+    "10 uF C2: ESR 5 mOhm, ESL 1.0 nH (assumed, same in both variants)",
+    "FR-4 epsilon_r 4.4 and 0.2 mm F.Cu-to-In1.Cu dielectric from the native stackup",
+    "copper resistivity 1.72e-8 Ohm m at 20 C; 35 um outer copper",
+    "ideal 5 V source with 50 mOhm series resistance",
+    "transient load step 0.5 A with 10 ns linear rise"
+  ],
+  "variants": {
+    "local": {
+      "board": "electromechanical\\patterns\\pcb\\P01-decoupling\\design\\local\\p01_local.kicad_pcb",
+      "board_sha256": "6f1d227707130a7a4cd2cf59966ea3627db9877582af8a45cb007cc858b32982",
+      "schematic_sha256": "bbb17056c49d6ab2ae250a5d0bd0e2d3962a515788f9e2e4774b9780e9d4dadd",
+      "model": {
+        "source": [
+          3.0,
+          10.0
+        ],
+        "c1_pad": [
+          20.02,
+          5.5
+        ],
+        "c2_pad": [
+          14.05,
+          10.0
+        ],
+        "load_pad": [
+          23.175,
+          10.0
+        ],
+        "dielectric_height_mm": 0.2,
+        "c1": {
+          "length_mm": 20.205558463697667,
+          "resistance_ohm": 0.01985917746146285,
+          "inductance_h": 5.004623137848984e-09
+        },
+        "c2": {
+          "length_mm": 11.05,
+          "resistance_ohm": 0.010860571428571428,
+          "inductance_h": 2.7369243850689903e-09
+        },
+        "load": {
+          "length_mm": 27.860558463697668,
+          "resistance_ohm": 0.027382948890034276,
+          "inductance_h": 6.900655370220308e-09
+        },
+        "ground_via_count": 10,
+        "ground_via_inductance_h": 9.650204213888988e-10
+      },
+      "pdn": {
+        "impedance_min_ohm": 0.013534910238386533,
+        "impedance_min_hz": 833361.309,
+        "impedance_at_1mhz_ohm": 0.014728234749682016,
+        "impedance_at_10mhz_ohm": 0.08379919606111819,
+        "impedance_at_100mhz_ohm": 1.0500296084476404
+      },
+      "transient": {
+        "min_v": 4.96130903,
+        "min_time_s": 1e-05,
+        "max_v": 5.05314066,
+        "droop_v": 0.03869097000000021,
+        "droop_initial_v": 0.0918350099999996,
+        "droop_initial_time_s": 1.01e-06
+      },
+      "transient_without_bulk": {
+        "min_v": 4.93832448,
+        "min_time_s": 1.10808416e-06,
+        "max_v": 5.13444489,
+        "droop_v": 0.06167551999999965,
+        "droop_initial_v": 0.1731410000000002,
+        "droop_initial_time_s": 1.01e-06
+      },
+      "convergence": {
+        "tstep_s_nominal": 1e-08,
+        "tstep_s_fine": 5e-09,
+        "droop_delta_v": 0.0
+      }
+    },
+    "remote": {
+      "board": "electromechanical\\patterns\\pcb\\P01-decoupling\\design\\remote\\p01_remote.kicad_pcb",
+      "board_sha256": "a7ed230d5b22d4f119ae41fa50e238d4c275881a3010f83895d4bd6a72c9869d",
+      "schematic_sha256": "1a1dca16b7b0a5fc24b112f075dda1b0ec5bf29c2d6de70373202e152d509a87",
+      "model": {
+        "source": [
+          3.0,
+          10.0
+        ],
+        "c1_pad": [
+          6.52,
+          17.0
+        ],
+        "c2_pad": [
+          14.05,
+          10.0
+        ],
+        "load_pad": [
+          23.175,
+          10.0
+        ],
+        "dielectric_height_mm": 0.2,
+        "c1": {
+          "length_mm": 27.98,
+          "resistance_ohm": 0.03859352380952381,
+          "inductance_h": 8.204252298384048e-09
+        },
+        "c2": {
+          "length_mm": 11.05,
+          "resistance_ohm": 0.010860571428571428,
+          "inductance_h": 2.7369243850689903e-09
+        },
+        "load": {
+          "length_mm": 27.860558463697668,
+          "resistance_ohm": 0.027382948890034276,
+          "inductance_h": 6.900655370220308e-09
+        },
+        "ground_via_count": 10,
+        "ground_via_inductance_h": 9.650204213888988e-10
+      },
+      "pdn": {
+        "impedance_min_ohm": 0.013533961792272042,
+        "impedance_min_hz": 833361.309,
+        "impedance_at_1mhz_ohm": 0.014727343523855338,
+        "impedance_at_10mhz_ohm": 0.10954171265598737,
+        "impedance_at_100mhz_ohm": 1.1876251920409777
+      },
+      "transient": {
+        "min_v": 4.96130903,
+        "min_time_s": 1e-05,
+        "max_v": 5.06344939,
+        "droop_v": 0.03869097000000021,
+        "droop_initial_v": 0.10214151999999999,
+        "droop_initial_time_s": 1.01e-06
+      },
+      "transient_without_bulk": {
+        "min_v": 4.93773935,
+        "min_time_s": 1.10808416e-06,
+        "max_v": 5.17545746,
+        "droop_v": 0.062260649999999806,
+        "droop_initial_v": 0.2141503199999999,
+        "droop_initial_time_s": 1.01e-06
+      },
+      "convergence": {
+        "tstep_s_nominal": 1e-08,
+        "tstep_s_fine": 5e-09,
+        "droop_delta_v": 0.0
+      }
+    }
+  },
+  "convergence": {
+    "local": {
+      "tstep_s_nominal": 1e-08,
+      "tstep_s_fine": 5e-09,
+      "droop_delta_v": 0.0
+    },
+    "remote": {
+      "tstep_s_nominal": 1e-08,
+      "tstep_s_fine": 5e-09,
+      "droop_delta_v": 0.0
+    }
+  },
+  "comparison": {
+    "c1_trace_length_mm": {
+      "local": 20.205558463697667,
+      "remote": 27.98
+    },
+    "c1_trace_inductance_nh": {
+      "local": 5.004623137848983,
+      "remote": 8.204252298384048
+    },
+    "droop_v": {
+      "local": 0.03869097000000021,
+      "remote": 0.03869097000000021
+    },
+    "droop_initial_v": {
+      "local": 0.0918350099999996,
+      "remote": 0.10214151999999999
+    },
+    "remote_penalty_v": 0.01030651000000038,
+    "remote_penalty_ratio": 1.1122285498743936,
+    "no_bulk_droop_initial_v": {
+      "local": 0.1731410000000002,
+      "remote": 0.2141503199999999
+    },
+    "no_bulk_remote_penalty_v": 0.04100931999999968
+  },
+  "analytical_checks": [
+    {
+      "name": "trace resistance from geometry",
+      "method": "R = rho * L / (w * t) summed over routed +5V segments",
+      "local_ohm": 0.01985917746146285,
+      "remote_ohm": 0.03859352380952381,
+      "status": "computed"
+    },
+    {
+      "name": "microstrip loop inductance",
+      "method": "Hammerstad-Jensen Z0 and L = Z0 * sqrt(eps_eff) / c per unit length",
+      "local_nh": 5.004623137848983,
+      "remote_nh": 8.204252298384048,
+      "status": "computed"
+    },
+    {
+      "name": "capacitor self-resonance",
+      "method": "f = 1 / (2*pi*sqrt(ESL*C)), using the assumed ESL",
+      "c1_hz": 25164606.05224352,
+      "c2_hz": 1591549.4309189534,
+      "status": "computed"
+    }
+  ],
+  "status": "complete"
+}

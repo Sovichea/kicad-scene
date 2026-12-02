@@ -1,0 +1,55 @@
+{
+  "schema": "em-evidence-index/1",
+  "count": 7,
+  "records": [
+    {
+      "file": "electromechanical\\patterns\\mechanical\\M01-snap-fit\\evidence\\m01_fea.json",
+      "pattern": "M01",
+      "schema": "em-evidence/1",
+      "status": "complete",
+      "evidence_class": null
+    },
+    {
+      "file": "electromechanical\\patterns\\mechanical\\M02-boss\\evidence\\m02_fea.json",
+      "pattern": "M02",
+      "schema": "em-evidence/1",
+      "status": "axial_complete_lateral_pending",
+      "evidence_class": null
+    },
+    {
+      "file": "electromechanical\\patterns\\mechanical\\M03-integrated-enclosure\\evidence\\m03_assembly.json",
+      "pattern": "M03",
+      "schema": "em-assembly/1",
+      "status": "complete",
+      "evidence_class": "observed_geometry_plus_exact_cad_boolean"
+    },
+    {
+      "file": "electromechanical\\patterns\\pcb\\P01-decoupling\\evidence\\p01_evidence.json",
+      "pattern": "P01",
+      "schema": "em-evidence/1",
+      "status": "complete",
+      "evidence_class": "simulation_with_extracted_parameters"
+    },
+    {
+      "file": "electromechanical\\patterns\\pcb\\P03-reference-plane\\evidence\\p03_evidence.json",
+      "pattern": "P03",
+      "schema": "em-evidence/1",
+      "status": "complete",
+      "evidence_class": "full_wave_simulation_with_extracted_geometry"
+    },
+    {
+      "file": "electromechanical\\patterns\\pcb\\P05-differential-transition\\evidence\\p05_evidence.json",
+      "pattern": "P05",
+      "schema": "em-evidence/1",
+      "status": "failed",
+      "evidence_class": "four_port_full_wave_simulation_with_extracted_geometry"
+    },
+    {
+      "file": "electromechanical\\patterns\\pcb\\P11-kelvin-sensing\\evidence\\p11_evidence.json",
+      "pattern": "P11",
+      "schema": "em-evidence/1",
+      "status": "complete",
+      "evidence_class": "simulation_with_extracted_geometry_and_assumed_shunt_tcr"
+    }
+  ]
+}

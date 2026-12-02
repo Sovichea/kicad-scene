@@ -1,0 +1,258 @@
+{
+  "schema": "em-interface/1",
+  "board": {
+    "project": "design/m03_board.kicad_pro",
+    "revision": "1.0",
+    "variant": "default",
+    "fingerprint_sha256": "914b78e392f36ed7e44e8debe414e48c61e7a39e84d06bdda9dd89bef47912f2",
+    "outline_mm": [
+      0.0,
+      0.0,
+      50.0,
+      35.0
+    ],
+    "thickness_mm": 1.54,
+    "copper_layers": 4
+  },
+  "units": "mm",
+  "transform": {
+    "board_origin": [
+      25.0,
+      17.5
+    ],
+    "enclosure_origin": [
+      0.0,
+      0.0
+    ],
+    "board_bottom_z_mm": 8.0,
+    "rotation_deg": 0.0,
+    "mirrored": false,
+    "handedness": "right-handed, board z up"
+  },
+  "datums": {
+    "D1": {
+      "name": "board centre",
+      "board_mm": [
+        25.0,
+        17.5
+      ],
+      "enclosure_mm": [
+        0.0,
+        0.0
+      ]
+    },
+    "D2": {
+      "name": "H1 mounting hole",
+      "board_mm": [
+        6.0,
+        6.0
+      ]
+    },
+    "D3": {
+      "name": "H2 mounting hole",
+      "board_mm": [
+        44.0,
+        6.0
+      ]
+    }
+  },
+  "mounting_holes": [
+    {
+      "ref": "H1",
+      "board_mm": [
+        6.0,
+        6.0
+      ],
+      "relative_mm": [
+        -19.0,
+        -11.5
+      ],
+      "diameter_mm": 2.5
+    },
+    {
+      "ref": "H2",
+      "board_mm": [
+        44.0,
+        6.0
+      ],
+      "relative_mm": [
+        19.0,
+        -11.5
+      ],
+      "diameter_mm": 2.5
+    },
+    {
+      "ref": "H3",
+      "board_mm": [
+        6.0,
+        29.0
+      ],
+      "relative_mm": [
+        -19.0,
+        11.5
+      ],
+      "diameter_mm": 2.5
+    },
+    {
+      "ref": "H4",
+      "board_mm": [
+        44.0,
+        29.0
+      ],
+      "relative_mm": [
+        19.0,
+        11.5
+      ],
+      "diameter_mm": 2.5
+    }
+  ],
+  "mounting_hole_tolerance_mm": 0.15,
+  "component_envelopes": [
+    {
+      "ref": "J1",
+      "kind": "connector",
+      "side": "top",
+      "conservative_box_mm": [
+        0.6,
+        14.0,
+        9.4,
+        21.0,
+        0.0,
+        3.3
+      ],
+      "model_coverage": "STEP",
+      "source": "USB Micro-B model envelope"
+    },
+    {
+      "ref": "J2",
+      "kind": "connector",
+      "side": "top",
+      "conservative_box_mm": [
+        44.5,
+        14.0,
+        49.5,
+        21.0,
+        0.0,
+        6.0
+      ],
+      "model_coverage": "STEP",
+      "source": "SMA edge-mount model envelope"
+    },
+    {
+      "ref": "R1",
+      "kind": "passive",
+      "side": "top",
+      "conservative_box_mm": [
+        24.0,
+        11.5,
+        26.0,
+        12.5,
+        0.0,
+        0.5
+      ]
+    },
+    {
+      "ref": "R2",
+      "kind": "passive",
+      "side": "top",
+      "conservative_box_mm": [
+        24.0,
+        21.5,
+        26.0,
+        22.5,
+        0.0,
+        0.5
+      ]
+    },
+    {
+      "ref": "C1",
+      "kind": "passive",
+      "side": "top",
+      "conservative_box_mm": [
+        14.5,
+        23.5,
+        15.5,
+        24.5,
+        0.0,
+        0.5
+      ]
+    }
+  ],
+  "missing_model_policy": "Any component without a STEP model is listed explicitly; conservative envelopes are not counted as exact geometry.",
+  "connectors": [
+    {
+      "ref": "J1",
+      "mating_direction": "-x",
+      "insertion_depth_mm": 6.0,
+      "plug_envelope_mm": [
+        -6.0,
+        13.5,
+        -0.5,
+        21.5,
+        0.1,
+        3.2
+      ]
+    },
+    {
+      "ref": "J2",
+      "mating_direction": "+x",
+      "insertion_depth_mm": 5.0,
+      "plug_envelope_mm": [
+        49.0,
+        14.5,
+        54.0,
+        20.5,
+        0.5,
+        6.0
+      ]
+    }
+  ],
+  "keepouts": [
+    {
+      "name": "antenna/SMA service region",
+      "board_mm": [
+        44.0,
+        12.0,
+        50.0,
+        23.0
+      ],
+      "note": "keep metal and tall parts away from the SMA launch"
+    },
+    {
+      "name": "USB plug swept volume",
+      "board_mm": [
+        -2.0,
+        13.0,
+        10.0,
+        22.0
+      ],
+      "note": "insertion and cable bend space"
+    }
+  ],
+  "heat_sources": [
+    {
+      "ref": "R1",
+      "loss_w": 0.001
+    },
+    {
+      "ref": "R2",
+      "loss_w": 0.001
+    }
+  ],
+  "service": {
+    "lid_fasteners": "four M2.5 screws",
+    "tool_access": "2.5 mm hex driver from the top",
+    "assembly_sequence": [
+      "place PCB on four bosses",
+      "install four M2.5 screws",
+      "fit lid",
+      "install four lid screws"
+    ]
+  },
+  "tolerances": {
+    "boss_height_mm": 0.2,
+    "wall_thickness_mm": 0.2,
+    "pcb_thickness_mm": 0.1,
+    "lid_lip_mm": 0.2
+  }
+}

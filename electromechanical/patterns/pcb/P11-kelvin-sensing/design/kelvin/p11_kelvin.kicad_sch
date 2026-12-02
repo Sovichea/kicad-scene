@@ -1,0 +1,424 @@
+(kicad_sch (version 20260306) (generator "eeschema") (generator_version "10.0")
+  (uuid "000c283e-701b-50dc-ba49-af71b915c80d") (paper "A2")
+  (title_block (title "P11 Kelvin shunt sensing") (date "2026-12-02") (rev "1.0") (comment 1 "Four-terminal shunt with separate force and sense routing, compared with sense taps on the force traces."))
+  (lib_symbols
+(symbol "Connector_Generic:Conn_01x02"
+      (pin_names
+        (offset 1.016)
+        (hide yes)
+      )
+      (exclude_from_sim no)
+      (in_bom yes)
+      (on_board yes)
+      (in_pos_files yes)
+      (duplicate_pin_numbers_are_jumpers no)
+      (property "Reference" "J"
+        (at 0 2.54 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "Value" "Conn_01x02"
+        (at 0 -5.08 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "Footprint" ""
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "Datasheet" ""
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "Description" "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "ki_keywords" "connector"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "ki_fp_filters" "Connector*:*_1x??_*"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (symbol "Conn_01x02_1_1"
+        (rectangle
+          (start -1.27 1.27)
+          (end 1.27 -3.81)
+          (stroke
+            (width 0.254)
+            (type default)
+          )
+          (fill
+            (type background)
+          )
+        )
+        (rectangle
+          (start -1.27 0.127)
+          (end 0 -0.127)
+          (stroke
+            (width 0.1524)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+        (rectangle
+          (start -1.27 -2.413)
+          (end 0 -2.667)
+          (stroke
+            (width 0.1524)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+        (pin passive line
+          (at -5.08 0 0)
+          (length 3.81)
+          (name "Pin_1"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin passive line
+          (at -5.08 -2.54 0)
+          (length 3.81)
+          (name "Pin_2"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "2"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+      )
+      (embedded_fonts no)
+    )
+(symbol "Device:R_Shunt"
+      (pin_names
+        (offset 0)
+        (hide yes)
+      )
+      (exclude_from_sim no)
+      (in_bom yes)
+      (on_board yes)
+      (in_pos_files yes)
+      (duplicate_pin_numbers_are_jumpers no)
+      (property "Reference" "R"
+        (at -2.032 0 90)
+        (show_name no)
+        (do_not_autoplace no)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "Value" "R_Shunt"
+        (at 0 0 90)
+        (show_name no)
+        (do_not_autoplace no)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "Footprint" ""
+        (at -1.778 0 90)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "Datasheet" ""
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "Description" "Shunt resistor with Kelvin connections"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "ki_keywords" "R res shunt resistor"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "ki_fp_filters" "R_*Shunt*"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (symbol "R_Shunt_0_1"
+        (rectangle
+          (start -1.016 -2.54)
+          (end 1.016 2.54)
+          (stroke
+            (width 0.254)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+        (polyline
+          (pts
+            (xy 0 -2.54)
+            (xy 1.27 -2.54)
+          )
+          (stroke
+            (width 0)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+        (polyline
+          (pts
+            (xy 1.27 2.54)
+            (xy 0 2.54)
+          )
+          (stroke
+            (width 0)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+      )
+      (symbol "R_Shunt_1_1"
+        (pin passive line
+          (at 0 5.08 270)
+          (length 2.54)
+          (name ""
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin passive line
+          (at 2.54 2.54 180)
+          (length 1.27)
+          (name ""
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "2"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin passive line
+          (at 2.54 -2.54 180)
+          (length 1.27)
+          (name ""
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "3"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin passive line
+          (at 0 -5.08 90)
+          (length 2.54)
+          (name ""
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "4"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+      )
+      (embedded_fonts no)
+    )
+  )
+  (text "P11 Kelvin shunt sensing" (exclude_from_sim no) (at 30 20 0) (effects (font (size 2.0 2.0)) (justify left)) (uuid "86024d7f-bb9b-53b0-a1d0-d0939041af9f"))
+  (text "Four-terminal shunt with separate force and sense routing, compared with sense taps on the force traces." (exclude_from_sim no) (at 30 25 0) (effects (font (size 1.2 1.2)) (justify left)) (uuid "f756cabd-d6eb-5219-b955-975c96df184f"))
+  (symbol (lib_id "Connector_Generic:Conn_01x02") (at 50.8 50.8 0) (unit 1) (body_style 1)
+    (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no)
+    (uuid "bed115b7-ccf7-5179-8612-f6e04b6b021b")
+    (property "Reference" "J1" (at 50.8 47.53 0) (show_name no) (do_not_autoplace no) (effects (font (size 0.9 0.9))))
+    (property "Value" "FORCE" (at 50.8 56.61 0) (show_name no) (do_not_autoplace no) (hide yes) (effects (font (size 0.9 0.9))))
+    (property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical" (at 50.8 50.8 0) (show_name no) (do_not_autoplace no) (hide yes) (effects (font (size 0.9 0.9))))
+    (property "Datasheet" "~" (at 50.8 50.8 0) (show_name no) (do_not_autoplace no) (hide yes) (effects (font (size 0.9 0.9))))
+    (property "Description" "" (at 50.8 50.8 0) (show_name no) (do_not_autoplace no) (hide yes) (effects (font (size 0.9 0.9))))
+    (pin "1" (uuid "cfd0ecf1-13fe-594e-9b4f-537a2235ca41"))
+    (pin "2" (uuid "ff008d43-5c62-5027-bd17-2c695b7aa11d"))
+    (instances (project "p11_kelvin" (path "/000c283e-701b-50dc-ba49-af71b915c80d" (reference "J1") (unit 1))))
+  )
+  (wire (pts (xy 45.72 50.8) (xy 40.64 50.8)) (stroke (width 0) (type default)) (uuid "b21ebed9-7b79-5a3e-b90c-f773d9da8a32"))
+  (label "FORCE_P" (at 40.64 50.8 0) (effects (font (size 0.8 0.8)) (justify right bottom)) (uuid "c612fe47-3303-5a92-9e95-891195a59485"))
+  (wire (pts (xy 45.72 53.34) (xy 40.64 53.34)) (stroke (width 0) (type default)) (uuid "5133f537-177e-5ee8-8a6d-1a08045638a9"))
+  (label "FORCE_N" (at 40.64 53.34 0) (effects (font (size 0.8 0.8)) (justify right bottom)) (uuid "19a092bc-37c6-5dc8-8da1-23ba30c07670"))
+  (symbol (lib_id "Device:R_Shunt") (at 177.8 50.8 0) (unit 1) (body_style 1)
+    (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no)
+    (uuid "e895a1bb-bb7f-5752-8713-546b03f89858")
+    (property "Reference" "R1" (at 177.8 43.72 0) (show_name no) (do_not_autoplace no) (effects (font (size 0.9 0.9))))
+    (property "Value" "10m" (at 177.8 57.88 0) (show_name no) (do_not_autoplace no) (hide yes) (effects (font (size 0.9 0.9))))
+    (property "Footprint" "Resistor_SMD:R_Shunt_Ohmite_LVK12" (at 177.8 50.8 0) (show_name no) (do_not_autoplace no) (hide yes) (effects (font (size 0.9 0.9))))
+    (property "Datasheet" "~" (at 177.8 50.8 0) (show_name no) (do_not_autoplace no) (hide yes) (effects (font (size 0.9 0.9))))
+    (property "Description" "" (at 177.8 50.8 0) (show_name no) (do_not_autoplace no) (hide yes) (effects (font (size 0.9 0.9))))
+    (pin "1" (uuid "01863a46-0856-52fe-92ab-26c3482cd210"))
+    (pin "2" (uuid "49b88d4b-9818-5657-a7b8-df1645f532e6"))
+    (pin "3" (uuid "ffbe9dc0-d775-58a9-979a-7e21ec2cee71"))
+    (pin "4" (uuid "66a85ea3-17f0-5cd9-a813-3819e7a52758"))
+    (instances (project "p11_kelvin" (path "/000c283e-701b-50dc-ba49-af71b915c80d" (reference "R1") (unit 1))))
+  )
+  (wire (pts (xy 177.8 45.72) (xy 177.8 40.64)) (stroke (width 0) (type default)) (uuid "e20d6084-16b9-5c3d-8153-fd7571862cad"))
+  (wire (pts (xy 177.8 40.64) (xy 182.88 40.64)) (stroke (width 0) (type default)) (uuid "4050967c-24a6-5457-b7fd-51a03baf80ed"))
+  (label "FORCE_P" (at 182.88 40.64 0) (effects (font (size 0.8 0.8)) (justify left bottom)) (uuid "d32f6e6f-29f7-535e-8e8a-c37eecd246d8"))
+  (wire (pts (xy 180.34 48.26) (xy 185.42 48.26)) (stroke (width 0) (type default)) (uuid "33b9b946-bfc9-5a3e-a9b2-fc8dc797360c"))
+  (label "SENSE_P" (at 185.42 48.26 0) (effects (font (size 0.8 0.8)) (justify left bottom)) (uuid "e63859b0-d8c8-5b6b-be22-60c9400d3ea3"))
+  (wire (pts (xy 180.34 53.34) (xy 185.42 53.34)) (stroke (width 0) (type default)) (uuid "cbf93412-fa57-5434-9950-dabfff7f1274"))
+  (label "SENSE_N" (at 185.42 53.34 0) (effects (font (size 0.8 0.8)) (justify left bottom)) (uuid "de8fbc45-05c9-57dc-908f-09c358a4f131"))
+  (wire (pts (xy 177.8 55.88) (xy 177.8 60.96)) (stroke (width 0) (type default)) (uuid "8b6fe724-1db8-5615-8fbd-db69d47890e4"))
+  (wire (pts (xy 177.8 60.96) (xy 182.88 60.96)) (stroke (width 0) (type default)) (uuid "5738f090-58ab-5ed7-b5d5-2a41025b1556"))
+  (label "FORCE_N" (at 182.88 60.96 0) (effects (font (size 0.8 0.8)) (justify left bottom)) (uuid "5a0e6253-c61d-580a-afa0-7ff723fc6401"))
+  (symbol (lib_id "Connector_Generic:Conn_01x02") (at 304.8 50.8 0) (unit 1) (body_style 1)
+    (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no)
+    (uuid "48794c2b-b8a7-5d96-bd5e-86e1172cd272")
+    (property "Reference" "J2" (at 304.8 47.53 0) (show_name no) (do_not_autoplace no) (effects (font (size 0.9 0.9))))
+    (property "Value" "SENSE" (at 304.8 56.61 0) (show_name no) (do_not_autoplace no) (hide yes) (effects (font (size 0.9 0.9))))
+    (property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical" (at 304.8 50.8 0) (show_name no) (do_not_autoplace no) (hide yes) (effects (font (size 0.9 0.9))))
+    (property "Datasheet" "~" (at 304.8 50.8 0) (show_name no) (do_not_autoplace no) (hide yes) (effects (font (size 0.9 0.9))))
+    (property "Description" "" (at 304.8 50.8 0) (show_name no) (do_not_autoplace no) (hide yes) (effects (font (size 0.9 0.9))))
+    (pin "1" (uuid "c523cdfa-73a4-542a-8f99-812400396725"))
+    (pin "2" (uuid "ae46e4a5-4e53-54bd-a65c-32272cafb063"))
+    (instances (project "p11_kelvin" (path "/000c283e-701b-50dc-ba49-af71b915c80d" (reference "J2") (unit 1))))
+  )
+  (wire (pts (xy 299.72 50.8) (xy 294.64 50.8)) (stroke (width 0) (type default)) (uuid "b2e6e4f3-b384-5263-958d-87018648b972"))
+  (label "SENSE_P" (at 294.64 50.8 0) (effects (font (size 0.8 0.8)) (justify right bottom)) (uuid "1b1a3190-ea78-511b-b2a3-f547c609b664"))
+  (wire (pts (xy 299.72 53.34) (xy 294.64 53.34)) (stroke (width 0) (type default)) (uuid "0bf4527a-91e2-5166-a177-367c3ba0d37e"))
+  (label "SENSE_N" (at 294.64 53.34 0) (effects (font (size 0.8 0.8)) (justify right bottom)) (uuid "14f0781f-b1aa-585e-a293-ef25e413e3c2"))
+  (sheet_instances (path "/" (page "1")))
+  (embedded_fonts no)
+)

@@ -1,0 +1,156 @@
+{
+  "schema": "em-evidence/1",
+  "pattern": "P03",
+  "evidence_class": "full_wave_simulation_with_extracted_geometry",
+  "solver": {
+    "name": "openEMS",
+    "version": "0.37.0",
+    "csxcad": "0.7.0"
+  },
+  "geometry_source": "native KiCad filled F.Cu and B.Cu zones",
+  "excitation": "Gaussian, 1-6 GHz, port 1",
+  "boundary_conditions": [
+    "PML_8",
+    "PML_8",
+    "PML_8",
+    "PML_8",
+    "PEC",
+    "MUR"
+  ],
+  "material": {
+    "substrate": "FR4",
+    "epsilon_r": 4.4,
+    "loss_tangent": 0.02,
+    "metal": "PEC"
+  },
+  "variants": {
+    "continuous": {
+      "board": "electromechanical\\patterns\\pcb\\P03-reference-plane\\design\\continuous\\p03_continuous.kicad_pcb",
+      "board_sha256": "350b11e4205e3eff0d8406050b0770ad7986a6942c1d47aa7435ee1b74e4dad0",
+      "runs": {
+        "coarse": {
+          "mesh_resolution_um": 400,
+          "geometry": {
+            "line_x_mm": [
+              -14.5,
+              14.5
+            ],
+            "line_y_mm": [
+              -1.5,
+              1.5
+            ],
+            "slot_mm": null,
+            "substrate_height_mm": 1.51,
+            "resolution_um": 400
+          },
+          "s21_at_5ghz": 0.960590593476981,
+          "s11_at_5ghz": 0.015086787105231463,
+          "s21_min": 0.9541447768061058,
+          "s21_min_frequency_hz": 6000000000.0,
+          "passivity_max": 0.9574471050104764
+        },
+        "fine": {
+          "mesh_resolution_um": 300,
+          "geometry": {
+            "line_x_mm": [
+              -14.5,
+              14.5
+            ],
+            "line_y_mm": [
+              -1.5,
+              1.5
+            ],
+            "slot_mm": null,
+            "substrate_height_mm": 1.51,
+            "resolution_um": 300
+          },
+          "s21_at_5ghz": 0.9594594536122981,
+          "s11_at_5ghz": 0.016633926418380896,
+          "s21_min": 0.9528826297291798,
+          "s21_min_frequency_hz": 6000000000.0,
+          "passivity_max": 0.957641742376817
+        }
+      },
+      "mesh_convergence": {
+        "s21_abs_delta": 0.0011311398646828286,
+        "s11_abs_delta": 0.001547139313149433
+      }
+    },
+    "slot": {
+      "board": "electromechanical\\patterns\\pcb\\P03-reference-plane\\design\\slot\\p03_slot.kicad_pcb",
+      "board_sha256": "46776696b23aa7cec195e6c0bb4950e2090ae1c6cbe34e31b8c6ffea3ac7e24b",
+      "runs": {
+        "coarse": {
+          "mesh_resolution_um": 400,
+          "geometry": {
+            "line_x_mm": [
+              -14.5,
+              14.5
+            ],
+            "line_y_mm": [
+              -1.5,
+              1.5
+            ],
+            "slot_mm": [
+              -1.0,
+              -4.0,
+              1.0,
+              4.0
+            ],
+            "substrate_height_mm": 1.51,
+            "resolution_um": 400
+          },
+          "s21_at_5ghz": 0.7994248138834127,
+          "s11_at_5ghz": 0.46804803363277714,
+          "s21_min": 0.7195040511598385,
+          "s21_min_frequency_hz": 6000000000.0,
+          "passivity_max": 0.9571790155025233
+        },
+        "fine": {
+          "mesh_resolution_um": 300,
+          "geometry": {
+            "line_x_mm": [
+              -14.5,
+              14.5
+            ],
+            "line_y_mm": [
+              -1.5,
+              1.5
+            ],
+            "slot_mm": [
+              -1.0,
+              -4.0,
+              1.0,
+              4.0
+            ],
+            "substrate_height_mm": 1.51,
+            "resolution_um": 300
+          },
+          "s21_at_5ghz": 0.8376517911708516,
+          "s11_at_5ghz": 0.41057919696839906,
+          "s21_min": 0.7743867839844975,
+          "s21_min_frequency_hz": 6000000000.0,
+          "passivity_max": 0.9574466861015993
+        }
+      },
+      "mesh_convergence": {
+        "s21_abs_delta": 0.03822697728743896,
+        "s11_abs_delta": 0.057468836664378076
+      }
+    }
+  },
+  "comparison": {
+    "s21_at_5ghz": {
+      "continuous": 0.9594594536122981,
+      "slot": 0.8376517911708516
+    },
+    "s21_penalty_db": -1.1792620969571583,
+    "s11_at_5ghz": {
+      "continuous": 0.016633926418380896,
+      "slot": 0.41057919696839906
+    },
+    "slot_min_s21": 0.7743867839844975,
+    "slot_min_frequency_hz": 6000000000.0
+  },
+  "status": "complete"
+}

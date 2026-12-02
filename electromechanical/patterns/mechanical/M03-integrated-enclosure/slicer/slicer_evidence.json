@@ -1,0 +1,90 @@
+{
+  "schema": "em-slicer/1",
+  "pattern": "M03",
+  "slicer": {
+    "path": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\toolchain\\prusaslicer\\2.9.7\\PrusaSlicer-2.9.7\\prusa-slicer-console.exe",
+    "version": "2.9.7"
+  },
+  "profile": "slicer\\petg_0p2.ini",
+  "parts": {
+    "m03_base": {
+      "bytes": 612635,
+      "sha256": "2c3d95a682571ca22ff731100d2c02e336aea6e7b335b7a09b4a19cd2546bdf7",
+      "layer_count": 60,
+      "z_min_mm": 0.35,
+      "z_max_mm": 18.05,
+      "toolpath_types": {
+        "Custom": 2,
+        "Skirt/Brim": 1,
+        "Perimeter": 251,
+        "External perimeter": 249,
+        "Solid infill": 6,
+        "Internal infill": 6,
+        "Bridge infill": 1,
+        "Top solid infill": 1,
+        "Overhang perimeter": 10
+      },
+      "filament_mm": 4677.0,
+      "filament_cm3": 11.25,
+      "filament_g": 14.2875,
+      "estimated_time": "1h 0m 41s",
+      "first_layer_height_mm": 0.35,
+      "perimeters": 3,
+      "fill_density": "20%",
+      "support_material": false
+    },
+    "m03_base_obstructed": {
+      "bytes": 649635,
+      "sha256": "9df6848a362ed4e9faf74413dc52eb89e9ce66ecff72dc409bbdb4ee7890c723",
+      "layer_count": 60,
+      "z_min_mm": 0.35,
+      "z_max_mm": 18.05,
+      "toolpath_types": {
+        "Custom": 2,
+        "Skirt/Brim": 1,
+        "Perimeter": 268,
+        "External perimeter": 265,
+        "Solid infill": 20,
+        "Internal infill": 6,
+        "Bridge infill": 2,
+        "Top solid infill": 2,
+        "Overhang perimeter": 13
+      },
+      "filament_mm": 4790.49,
+      "filament_cm3": 11.52,
+      "filament_g": 14.6304,
+      "estimated_time": "1h 3m 2s",
+      "first_layer_height_mm": 0.35,
+      "perimeters": 3,
+      "fill_density": "20%",
+      "support_material": false
+    },
+    "m03_lid": {
+      "bytes": 371942,
+      "sha256": "9f5c98ffd2a1f9435cbcb5582984f7b3ef6ab756b3b9fed1382e7ba16f5dfeee",
+      "layer_count": 15,
+      "z_min_mm": 0.35,
+      "z_max_mm": 4.55,
+      "toolpath_types": {
+        "Custom": 2,
+        "Skirt/Brim": 1,
+        "Perimeter": 66,
+        "External perimeter": 66,
+        "Solid infill": 11,
+        "Top solid infill": 7,
+        "Internal infill": 19,
+        "Overhang perimeter": 1,
+        "Bridge infill": 6
+      },
+      "filament_mm": 2716.59,
+      "filament_cm3": 6.53,
+      "filament_g": 8.2931,
+      "estimated_time": "35m 34s",
+      "first_layer_height_mm": 0.35,
+      "perimeters": 3,
+      "fill_density": "20%",
+      "support_material": false
+    }
+  },
+  "status": "complete"
+}

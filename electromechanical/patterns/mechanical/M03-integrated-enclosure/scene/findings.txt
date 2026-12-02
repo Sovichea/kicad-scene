@@ -1,0 +1,3 @@
+e598c33591aa info  PCB-FOOTPRINT-OUTSIDE  board: footprint extends past the board outline
+    footprint  J2                           box 43.23,11.89 18.27x11.21
+    hint: confirm the overhang is intended

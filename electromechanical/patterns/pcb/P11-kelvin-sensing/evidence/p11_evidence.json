@@ -1,0 +1,68 @@
+{
+  "schema": "em-evidence/1",
+  "pattern": "P11",
+  "evidence_class": "simulation_with_extracted_geometry_and_assumed_shunt_tcr",
+  "tool": {
+    "ngspice": "47",
+    "python": "3.12.10"
+  },
+  "assumptions": [
+    "shunt nominal 10 mOhm, TCR 50 ppm/K",
+    "copper 35 um, resistivity 1.72e-8 Ohm m at 20 C, TCR 0.00393/K",
+    "meter uses the 10 mOhm nominal value at every temperature",
+    "sense input current is negligible"
+  ],
+  "variants": {
+    "kelvin": {
+      "board": "electromechanical\\patterns\\pcb\\P11-kelvin-sensing\\design\\kelvin\\p11_kelvin.kicad_pcb",
+      "board_sha256": "96a7b5d318400416559a3f43b3b40a13db5206475efda6c893becdb117483d08",
+      "model": {
+        "kelvin": true,
+        "force_p_ohm": 0.006840685714285713,
+        "force_n_ohm": 0.009672550388437224,
+        "extra_p_ohm": 0.0,
+        "extra_n_ohm": 0.0,
+        "rest_p_ohm": 0.006840685714285713,
+        "rest_n_ohm": 0.009672550388437224,
+        "sense_p_ohm": 0.05386057142857141,
+        "sense_n_ohm": 0.05253371674285713
+      },
+      "max_error_percent_20c": 7.692307918843584e-07,
+      "max_error_percent_45c": 0.1250007272727222,
+      "predicted_extra_copper_error_percent_20c": 0.0,
+      "temperature_error_growth_percent": 0.12499995804193033
+    },
+    "shared": {
+      "board": "electromechanical\\patterns\\pcb\\P11-kelvin-sensing\\design\\shared\\p11_shared.kicad_pcb",
+      "board_sha256": "d33bde6a735523c38e24bb9daafc4b663be93363dfbc7840670afb5f94b26fa3",
+      "model": {
+        "kelvin": false,
+        "force_p_ohm": 0.006840685714285713,
+        "force_n_ohm": 0.009672550388437224,
+        "extra_p_ohm": 0.0043835428571428565,
+        "extra_n_ohm": 0.0029092576342857144,
+        "rest_p_ohm": 0.0024571428571428565,
+        "rest_n_ohm": 0.006763292754151509,
+        "sense_p_ohm": 0.07125714285714284,
+        "sense_n_ohm": 0.05862742857142855
+      },
+      "max_error_percent_20c": 72.92800577777778,
+      "max_error_percent_45c": 80.21818225,
+      "predicted_extra_copper_error_percent_20c": 72.92800491428571,
+      "temperature_error_growth_percent": 7.290176472222214
+    }
+  },
+  "comparison": {
+    "error_20c_percent": {
+      "kelvin": 7.692307918843584e-07,
+      "shared": 72.92800577777778
+    },
+    "error_45c_percent": {
+      "kelvin": 0.1250007272727222,
+      "shared": 80.21818225
+    },
+    "shared_error_predicted_from_copper_percent": 72.92800491428571,
+    "kelvin_sense_path_ohm": 0.10639428817142854
+  },
+  "status": "complete"
+}

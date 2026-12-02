@@ -1,0 +1,31 @@
+{
+  "schema": "em-evidence/1",
+  "pattern": "P05",
+  "evidence_class": "four_port_full_wave_simulation_with_extracted_geometry",
+  "solver": {
+    "name": "openEMS",
+    "version": "0.37.0",
+    "csxcad": "0.7.0"
+  },
+  "geometry_source": "native KiCad filled differential zones, vias and inner-plane antipads",
+  "status": "failed",
+  "failure": "The four-port model reports no meaningful differential transmission. The solver log reports that every signal and inner-plane box primitive was unused. This is a model construction failure, not a physical result. The asymmetric variant was not completed. No Sdd/Scd claim is made.",
+  "observed": {
+    "symmetric_coarse_sdd21_db": -140.357,
+    "symmetric_coarse_scd21_db": -151.461,
+    "symmetric_fine_delta_db": 4.035,
+    "asymmetric": "not completed"
+  },
+  "assumptions": [
+    "FR4 epsilon_r 4.4, loss tangent 0.02",
+    "PEC metal",
+    "50 ohm single-ended lumped ports",
+    "Gaussian excitation, 1 to 6 GHz"
+  ],
+  "limitations": [
+    "The model did not use the signal or ground-plane primitives in openEMS.",
+    "The four-port mixed-mode result is invalid and is not used as pattern evidence.",
+    "No physical TDR or VNA measurement was made.",
+    "The native KiCad design, ERC/DRC and scene checks are separate and remain valid."
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "schema": "em-cad/1",
+  "pattern": "M02",
+  "units": "mm",
+  "parts": {
+    "unsupported": {
+      "root_fillet_mm": 0.0,
+      "step": "cad\\m02_boss_unsupported.step",
+      "stl": "cad\\m02_boss_unsupported.stl",
+      "volume_mm3": 4246.161206194022,
+      "bbox_mm": [
+        30.0,
+        30.0,
+        14.0
+      ]
+    },
+    "reinforced": {
+      "root_fillet_mm": 2.0,
+      "step": "cad\\m02_boss_reinforced.step",
+      "stl": "cad\\m02_boss_reinforced.stl",
+      "volume_mm3": 4275.538352770226,
+      "bbox_mm": [
+        30.0,
+        30.0,
+        14.0
+      ]
+    }
+  },
+  "insert_assumption": {
+    "thread": "M2.5",
+    "hole_diameter_mm": 4.2,
+    "hole_depth_mm": 6.5,
+    "boss_outer_diameter_mm": 10.0,
+    "source": "SPIROL insert hole guidance; verify the exact insert datasheet"
+  }
+}

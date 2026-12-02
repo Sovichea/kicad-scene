@@ -1,0 +1,141 @@
+{
+  "schema": "em-assembly/1",
+  "pattern": "M03",
+  "evidence_class": "observed_geometry_plus_exact_cad_boolean",
+  "board": {
+    "project": "design/m03_board.kicad_pro",
+    "revision": "1.0",
+    "variant": "default",
+    "fingerprint_sha256": "914b78e392f36ed7e44e8debe414e48c61e7a39e84d06bdda9dd89bef47912f2",
+    "outline_mm": [
+      0.0,
+      0.0,
+      50.0,
+      35.0
+    ],
+    "thickness_mm": 1.54,
+    "copper_layers": 4
+  },
+  "units": "mm",
+  "parts": {
+    "pcb": {
+      "volume_mm3": 3057.3712299322556,
+      "bbox_mm": [
+        62.320000005398,
+        35.0,
+        10.810963963360999
+      ]
+    },
+    "base": {
+      "volume_mm3": 13322.898196556243,
+      "bbox_mm": [
+        58.0,
+        43.0,
+        18.0
+      ]
+    },
+    "lid": {
+      "volume_mm3": 10575.591239643538,
+      "bbox_mm": [
+        58.0,
+        43.0,
+        4.600000000000001
+      ]
+    }
+  },
+  "landmarks": {
+    "errors_mm": {
+      "H1": 0.0,
+      "H2": 0.0,
+      "H3": 0.0,
+      "H4": 0.0
+    },
+    "max_error_mm": 0.0
+  },
+  "outline_check": {
+    "expected_mm": [
+      50.0,
+      35.0
+    ],
+    "actual_mm": [
+      50.0,
+      35.0
+    ],
+    "delta_mm": [
+      0.0,
+      0.0
+    ]
+  },
+  "interference": {
+    "pcb_vs_base_mm3": 0.0,
+    "pcb_vs_lid_mm3": 0.0,
+    "usb_plug_vs_base_mm3": 0.0,
+    "usb_plug_vs_obstructed_base_mm3": 183.75
+  },
+  "clearance": {
+    "pcb_underside_to_boss_top_mm": 0.4999999999999991,
+    "lowest_component_to_boss_top_mm": -2.9400820166060004,
+    "lowest_component_to_floor_mm": 1.5599179833939996,
+    "worst_case_underside_mm": 0.1999999999999991,
+    "lid_lip_to_pcb_top_mm": 6.799999999999999
+  },
+  "assembly_motion": [
+    {
+      "extra_z_mm": 10.0,
+      "base_interference_mm3": 5.404866108140712
+    },
+    {
+      "extra_z_mm": 5.0,
+      "base_interference_mm3": 14.015738111169435
+    },
+    {
+      "extra_z_mm": 2.0,
+      "base_interference_mm3": 0.0
+    },
+    {
+      "extra_z_mm": 0.0,
+      "base_interference_mm3": 0.0
+    },
+    {
+      "extra_z_mm": -1.0,
+      "base_interference_mm3": 46.731190722148156
+    }
+  ],
+  "component_model_coverage": {
+    "full_step_volume_mm3": 3057.3712299322556,
+    "board_only_step_volume_mm3": 2596.239714890961,
+    "component_volume_mm3": 461.13151504129473,
+    "missing_component_detected": true,
+    "note": "NPTH mounting holes have no model by design; all electrical and connector parts have STEP models."
+  },
+  "negative_tests": {
+    "board_offset_1mm_landmark_error_mm": 1.0,
+    "mirrored_landmark_error_mm": 38.0,
+    "underside_interference_mm3": 46.731190722148156,
+    "obstructed_connector_interference_mm3": 183.75,
+    "missing_component_volume_mm3": 461.13151504129473
+  },
+  "tolerance_stack": {
+    "boss_height_mm": 4.5,
+    "boss_tolerance_mm": 0.2,
+    "pcb_thickness_mm": 1.6,
+    "pcb_tolerance_mm": 0.1,
+    "nominal_underside_gap_mm": 0.5,
+    "worst_case_underside_gap_mm": 0.19999999999999998,
+    "status": "tolerance stack reported; no production tolerance analysis claimed"
+  },
+  "status": "complete",
+  "pass": {
+    "landmarks": true,
+    "outline": true,
+    "static_interference": true,
+    "connector_clearance": true,
+    "underside_clearance": true,
+    "lowest_component_clearance": true,
+    "obstruction_detected": true,
+    "offset_detected": true,
+    "mirror_detected": true,
+    "underside_interference_detected": true,
+    "missing_component_detected": true
+  }
+}

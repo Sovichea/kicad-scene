@@ -1,0 +1,113 @@
+{
+  "schema": "em-evidence/1",
+  "pattern": "M02",
+  "solver": {
+    "name": "CalculiX",
+    "version": "2.22",
+    "mesh": "Gmsh 4.15"
+  },
+  "material": {
+    "name": "PETG bulk estimate",
+    "E_mpa": 2000.0,
+    "nu": 0.35
+  },
+  "load": {
+    "axial_pullout_n": 50.0,
+    "insert_model": "bonded hole-wall load, not a thread model"
+  },
+  "variants": {
+    "unsupported": {
+      "0.8": {
+        "mesh_size_mm": 0.8,
+        "nodes": 20,
+        "hole_nodes": 14,
+        "top_axial_displacement_mm": [
+          -0.002213096,
+          -0.003792671,
+          -0.002444296,
+          -0.002715835,
+          -0.003091489
+        ],
+        "top_radial_displacement_mm": [
+          -0.0005461759,
+          -0.0009446141,
+          -0.0005871306,
+          -0.0006674077,
+          -0.0007871511
+        ],
+        "max_von_mises_mpa": 0.8885355526113667
+      },
+      "0.5": {
+        "mesh_size_mm": 0.5,
+        "nodes": 31,
+        "hole_nodes": 21,
+        "top_axial_displacement_mm": [
+          -0.002242369,
+          -0.00385062,
+          -0.002394373,
+          -0.002556184,
+          -0.002744165,
+          -0.00297973,
+          -0.003301583
+        ],
+        "top_radial_displacement_mm": [
+          -0.0005523467,
+          -0.0009980957,
+          -0.0005759027,
+          -0.0006148198,
+          -0.0006746416,
+          -0.0007591173,
+          -0.0008720745
+        ],
+        "max_von_mises_mpa": 1.065018270534016
+      }
+    },
+    "reinforced": {
+      "0.8": {
+        "mesh_size_mm": 0.8,
+        "nodes": 20,
+        "hole_nodes": 14,
+        "top_axial_displacement_mm": [
+          -0.002013951,
+          -0.003569437,
+          -0.002236884,
+          -0.002502376,
+          -0.002878618
+        ],
+        "top_radial_displacement_mm": [
+          -0.0005327678,
+          -0.0009344915,
+          -0.0005723959,
+          -0.0006527325,
+          -0.0007816216
+        ],
+        "max_von_mises_mpa": 0.8635190964142393
+      },
+      "0.5": {
+        "mesh_size_mm": 0.5,
+        "nodes": 31,
+        "hole_nodes": 21,
+        "top_axial_displacement_mm": [
+          -0.002027805,
+          -0.003619408,
+          -0.002176031,
+          -0.002334734,
+          -0.002517826,
+          -0.002750754,
+          -0.003070088
+        ],
+        "top_radial_displacement_mm": [
+          -0.0005422133,
+          -0.0009897454,
+          -0.0005653284,
+          -0.0006048356,
+          -0.0006645276,
+          -0.0007466777,
+          -0.0008603754
+        ],
+        "max_von_mises_mpa": 1.108576244237195
+      }
+    }
+  },
+  "status": "axial_complete_lateral_pending"
+}

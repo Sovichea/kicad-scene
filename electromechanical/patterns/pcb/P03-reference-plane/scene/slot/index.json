@@ -1,0 +1,44 @@
+{
+ "project": "p03_slot",
+ "root": "electromechanical\\patterns\\pcb\\P03-reference-plane\\design\\slot\\p03_slot.kicad_pcb",
+ "docs": [
+  {
+   "name": "board",
+   "kind": "board",
+   "paper": [
+    297.0,
+    210.0
+   ],
+   "bbox": [
+    -2.285,
+    -1.531,
+    32.293,
+    20.428
+   ],
+   "counts": {
+    "footprint": 3,
+    "text": 17,
+    "silk": 8,
+    "courtyard": 3,
+    "pad": 4,
+    "fab": 5,
+    "edge": 4,
+    "zone": 2
+   }
+  }
+ ],
+ "findings": {},
+ "errors": [],
+ "analysis": {
+  "status": "approximate",
+  "complete": true,
+  "parse_errors": 0,
+  "errors": [],
+  "approximations": [],
+  "unsupported": [
+   "rule:min_track_width",
+   "rule:min_via_diameter",
+   "rule:min_via_drill"
+  ]
+ }
+}

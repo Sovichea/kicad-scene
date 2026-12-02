@@ -1,0 +1,49 @@
+{
+ "project": "m03_board",
+ "root": "electromechanical\\patterns\\mechanical\\M03-integrated-enclosure\\design\\m03_board.kicad_pcb",
+ "docs": [
+  {
+   "name": "board",
+   "kind": "board",
+   "paper": [
+    297.0,
+    210.0
+   ],
+   "bbox": [
+    -7.0,
+    -0.05,
+    61.495,
+    35.05
+   ],
+   "counts": {
+    "footprint": 9,
+    "text": 54,
+    "drawing": 4,
+    "courtyard": 19,
+    "pad": 26,
+    "silk": 15,
+    "fab": 22,
+    "edge": 4,
+    "track": 11,
+    "via": 8,
+    "zone": 3
+   }
+  }
+ ],
+ "findings": {
+  "PCB-FOOTPRINT-OUTSIDE/info": 1
+ },
+ "errors": [],
+ "analysis": {
+  "status": "approximate",
+  "complete": true,
+  "parse_errors": 0,
+  "errors": [],
+  "approximations": [],
+  "unsupported": [
+   "rule:min_track_width",
+   "rule:min_via_diameter",
+   "rule:min_via_drill"
+  ]
+ }
+}

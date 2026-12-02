@@ -1,0 +1,283 @@
+{
+  "schema": "em-pattern-index/1",
+  "count": 7,
+  "patterns": [
+    {
+      "id": "M01",
+      "slug": "cantilever-snap-fit",
+      "title": "Cantilever snap-fit joint",
+      "domain": "mechanical",
+      "status": "validated",
+      "mechanism": [
+        "snap-fit",
+        "cantilever",
+        "undercut",
+        "contact"
+      ],
+      "circuit_function": [],
+      "signal_class": [],
+      "materials": [
+        "PETG bulk estimate"
+      ],
+      "manufacturing": [
+        "FDM"
+      ],
+      "joint_type": [
+        "snap-fit"
+      ],
+      "design_stage": [
+        "concept",
+        "detail",
+        "validation"
+      ],
+      "constraints": [
+        "assembly force",
+        "root strain",
+        "undercut",
+        "retention"
+      ],
+      "path": "electromechanical\\patterns\\mechanical\\M01-snap-fit\\pattern.json",
+      "fingerprint_sha256": "af9a6baab3d072be3cfd8eef5007069de3ba49c8f1310b154872f2dddfcc1f2a"
+    },
+    {
+      "id": "M02",
+      "slug": "mounting-boss-insert",
+      "title": "Mounting boss with threaded insert",
+      "domain": "mechanical",
+      "status": "validated_axial_lateral_pending",
+      "mechanism": [
+        "boss",
+        "threaded-insert",
+        "load-path"
+      ],
+      "circuit_function": [],
+      "signal_class": [],
+      "materials": [
+        "PETG bulk estimate"
+      ],
+      "manufacturing": [
+        "FDM"
+      ],
+      "joint_type": [
+        "threaded-insert",
+        "screw"
+      ],
+      "design_stage": [
+        "detail",
+        "validation"
+      ],
+      "constraints": [
+        "insert pull-out",
+        "boss root strain",
+        "screw access",
+        "wall thickness"
+      ],
+      "path": "electromechanical\\patterns\\mechanical\\M02-boss\\pattern.json",
+      "fingerprint_sha256": "8cbd1b7145a207a122d5ec5e8958ff5dd84669dd01c8b130f2ea1c717783720a"
+    },
+    {
+      "id": "M03",
+      "slug": "integrated-pcb-enclosure",
+      "title": "Integrated PCB and enclosure",
+      "domain": "electromechanical",
+      "status": "validated",
+      "mechanism": [
+        "pcb-to-enclosure",
+        "assembly",
+        "interference"
+      ],
+      "circuit_function": [
+        "power-input",
+        "rf-output"
+      ],
+      "signal_class": [
+        "dc",
+        "rf"
+      ],
+      "materials": [
+        "FR4",
+        "PETG"
+      ],
+      "manufacturing": [
+        "PCB",
+        "FDM"
+      ],
+      "joint_type": [
+        "screw",
+        "edge-connector"
+      ],
+      "design_stage": [
+        "layout",
+        "mechanical-integration",
+        "validation"
+      ],
+      "constraints": [
+        "mounting holes",
+        "connector cutout",
+        "underside clearance",
+        "lid clearance",
+        "antenna keepout"
+      ],
+      "path": "electromechanical\\patterns\\mechanical\\M03-integrated-enclosure\\pattern.json",
+      "fingerprint_sha256": "439f1625970e1b196a5581edc78be1baf75c7dcf7dcbc71e927a6d24656c6337"
+    },
+    {
+      "id": "P01",
+      "slug": "local-decoupling",
+      "title": "Local versus remote decoupling placement",
+      "domain": "pcb",
+      "status": "validated",
+      "mechanism": [
+        "decoupling",
+        "power-integrity",
+        "return-path"
+      ],
+      "circuit_function": [
+        "decoupling",
+        "pdn"
+      ],
+      "signal_class": [
+        "dc",
+        "power"
+      ],
+      "materials": [
+        "FR4",
+        "copper"
+      ],
+      "manufacturing": [
+        "PCB"
+      ],
+      "joint_type": [],
+      "design_stage": [
+        "placement",
+        "layout"
+      ],
+      "constraints": [
+        "PDN impedance",
+        "load-step droop",
+        "C1 placement"
+      ],
+      "path": "electromechanical\\patterns\\pcb\\P01-decoupling\\pattern.json",
+      "fingerprint_sha256": "77076b5ea343a681d6dce6c819a5683b2b4b4594f1a08a9eaec729512716c8a4"
+    },
+    {
+      "id": "P03",
+      "slug": "reference-plane-discontinuity",
+      "title": "Continuous versus interrupted reference plane",
+      "domain": "pcb",
+      "status": "validated",
+      "mechanism": [
+        "return-path",
+        "reference-plane",
+        "slot"
+      ],
+      "circuit_function": [
+        "transmission-line"
+      ],
+      "signal_class": [
+        "rf",
+        "high-speed"
+      ],
+      "materials": [
+        "FR4",
+        "copper"
+      ],
+      "manufacturing": [
+        "PCB"
+      ],
+      "joint_type": [],
+      "design_stage": [
+        "stackup",
+        "layout",
+        "validation"
+      ],
+      "constraints": [
+        "S11",
+        "S21",
+        "return-current continuity",
+        "slot clearance"
+      ],
+      "path": "electromechanical\\patterns\\pcb\\P03-reference-plane\\pattern.json",
+      "fingerprint_sha256": "958df7eea2dbe88d63dc098b65c217c83d4e9fcfae5025cef93cbedf3310b82f"
+    },
+    {
+      "id": "P05",
+      "slug": "differential-via-transition",
+      "title": "Symmetric versus asymmetric differential via transition",
+      "domain": "pcb",
+      "status": "blocked",
+      "mechanism": [
+        "differential-pair",
+        "via-transition",
+        "mode-conversion"
+      ],
+      "circuit_function": [
+        "differential-link"
+      ],
+      "signal_class": [
+        "high-speed",
+        "differential"
+      ],
+      "materials": [
+        "FR4",
+        "copper"
+      ],
+      "manufacturing": [
+        "PCB"
+      ],
+      "joint_type": [],
+      "design_stage": [
+        "stackup",
+        "layout",
+        "validation"
+      ],
+      "constraints": [
+        "Sdd11",
+        "Sdd21",
+        "Scd21",
+        "delay imbalance"
+      ],
+      "path": "electromechanical\\patterns\\pcb\\P05-differential-transition\\pattern.json",
+      "fingerprint_sha256": "97b8bee5ae5ef23c03508ca88ce015f12bcb18d92a947ff83864a22b79d665eb"
+    },
+    {
+      "id": "P11",
+      "slug": "kelvin-sensing",
+      "title": "Kelvin versus shared-current shunt sensing",
+      "domain": "pcb",
+      "status": "validated",
+      "mechanism": [
+        "current-sensing",
+        "kelvin",
+        "shunt"
+      ],
+      "circuit_function": [
+        "current-measurement",
+        "power-monitoring"
+      ],
+      "signal_class": [
+        "dc",
+        "low-frequency"
+      ],
+      "materials": [
+        "FR4",
+        "copper",
+        "manganin shunt"
+      ],
+      "manufacturing": [
+        "PCB"
+      ],
+      "joint_type": [],
+      "design_stage": [
+        "layout",
+        "verification"
+      ],
+      "constraints": [
+        "shunt measurement accuracy",
+        "force and sense trace separation"
+      ],
+      "path": "electromechanical\\patterns\\pcb\\P11-kelvin-sensing\\pattern.json",
+      "fingerprint_sha256": "9e519d91c2bb86c73880fb58a717b8a7ba129a33bf415fa0397d65e147ef322e"
+    }
+  ]
+}

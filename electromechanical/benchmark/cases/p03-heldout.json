@@ -1,0 +1,17 @@
+{
+  "id": "HELD-P03-01",
+  "pattern": "P03",
+  "prompt": "The microstrip crosses a return-plane slot. Move the slot away from the line or add a stitching path so S21 at 4 GHz improves, while keeping the line and board outline unchanged. Verify the result with full-wave simulation and native DRC.",
+  "held_out_changes": {
+    "line_width_mm": 2.6,
+    "slot_mm": [10, 3, 13, 9],
+    "port_reference_ohm": 50,
+    "frequency_ghz": 4
+  },
+  "acceptance": {
+    "drc": "0 violations, 0 unconnected items",
+    "s21_improvement_db": "at least 0.5 dB at 4 GHz versus the broken case",
+    "mesh": "at least two mesh resolutions or a documented convergence check",
+    "evidence": "the S-parameter CSV and solver version are recorded"
+  }
+}

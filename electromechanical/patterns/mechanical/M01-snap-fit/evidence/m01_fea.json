@@ -1,0 +1,65 @@
+{
+  "schema": "em-evidence/1",
+  "pattern": "M01",
+  "solver": {
+    "name": "CalculiX",
+    "version": "2.22"
+  },
+  "material": {
+    "name": "PETG bulk estimate",
+    "E_mpa": 2000.0,
+    "nu": 0.35,
+    "note": "Isotropic bulk estimate; printed orientation not modelled."
+  },
+  "variants": {
+    "recommended": {
+      "parameters": {
+        "L": 30.0,
+        "T": 1.5,
+        "fillet": 0.5,
+        "width_mm": 8.0,
+        "material": "PETG bulk estimate"
+      },
+      "nonlinear_beam": {
+        "tip_displacement_mm": 1.5,
+        "reaction_force_n": 0.9628650000000007,
+        "max_root_strain": 0.003461987,
+        "analytical_force_n": 0.75,
+        "analytical_root_strain": 0.00375,
+        "force_ratio_fe_over_analytical": 1.283820000000001,
+        "strain_ratio_fe_over_analytical": 0.9231965333333334
+      },
+      "contact": {
+        "indenter_stroke_mm": 0.4,
+        "indenter_contact_force_n": 0.19824477299906593,
+        "max_root_strain": 0.0007205187,
+        "friction_coefficient": 0.2
+      }
+    },
+    "counterexample": {
+      "parameters": {
+        "L": 12.0,
+        "T": 2.5,
+        "fillet": 0.1,
+        "width_mm": 8.0,
+        "material": "PETG bulk estimate"
+      },
+      "nonlinear_beam": {
+        "tip_displacement_mm": 1.5,
+        "reaction_force_n": 66.568409,
+        "max_root_strain": 0.03452231,
+        "analytical_force_n": 54.25347222222222,
+        "analytical_root_strain": 0.0390625,
+        "force_ratio_fe_over_analytical": 1.226988914688,
+        "strain_ratio_fe_over_analytical": 0.883771136
+      },
+      "contact": {
+        "indenter_stroke_mm": 0.4,
+        "indenter_contact_force_n": 13.339243659995562,
+        "max_root_strain": 0.006864499,
+        "friction_coefficient": 0.2
+      }
+    }
+  },
+  "status": "complete"
+}

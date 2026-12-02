@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "em-benchmark/1",
+  "title": "Electromechanical agent benchmark result",
+  "type": "object",
+  "required": ["schema", "case", "workflow", "model", "settings", "status", "metrics"],
+  "properties": {
+    "schema": {"const": "em-benchmark-result/1"},
+    "case": {"type": "string"},
+    "workflow": {"enum": ["A", "B", "C", "D"]},
+    "model": {"type": "string"},
+    "settings": {"type": "object"},
+    "status": {"enum": ["deferred", "passed", "failed", "invalid"]},
+    "metrics": {
+      "type": "object",
+      "required": ["defects_found", "false_positives", "correction_success", "native_verification"],
+      "properties": {
+        "defects_found": {"type": "integer", "minimum": 0},
+        "false_positives": {"type": "integer", "minimum": 0},
+        "correction_success": {"type": "boolean"},
+        "native_verification": {"type": "string"},
+        "tool_calls": {"type": "integer", "minimum": 0},
+        "input_tokens": {"type": ["integer", "null"]},
+        "output_tokens": {"type": ["integer", "null"]},
+        "iterations": {"type": "integer", "minimum": 0},
+        "setup_time_s": {"type": "number", "minimum": 0},
+        "task_time_s": {"type": "number", "minimum": 0}
+      }
+    },
+    "notes": {"type": "string"}
+  }
+}

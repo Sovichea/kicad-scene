@@ -1,0 +1,31 @@
+
+Note: No compatibility mode selected!
+
+
+Circuit: * p01 extracted pdn model
+
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+src                                          5
+n1                                           5
+n2                                           5
+vdd                                          5
+c1n                                          5
+c1p                                          5
+c2n                                          5
+c2p                                          5
+lc2#branch                                   0
+lc1#branch                                   0
+lload_tr#branch                   -1.42109e-14
+v1#branch                          1.42109e-14
+
+
+No. of Data Rows : 2028
+Note: Simulation executed from .control section 

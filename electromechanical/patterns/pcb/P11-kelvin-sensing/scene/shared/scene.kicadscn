@@ -1,0 +1,82 @@
+# kicad-scene 0.1 project=p11_shared docs=1 findings=0
+## board board paper=297.0x210.0
+F 0f3cf5cf J2 PinHeader_1x02_P2.54mm_Vertical @25.205,8.205..28.795,14.345 F.Cu
+T aab0cf61 J2 "J2" @26.215,7.001..27.746,8.151 s1 F.SilkS hidden
+T c8ea67b5 J2 "SENSE" @24.738,14.301..29.269,15.451 s1 F.Fab hidden
+T 60edff1f J2 "" @26.921,10.58..26.921,10.58 s1.27 F.Fab hidden
+T 3361ecb5 J2 "" @26.921,10.58..26.921,10.58 s1.27 F.Fab hidden
+T 27bb8cbe J2 "connector/pin_header_socket" @16.072,9.334..38.031,10.865 s1 F.SilkS hidden
+S e1c695ad silk @25.56,8.56..27.06,8.68 F.SilkS
+S 530e87c5 silk @25.56,8.56..25.68,10.06 F.SilkS
+S 7c58c72b silk @25.56,11.21..25.68,13.98 F.SilkS
+S e7ac55a0 silk @25.56,11.21..28.44,11.33 F.SilkS
+S dc4ddd97 silk @25.56,13.86..28.44,13.98 F.SilkS
+S 1361eacb silk @28.32,11.21..28.44,13.98 F.SilkS
+C c271d74e courtyard @25.205,8.205..28.795,14.345 F.CrtYd
+F ed9f5900 fab @25.68,8.68..26.415,9.415 F.Fab
+F 9e677cc5 fab @25.68,9.315..25.78,13.86 F.Fab
+F 554ff02f fab @26.315,8.68..28.32,8.78 F.Fab
+F cc893b5b fab @28.22,8.68..28.32,13.86 F.Fab
+F 0ec6fcf0 fab @25.68,13.76..28.32,13.86 F.Fab
+T a9d5834c J2 "${REFERENCE}" @26.239,5.977..27.912,16.555 r90 s1 F.Fab
+P 316366f9 J2.1 @26.15,9.15..27.85,10.85 *.Cu,*.Mask
+P e6e12cc8 J2.2 @26.15,11.69..27.85,13.39 *.Cu,*.Mask
+F 2273bfde R1 R_Shunt_Ohmite_LVK12 @13.475,7.475..16.525,12.525 F.Cu
+T 6113dd97 R1 "R1" @14.191,6.181..15.865,7.331 s1 F.SilkS hidden
+T 7094d8c1 R1 "10m" @13.5,12.781..16.46,13.931 s1 F.Fab hidden
+T aec678b2 R1 "" @14.925,10.58..14.925,10.58 s1.27 F.Fab hidden
+T 4968c8fa R1 "" @14.925,10.58..14.925,10.58 s1.27 F.Fab hidden
+S c19e98e0 silk @13.94,9.54..14.06,10.46 F.SilkS
+S aa5e4a84 silk @15.94,9.54..16.06,10.46 F.SilkS
+C dc1dfa66 courtyard @13.475,7.475..16.525,7.525 F.CrtYd
+C 5b26607d courtyard @13.475,7.475..13.525,12.525 F.CrtYd
+C 00a8fead courtyard @16.475,7.475..16.525,12.525 F.CrtYd
+C 594af50f courtyard @13.475,12.475..16.525,12.525 F.CrtYd
+F 0e209758 fab @14.15,8.35..14.25,11.65 F.Fab
+F ffcb4d3e fab @14.15,11.55..15.85,11.65 F.Fab
+F 9cc09cff fab @14.15,8.35..15.85,8.45 F.Fab
+F 8f5ae6bc fab @15.75,8.35..15.85,11.65 F.Fab
+T a3f9fd36 R1 "${REFERENCE}" @14.638,6.824..15.652,13.181 r90 s0.6 F.Fab
+P 90b34495 R1.1 @13.75,7.75..14.85,9.5 F.Cu,F.Mask,F.Paste
+P 23e5b422 R1.2 @15.15,7.75..16.25,9.5 F.Cu,F.Mask,F.Paste
+P db11fac0 R1.3 @15.15,10.5..16.25,12.25 F.Cu,F.Mask,F.Paste
+P 10ed1234 R1.4 @13.75,10.5..14.85,12.25 F.Cu,F.Mask,F.Paste
+F 75ce0efa J1 PinHeader_1x02_P2.54mm_Vertical @1.205,4.205..4.795,10.345 F.Cu
+T 1f2c11ca J1 "J1" @2.215,3.001..3.746,4.151 s1 F.SilkS hidden
+T 4682fb2e J1 "FORCE" @0.762,10.301..5.293,11.451 s1 F.Fab hidden
+T d54e5f91 J1 "" @2.921,6.58..2.921,6.58 s1.27 F.Fab hidden
+T 07e3c1ea J1 "" @2.921,6.58..2.921,6.58 s1.27 F.Fab hidden
+T d36bb717 J1 "connector/pin_header_socket" @-7.928,5.334..14.031,6.865 s1 F.SilkS hidden
+S 14ef62e5 silk @1.56,4.56..3.06,4.68 F.SilkS
+S 5013c217 silk @1.56,4.56..1.68,6.06 F.SilkS
+S 577fe7ca silk @1.56,7.21..1.68,9.98 F.SilkS
+S dd8d76a5 silk @1.56,7.21..4.44,7.33 F.SilkS
+S 81f819f3 silk @1.56,9.86..4.44,9.98 F.SilkS
+S 4e7cc2e0 silk @4.32,7.21..4.44,9.98 F.SilkS
+C c2f36e08 courtyard @1.205,4.205..4.795,10.345 F.CrtYd
+F 35fc7b00 fab @1.68,4.68..2.415,5.415 F.Fab
+F 953f77e0 fab @1.68,5.315..1.78,9.86 F.Fab
+F 90c50e41 fab @2.315,4.68..4.32,4.78 F.Fab
+F f95e149a fab @4.22,4.68..4.32,9.86 F.Fab
+F 9cd70ea7 fab @1.68,9.76..4.32,9.86 F.Fab
+T d87eb2cb J1 "${REFERENCE}" @2.239,1.977..3.912,12.555 r90 s1 F.Fab
+P d986be22 J1.1 @2.15,5.15..3.85,6.85 *.Cu,*.Mask
+P 3d68ac32 J1.2 @2.15,7.69..3.85,9.39 *.Cu,*.Mask
+E 521e3387 edge @-0.05,-0.05..30.05,0.05 Edge.Cuts
+E 644f9be0 edge @-0.05,-0.05..0.05,20.05 Edge.Cuts
+E 98e1d63d edge @29.95,-0.05..30.05,20.05 Edge.Cuts
+E d7be1d05 edge @-0.05,19.95..30.05,20.05 Edge.Cuts
+T 53262d3f P11 SHARED "P11 SHARED" @3.453,0.581..12.603,1.731 s1 F.SilkS
+T 52386202 track @2.5,5.5..8.5,6.5 F.Cu
+T 7d1945fc track @7.9,2.9..27.1,3.1 F.Cu
+T 86624edc track @26.9,2.9..27.1,10.1 F.Cu
+T b2da4aaa track @7.9,2.9..8.1,6.1 F.Cu
+T fdc2afbc track @7.5,8.12..14.8,9.12 F.Cu
+T fe0f5fe6 track @7.5,5.5..8.5,9.12 F.Cu
+T 52c1afbd track @4.5,14.5..12.5,15.5 F.Cu
+T af889a91 track @26.9,12.44..27.1,18.3 F.Cu
+T b4dbf6c1 track @11.9,14.9..12.1,18.3 F.Cu
+T c42a8dc4 track @11.5,10.88..12.5,15.5 F.Cu
+T e31675f6 track @11.5,10.88..14.8,11.88 F.Cu
+T e31c4706 track @11.9,18.1..27.1,18.3 F.Cu
+T f360666a track @2.5,8.04..5.5,15.5 F.Cu

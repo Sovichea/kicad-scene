@@ -10,3 +10,19 @@ scratch/
 *.kicad_prl
 .history/
 *.lck
+
+# Optional solver caches and generated FEA decks.  The generators, evidence
+# JSON/CSV and compact reports are committed; the large caches are not.
+--version.*
+electromechanical/**/fea/*.frd
+electromechanical/**/fea/*.12d
+electromechanical/**/fea/*.cvg
+electromechanical/**/fea/*.sta
+electromechanical/**/fea/*.dat
+electromechanical/**/fea/*.log
+electromechanical/**/fea/*.inp
+electromechanical/**/fea/*.geo
+electromechanical/**/fea/*.dat
+electromechanical/**/sim_*/
+electromechanical/**/field_*.h5
+electromechanical/**/scene/**/report.md

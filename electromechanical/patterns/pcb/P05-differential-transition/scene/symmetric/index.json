@@ -1,0 +1,46 @@
+{
+ "project": "p05_symmetric",
+ "root": "electromechanical\\patterns\\pcb\\P05-differential-transition\\design\\symmetric\\p05_symmetric.kicad_pcb",
+ "docs": [
+  {
+   "name": "board",
+   "kind": "board",
+   "paper": [
+    297.0,
+    210.0
+   ],
+   "bbox": [
+    -3.785,
+    -0.05,
+    33.793,
+    27.928
+   ],
+   "counts": {
+    "footprint": 5,
+    "text": 27,
+    "silk": 10,
+    "courtyard": 5,
+    "fab": 5,
+    "pad": 6,
+    "edge": 4,
+    "track": 8,
+    "via": 10,
+    "zone": 6
+   }
+  }
+ ],
+ "findings": {},
+ "errors": [],
+ "analysis": {
+  "status": "approximate",
+  "complete": true,
+  "parse_errors": 0,
+  "errors": [],
+  "approximations": [],
+  "unsupported": [
+   "rule:min_track_width",
+   "rule:min_via_diameter",
+   "rule:min_via_drill"
+  ]
+ }
+}

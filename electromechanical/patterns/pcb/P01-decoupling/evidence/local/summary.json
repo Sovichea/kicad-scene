@@ -1,0 +1,69 @@
+{
+ "board": "electromechanical\\patterns\\pcb\\P01-decoupling\\design\\local\\p01_local.kicad_pcb",
+ "board_sha256": "6f1d227707130a7a4cd2cf59966ea3627db9877582af8a45cb007cc858b32982",
+ "schematic_sha256": "bbb17056c49d6ab2ae250a5d0bd0e2d3962a515788f9e2e4774b9780e9d4dadd",
+ "model": {
+  "source": [
+   3.0,
+   10.0
+  ],
+  "c1_pad": [
+   20.02,
+   5.5
+  ],
+  "c2_pad": [
+   14.05,
+   10.0
+  ],
+  "load_pad": [
+   23.175,
+   10.0
+  ],
+  "dielectric_height_mm": 0.2,
+  "c1": {
+   "length_mm": 20.205558463697667,
+   "resistance_ohm": 0.01985917746146285,
+   "inductance_h": 5.004623137848984e-09
+  },
+  "c2": {
+   "length_mm": 11.05,
+   "resistance_ohm": 0.010860571428571428,
+   "inductance_h": 2.7369243850689903e-09
+  },
+  "load": {
+   "length_mm": 27.860558463697668,
+   "resistance_ohm": 0.027382948890034276,
+   "inductance_h": 6.900655370220308e-09
+  },
+  "ground_via_count": 10,
+  "ground_via_inductance_h": 9.650204213888988e-10
+ },
+ "pdn": {
+  "impedance_min_ohm": 0.013534910238386533,
+  "impedance_min_hz": 833361.309,
+  "impedance_at_1mhz_ohm": 0.014728234749682016,
+  "impedance_at_10mhz_ohm": 0.08379919606111819,
+  "impedance_at_100mhz_ohm": 1.0500296084476404
+ },
+ "transient": {
+  "min_v": 4.96130903,
+  "min_time_s": 1e-05,
+  "max_v": 5.05314066,
+  "droop_v": 0.03869097000000021,
+  "droop_initial_v": 0.0918350099999996,
+  "droop_initial_time_s": 1.01e-06
+ },
+ "transient_without_bulk": {
+  "min_v": 4.93832448,
+  "min_time_s": 1.10808416e-06,
+  "max_v": 5.13444489,
+  "droop_v": 0.06167551999999965,
+  "droop_initial_v": 0.1731410000000002,
+  "droop_initial_time_s": 1.01e-06
+ },
+ "convergence": {
+  "tstep_s_nominal": 1e-08,
+  "tstep_s_fine": 5e-09,
+  "droop_delta_v": 0.0
+ }
+}

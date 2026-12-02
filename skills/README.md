@@ -4,7 +4,22 @@
 
 ## Installation and use
 
-Copy the complete set of 19 skill directories into a supported client's documented skills directory, keeping directory names and relative paths intact. Each specialist has its own local references, so it can also be installed separately. See the [Agent Skills specification](https://agentskills.io/specification). The repository does not yet provide automatic toolchain provisioning or verified agent-client installation adapters. Discover installed tools and validate capabilities before use. Do not install optional solvers for unrelated tasks.
+Copy the complete set of 19 skill directories into a supported client's documented skills directory, keeping directory names and relative paths intact. Each specialist has its own local references, so it can also be installed separately. See the [Agent Skills specification](https://agentskills.io/specification).
+
+The repository now includes a standard-library-only toolchain manager. It discovers existing KiCad, FreeCAD, Gmsh, CalculiX and system tools, plans project-local installations, verifies pinned archives, and installs or removes this skill set with an ownership manifest:
+
+```powershell
+python tools/em_toolchain.py doctor --json
+python tools/em_toolchain.py plan --profile structural
+python tools/em_toolchain.py install --profile circuit --profile print --yes
+python tools/em_toolchain.py skills install --client opencode --project
+python tools/em_toolchain.py skills check --client opencode --project
+python tools/em_toolchain.py skills uninstall --client opencode --project
+```
+
+Global tool installation is never automatic; the manager reports manual actions and asks for explicit confirmation. Missing optional tools do not block the review profile or the core scene engine. Do not install optional solvers for unrelated tasks. Actual client activation must be checked in the client; the manager only verifies the installed files.
+
+When creating KiCad objects, reuse the installed library symbol or footprint first. A custom IC symbol must keep datasheet pin names and numbers visible, use the 100 mil pin grid, and preserve electrical types. Custom footprint geometry is authored in millimetres from the manufacturer drawing.
 
 Start with [kicad-engineering](kicad-engineering/SKILL.md) for a cross-domain task; activate only the necessary specialists. Follow local topic links rather than reading all references. The existing coordinator's [PCB source registry](kicad-engineering/references/pcb/sources.md) and topic-specific publisher links are starting points. Source links are not a claim that every referenced document was read in full; exact device and standard requirements must be retrieved and checked before deriving numeric constraints.
 

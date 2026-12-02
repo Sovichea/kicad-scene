@@ -1,0 +1,97 @@
+{
+  "schema": "em-pattern/1",
+  "id": "M02",
+  "slug": "mounting-boss-insert",
+  "title": "Mounting boss with threaded insert",
+  "domain": "mechanical",
+  "version": "1.0.0",
+  "status": "validated_axial_lateral_pending",
+  "engineering_principle": "A boss root fillet or gusset spreads axial and lateral load into the base. The insert hole, boss diameter and clamp stack must follow the selected insert manufacturer, not a generic guess.",
+  "mechanism": ["boss", "threaded-insert", "load-path"],
+  "circuit_function": [],
+  "signal_class": [],
+  "materials": ["PETG bulk estimate"],
+  "manufacturing": ["FDM"],
+  "joint_type": ["threaded-insert", "screw"],
+  "design_stage": ["detail", "validation"],
+  "constraints": ["insert pull-out", "boss root strain", "screw access", "wall thickness"],
+  "sources": [
+    {"title": "SPIROL insert hole guidance", "url": "https://www.spirol.com/resources/white-papers/how-to-design-the-proper-hole-for-heat-ultrasonic-inserts/"},
+    {"title": "CalculiX solver", "url": "https://calculix.de/"},
+    {"title": "Gmsh documentation", "url": "https://gmsh.info/doc/texinfo/"}
+  ],
+  "native": {
+    "cad": {
+      "unsupported": "cad/m02_boss_unsupported.step",
+      "reinforced": "cad/m02_boss_reinforced.step"
+    },
+    "printables": {
+      "unsupported": "cad/m02_boss_unsupported.stl",
+      "reinforced": "cad/m02_boss_reinforced.stl"
+    }
+  },
+  "generators": ["generate_cad.py", "fea_axisymmetric.py"],
+  "variants": {
+    "recommended": {"root_fillet_mm": 2.0, "boss_od_mm": 10.0, "hole_d_mm": 4.2, "boss_h_mm": 10.0},
+    "counterexample": {"root_fillet_mm": 0.0, "boss_od_mm": 10.0, "hole_d_mm": 4.2, "boss_h_mm": 10.0}
+  },
+  "variables": {
+    "base_mm": [30.0, 30.0, 4.0],
+    "insert_thread": "M2.5",
+    "insert_hole_depth_mm": 6.5,
+    "axial_load_n": 50.0
+  },
+  "controls": [
+    "same base, boss diameter, hole diameter, hole depth and axial load",
+    "only the root fillet changes",
+    "the insert load is applied as a bonded hole-wall load, not as a thread model"
+  ],
+  "assumptions": [
+    "PETG bulk estimate E=2000 MPa, nu=0.35",
+    "M2.5 insert hole 4.2 mm diameter, 6.5 mm deep, boss OD at least 10 mm",
+    "perfect bond between insert and boss wall",
+    "axisymmetric axial load only"
+  ],
+  "geometry_observations": [
+    "unsupported CAD volume 4246.16 mm3",
+    "reinforced CAD volume 4275.54 mm3",
+    "reinforced FE profile uses a faceted 2 mm root gusset approximation",
+    "base 30 x 30 x 4 mm, boss 10 mm OD, 10 mm tall"
+  ],
+  "simulation_inputs": [
+    "Gmsh 4.15 axisymmetric CAX3 mesh at 0.8 mm and 0.5 mm characteristic length",
+    "CalculiX 2.22, CAX3, PETG bulk estimate",
+    "50 N axial load distributed over the hole wall",
+    "base bottom fixed in axial direction"
+  ],
+  "numerical_evidence": {
+    "file": "evidence/m02_fea.json",
+    "class": "simulation_with_assumed_material",
+    "highlights": {
+      "unsupported_axial_displacement_mm_coarse": 0.003793,
+      "unsupported_axial_displacement_mm_fine": 0.003851,
+      "reinforced_axial_displacement_mm_coarse": 0.003569,
+      "reinforced_axial_displacement_mm_fine": 0.003619,
+      "unsupported_max_von_mises_mpa_fine": 1.065,
+      "reinforced_max_von_mises_mpa_fine": 1.109
+    }
+  },
+  "limitations": [
+    "Only the axial load case was solved; lateral displacement remains pending.",
+    "The insert is modeled as a bonded hole-wall load, not as a thread or calibrated pull-out model.",
+    "The FE root gusset is a faceted idealization of the CAD fillet.",
+    "No pull-out, torque-out or installation durability measurement was made.",
+    "No physical print or coupon was produced.",
+    "Mesh convergence is limited to two element sizes on a simple axisymmetric model."
+  ],
+  "validation": {
+    "status": "partial",
+    "checks": [
+      {"name": "CAD STEP/STL", "result": "generated and volumes inspected"},
+      {"name": "axial FE", "result": "CalculiX completed at two mesh sizes"},
+      {"name": "mesh convergence", "result": "axial displacement changes about 1.4% from 0.8 mm to 0.5 mm"},
+      {"name": "lateral FE", "result": "pending; 2D axisymmetric model cannot represent lateral load"},
+      {"name": "insert retention", "result": "pending; requires physical or calibrated contact evidence"}
+    ]
+  }
+}
