@@ -1,5 +1,17 @@
 # Checkpoint
 
+## Native schematic acceptance
+
+Tested source commit `d48ebb3` on branch `develop/agent-native-schematic` with KiCad 10.0.8 on Windows 11 x64. Evidence is in [`experiments/native-schematic-acceptance/`](experiments/native-schematic-acceptance/README.md) with the structured result in [`report.json`](experiments/native-schematic-acceptance/report.json).
+
+- Native loading passed for the Uno-compatible hierarchy and the passive sensor filter. Native SVG exports are preserved.
+- Uno native ERC failed with 282 violations, 102 errors and 180 warnings. Native netlist parity failed: 54 expected partitions, 81 actual, 25 missing and 52 extra.
+- Root cause: the root sheet serializes 52 right-edge hierarchical sheet pins with angle 180. A disposable copy with angle 0 reaches 54/54 netlist parity and leaves only two power-input errors.
+- Sensor native ERC failed with one undriven GND power input and six library mismatches. Native netlist parity passed 3/3, including the mirrored connector and intentional no-connects.
+- The scene reports 30 warnings: 20 dangling-wire observations are scene false positives after the angle correction, and 10 text overlaps or border crossings are visual readability defects. The scene did not detect the actual sheet-pin angle defect.
+- Native child and sensor renders are traceable, but page-scale density and text overlaps remain. The sensor page is mostly empty at A4 scale.
+- Next: correct sheet-pin angle serialization, add power flags for VIN and USBVCC, resolve the SW1 footprint, fix visual text collisions, and rerun native acceptance. Do not merge.
+
 ## Electromechanical stabilization
 
 T0 replaced the free-text electromechanical validation with a versioned,
