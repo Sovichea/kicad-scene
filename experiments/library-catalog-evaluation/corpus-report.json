@@ -1,0 +1,124 @@
+{
+ "schema": "library-corpus-report/1",
+ "catalog_id": "f057384abc6dd7526a3b84edc27645fd60c4169f3021938c3ffa9619831f4208",
+ "environment": {
+  "kicad_version": "10.0.8",
+  "os": "Windows 11 10.0.26300 x64",
+  "python": "3.12.10",
+  "source_version": "kicad-10.0.8-installed",
+  "kicad_root": "C:\\Program Files\\KiCad\\10.0\\share\\kicad"
+ },
+ "inventory": {
+  "symbols": {
+   "packed_libraries": 223,
+   "unpacked_libraries": 0,
+   "legacy_libraries": 0,
+   "source_bytes": 245786815,
+   "packed_examples": [
+    "4xxx.kicad_sym",
+    "4xxx_IEEE.kicad_sym",
+    "74xGxx.kicad_sym",
+    "74xx.kicad_sym",
+    "74xx_IEEE.kicad_sym"
+   ],
+   "unpacked_examples": []
+  },
+  "footprints": {
+   "libraries": 155,
+   "source_files": 15468,
+   "source_bytes": 165727749
+  },
+  "unsupported": {
+   "legacy_symbol_files": 0,
+   "non_conventional_symbol_entries": 1,
+   "non_pretty_footprint_entries": 0
+  }
+ },
+ "counts": {
+  "footprints": {
+   "libraries": 155,
+   "objects": 15468
+  },
+  "symbols": {
+   "libraries": 223,
+   "objects": 22911
+  }
+ },
+ "symbols": {
+  "base": 10585,
+  "derived": 12326,
+  "multi_unit": 1344,
+  "alternate_styles": 43,
+  "alternate_functions": 1345625
+ },
+ "geometry_signatures": {
+  "unique_symbol_groups": 10584,
+  "unique_symbol_pin_numbers": 1239,
+  "unique_footprint_pads": 11596,
+  "unique_footprint_graphics": 12927,
+  "unique_whole_geometry": 38379
+ },
+ "build": {
+  "command": [
+   "C:\\Users\\Sovichea\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+   "-m",
+   "kicad_scene",
+   "library",
+   "build",
+   "--symbols",
+   "C:\\Program Files\\KiCad\\10.0\\share\\kicad\\symbols",
+   "--footprints",
+   "C:\\Program Files\\KiCad\\10.0\\share\\kicad\\footprints",
+   "--output",
+   "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\library-v1",
+   "--source-version",
+   "kicad-10.0.8-installed"
+  ],
+  "exit_code": 0,
+  "elapsed_seconds": 160.327,
+  "peak_rss_bytes": 195702784,
+  "log": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\library-v1-validation\\build.log"
+ },
+ "verify": {
+  "command": [
+   "C:\\Users\\Sovichea\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+   "-m",
+   "kicad_scene",
+   "library",
+   "verify",
+   "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\library-v1"
+  ],
+  "exit_code": 0,
+  "elapsed_seconds": 24.739,
+  "peak_rss_bytes": 58523648,
+  "log": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\library-v1-validation\\verify.log"
+ },
+ "build_report": {
+  "catalog_id": "f057384abc6dd7526a3b84edc27645fd60c4169f3021938c3ffa9619831f4208",
+  "counts": {
+   "footprints": {
+    "libraries": 155,
+    "objects": 15468
+   },
+   "symbols": {
+    "libraries": 223,
+    "objects": 22911
+   }
+  },
+  "errors": [],
+  "generated_bytes": 1177082944,
+  "schema": "kicad-scene-library/1",
+  "source_files": 15691,
+  "status": "complete"
+ },
+ "generated_bytes": 1177083243,
+ "generated_files": 38761,
+ "input_bytes": 411514564,
+ "failures": [],
+ "unsupported": {
+  "legacy_symbol_files": 0,
+  "non_conventional_symbol_entries": 1,
+  "non_pretty_footprint_entries": 0
+ },
+ "status": "pass"
+}
