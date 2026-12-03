@@ -1,6 +1,6 @@
 # Agent-native electronic design architecture
 
-Status: Task A schematic authoring is complete. Development branch based on the routing-aware layout experiment at `9018898436e444420e047b269a43a73fd529e259`. Preserve the original read-only core and experimental history. V13's held-out routing result has not yet been integrated into the branch. Native KiCad acceptance passes for the Uno hierarchy and the passive sensor fixture. Stored A4/A3/A2 page layouts are shared by authoring and scene audit.
+Status: Task A schematic authoring is complete. Task B library catalog evaluation is complete with V1 selected and stabilized; public catalog distribution approval is still pending. Development branch based on the routing-aware layout experiment at `9018898436e444420e047b269a43a73fd529e259`. Preserve the original read-only core and experimental history. V13's held-out routing result has not yet been integrated into the branch. Native KiCad acceptance passes for the Uno hierarchy and the passive sensor fixture. Stored A4/A3/A2 page layouts are shared by authoring and scene audit.
 
 ## Goal and ownership
 
@@ -13,7 +13,7 @@ Keep the Python package `kicad_scene` and CLI backward compatible while extracti
 | Logical module | Current location / status | Dependency direction |
 | --- | --- | --- |
 | Core | `src/kicad_scene/{scene,geom,sexpr,sch,pcb,pagelayout,...}.py`, existing read-only review | Standard library; does not depend on authoring, hosted data or optional solvers |
-| Library | `src/kicad_scene/library.py`, first compiler | Standard library; versioned catalog contract; future preview adapter may consume core |
+| Library | `src/kicad_scene/library.py`, full-corpus validated compiler; V1 expanded catalog selected with Brotli distribution | Standard library; versioned catalog contract; future preview adapter may consume core |
 | Schematic | `packages/authoring/`, explicit topology-first primitives, page-layout reservation, catalog adapter and scoped native edit transactions (PoC) | Shared design, library and drawing-sheet contracts; no routing-layout dependency |
 | Layout | `experiments/routing-aware-layout/`, frozen PoC | Shared geometry and intent contracts; optional numerical dependencies isolated |
 | Native | Existing `native.py` verification and experimental native exporter | Native import/export adapters and headless verification; core remains independently usable |
@@ -33,7 +33,7 @@ Shared schema evolution belongs under `schemas/`. Existing `kicad-scene/2` snaps
 ## Development stages and gates
 
 1. Compile local packed and unpacked KiCad symbol libraries and `.pretty` footprint libraries. Verify source coverage, reproducibility, inheritance and integrity; test a full installed library on Windows. This is the current task.
-2. Freeze the library schema after measured catalog size and full-corpus failures are reviewed. Validate geometry/native fidelity on representative real components. Only then build the public catalog and UI in the independent repository.
+2. V1 is selected after the measured full-corpus evaluation. The schema remains `kicad-scene-library/1`; V2/V3 are evaluation prototypes, not production contracts. Geometry/native fidelity and rendering integration pass. Build the public catalog and UI in the independent repository only after licensing and distribution approval.
 3. Define a circuit topology and instance-identity contract, implement schematic synthesis and native serialization with independent parity checks.
 4. Migrate proven layout capabilities to shared design contracts, retaining baseline fixtures and explicit unsupported cases.
 5. Demonstrate a complete unrelated design from scratch and validate with native KiCad. Benchmark agent time, tokens, deterministic runtime and design quality before claiming a speedup.

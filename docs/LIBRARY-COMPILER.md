@@ -58,7 +58,23 @@ Structural contract files live in [`schemas/library-v1`](../schemas/library-v1/R
 
 ## Test status and publication gate
 
-Twelve new constructed-fixture regression tests cover packed/unpacked files, all units and alternate styles, derived metadata, custom and slotted pads, native text, footprint links, repeatability, filters, malformed inheritance, duplicate libraries, safe paths, no-overwrite and tampering. Run `python -m pytest -q tests/test_library_compiler.py`. Full official installed corpus performance, disk size, native rendering fidelity and Windows execution are pending user testing. No full-library count or size is assumed.
+Twelve new constructed-fixture regression tests cover packed/unpacked files, all units and alternate styles, derived metadata, custom and slotted pads, native text, footprint links, repeatability, filters, malformed inheritance, duplicate libraries, safe paths, no-overwrite and tampering. Run `python -m pytest -q tests/test_library_compiler.py`.
+
+The complete installed KiCad 10.0.8 corpus was measured on Windows 11 x64:
+
+| item | value |
+| --- | ---: |
+| Symbol libraries / symbols | 223 / 22,911 |
+| Footprint libraries / footprints | 155 / 15,468 |
+| Derived symbols | 12,326 |
+| Input bytes | 411,514,564 |
+| V1 expanded bytes / files | 1,177,082,944 / 38,761 |
+| Build time / peak RSS | 160.3 s / 195,702,784 bytes |
+| Verify time | 24.7 s |
+| Build or integrity failures | 0 |
+| V1 gzip / Brotli stream | 77,016,299 / 27,695,902 bytes |
+
+The selected architecture is V1 with Brotli-compressed distribution. V2 geometry dedup saved only 9.2% uncompressed and did not improve Brotli size; V3 native-first reached 621,040,377 bytes and 17,984,294 bytes Brotli but requires new browser native geometry parsers and cold symbol retrieval of 154 to 549 ms. See [`experiments/library-catalog-evaluation/decision.md`](../experiments/library-catalog-evaluation/decision.md). The catalog schema remains `kicad-scene-library/1`; no Task B schema change was made.
 
 Official source references: [KiCad 10 schematic editor documentation](https://docs.kicad.org/10.0/en/eeschema/eeschema.html) (unpacked libraries and derived symbols), [symbol library format](https://dev-docs.kicad.org/en/file-formats/sexpr-symbol-lib/), [official symbols](https://gitlab.com/kicad/libraries/kicad-symbols) and [official footprints](https://gitlab.com/kicad/libraries/kicad-footprints). Before public redistribution, pin the upstream versions, audit the corpus for private/local components and comply with the upstream library license and attribution obligations. This compiler does not publish anything.
 

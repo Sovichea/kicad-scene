@@ -18,6 +18,21 @@ Tested source commit `38964790402c58f394758709627d328092bb3a50` on branch `devel
 - Verification: full Python suite 213 passed with 12 subtests; authoring suite 10 passed.
 - Next: review, commit and push the focused fixes. Do not merge.
 
+## Library catalog evaluation (Task B)
+
+**Task B evaluation complete; V1 stabilized.** The installed KiCad 10.0.8 corpus was compiled and measured on Windows 11 x64. Evidence is in [`experiments/library-catalog-evaluation/`](experiments/library-catalog-evaluation/README.md), with the selection in [`decision.md`](experiments/library-catalog-evaluation/decision.md).
+
+- Corpus: 223 packed symbol libraries, 22,911 symbols, 155 footprint libraries and 15,468 footprints. Input size 411,514,564 bytes.
+- V1 expanded catalog: 1,177,082,944 bytes, 38,761 files, 160.3 s build, 195,702,784 bytes peak RSS, 24.7 s verify, zero failures and zero integrity errors.
+- V2 geometry dedup: 1,040,857,991 bytes, 142,270,235 duplicate geometry bytes removed, but 27,799,361 bytes Brotli versus V1's 27,695,902, and slower retrieval. Rejected.
+- V3 native first: 621,040,377 bytes and 17,984,294 bytes Brotli, but requires new browser native geometry parsers and cold symbol retrieval of 154 to 549 ms, with 5.6 s for 20 cold components. Deferred.
+- Selected: V1 expanded catalog with Brotli-compressed distribution. No schema change was made.
+- Search index: 38,379 records, 12,186,345 bytes uncompressed, 1,164,800 bytes Brotli, 0.31 s load, ten representative queries passed, median query 42.0 ms.
+- Fidelity: 22,911 symbols and 15,468 footprints checked with zero pin, pad, metadata or native-hash errors; 12,326 derived symbols resolved; 2,027 custom pads and 431 slotted/oval drills represented; 18,160 symbol-footprint associations audited and classified; four symbols and four footprints round-tripped through KiCad 10 SVG export.
+- Integration: full renderer sweep 38,379 objects with 0 errors; representative authoring retrieval and pin-pad parity pass; native acceptance remains Uno 54/54, sensor 3/3, zero ERC and zero scene findings.
+- Licensing: KiCad official libraries are CC BY-SA 4.0 with the KiCad Libraries Exception. The installed distribution has no local license files; the separate distribution repository must add the upstream license and attribution documents.
+- Next: commit the evaluation, keep the complete catalog out of Git, and wait for distribution and licensing approval before creating the separate public catalog repository.
+
 ## Electromechanical stabilization
 
 T0 replaced the free-text electromechanical validation with a versioned,
