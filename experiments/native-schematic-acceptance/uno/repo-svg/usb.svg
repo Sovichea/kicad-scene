@@ -63,8 +63,8 @@
 <line x1="128.27" y1="80.01" x2="128.27" y2="85.09" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
 <line x1="128.27" y1="80.01" x2="134.62" y2="80.01" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
 <line x1="123.19" y1="87.63" x2="134.62" y2="87.63" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
-<line x1="142.24" y1="80.01" x2="144.78" y2="80.01" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
-<line x1="142.24" y1="87.63" x2="144.78" y2="87.63" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
+<line x1="142.24" y1="80.01" x2="143.51" y2="80.01" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
+<line x1="142.24" y1="87.63" x2="143.51" y2="87.63" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
 <line x1="158.75" y1="91.44" x2="158.75" y2="93.98" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
 <line x1="158.75" y1="91.44" x2="175.26" y2="91.44" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
 <line x1="175.26" y1="91.44" x2="176.53" y2="91.44" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
@@ -130,8 +130,8 @@
 <text x="128.905" y="25.7175" font-family="Arial,sans-serif" font-size="1.27" text-anchor="start" dominant-baseline="central" fill="#243349" font-weight="400">C13</text>
 <text x="128.905" y="27.6225" font-family="Arial,sans-serif" font-size="1.27" text-anchor="start" dominant-baseline="central" fill="#243349" font-weight="400">100n</text>
 <g transform="translate(142.24 26.67) rotate(0)"><svg x="-2.336" y="-3.9362" width="4.672" height="7.8724" xmlns="http://www.w3.org/2000/svg" viewBox="-2.336 -3.9362 4.672 7.8724" role="img" aria-label="Device:C" preserveAspectRatio="xMidYMid meet"><title>Device:C</title><g stroke-linecap="round" stroke-linejoin="round"><path d="M -2.032 0.762 L 2.032 0.762" fill="none" stroke="#873c25" stroke-width="0.508"/><path d="M -2.032 -0.762 L 2.032 -0.762" fill="none" stroke="#873c25" stroke-width="0.508"/><g data-pin="1"><path d="M 0 -3.81 L 0 -1.016" fill="none" stroke="#315b46" stroke-width="0.1524"/><text transform="translate(0.5 -2.413) rotate(-270)" text-anchor="middle" font-family="Arial, sans-serif" font-size="1.27" fill="#315b46"><tspan x="0" y="0.28575">1</tspan></text></g><g data-pin="2"><path d="M 0 3.81 L 0 1.016" fill="none" stroke="#315b46" stroke-width="0.1524"/><text transform="translate(-0.5 2.413) rotate(-90)" text-anchor="middle" font-family="Arial, sans-serif" font-size="1.27" fill="#315b46"><tspan x="0" y="0.28575">2</tspan></text></g></g></svg></g>
-<text x="145.415" y="25.7175" font-family="Arial,sans-serif" font-size="1.27" text-anchor="start" dominant-baseline="central" fill="#243349" font-weight="400">C14</text>
-<text x="145.415" y="27.6225" font-family="Arial,sans-serif" font-size="1.27" text-anchor="start" dominant-baseline="central" fill="#243349" font-weight="400">100n</text>
+<text x="144.78" y="25.7175" font-family="Arial,sans-serif" font-size="1.27" text-anchor="start" dominant-baseline="central" fill="#243349" font-weight="400">C14</text>
+<text x="144.78" y="27.6225" font-family="Arial,sans-serif" font-size="1.27" text-anchor="start" dominant-baseline="central" fill="#243349" font-weight="400">100n</text>
 <g transform="translate(138.43 80.01) rotate(270)"><svg x="-1.6612500000000001" y="-4.20925" width="3.3225000000000002" height="8.4185" xmlns="http://www.w3.org/2000/svg" viewBox="-1.66125 -4.20925 3.3225 8.4185" role="img" aria-label="Device:R" preserveAspectRatio="xMidYMid meet"><title>Device:R</title><g stroke-linecap="round" stroke-linejoin="round"><path d="M -1.016 2.54 L 1.016 2.54 L 1.016 -2.54 L -1.016 -2.54 Z" fill="none" stroke="#873c25" stroke-width="0.254"/><g data-pin="1"><path d="M 0 -3.81 L 0 -2.54" fill="none" stroke="#315b46" stroke-width="0.1524"/><text transform="translate(0.5 -3.175) rotate(-270)" text-anchor="middle" font-family="Arial, sans-serif" font-size="1.27" fill="#315b46"><tspan x="0" y="0.28575">1</tspan></text></g><g data-pin="2"><path d="M 0 3.81 L 0 2.54" fill="none" stroke="#315b46" stroke-width="0.1524"/><text transform="translate(-0.5 3.175) rotate(90)" text-anchor="middle" font-family="Arial, sans-serif" font-size="1.27" fill="#315b46"><tspan x="0" y="0.28575">2</tspan></text></g></g></svg></g>
 <text x="138.43" y="74.93" font-family="Arial,sans-serif" font-size="1.27" text-anchor="middle" dominant-baseline="central" fill="#243349" font-weight="400">R12</text>
 <text x="138.43" y="76.835" font-family="Arial,sans-serif" font-size="1.27" text-anchor="middle" dominant-baseline="central" fill="#243349" font-weight="400">1k</text>
@@ -218,10 +218,10 @@
 <line x1="104.14" y1="109.22" x2="104.14" y2="110.49" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
 <path d="M 102.87 110.49 L 105.41 110.49 L 104.14 111.76 Z" stroke="#873c25" stroke-width=".2" fill="none"/>
 <text x="104.14" y="113.03" font-family="Arial,sans-serif" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#873c25" font-weight="400">GND</text>
-<polygon points="144.78,80.01 145.796,79.0194 150.495,79.0194 151.3205,80.01 150.495,81.0006 145.796,81.0006" fill="white" stroke="#7b425c" stroke-width=".15"/>
-<text x="148.05025" y="80.01" font-family="Arial,sans-serif" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#7b425c" font-weight="400">D1_TX</text>
-<polygon points="144.78,87.63 145.796,86.6394 150.495,86.6394 151.3205,87.63 150.495,88.6206 145.796,88.6206" fill="white" stroke="#7b425c" stroke-width=".15"/>
-<text x="148.05025" y="87.63" font-family="Arial,sans-serif" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#7b425c" font-weight="400">D0_RX</text>
+<polygon points="143.51,80.01 144.526,79.0194 149.225,79.0194 150.0505,80.01 149.225,81.0006 144.526,81.0006" fill="white" stroke="#7b425c" stroke-width=".15"/>
+<text x="146.78025" y="80.01" font-family="Arial,sans-serif" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#7b425c" font-weight="400">D1_TX</text>
+<polygon points="143.51,87.63 144.526,86.6394 149.225,86.6394 150.0505,87.63 149.225,88.6206 144.526,88.6206" fill="white" stroke="#7b425c" stroke-width=".15"/>
+<text x="146.78025" y="87.63" font-family="Arial,sans-serif" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#7b425c" font-weight="400">D0_RX</text>
 <line x1="175.26" y1="91.44" x2="175.26" y2="88.9" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
 <line x1="174.498" y1="90.17" x2="175.26" y2="88.9" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
 <line x1="176.022" y1="90.17" x2="175.26" y2="88.9" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>

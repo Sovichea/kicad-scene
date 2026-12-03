@@ -14,7 +14,8 @@
 <line x1="41.91" y1="26.67" x2="48.26" y2="26.67" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
 <line x1="48.26" y1="26.67" x2="54.61" y2="26.67" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
 <line x1="48.26" y1="26.67" x2="48.26" y2="34.29" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
-<line x1="48.26" y1="21.59" x2="48.26" y2="26.67" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
+<line x1="48.26" y1="21.59" x2="48.26" y2="22.86" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
+<line x1="48.26" y1="22.86" x2="48.26" y2="26.67" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
 <line x1="48.26" y1="21.59" x2="50.8" y2="21.59" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
 <line x1="69.85" y1="26.67" x2="77.47" y2="26.67" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
 <line x1="77.47" y1="26.67" x2="91.44" y2="26.67" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
@@ -50,8 +51,10 @@
 <line x1="40.64" y1="86.36" x2="40.64" y2="93.98" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
 <line x1="40.64" y1="93.98" x2="44.45" y2="93.98" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
 <line x1="60.96" y1="83.82" x2="71.12" y2="83.82" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
-<line x1="78.74" y1="69.85" x2="78.74" y2="78.74" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
+<line x1="78.74" y1="69.85" x2="78.74" y2="76.2" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
+<line x1="78.74" y1="76.2" x2="78.74" y2="78.74" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
 <line x1="78.74" y1="69.85" x2="82.55" y2="69.85" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
+<line x1="73.66" y1="76.2" x2="78.74" y2="76.2" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
 <line x1="78.74" y1="88.9" x2="78.74" y2="96.52" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
 <line x1="78.74" y1="96.52" x2="92.71" y2="96.52" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
 <line x1="120.65" y1="71.12" x2="120.65" y2="76.2" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
@@ -121,12 +124,16 @@
 <circle cx="127" cy="26.67" r=".39" fill="#087955"/>
 <circle cx="163.83" cy="26.67" r=".39" fill="#087955"/>
 <circle cx="25.4" cy="81.28" r=".39" fill="#087955"/>
+<circle cx="78.74" cy="76.2" r=".39" fill="#087955"/>
 <line x1="28.6385" y1="28.6385" x2="29.7815" y2="29.7815" stroke="#1764a2" stroke-width="0.19" stroke-linecap="round"/>
 <line x1="28.6385" y1="29.7815" x2="29.7815" y2="28.6385" stroke="#1764a2" stroke-width="0.19" stroke-linecap="round"/>
 <line x1="150.5585" y1="28.6385" x2="151.7015" y2="29.7815" stroke="#1764a2" stroke-width="0.19" stroke-linecap="round"/>
 <line x1="150.5585" y1="29.7815" x2="151.7015" y2="28.6385" stroke="#1764a2" stroke-width="0.19" stroke-linecap="round"/>
 <polygon points="50.8,21.59 51.816,20.5994 55.0164,20.5994 55.8419,21.59 55.0164,22.5806 51.816,22.5806" fill="white" stroke="#7b425c" stroke-width=".15"/>
 <text x="53.32095" y="21.59" font-family="Arial,sans-serif" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#7b425c" font-weight="400">VIN</text>
+<line x1="48.26" y1="22.86" x2="48.26" y2="20.955" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
+<path d="M 48.26 20.955 L 46.99 20.0025 L 48.26 19.05 L 49.53 20.0025 Z" stroke="#873c25" stroke-width=".2" fill="none"/>
+<text x="48.26" y="18.034" font-family="Arial,sans-serif" font-size="0.9" text-anchor="middle" dominant-baseline="central" fill="#873c25" font-weight="400">PWR_FLAG</text>
 <line x1="99.06" y1="26.67" x2="99.06" y2="24.13" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
 <line x1="98.298" y1="25.4" x2="99.06" y2="24.13" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
 <line x1="99.822" y1="25.4" x2="99.06" y2="24.13" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
@@ -158,6 +165,9 @@
 <text x="44.45" y="90.17" font-family="Arial,sans-serif" font-size="1.1" text-anchor="middle" dominant-baseline="central" fill="#873c25" font-weight="400">+3V3</text>
 <polygon points="82.55,69.85 83.566,68.8594 89.0143,68.8594 89.8398,69.85 89.0143,70.8406 83.566,70.8406" fill="white" stroke="#7b425c" stroke-width=".15"/>
 <text x="86.1949" y="69.85" font-family="Arial,sans-serif" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#7b425c" font-weight="400">USBVCC</text>
+<line x1="73.66" y1="76.2" x2="73.66" y2="74.295" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
+<path d="M 73.66 74.295 L 72.39 73.3425 L 73.66 72.39 L 74.93 73.3425 Z" stroke="#873c25" stroke-width=".2" fill="none"/>
+<text x="73.66" y="71.374" font-family="Arial,sans-serif" font-size="0.9" text-anchor="middle" dominant-baseline="central" fill="#873c25" font-weight="400">PWR_FLAG</text>
 <line x1="92.71" y1="96.52" x2="92.71" y2="93.98" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
 <line x1="91.948" y1="95.25" x2="92.71" y2="93.98" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
 <line x1="93.472" y1="95.25" x2="92.71" y2="93.98" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>

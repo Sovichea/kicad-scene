@@ -16,9 +16,9 @@ export function sensor(catalog,api,render,verifyNative){
  const p=(r,n)=>s.pin(r,n),w=(n,...ps)=>s.connect(n,...ps);
  w("IN",p("J1",1),p("R1",1));
  w("OUT",p("R1",2),[42,20],[51,20],p("J2",1));w("OUT",[42,20],p("R2",1));w("OUT",[51,20],p("C1",1));
- w("GND",p("J1",2),[23,22],[23,35],[42,35],[51,35],[58,35],[58,22],p("J2",2));w("GND",p("R2",2),[42,35]);w("GND",p("C1",2),[51,35]);s.powerSymbol("GND",[42,35]);
+ w("GND",p("J1",2),[23,22],[23,35],[42,35],[51,35],[58,35],[58,22],p("J2",2));w("GND",p("R2",2),[42,35]);w("GND",p("C1",2),[51,35]);s.powerSymbol("GND",[42,35]);s.powerFlag("GND",[34,35]);
  for(const j of ["J1","J2"])for(const n of [3,4,5,6])s.noConnect(j,n);
  const root="sensor-filter.kicad_sch",intended={IN:["J1.1","R1.1"],OUT:["R1.2","R2.1","C1.1","J2.1"],GND:["J1.2","J2.2","R2.2","C1.2"]},nc=parts.flatMap(c=>Object.entries(c.pins).filter(([,n])=>n===null).map(([n])=>c.ref+"."+n));
- const files={[root]:s.native(),"sensor-filter.svg":s.svg(render)},report=verifyNative(files,root,intended,nc);
+ const files={[root]:s.native(),"sensor-filter.svg":s.svg(render)};Object.assign(files,api.projectFiles(files,"sensor-filter"));const report=verifyNative(files,root,intended,nc);
  return {files,root,intended,nc,report,sheet:s};
 }

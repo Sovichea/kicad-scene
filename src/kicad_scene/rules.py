@@ -321,7 +321,7 @@ def _wire_rules(scene: Scene, doc, options: Options) -> None:
             at = item.meta.get("anchor") or item.meta.get("at")
             if at:
                 anchors.add((round(at[0] * 100), round(at[1] * 100)))
-        elif item.kind == "pin" and not item.hidden:
+        elif item.kind == "pin" and (not item.hidden or str(item.meta.get("type", "")).startswith("power_")):
             at = item.meta.get("endpoint")
             if at:
                 anchors.add((round(at[0] * 100), round(at[1] * 100)))

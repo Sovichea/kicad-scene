@@ -7,23 +7,26 @@ export function composeUno(base,plan,render,api){
  // The original library definitions remain unchanged in the fixture. For generic
  // connectors only, show pin numbers instead of redundant Pin_N names.
  const objects={...base.objects};for(const k of ["icsp","h6","h8","h10"]){const o=base.objects[k],g=o.geometry;const attributes=g.attributes.filter(n=>!["pin_names","pin_numbers"].includes(n[0])).concat([["pin_names",["offset","1.016"],["hide","yes"]]]);objects[k]={...o,geometry:{...g,attributes}};let d=definitions[o.id];for(const n of topNodes(d).filter(n=>["pin_names","pin_numbers"].includes(tag(n))))d=d.replace(n,"");definitions[o.id]=d.replace(/^(\(symbol "[^"]+")/,"$1 (pin_names (offset 1.016) (hide yes))");}
+ // Dense MCU and USB connector pin labels need a smaller font to stay clear.
+ const shrinkPins=d=>d.replace(/\((name|number) ([^()]*) \(effects \(font \(size 1\.27 1\.27\)\)\)\)/g,(m,k,v)=>`(${k} ${v} (effects (font (size 1 1))))`);
+ for(const id of ["MCU_Microchip_ATmega:ATmega328P-P","MCU_Microchip_ATmega:ATmega16U2-M","Connector:USB_B"])if(definitions[id])definitions[id]=shrinkPins(definitions[id]);
  const cross=id=>[...netSheets].filter(([n,s])=>!rails.has(n)&&s.size>1&&s.has(id)).map(([n])=>n);
  const sh=id=>{const s=plan.sheets.find(s=>s.id===id);return new Sheet({id,title:s.title,paper:id==="usb"?"A3":"A4",parts:s.parts,objects,definitions,rootId,sheetId:sheetIds[id],fileId:u(),project,ports:cross(id),uuid:u,powerReference:()=>"#PWR"+String(++pr).padStart(4,"0")})};
  // All distances below are integer 50 mil grid units. The agent explicitly owns
  // the circuit composition. Only coordinate transforms and serialization are automated.
  function tools(s){
-  const p=(ref,n,unit=1)=>s.pin(ref,n,unit),w=(net,...points)=>s.connect(net,...points),l=(net,at,side="R",kind="local")=>s.label(net,at,side,kind),v=(net,at)=>s.powerSymbol(net,at),nc=(ref,n,unit=1)=>s.noConnect(ref,n,unit),pl=(ref,n,kind="local",len=3,unit=1)=>s.pinLabel(ref,n,kind,len,unit);
+  const p=(ref,n,unit=1)=>s.pin(ref,n,unit),w=(net,...points)=>s.connect(net,...points),l=(net,at,side="R",kind="local")=>s.label(net,at,side,kind),v=(net,at)=>s.powerSymbol(net,at),flag=(net,at)=>s.powerFlag(net,at),nc=(ref,n,unit=1)=>s.noConnect(ref,n,unit),pl=(ref,n,kind="local",len=3,unit=1)=>s.pinLabel(ref,n,kind,len,unit);
   const put=(ref,x,y,a=0,style="top",unit=1)=>{s.placeSymbol(ref,x,y,a,unit);if(style==="right")s.fieldPair(ref,x+(a?7:4),y-1,a?"middle":"start",unit);else if(style==="left")s.fieldPair(ref,x-4,y-1,"end",unit);else if(style==="bottom")s.fieldPair(ref,x,y+4,"middle",unit);else if(Array.isArray(style))s.fieldPair(ref,style[0],style[1],style[2]||"middle",unit);else s.fieldPair(ref,x,y-6,"middle",unit)};
   const port=(net,at,side="R")=>l(net,at,side,"port"),gl=(net,at,side="R")=>l(net,at,side,"global");
-  return {p,w,l,v,nc,pl,put,port,gl}
+  return {p,w,l,v,flag,nc,pl,put,port,gl}
  }
  const fields=(s,rows)=>{for(const [ref,x,y,anchor,unit=1] of rows){s.placeField(ref,'Reference',[x,y],anchor,unit);s.placeField(ref,'Value',[x,y+1.5],anchor,unit)}};
  const sheets=[];
  {
- const s=sh("power"),{p,w,l,v,nc,pl,put,port}=tools(s);
+ const s=sh("power"),{p,w,l,v,flag,nc,pl,put,port}=tools(s);
  s.block("DC input / 5 V regulator",8,10,82,43).block("3.3 V regulator",87,10,146,43).block("Automatic USB / VIN selection",8,48,82,87).block("Comparator supply",87,48,116,87).block("Power indicator",121,48,146,87);
  put("J1",17,23,0,[17,16]);put("D1",30,21,180,[30,15]);put("U3",49,21,0,[49,15]);put("C1",38,30,0,"right");put("C2",61,30,0,"right");put("C3",72,30,0,"right");
- w("PWRIN",p("J1",1),p("D1",2));w("VIN",p("D1",1),[38,21],p("U3",3));w("VIN",[38,21],p("C1",1));w("VIN",[38,21],[38,17],[40,17]);port("VIN",[40,17]);
+ w("PWRIN",p("J1",1),p("D1",2));w("VIN",p("D1",1),[38,21],p("U3",3));w("VIN",[38,21],p("C1",1));w("VIN",[38,21],[38,17],[40,17]);port("VIN",[40,17]);flag("VIN",[38,18]);
  w("+5V",p("U3",2),[61,21],[72,21],[78,21]);w("+5V",[61,21],p("C2",1));w("+5V",[72,21],p("C3",1));v("+5V",[78,21]);
  w("GND",p("J1",2),[25,25],[25,32]);v("GND",[25,32]);nc("J1",3);
  w("GND",p("C1",2),[38,36],[49,36],[61,36],[72,36],p("C3",2));w("GND",p("U3",1),[49,36]);w("GND",p("C2",2),[61,36]);v("GND",[49,36]);
@@ -36,7 +39,7 @@ export function composeUno(base,plan,render,api){
  w("VIN_DIV",p("R1",2),[20,64],p("R2",1));w("VIN_DIV",[20,64],p("U5",3));w("GND",p("R2",2),[20,80]);v("GND",[20,80]);
  w("+3V3",p("U5",2),[32,68],[32,74],[35,74]);v("+3V3",[35,74]);
  w("USB_GATE",p("U5",1),p("Q1",1));
- w("USBVCC",p("Q1",3),[62,55],[65,55]);port("USBVCC",[65,55],"R");
+ w("USBVCC",p("Q1",3),[62,55],[65,55]);port("USBVCC",[65,55],"R");w("USBVCC",[62,60],[58,60]);flag("USBVCC",[58,60]);
  w("+5V",p("Q1",2),[62,76],[73,76]);v("+5V",[73,76]);
  put("U5",97,66,0,[98,64,"start"],3);put("C5",108,66,0,"right");
  w("+5V",p("U5",8,3),[95,56],[108,56],p("C5",1));v("+5V",[101,56]);
@@ -93,7 +96,7 @@ export function composeUno(base,plan,render,api){
  w("USBVCC",p("U2",31),[81,22],[76,22]);port("USBVCC",[76,22],"L");w("USBVCC",p("C14",1),[112,13],[109,13]);l("USBVCC",[109,13],"L");w("GND",p("C14",2),[112,26]);v("GND",[112,26]);
  w("GND",p("U2",3),[83,86],[81,86],p("U2",28));v("GND",[82,86]);
  put("R12",109,63,270);put("R11",109,69,270,"bottom");
- w("USB_UART_RX",p("U2",8),[101,67],[101,63],p("R12",1));w("USB_UART_TX",p("U2",9),p("R11",1));pl("R12",2,"port",2);pl("R11",2,"port",2);
+ w("USB_UART_RX",p("U2",8),[101,67],[101,63],p("R12",1));w("USB_UART_TX",p("U2",9),p("R11",1));pl("R12",2,"port",1);pl("R11",2,"port",1);
  put("R13",125,77,0,"right");put("D6",125,85,270,"right");put("R14",139,77,0,"right");put("D7",139,85,270,"right");
  w("+5V",p("R13",1),[125,72],[139,72],p("R14",1));v("+5V",[138,72]);
  w("RX_LED_A",p("R13",2),p("D6",2));w("TX_LED_A",p("R14",2),p("D7",2));
@@ -101,7 +104,7 @@ export function composeUno(base,plan,render,api){
  put("R10",106,87,0,"right");w("DTR",p("U2",13),[106,77],p("R10",1));w("DTR",[106,81],[102,81]);port("DTR",[102,81],"L");w("GND",p("R10",2),[106,92]);v("GND",[106,92]);
  put("J4",30,73,0,[30,66]);for(const n of [1,3,4,5])pl("J4",n,"local",2);for(const n of [2,6]){const a=p("J4",n),b=[a[0]+2,a[1]];w(n===2?"+5V":"GND",a,b);gl(n===2?"+5V":"GND",b)}
  for(const n of [15,16,17])pl("U2",n,"local",2);for(const n of [5,6,7,12,14,18,19,20,21,22,23,25,26])nc("U2",n);
- fields(s,[["U2",85,83,"start"],["J3",16,37,"middle"],["F1",28,29.25,"start"],["R7",45,42,"middle"],["R6",45,49.25,"middle"],["Y2",42,26.5,"middle"],["R8",42,18.25,"middle"],["C10",29.5,35.25,"end"],["C11",49.5,35.25,"end"],["R9",67,19.25,"start"],["C12",57.5,55.25,"end"],["C13",101.5,20.25,"start"],["C14",114.5,20.25,"start"],["R12",109,59,"middle"],["R11",109,65,"middle"],["R13",127,76.25,"start"],["D6",123,84.25,"end"],["R14",141,76.25,"start"],["D7",137,84.25,"end"],["R10",108,86.25,"start"],["J4",30,66.75,"middle"]]);
+ fields(s,[["U2",85,83,"start"],["J3",16,37,"middle"],["F1",28,29.25,"start"],["R7",45,42,"middle"],["R6",45,49.25,"middle"],["Y2",42,26.5,"middle"],["R8",42,18.25,"middle"],["C10",29.5,35.25,"end"],["C11",49.5,35.25,"end"],["R9",67,19.25,"start"],["C12",57.5,55.25,"end"],["C13",101.5,20.25,"start"],["C14",114,20.25,"start"],["R12",109,59,"middle"],["R11",109,65,"middle"],["R13",127,76.25,"start"],["D6",123,84.25,"end"],["R14",141,76.25,"start"],["D7",137,84.25,"end"],["R10",108,86.25,"start"],["J4",30,66.75,"middle"]]);
  sheets.push(s);
  }
  {
@@ -114,15 +117,16 @@ export function composeUno(base,plan,render,api){
  nc("J8",1);for(const n of [2,4,5,6,7])pl("J8",n,"global",2);for(const n of [3,8])pl("J8",n,"port",2);
  put("U5",99,25,0,[99,18],2);put("R15",116,25,270);put("D8",126,25,180);
  pl("U5",5,"local",2,2);w("LED_BUF",p("U5",7,2),[109,25],p("R15",1));w("LED_BUF",p("U5",6,2),[91,27],[91,33],[109,33],[109,25]);w("L_LED_A",p("R15",2),p("D8",2));w("GND",p("D8",1),[134,25],[134,31]);v("GND",[134,31]);
- fields(s,[["J5",30,15.25,"middle"],["J6",61,13.25,"middle"],["J7",30,52.25,"middle"],["J8",61,50.25,"middle"],["U5",99,19,"middle",2],["R15",116,21,"middle"],["D8",126,20.5,"middle"]]);
+ fields(s,[["J5",30,15,"middle"],["J6",61,13,"middle"],["J7",30,52.25,"middle"],["J8",61,50.25,"middle"],["U5",99,19,"middle",2],["R15",116,21,"middle"],["D8",126,20.5,"middle"]]);
  sheets.push(s);
  }
  const report={baseline:"5dd41d1daa578ceae6c6c148b6f3848ad7aeb57d",status:"structural_validation_native_erc_pending",sheets:{}};
  for(const s of sheets)report.sheets[s.id]=s.validate();
  const files={};for(const s of sheets){files[s.id+".kicad_sch"]=s.native();files["render/"+s.id+".svg"]=s.svg(render)}
  const root=[`(kicad_sch (version 20260306) (generator "kicad_scene_author") (generator_version "0.1") (uuid ${Q(rootId)}) (paper "A3") (title_block (title "Uno-compatible functional hierarchy") (rev "PoC")) (lib_symbols)`];
- for(let i=0;i<sheets.length;i++){let s=sheets[i],x=20+(i%2)*155,y=20+Math.floor(i/2)*105,w=104,names=cross(s.id).sort(),h=Math.max(26,8+3*names.length),pins=[];for(let j=0;j<names.length;j++){let n=names[j],a=[x+w,y+5+j*3],b=[a[0]+5,a[1]];pins.push(`(pin ${Q(n)} bidirectional (at ${pt(a)} 180) ${effect(1.27,"right")} (uuid ${Q(u())}))`);root.push(`(wire (pts (xy ${pt(a)}) (xy ${pt(b)})) (stroke (width 0) (type default)) (uuid ${Q(u())}))`,`(label ${Q(n)} (at ${pt(b)} 0) ${effect(1.0,"left bottom")} (uuid ${Q(u())}))`)}
+ for(let i=0;i<sheets.length;i++){let s=sheets[i],x=20+(i%2)*155,y=20+Math.floor(i/2)*105,w=104,names=cross(s.id).sort(),h=Math.max(26,8+3*names.length),pins=[];for(let j=0;j<names.length;j++){let n=names[j],a=[x+w,y+5+j*3],b=[a[0]+5,a[1]];pins.push(`(pin ${Q(n)} bidirectional (at ${pt(a)} 0) ${effect(1.27,"right")} (uuid ${Q(u())}))`);root.push(`(wire (pts (xy ${pt(a)}) (xy ${pt(b)})) (stroke (width 0) (type default)) (uuid ${Q(u())}))`,`(label ${Q(n)} (at ${pt(b)} 0) ${effect(1.0,"left bottom")} (uuid ${Q(u())}))`)}
  root.push(`(sheet (at ${pt([x,y])}) (size ${pt([w,h])}) (stroke (width 0.254) (type default)) (fill (color 0 0 0 0)) (uuid ${Q(sheetIds[s.id])}) (property "Sheetname" ${Q(s.title)} (at ${pt([x,y-1])} 0) ${effect(1.27,"left bottom")}) (property "Sheetfile" ${Q(s.id+".kicad_sch")} (at ${pt([x,y+h+1])} 0) ${effect(1.27,"left top")}) ${pins.join(" ")} (instances (project ${Q(project)} (path ${Q("/"+rootId)} (page ${Q(String(i+2))})))))`)}
  root.push('(sheet_instances (path "/" (page "1"))) (embedded_fonts no))');files[project+".kicad_sch"]=root.join("\n")+"\n";
+ Object.assign(files,api.projectFiles(files,project));
  files["composition-report.json"]=JSON.stringify(report,null,2)+"\n";return {files,report}
 }

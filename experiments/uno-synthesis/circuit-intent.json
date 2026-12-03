@@ -283,7 +283,7 @@
           "k": "sw",
           "value": "Reset",
           "unit": 1,
-          "footprint": "Button_Switch_SMD:SW_Push_1P1T_NO_6x6mm_H9.5mm",
+          "footprint": "Button_Switch_SMD:SW_Push_1TS009xxxx-xxxx-xxxx_6x6x5mm",
           "pins": {
             "1": "RESET",
             "2": "GND"

@@ -9,11 +9,13 @@ A dependency-light authoring layer outside the read-only scene engine. An agent 
 | connect | Specify an orthogonal wire path belonging to an intended net. |
 | junction | Explicit branch node. |
 | powerSymbol | Place a stock power terminal. |
+| powerFlag | Place a stock `PWR_FLAG` power-output marker on a named net. |
 | label | Add a deliberately scoped label or hierarchical port. |
 | noConnect | Mark an intentional open pin. |
 | placeField / fieldPair | Explicit readable reference and value positions; placeField accepts 12.5 mil coordinates. |
 | block | Name a functional circuit region. |
 | svg / native | Render and serialize the authored geometry. |
+| projectFiles | Emit `.kicad_pro`, `sym-lib-table` and an exact `symbol-cache/` from the serialized embedded definitions. |
 | validate | Check terminal coverage, net continuity, grid and crossing geometry. |
 
 ## Composition contract
@@ -24,6 +26,6 @@ Electrical coordinates are integer 50 mil grid units. Explicit field coordinates
 
 `catalog-node.mjs` opens the manifest directory (`api/v1`), lazily reads descriptors, verifies SHA-256 and preserves native definitions. `Catalog.symbol(id)` resolves inheritance into an embedded definition; `pair(symbolId, footprintId)` reports numbered copper-pad parity (not electrical compatibility). Read the exact selected object; do not infer geometry from names. The manifest must come from a trusted verified compiler build. The browser-compatible catalog class accepts caller-provided read and digest functions.
 
-`placeSymbol(ref,x,y,angle,unit,{mirror:'x'|'y'|null,style:1})` supports cardinal rotations and pre-rotation reflections in the KiCad convention. Text in the SVG is compensated for reflection. Native plot parity is pending. `editNative(files, rootName, edits, intended, expectedNC)` performs explicit UUID-addressed top-level node replacements, rejects stale source nodes and verifies the resulting pin partitions. It returns new file strings; no automatic rerouting or file mutation. `moveField` provides a fine-grid field edit; `translateSymbol` shifts the native symbol and its field anchors. Wire endpoint changes are separate explicit edits in the same atomic transaction. The transaction preserves bytes outside replaced nodes, and symbol instance/pin UUIDs. Scope is the supported flat/one-level non-repeated hierarchy and grid-aligned native wire geometry; arbitrary legacy syntax, nested/repeated sheets, stacked physical pins and arbitrary semantic edits are not supported by this verifier. Source ERC and native netlist parity remain independent requirements.
+`placeSymbol(ref,x,y,angle,unit,{mirror:'x'|'y'|null,style:1})` supports cardinal rotations and pre-rotation reflections in the KiCad convention. Text in the SVG is compensated for reflection. Native SVG export is recorded for the fixtures; preview geometry is not a pixel-parity claim. `editNative(files, rootName, edits, intended, expectedNC)` performs explicit UUID-addressed top-level node replacements, rejects stale source nodes and verifies the resulting pin partitions. It returns new file strings; no automatic rerouting or file mutation. `moveField` provides a fine-grid field edit; `translateSymbol` shifts the native symbol and its field anchors. Wire endpoint changes are separate explicit edits in the same atomic transaction. The transaction preserves bytes outside replaced nodes, and symbol instance/pin UUIDs. Scope is the supported flat/one-level non-repeated hierarchy and grid-aligned native wire geometry; arbitrary legacy syntax, nested/repeated sheets, stacked physical pins and arbitrary semantic edits are not supported by this verifier. Source ERC and native netlist parity remain independent requirements.
 
-Run the `Schematic authoring` workflow or reproduce its commands. The standalone sensor fixture exercises the compiled catalog and mirrored connector, and existing scene lint/zoom/nearest consume the emitted native schematic. Findings are evidence for visual refinement, not automatically waived. Native KiCad acceptance remains pending.
+Run the `Schematic authoring` workflow or reproduce its commands. The standalone sensor fixture exercises the compiled catalog and mirrored connector, and existing scene lint/zoom/nearest consume the emitted native schematic. Findings are evidence for visual refinement, not automatically waived. The Uno hierarchy and sensor fixture pass native KiCad load, ERC and netlist parity; see `experiments/native-schematic-acceptance/`.

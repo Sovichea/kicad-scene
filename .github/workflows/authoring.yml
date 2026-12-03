@@ -33,7 +33,7 @@ jobs:
           kicad-scene zoom outputs/sensor-filter/sensor-filter.kicad_sch --near R1 --radius 12
           kicad-scene nearest outputs/sensor-filter/sensor-filter.kicad_sch --ref R1 --limit 5
           kicad-scene build experiments/uno-synthesis/uno-compatible.kicad_sch -o outputs/uno-review || test -f outputs/uno-review/scene.json
-          kicad-scene lint experiments/uno-synthesis/uno-compatible.kicad_sch --no-fail
+          kicad-scene lint experiments/uno-synthesis/uno-compatible.kicad_sch
       - uses: actions/upload-artifact@v4
         if: always()
         with:

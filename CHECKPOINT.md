@@ -2,15 +2,17 @@
 
 ## Native schematic acceptance
 
-Tested source commit `d48ebb3` on branch `develop/agent-native-schematic` with KiCad 10.0.8 on Windows 11 x64. Evidence is in [`experiments/native-schematic-acceptance/`](experiments/native-schematic-acceptance/README.md) with the structured result in [`report.json`](experiments/native-schematic-acceptance/report.json).
+Tested source commit `eeb9c4e` plus the working-tree fixes on branch `develop/agent-native-schematic` with KiCad 10.0.8 on Windows 11 x64. Evidence is in [`experiments/native-schematic-acceptance/`](experiments/native-schematic-acceptance/README.md) with the structured result in [`report.json`](experiments/native-schematic-acceptance/report.json).
 
-- Native loading passed for the Uno-compatible hierarchy and the passive sensor filter. Native SVG exports are preserved.
-- Uno native ERC failed with 282 violations, 102 errors and 180 warnings. Native netlist parity failed: 54 expected partitions, 81 actual, 25 missing and 52 extra.
-- Root cause: the root sheet serializes 52 right-edge hierarchical sheet pins with angle 180. A disposable copy with angle 0 reaches 54/54 netlist parity and leaves only two power-input errors.
-- Sensor native ERC failed with one undriven GND power input and six library mismatches. Native netlist parity passed 3/3, including the mirrored connector and intentional no-connects.
-- The scene reports 30 warnings: 20 dangling-wire observations are scene false positives after the angle correction, and 10 text overlaps or border crossings are visual readability defects. The scene did not detect the actual sheet-pin angle defect.
-- Native child and sensor renders are traceable, but page-scale density and text overlaps remain. The sensor page is mostly empty at A4 scale.
-- Next: correct sheet-pin angle serialization, add power flags for VIN and USBVCC, resolve the SW1 footprint, fix visual text collisions, and rerun native acceptance. Do not merge.
+- Native loading, ERC, netlist parity and SVG export pass for both the Uno-compatible hierarchy and the passive sensor filter. Uno netlist parity is 54/54; sensor netlist parity is 3/3.
+- Both native ERC runs report 0 violations. The earlier Uno run had 282 violations and the earlier sensor run had 7.
+- Root cause fixed: right-edge root sheet pins now serialize with angle 0, and the structural verifier rejects wrong sheet-pin orientation. The angle diagnostic is retained.
+- `PWR_FLAG` now drives `VIN`, `USBVCC` and the sensor `GND` reference. `SW1` uses the installed `Button_Switch_SMD:SW_Push_1TS009xxxx-xxxx-xxxx_6x6x5mm` footprint.
+- The generator emits `.kicad_pro`, `sym-lib-table` and an exact `symbol-cache/`. This clears the `lib_symbol_mismatch` warnings by resolving the authored definitions rather than the installed libraries.
+- Scene lint reports 0 findings for both fixtures. The former 20 dangling-wire false positives were hidden power pins excluded from connectivity; the rule now counts them as anchors. The 10 text overlaps and border crossings were fixed in the composition.
+- The failed run is preserved under `before-fix/` paths plus `report-before-fix.json` and `README-before-fix.md`.
+- Verification: full Python suite 201 passed with 8 subtests; authoring suite 7 passed.
+- Next: review, commit and push the focused fixes. Do not merge.
 
 ## Electromechanical stabilization
 

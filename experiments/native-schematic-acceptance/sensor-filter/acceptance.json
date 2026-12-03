@@ -1,8 +1,8 @@
 {
-  "status": "failed",
+  "status": "pass",
   "native_erc": {
-    "exit_code": 5,
-    "status": "failed"
+    "exit_code": 0,
+    "status": "pass"
   },
   "native_netlist": {
     "status": "pass",

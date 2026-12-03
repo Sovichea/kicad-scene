@@ -15,12 +15,12 @@ export const {parse,verifyNative} = (function nativeVerification(){
    for(const s of symbols){let lib=get(s,"lib_id")[1],d=defs[lib];if(!d)throw Error("missing definition "+lib);let prop=Object.fromEntries(all(s,"property").map(p=>[p[1],p[2]])),ref=prop.Reference,unit=Number(get(s,"unit")[1]),at=get(s,"at"),origin=xy(at),angle=Number(at[3]??0),mirror=get(s,"mirror")?.[1],style=Number(get(s,"body_style")?.[1]??1),ps=all(d,"symbol").filter(g=>{let m=g[1].match(/_(\d+)_(\d+)$/);return m&&[0,unit].includes(+m[1])&&[0,style].includes(+m[2])}).flatMap(g=>all(g,"pin"));
     if(mirror&&!["x","y"].includes(mirror))throw Error("unsupported mirror");if(!ps.length)throw Error("empty pin definition "+lib);let refUnit=ref+":"+unit;if(seenRefs.has(refUnit))throw Error("duplicate symbol instance "+refUnit);seenRefs.add(refUnit);
     let declared=new Set(all(s,"pin").map(p=>p[1]));for(const pin of ps){let number=get(pin,"number")[1],raw=xy(get(pin,"at")),p=add(origin,rot([mirror==="y"?-raw[0]:raw[0],mirror==="x"?raw[1]:-raw[1]],angle)),node=mark(p);if(!declared.has(number))throw Error("missing instance pin "+ref+"."+number);
-     if(get(d,"power")){join(node,"global|"+prop.Value);continue}
+     if(get(d,"power")){if(prop.Value!=="PWR_FLAG")join(node,"global|"+prop.Value);continue}
      let name=ref+"."+number;if(pins.has(name))throw Error("duplicate physical pin "+name);pins.set(name,node);
      pinSites.set(key(p),(pinSites.get(key(p))??0)+1);if(nc.has(key(p))){ncPins.push(name);ncUsed.add(key(p))}
     }
    }
-   if(isRoot){for(const child of all(n,"sheet")){let cid=get(child,"uuid")[1];for(const pin of all(child,"pin")){let p=xy(get(pin,"at"));join(mark(p),"port|"+cid+"|"+pin[1]);allPorts.set(cid+"|"+pin[1],false)}}}
+   if(isRoot){for(const child of all(n,"sheet")){let cid=get(child,"uuid")[1],origin=xy(get(child,"at")),size=xy(get(child,"size"));for(const pin of all(child,"pin")){let p=xy(get(pin,"at")),angle=Number(get(pin,"at")[3]??0);if(p[0]===origin[0]+size[0]&&angle!==0)throw Error("right-edge sheet pin "+pin[1]+" must use angle 0");if(p[0]===origin[0]&&angle!==180)throw Error("left-edge sheet pin "+pin[1]+" must use angle 180");join(mark(p),"port|"+cid+"|"+pin[1]);allPorts.set(cid+"|"+pin[1],false)}}}
    // Split geometric wires at explicit vertices, pin terminals, labels, or junctions.
    // Bare interior crossings without a site remain electrically distinct.
    for(const [a,b] of wires){const pts=[...sites.values()].filter(p=>on(p,a,b));pts.sort((p,q)=>p[0]-q[0]||p[1]-q[1]);for(let i=1;i<pts.length;i++)join(local(pts[i-1]),local(pts[i]));}

@@ -16,7 +16,7 @@ python -m http.server 8000 --bind 127.0.0.1
 
 Open /experiments/uno-synthesis/preview.html for SVG previews, or open uno-compatible.kicad_sch in KiCad 10. The SVGs reuse the repository's library symbol renderer and the same authored positions and wire geometry, not native eeschema plot output. The independent checker reads the serialized native files, reconstructs physical pin partitions through wire segments, scoped labels, power symbols and sheet ports, and compares them with the original intent. It also checks no-connect identities and UUID uniqueness. See composition-report.json. Negative tests remove a wire and a no-connect marker.
 
-Native KiCad loading, ERC and independent KiCad netlist export parity are still pending. This design retains the original circuit omissions: USB ESD protection, ferrite/ground filtering, reset-enable jumper, test points and USB MCU breakout. Verify USB firmware GPIO assignment, power selection, regulator capacitor requirements, protection, thermal design, mechanical pin order and package suitability before fabrication. No PCB is generated. Do not fabricate this PoC.
+Native KiCad loading, ERC, netlist export parity and SVG export pass in KiCad 10.0.8. The generated output includes `uno-compatible.kicad_pro`, `sym-lib-table` and `symbol-cache/` so native ERC resolves the same embedded symbol definitions. This design retains the original circuit omissions: USB ESD protection, ferrite/ground filtering, reset-enable jumper, test points and USB MCU breakout. Verify USB firmware GPIO assignment, power selection, regulator capacitor requirements, protection, thermal design, mechanical pin order and package suitability before fabrication. No PCB is generated. Do not fabricate this PoC.
 
 The subset of converted symbol libraries and both MCU footprints can be passed to the existing offline compiler using:
 ```
@@ -32,4 +32,4 @@ With a compatible KiCad 10 CLI installed, from repository root run:
 python tools/verify_authoring_native.py --schematic experiments/uno-synthesis/uno-compatible.kicad_sch --intent experiments/uno-synthesis/native-intent.json --output outputs/uno-native-acceptance
 ```
 
-The checker uses a temporary project copy, native ERC and native XML netlist export. It reports exact physical terminal partition mismatches; it cannot declare success when KiCad is unavailable. It does not replace the structural verifier's intentional no-connect geometry check. Native rendering parity remains a separate visual gate.
+The checker uses a temporary project copy, native ERC and native XML netlist export. It reports exact physical terminal partition mismatches; it cannot declare success when KiCad is unavailable. It does not replace the structural verifier's intentional no-connect geometry check. The current fixture passes with 0 ERC violations and 54/54 netlist partitions. Native SVG export and scene lint are recorded separately in `experiments/native-schematic-acceptance/`.

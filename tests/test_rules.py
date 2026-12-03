@@ -42,6 +42,15 @@ class SchematicRuleTests(unittest.TestCase):
         rules.lint(scene)
         self.assertEqual(sum(1 for finding in scene.findings if finding.rule == "SCH-WIRE-DANGLING"), 2)
 
+    def test_hidden_power_pin_anchors_wire(self):
+        wire = Item("w", "wire", "d", Box(0, 0, 10, 0), prims=[Seg((0, 0), (10, 0))], meta={"points": [[0, 0], [10, 0]]})
+        pin = Item("p", "pin", "d", Box(0, 0, 0, 0), hidden=True, meta={"endpoint": [0, 0], "type": "power_in"})
+        scene = Scene("p", docs=[Document("d", "sheet", items=[wire, pin])])
+        rules.lint(scene)
+        dangling = [finding for finding in scene.findings if finding.rule == "SCH-WIRE-DANGLING"]
+        self.assertEqual(len(dangling), 1)
+        self.assertEqual(dangling[0].measured["at"], [10.0, 0.0])
+
 
 class BoardRuleTests(unittest.TestCase):
     def test_pad_clearance(self):

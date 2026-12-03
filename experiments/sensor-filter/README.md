@@ -10,7 +10,7 @@ kicad-scene lint outputs/sensor-filter/sensor-filter.kicad_sch --no-fail
 kicad-scene zoom outputs/sensor-filter/sensor-filter.kicad_sch --near R1 --radius 12
 ```
 
-The generator refuses to overwrite an output directory and independently verifies three pin partitions and eight intentional no-connects. Native KiCad load/ERC and physical validation are pending. CI compiles the catalog from native fixture files and uses real SHA-256; the committed preview was generated with the same source symbol geometry and a descriptor test harness, not a full installed official KiCad catalog.
+The generator refuses to overwrite an output directory and independently verifies three pin partitions and eight intentional no-connects. Native KiCad load, ERC, netlist export parity and SVG export pass in KiCad 10.0.8, with `PWR_FLAG` on the standalone GND reference. The output includes a project file, symbol table and exact symbol cache. Physical validation is out of scope. CI compiles the catalog from native fixture files and uses real SHA-256; the committed preview was generated with the same source symbol geometry and a descriptor test harness, not a full installed official KiCad catalog.
 
 ## Optional native acceptance
 
