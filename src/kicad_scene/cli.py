@@ -497,6 +497,17 @@ def cmd_suggest(args) -> int:
     return 0
 
 
+def cmd_erc(args) -> int:
+    from . import erc
+
+    try:
+        result = erc.check(args.input)
+    except OSError as exc:
+        raise ValueError(str(exc)) from exc
+    print(json.dumps(result, indent=1) if args.format == "json" else erc.report_text(result))
+    return erc.exit_code(result, args.strict)
+
+
 def cmd_verify(args) -> int:
     scene = load_any(args.input)
     lint_with_options(scene, options_from(args, args.input))
@@ -732,6 +743,12 @@ def build_parser() -> argparse.ArgumentParser:
     review.add_argument("--strict", action="store_true", help="fail on regressions or incomplete snapshots")
     review.add_argument("--format", choices=("text", "json", "md"), default="text")
     review.set_defaults(func=cmd_review)
+
+    erc = sub.add_parser("erc", help="standalone scalar schematic electrical rule checks")
+    erc.add_argument("input", help=".kicad_sch or .kicad_pro")
+    erc.add_argument("--format", choices=("text", "json"), default="text")
+    erc.add_argument("--strict", action="store_true", help="fail on incomplete electrical coverage")
+    erc.set_defaults(func=cmd_erc)
 
     verify = sub.add_parser("verify", help="print parser self-checks")
     common(verify)
