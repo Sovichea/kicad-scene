@@ -86,7 +86,7 @@ def _route_pass(base,rf,planes,priority=()):
     complete=final['joined_links']==final['required_links'] and not final['findings'] and not final['baseline_pad_findings'] and not final['fixed_overlap']
     return b,dict(status='accepted' if complete else 'incomplete',initial=initial,audit=final,plane_escape_failures=fail,attempts=attempts)
 
-def route_board(base,rf,planes,priority=(),max_passes=2):
+def route_board(base,rf,planes,priority=(),max_passes=4):
     """Retry an incomplete candidate from the immutable placement, not a damaged route.
 
     Within each pass accepted branches are append-only. A second pass promotes
