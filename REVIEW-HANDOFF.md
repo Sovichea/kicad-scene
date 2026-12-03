@@ -11,7 +11,7 @@ Prioritize a compact review of new and worsened findings around edited component
 
 ## PCB example and acceptance checks
 
-The CT200h parking-disconnect change at `6d8070c` added SW3, a left-edge slide switch with intentional actuator overhang. During iteration the board briefly had an SW3 mounting hole clipping H1 silkscreen and an SW3 contact pad clipping F1 silkscreen. Existing thermal drills and unrelated schematic text warnings were also in the project-wide report. A changed-area review centered on SW3 should show those nearby regressions during the iteration, then show their resolution after the labels move. It should leave the actuator overhang visible as information.
+Use a constructed board fixture containing an edge connector with intentional overhang and nearby movable silkscreen. Verify that clearance regressions remain visible separately from known overhangs.
 
 Use small before and after fixtures to verify that an unchanged finding ID with worse geometry is reported, a moved part can introduce a finding against an unchanged neighbor, and movement clears findings at the old location. Verify that unrelated regressions remain visible in the project-wide summary. Compare the focused text output against the full lint output on the same design using the existing token estimate.
 
@@ -37,9 +37,7 @@ Implemented in `src/kicad_scene/review.py` and the `review` CLI command.
   existing estimate.
 
 Acceptance fixtures are in `tests/fixtures/review/` and exercised by
-`tests/test_review.py`. The CT200h `6d8070c` review is recorded in
-`VALIDATION.md`; it measures 73 focused tokens against 1,491 full-lint tokens
-(4.9%).
+`tests/test_review.py`.
 
 ```powershell
 kicad-scene review before.json after.json --ref SW3 --known-overhang SW3 --tokens

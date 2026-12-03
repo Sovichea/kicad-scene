@@ -1,0 +1,5 @@
+*.so
+__pycache__/
+*.log
+candidate.json
+audit.json

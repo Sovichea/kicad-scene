@@ -170,6 +170,7 @@ class Document:
     paper: tuple[float, float] = (0.0, 0.0)
     items: list[Item] = field(default_factory=list)
     meta: dict = field(default_factory=dict)
+    layout: dict | None = None
 
     def bbox(self) -> Box:
         if not self.items:
@@ -186,6 +187,7 @@ class Document:
             "path": self.path,
             "paper": [_round(self.paper[0]), _round(self.paper[1])],
             "meta": self.meta,
+            **({"layout": self.layout} if self.layout is not None else {}),
             "items": [item.to_dict(full=full) for item in self.items],
         }
 
@@ -476,6 +478,7 @@ def load_scene_json(path) -> Scene:
             path=entry.get("path", ""),
             paper=tuple(entry.get("paper", (0, 0))),
             meta=entry.get("meta", {}),
+            layout=entry.get("layout"),
         )
         doc.items = [Item.from_dict(item) for item in entry.get("items", [])]
         scene.docs.append(doc)

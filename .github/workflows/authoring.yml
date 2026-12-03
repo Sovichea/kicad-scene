@@ -1,0 +1,49 @@
+name: Schematic authoring
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  structural:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install -e '.[dev]'
+      - name: Compile selected native library fixture
+        run: kicad-scene library build --symbols experiments/uno-synthesis/input/symbols --footprints experiments/uno-synthesis/input/footprints --output outputs/authoring-catalog --source-version legacy-selected
+      - run: kicad-scene library verify outputs/authoring-catalog
+      - name: Authoring regression suite
+        env:
+          KICAD_SCENE_TEST_CATALOG: outputs/authoring-catalog/api/v1
+        run: node --test packages/authoring/authoring.test.mjs
+      - name: Compressed catalog reader tests
+        run: node --test packages/authoring/compressed-catalog.test.mjs
+      - run: node experiments/uno-synthesis/verify.mjs
+      - name: Generate unrelated circuit from actual catalog
+        run: node experiments/sensor-filter/generate.mjs outputs/authoring-catalog/api/v1 outputs/sensor-filter
+      - name: Read-only scene review (record findings, do not hide them)
+        run: |
+          kicad-scene build outputs/sensor-filter/sensor-filter.kicad_sch -o outputs/sensor-review || test -f outputs/sensor-review/scene.json
+          kicad-scene lint outputs/sensor-filter/sensor-filter.kicad_sch
+          kicad-scene zoom outputs/sensor-filter/sensor-filter.kicad_sch --near R1 --radius 12
+          kicad-scene nearest outputs/sensor-filter/sensor-filter.kicad_sch --ref R1 --limit 5
+          kicad-scene build experiments/uno-synthesis/uno-compatible.kicad_sch -o outputs/uno-review || test -f outputs/uno-review/scene.json
+          kicad-scene lint experiments/uno-synthesis/uno-compatible.kicad_sch
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: authoring-review
+          path: |
+            outputs/sensor-filter
+            outputs/sensor-review
+            outputs/uno-review
+            experiments/uno-synthesis/render
+            experiments/uno-synthesis/composition-report.json
+          if-no-files-found: warn

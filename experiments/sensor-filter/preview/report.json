@@ -1,0 +1,10 @@
+{
+  "status": "pass",
+  "physicalPins": 18,
+  "connectedPins": 10,
+  "noConnectPins": 8,
+  "netPartitions": 3,
+  "rootPorts": 0,
+  "wires": 16,
+  "uniqueUuids": 56
+}

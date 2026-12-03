@@ -49,28 +49,21 @@ Measured on the current workstation:
 | Python | 3.12.10 |
 | KiCad / `kicad-cli` / `pcbnew` | 10.0.8 |
 | unit tests | **61 passed** |
-| CT200h working tree | 8 documents, 5,103 items, 0 parse errors |
-| CT200h geometry | 374/374 visible pins; 352 pads at 0.000 mm; 47 refs at 0.003947 mm |
-| CT200h DRC agreement | **6/6** |
-| CT200h text overlaps | **3/3**, no extras or misses |
 | BRD4270B | ERC 0, DRC 0/0, 0 lint findings (1 known overhang info) |
 | KiCad demos | 89/89 loaded; 663,753 items; 17,416 findings; 1 parse error |
 | Stock symbols | 223/223 loaded; 1,251,569 items; 50,036 findings; 0 errors |
 | Stock footprints | 155/155 loaded; 1,121,990 items; 29,954 findings; 0 errors |
 
-The CT200h source tree has a pre-existing uncommitted PCB change. The baseline
-records the working tree as measured; historical `VALIDATION.md` numbers refer
-to an earlier design revision. The one demo-corpus parse error is the known
-corrupt `RoyalBlue54L-Feather-Connector_FFC-FPC.pretty` fixture.
+The public demo and library corpus form the reproducible baseline.
 
 Representative token surfaces:
 
-| surface | CT200h | BRD4270B schematic | BRD4270B board |
-| --- | ---: | ---: | ---: |
-| index | 414 | 43 | 48 |
-| findings | 8,398 | 3 | 51 |
-| scene DSL | 81,189 | 21,003 | 22,411 |
-| scene JSON | 493,287 | 105,110 | 153,518 |
+| surface | BRD4270B schematic | BRD4270B board |
+| --- | ---: | ---: |
+| index | 43 | 48 |
+| findings | 3 | 51 |
+| scene DSL | 21,003 | 22,411 |
+| scene JSON | 105,110 | 153,518 |
 
 Reproduce with:
 
@@ -78,8 +71,8 @@ Reproduce with:
 python -m pytest -q
 python tools/baseline.py
 & "C:/Program Files/KiCad/10.0/bin/python.exe" tools/validate_project.py `
-    --project C:/Users/Sovichea/Documents/esp32h2-obd2-ct200h/kicad/ct200h-dongle.kicad_pro `
-    --output outputs/baseline/validation-ct200h
+    --project demo/brd4270b/brd4270b.kicad_pro `
+    --output outputs/baseline/validation-demo
 python tools/stress.py "C:/Program Files/KiCad/10.0/share/kicad/demos" --output outputs/baseline/stress-demos
 ```
 
@@ -148,32 +141,9 @@ python tools/stress.py "C:/Program Files/KiCad/10.0/share/kicad/demos" --output 
 - No full connectivity solver, routing, automatic schematic generation or
   placement optimization.
 
-## Electromechanical proof of concept
+## Engineering toolchain
 
-The electromechanical work stays outside `src/kicad_scene` and keeps the core
-runtime dependency-free. The optional tools are discovered and installed by
-`tools/em_toolchain.py`; the pattern library lives under
-`electromechanical/`.
-
-| component | responsibility |
-| --- | --- |
-| `tools/em_toolchain.py` | tool discovery, profile planning, pinned local installs, skill install/update/uninstall |
-| `tools/em_patterns.py` | pattern metadata validation and compact index |
-| `tools/em_retrieve.py` | deterministic retrieval by mechanism, signal, material, process, joint, stage and constraint |
-| `tools/em_smoke.py` | RC, CAD solid and cantilever smoke checks |
-| `electromechanical/generators/` | shared KiCad schematic/board helpers that reuse stock symbols and footprints |
-| `electromechanical/lib/` | dependency-free board geometry extraction and SVG evidence helpers |
-| pattern `generate*.py` | native KiCad or FreeCAD geometry generators |
-| pattern `evidence*.py` | ngspice, openEMS, CalculiX, assembly and slicer evidence |
-
-Native KiCad files, FreeCAD BRep solids and the actual solver inputs are the
-geometry authorities. STEP, STL and G-code are derivatives. Pattern JSON keeps
-geometry, assumptions, simulation inputs, numerical evidence and limitations
-separate. Large solver caches and field dumps are ignored.
-
-The P03 and P05 full-wave models use PEC metal and a single FR4 loss tangent.
-M01 and M02 use a bulk isotropic PETG estimate and do not model printed-layer
-orthotropy. M02 lateral loading and insert retention remain pending. M03 does
-not claim ingress protection, EMC, drop or thermal certification. The agent
-benchmark remains deferred until a pinned model harness and independent grader
-are available.
+`tools/em_toolchain.py` discovers and optionally installs the external tools
+used by the engineering skills. It uses the pinned archives in
+`tools/em_toolchain.lock.json`, plans project-local installs and manages the
+skill manifest. The core runtime and review profile remain dependency-free.

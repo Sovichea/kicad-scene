@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KiCad scene static library manifest v1",
+  "type": "object",
+  "required": [
+    "schema",
+    "compiler_version",
+    "source_version",
+    "catalog_id",
+    "scope",
+    "path_base",
+    "counts",
+    "indexes",
+    "sources"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kicad-scene-library/1"
+    },
+    "compiler_version": {
+      "type": "string"
+    },
+    "source_version": {
+      "type": "string"
+    },
+    "catalog_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "scope": {
+      "enum": [
+        "filtered",
+        "all_discovered_libraries"
+      ]
+    },
+    "path_base": {
+      "const": "relative to manifest directory"
+    },
+    "counts": {
+      "type": "object",
+      "required": [
+        "symbols",
+        "footprints"
+      ],
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "libraries",
+          "objects"
+        ],
+        "properties": {
+          "libraries": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "objects": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "indexes": {
+      "type": "object",
+      "required": [
+        "symbols",
+        "footprints"
+      ],
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "path",
+          "sha256",
+          "bytes"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "sources": {
+      "type": "object",
+      "required": [
+        "path",
+        "sha256",
+        "bytes"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

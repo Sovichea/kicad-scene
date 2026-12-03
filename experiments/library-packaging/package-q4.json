@@ -1,0 +1,85 @@
+{
+ "schema": "library-package-run/1",
+ "catalog": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\library-v1",
+ "package": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\package-q4",
+ "quality": 4,
+ "lgwin": 22,
+ "shard_bytes": 0,
+ "build": {
+  "command": [
+   "C:\\Users\\Sovichea\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+   "-m",
+   "kicad_scene",
+   "library",
+   "package",
+   "outputs/library-v1",
+   "--output",
+   "outputs\\package-q4",
+   "--quality",
+   "4",
+   "--lgwin",
+   "22",
+   "--shard-bytes",
+   "0",
+   "--source-revision",
+   "source-v1"
+  ],
+  "exit_code": 0,
+  "elapsed_seconds": 38.59,
+  "peak_rss_bytes": 334381056,
+  "log": "experiments\\library-packaging\\package-q4.build.log"
+ },
+ "verify": {
+  "command": [
+   "C:\\Users\\Sovichea\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+   "-m",
+   "kicad_scene",
+   "library",
+   "package-verify",
+   "outputs\\package-q4",
+   "--original",
+   "outputs/library-v1"
+  ],
+  "exit_code": 0,
+  "elapsed_seconds": 26.989,
+  "peak_rss_bytes": 383066112,
+  "log": "experiments\\library-packaging\\package-q4.verify.log"
+ },
+ "package_id": "18bf3582c01b441942adb52ae4d4905f171f8cf466c3ca93682984ccca27832f",
+ "catalog_id": "f057384abc6dd7526a3b84edc27645fd60c4169f3021938c3ffa9619831f4208",
+ "counts": {
+  "footprint_libraries": 155,
+  "footprints": 15468,
+  "symbol_libraries": 223,
+  "symbols": 22911
+ },
+ "distribution_bytes": 30090447,
+ "files": 383,
+ "search": {
+  "compressed_bytes": 786577,
+  "compressed_sha256": "b27de789a174801ae6e96a27768894a15f2482d31b91fdd2e44429f238be7ad1",
+  "path": "search.json.br",
+  "uncompressed_bytes": 11313488,
+  "uncompressed_sha256": "30d20c594962f6d1ff1f2055370cf4bb33d4a261425b0e1df83dc4bd00b99bb3"
+ },
+ "indexes": {
+  "footprints": {
+   "compressed_bytes": 103147,
+   "compressed_sha256": "6f08fc4916ffa784c5ec92f19b8bf2a1fdc3a2707d7eae64aa10ad291487de48",
+   "path": "footprints/index.json.br",
+   "uncompressed_bytes": 1573010,
+   "uncompressed_sha256": "8af413784493e3873fb4d6c6c4ee38d7d9629513e6828622f8bfa278258409c0"
+  },
+  "symbols": {
+   "compressed_bytes": 110945,
+   "compressed_sha256": "87cc89355948a104799267f4a309bf1aa4e8939cf637d5a813a63c5e65103869",
+   "path": "symbols/index.json.br",
+   "uncompressed_bytes": 1544249,
+   "uncompressed_sha256": "001120af3b26bd1409f47952c5ac825ff6e75eb46560e37f8183c02b9b6fd11f"
+  }
+ },
+ "libraries": {
+  "symbols": 223,
+  "footprints": 155
+ }
+}

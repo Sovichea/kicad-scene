@@ -1,0 +1,6 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Uno-compatible schematic</title>
+<style>body{font:16px system-ui,sans-serif;background:#eee;color:#222;margin:16px}nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}button{font:inherit;padding:8px 16px;cursor:pointer}img{display:block;background:white;width:100%;height:auto}a{color:#175b80}</style>
+<h1>Uno-compatible schematic</h1><p>Explicit topology-first composition, using actual library symbol geometry. Native ERC pending.</p>
+<nav><button data-sheet="power">Power</button><button data-sheet="mcu">MCU</button><button data-sheet="usb">USB</button><button data-sheet="headers">Headers</button></nav><p><a id="svg" href="render/power.svg">Open full-size SVG</a> | <a id="native" href="power.kicad_sch">Native KiCad sheet</a> | <a href="composition-report.json">Verification report</a></p><img id="image" src="render/power.svg" alt="Power schematic">
+<script>for(const b of document.querySelectorAll('[data-sheet]'))b.onclick=()=>{const n=b.dataset.sheet;document.querySelector('#image').src='render/'+n+'.svg';document.querySelector('#image').alt=n+' schematic';document.querySelector('#svg').href='render/'+n+'.svg';document.querySelector('#native').href=n+'.kicad_sch'}</script></html>

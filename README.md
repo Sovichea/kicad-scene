@@ -1,19 +1,19 @@
 # kicad-scene
 
-Render KiCad designs as reviewable text instead of pictures.
+Agent-oriented electronic design, geometry review and verification for KiCad.
 
 `kicad-scene` reads schematics, boards, symbol libraries and footprint
 libraries and turns them into geometry plus lint findings. Text boxes come
 from KiCad's own stroke-font metrics, so overlaps and clearances are
 computed, not eyeballed. No image is generated at review time.
 
-This is the review half of an AI design loop. The agent creates and edits the
-KiCad files; this tool answers "what is wrong with the geometry right now?"
-with a short list of text findings.
+The framework combines compact, deterministic geometry review with library retrieval,
+schematic authoring, explicit PCB composition and SVG previews. The original Python
+review engine remains read-only; authoring and rendering are separate modules.
 
 ## Status
 
-Experimental release candidate for Python 3.10–3.13. Validated against public demo projects and samples of the KiCad stock
+Active development on `main`, with a dependency-free review core for Python 3.10–3.13. Validated against public demo projects and samples of the KiCad stock
 libraries. See [VALIDATION.md](VALIDATION.md). The package is MIT licensed;
 KiCad is optional for the core commands.
 
@@ -80,9 +80,27 @@ kicad-scene space board.kicad_pcb --near U1 --radius 10 --width 3 --height 2 --l
 kicad-scene probe board.kicad_pcb --ref U1 --at 25,40 --rotation 90
 kicad-scene suggest board.kicad_pcb --finding "<finding-id>" --limit 3
 
+# stored and custom drawing-sheet layouts
+kicad-scene layout --paper A3
+kicad-scene layout custom.kicad_wks --paper A4 -o layout.json
+kicad-scene lint schematic.kicad_sch --page-layout custom.kicad_wks
+
 # optional native ERC/DRC and schematic parity, kept separate from internal findings
 kicad-scene verify project.kicad_pro --native --parity
 ```
+
+Schematic and board documents carry the default KiCad drawing-sheet reservation
+for A4, A3 and A2. Page-layout findings use `SCH-PAGE-FRAME` for content outside
+the 12 mm frame and `SCH-PAGE-TITLE` for content overlapping the 110 x 34 mm
+title block. Use `layout` to inspect a stored layout or convert a custom
+`.kicad_wks` sheet.
+
+The A4/A3/A2 data is the versioned `src/kicad_scene/data/page_layouts.json`
+contract shared by the Python scene and the authoring JavaScript. The converter
+supports setup margins, rectangle, line, `tbtext` position and repeat/incrx/incry.
+It does not render bitmap, polygon or image primitives, or full text style and
+justification. Unknown tags are listed in the `unsupported` field of the
+converted layout instead of being silently dropped.
 
 `build` writes:
 
@@ -92,7 +110,7 @@ kicad-scene verify project.kicad_pro --native --parity
 | `findings.json` | stable findings with item IDs and exact measurements |
 | `findings.txt` | the short form to put in an agent context |
 | `report.md` | the full human-readable report |
-| `scene.json` | every item and primitive; cache and diff base |
+| `scene.json` | every item and primitive, plus the document page layout; cache and diff base |
 | `scene.kicadscn` | line-oriented scene index |
 
 ## Why it saves tokens
@@ -321,9 +339,7 @@ against the rendered SVG export and are covered by the validation harness.
 
 ## What this is not
 
-This is not a symbol or footprint creator. The agent authors the KiCad file;
-this tool is the reviewer that answers geometric and convention questions
-without a screenshot. It does not edit the source of truth.
+The review engine is not an electrical design authority or a symbol/footprint creator. The agent owns circuit topology, component selection and engineering decisions. Authoring modules generate candidates from explicit intent; native verification remains independent.
 
 ## Deferred
 
@@ -366,15 +382,12 @@ Generated artifacts stay under `outputs/`, which is ignored by Git.
 
 ## Engineering agent skills
 
-The [engineering skill suite](skills/README.md) provides a coordinator and 18 specialist skills, with 259 selectively loaded topic references covering electronics, PCB engineering, enclosure design, additive manufacturing, fastening, materials, mechanical manufacturing and simulation. Mechanical CAD and solvers are separate optional tools. The scene engine remains independently installable. The skills provide guidance, not simulated or physical proof of electrical performance. Validate local skill structure with `python tools/validate_skills.py`.
+The [engineering skill suite](skills/README.md) provides a coordinator and 19 specialist skills, with 265 selectively loaded topic references covering electronics, PCB engineering, enclosure design, additive manufacturing, fastening, materials, mechanical manufacturing and simulation. Mechanical CAD and solvers are separate optional tools. The scene engine remains independently installable. The skills provide guidance, not simulated or physical proof of electrical performance. Validate local skill structure with `python tools/validate_skills.py`. The optional toolchain manager is `tools/em_toolchain.py`; installation commands are in the [skill suite README](skills/README.md).
 
-The repository also contains a bounded electromechanical proof of concept under [electromechanical](electromechanical/README.md): four PCB patterns (P01, P03, P05, P11), three mechanical patterns (M01, M02, M03), native KiCad and FreeCAD geometry, ngspice and openEMS simulations, CalculiX structural models, exact BRep assembly checks, PrusaSlicer G-code, and compact pattern retrieval.
+The optional generic geometry audit and bounded routing transactions are isolated under `experiments/routing-aware-layout/`. The optimizer skill coordinates explicit design intent; it does not imply unrestricted routing automation or EMC analysis capability.
 
-```powershell
-python tools/em_toolchain.py doctor --json
-python tools/em_patterns.py --write-index
-python tools/em_retrieve.py --mechanism decoupling --evidence
-python tools/em_smoke.py
-```
+## Agent-native authoring and library
 
-The proof of concept keeps the core runtime dependency-free. Native KiCad, FreeCAD, openEMS, ngspice, Gmsh, CalculiX and the slicer remain optional external tools. The pattern evidence records what actually ran and what remains pending; see [CHECKPOINT.md](CHECKPOINT.md) and [VALIDATION.md](VALIDATION.md).
+The [architecture plan](docs/AGENT-NATIVE-ARCHITECTURE.md) introduces independent library, schematic, layout, native and viewer boundaries without relocating the existing read-only core. The [static library compiler](docs/LIBRARY-COMPILER.md) is implemented: `kicad-scene library build --symbols <path> --footprints <path> --output outputs/library` and `kicad-scene library verify outputs/library`. It reads local libraries without running KiCad. The complete installed KiCad 10.0.8 corpus was validated: 22,911 symbols and 15,468 footprints, 1.177 GB extracted, 27.7 MB with Brotli. V1 is selected and stabilized; the [catalog evaluation](experiments/library-catalog-evaluation/decision.md) records the V2/V3 comparison. The compressed catalog is published at [KiCad Scene Library](https://sovichea.github.io/kicad-scene-library/), with searchable symbols and footprints, on-demand retrieval and offline packages. The [packaging evaluation](experiments/library-packaging/README.md) documents the distribution format. No hosted service is required for offline use.
+
+The [buck converter benchmark](experiments/buck-converter/README.md) exercises catalog retrieval, schematic authoring, explicit PCB composition, SVG previews and independent geometry checks. These are experimental authoring capabilities, not fabrication qualification.

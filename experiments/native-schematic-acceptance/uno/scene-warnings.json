@@ -1,0 +1,29 @@
+{
+  "schema": "native-scene-warnings/3",
+  "source": "experiments/uno-synthesis/uno-compatible.kicad_sch",
+  "command": "python -m kicad_scene lint experiments/uno-synthesis/uno-compatible.kicad_sch --format json --no-fail",
+  "page_layout": {
+    "stored_defaults": ["A4", "A3", "A2"],
+    "rules": ["SCH-PAGE-FRAME", "SCH-PAGE-TITLE"],
+    "root_sheet": "A3",
+    "child_sheets": ["A4", "A3"]
+  },
+  "total": 0,
+  "by_rule": {},
+  "findings": [],
+  "before_fix": {
+    "file": "scene-warnings-before-fix.json",
+    "total": 30,
+    "by_rule": {
+      "SCH-WIRE-DANGLING": 20,
+      "SCH-TEXT-TEXT": 7,
+      "SCH-TEXT-GRAPHIC": 3
+    },
+    "resolution": {
+      "SCH-WIRE-DANGLING": "The scene now counts hidden power pins as connectivity anchors, matching native KiCad connectivity.",
+      "SCH-TEXT-TEXT": "Dense pin text was reduced and connector and capacitor fields were moved clear of adjacent text.",
+      "SCH-TEXT-GRAPHIC": "The USB port stubs were shortened and the C14 value field was moved inside the block border."
+    }
+  },
+  "note": "The current tree has no scene findings. The pre-fix classifications are retained in scene-warnings-before-fix.json."
+}

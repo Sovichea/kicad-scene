@@ -1,0 +1,11 @@
+{
+  "status": "verified",
+  "package_id": "5e7f8cc2ee9f65cea11e8a1d6961ed49e6cccb130c17737f4b83451233ec8c76",
+  "catalog_id": "f057384abc6dd7526a3b84edc27645fd60c4169f3021938c3ffa9619831f4208",
+  "counts": {
+    "symbols": 22911,
+    "footprints": 15468,
+    "libraries": 378
+  },
+  "files": 1051
+}

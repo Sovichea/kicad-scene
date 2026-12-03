@@ -40,8 +40,9 @@ A geometric proxy (distance, loop area, route length) is not a measurement of im
 
 ## Specialist skill suite
 
-This skill coordinates a suite of 18 independently discoverable specialist skills. Load only those applicable to the actual task, then read their linked references on demand. When all skills are installed side by side, use the following local paths; if a specialist is unavailable, use the compact references above and obtain authoritative device guidance.
+This skill coordinates a suite of 19 independently discoverable specialist skills. Load only those applicable to the actual task, then read their linked references on demand. When all skills are installed side by side, use the following local paths; if a specialist is unavailable, use the compact references above and obtain authoritative device guidance.
 
+- [kicad-optimizer](../kicad-optimizer/SKILL.md): Control the optional experimental optimizer using explicit intent and audited candidate negotiation.
 - [kicad-schematic](../kicad-schematic/SKILL.md): Design electronic circuit architecture and native KiCad schematics; use for requirements, power tree, component selection, interfaces, symbols, netlists, ERC and schematic-to-PCB parity.
 - [kicad-library](../kicad-library/SKILL.md): Create, inspect and validate KiCad symbols, footprints and project libraries; use for pin maps, package land patterns, pad numbering, paste, mask, courtyard and 3D fit.
 - [kicad-layout](../kicad-layout/SKILL.md): Plan and review PCB stackup, component placement, copper routing, reference planes, fanout, vias and autorouting; use for actual KiCad board geometry and physical placement changes.
@@ -67,3 +68,7 @@ A net can require multiple specialties: for example, a USB-C interface may need 
 - [mechanical-simulation](../mechanical-simulation/SKILL.md): Plan, execute and interpret structural, contact, fatigue, thermal, modal and tolerance simulations for CAD and PCB enclosures; use for snap-fit force/strain, bosses, load paths and reproducible validation.
 
 Select only the applicable mechanical skills; combine with RF, EMC, PCB layout, thermal and manufacturing as needed. For multi-domain changes, use the same PCB and CAD revisions and independently verify electrical, mechanical and product-level requirements.
+
+## Experimental optimization workflow
+
+When the experimental optimizer is available, load [kicad-optimizer](../kicad-optimizer/SKILL.md) if installed. Derive agent-owned design intent from the relevant specialists before requesting any placement or routing change. Record the baseline fingerprint, allowed object changes, hard constraints, preferences and acceptance evidence. Use bounded trials, independent geometry checks and rollback. Do not assume the experiment is part of the read-only core, a native PCB writer or a production autorouter. The agent owns electrical, EMC and manufacturing judgments; use external verification when required.

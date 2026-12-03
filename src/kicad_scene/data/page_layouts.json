@@ -1,0 +1,200 @@
+{
+ "schema": "kicad-page-layout-set/1",
+ "layouts": {
+  "A4": {
+   "schema": "kicad-page-layout/1",
+   "paper": "A4",
+   "page": [
+    297.0,
+    210.0
+   ],
+   "margins": {
+    "left": 10.0,
+    "right": 10.0,
+    "top": 10.0,
+    "bottom": 10.0
+   },
+   "frame": [
+    10.0,
+    10.0,
+    287.0,
+    200.0
+   ],
+   "content": [
+    12.0,
+    12.0,
+    285.0,
+    198.0
+   ],
+   "title_block": [
+    177.0,
+    166.0,
+    285.0,
+    198.0
+   ],
+   "source": "default",
+   "primitives": [
+    {
+     "kind": "rect",
+     "role": "frame",
+     "box": [
+      10.0,
+      10.0,
+      287.0,
+      200.0
+     ]
+    },
+    {
+     "kind": "rect",
+     "role": "frame",
+     "box": [
+      12.0,
+      12.0,
+      285.0,
+      198.0
+     ]
+    },
+    {
+     "kind": "rect",
+     "role": "title",
+     "box": [
+      177.0,
+      166.0,
+      285.0,
+      198.0
+     ]
+    }
+   ]
+  },
+  "A3": {
+   "schema": "kicad-page-layout/1",
+   "paper": "A3",
+   "page": [
+    420.0,
+    297.0
+   ],
+   "margins": {
+    "left": 10.0,
+    "right": 10.0,
+    "top": 10.0,
+    "bottom": 10.0
+   },
+   "frame": [
+    10.0,
+    10.0,
+    410.0,
+    287.0
+   ],
+   "content": [
+    12.0,
+    12.0,
+    408.0,
+    285.0
+   ],
+   "title_block": [
+    300.0,
+    253.0,
+    408.0,
+    285.0
+   ],
+   "source": "default",
+   "primitives": [
+    {
+     "kind": "rect",
+     "role": "frame",
+     "box": [
+      10.0,
+      10.0,
+      410.0,
+      287.0
+     ]
+    },
+    {
+     "kind": "rect",
+     "role": "frame",
+     "box": [
+      12.0,
+      12.0,
+      408.0,
+      285.0
+     ]
+    },
+    {
+     "kind": "rect",
+     "role": "title",
+     "box": [
+      300.0,
+      253.0,
+      408.0,
+      285.0
+     ]
+    }
+   ]
+  },
+  "A2": {
+   "schema": "kicad-page-layout/1",
+   "paper": "A2",
+   "page": [
+    594.0,
+    420.0
+   ],
+   "margins": {
+    "left": 10.0,
+    "right": 10.0,
+    "top": 10.0,
+    "bottom": 10.0
+   },
+   "frame": [
+    10.0,
+    10.0,
+    584.0,
+    410.0
+   ],
+   "content": [
+    12.0,
+    12.0,
+    582.0,
+    408.0
+   ],
+   "title_block": [
+    474.0,
+    376.0,
+    582.0,
+    408.0
+   ],
+   "source": "default",
+   "primitives": [
+    {
+     "kind": "rect",
+     "role": "frame",
+     "box": [
+      10.0,
+      10.0,
+      584.0,
+      410.0
+     ]
+    },
+    {
+     "kind": "rect",
+     "role": "frame",
+     "box": [
+      12.0,
+      12.0,
+      582.0,
+      408.0
+     ]
+    },
+    {
+     "kind": "rect",
+     "role": "title",
+     "box": [
+      474.0,
+      376.0,
+      582.0,
+      408.0
+     ]
+    }
+   ]
+  }
+ }
+}

@@ -3,8 +3,8 @@
 Run with KiCad's bundled Python (it provides pcbnew):
 
     "C:/Program Files/KiCad/10.0/bin/python.exe" tools/validate_project.py \
-        --project C:/Users/Sovichea/Documents/esp32h2-obd2-ct200h/kicad/ct200h-dongle.kicad_pro \
-        --output outputs/validation-ct200h
+        --project demo/brd4270b/brd4270b.kicad_pro \
+        --output outputs/validation-demo
 
 The report prints geometry error, DRC agreement and SVG text-overlap
 agreement.  Nothing is rendered to a raster image.
@@ -76,7 +76,7 @@ def svg_overlaps(svg_dir: Path):
             if dx > 0.03 and dy > 0.03 and dx * dy > 0.04:
                 result.append(
                     {
-                        "sheet": path.stem.replace("ct200h-dongle-", "") if path.stem != "ct200h-dongle" else "ct200h-dongle",
+                        "sheet": path.stem,
                         "a": text_a,
                         "b": text_b,
                         "dx": round(dx, 3),

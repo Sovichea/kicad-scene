@@ -1,0 +1,127 @@
+"""Bounded generic two-terminal route transaction using the existing three-slot kernel.
+All layer names, geometry, clearances, pad identities, and constraints are input data.
+Existing copper regions are immutable; no plane refill or native export here.
+"""
+import argparse,copy,ctypes,json,math,os
+from pathlib import Path
+import numpy as np
+from shapely import intersects_xy
+from shapely.geometry import Point,LineString,box
+from shapely.ops import unary_union
+from geometry_model import audit,clearance,copper,digest,holes,positive,shape,validate,xy
+D=Path(__file__).resolve().parent
+
+def bind(path):
+    f=ctypes.CDLL(str(path.resolve())).corridor_multi
+    f.argtypes=[np.ctypeslib.ndpointer(dtype=np.uint8,flags='C_CONTIGUOUS')]*2+[ctypes.c_int]*9+[np.ctypeslib.ndpointer(dtype=np.int32,flags='C_CONTIGUOUS'),ctypes.c_int,np.ctypeslib.ndpointer(dtype=np.float32,flags='C_CONTIGUOUS')];f.restype=ctypes.c_int
+    return f
+
+def prepare(b,i):
+    validate(b)
+    if i['schema']!='pcb-route-intent/1' or i['baseline_digest']!=digest(b):raise ValueError('unsupported or stale intent')
+    n=i['net'];pads=[p for p in b['pads'] if p['net']==n]
+    if n not in b['nets'] or len(pads)!=2 or set(i['terminals'])!={p['id'] for p in pads} or len(i['terminals'])!=2:raise ValueError('exact two-terminal net required')
+    if any(z['net']==n for z in b['regions']):raise ValueError('target net has protected copper region')
+    if n in i['protected_nets']:raise ValueError('protected net')
+    active=i['active_layers'];ls=b['layers']
+    if not 1<=len(active)<=3 or len(set(active))!=len(active) or not set(active)<=set(ls):raise ValueError('unsupported active layer count')
+    if set(active)&set(i['protected_layers']) or not set(i['protected_layers'])<=set(ls):raise ValueError('protected or unknown layer')
+    if any(t['net']==n and t['layer'] not in active for t in b['tracks']):raise ValueError('target has copper on protected/inactive layer')
+    if not set(i['protected_nets'])<=set(b['nets']):raise ValueError('unknown protected net')
+    for k in ('width_mm','grid_mm','max_length_mm','via_diameter_mm','via_drill_mm'):positive(i[k])
+    if i['via_diameter_mm']<=i['via_drill_mm'] or i['grid_mm']>.25 or type(i['max_vias'])!=int or i['max_vias']<0:raise ValueError('invalid routing dimensions/budget')
+    region=i['region_mm'];shape({'kind':'rect','bounds':region})
+    if type(i['max_cells'])!=int or not 4<=i['max_cells']<=500000:raise ValueError('invalid search budget')
+    costs=i['costs'];w=[positive(x) for x in costs['layer_weights']]
+    if len(w)!=len(active) or len(w)>1 and w[0]!=w[1] or len(w)==3 and w[2]<=w[0]:raise ValueError('kernel requires equal outer costs and more costly third slot')
+    w=(w+[w[0],w[0]*1.65])[:3] if len(w)==1 else (w+[w[0]*1.65])[:3]
+    values=np.array(w+[positive(costs['via']),positive(costs['secondary_via_extra'],True),positive(costs['bend'],True),positive(costs['extra_turn'],True)],np.float32)
+    if not np.isfinite(values).all():raise ValueError('invalid costs')
+    return [next(p for p in pads if p['id']==id) for id in i['terminals']],values
+
+def compact(points):
+    out=[]
+    for p in points:
+        if out and p==out[-1]:continue
+        while len(out)>1:
+            a,b=out[-2:];u=(b[0]-a[0],b[1]-a[1]);v=(p[0]-b[0],p[1]-b[1])
+            if abs(u[0]*v[1]-u[1]*v[0])>1e-8 or u[0]*v[0]+u[1]*v[1]<0:break
+            out.pop()
+        out.append(p)
+    return out
+
+def run(base,i,kernel):
+    pads,costs=prepare(base,i);before=audit(base);n=i['net'];b=copy.deepcopy(base);b['tracks']=[t for t in b['tracks'] if t['net']!=n];b['vias']=[v for v in b['vias'] if v['net']!=n]
+    report={'schema':'pcb-route-report/1','baseline_digest':digest(base),'intent_digest':digest(i),'status':'blocked','net':n,'scope':'explicit two-terminal route; immutable regions and unrelated objects; geometry only'}
+    def blocked(reason):return base,{**report,'reason':reason,'candidate_digest':digest(base)}
+    active=i['active_layers'];step=i['grid_mm'];w=i['width_mm'];vd=i['via_diameter_mm'];dr=i['via_drill_mm'];x0,y0,x1,y1=i['region_mm'];W=math.floor((x1-x0)/step+1e-8)+1;H=math.floor((y1-y0)/step+1e-8)+1;N=W*H
+    if min(W,H)<2 or N>i['max_cells']:return blocked('grid budget exceeded')
+    xx=x0+step*np.arange(W)[None,:];yy=y0+step*np.arange(H)[:,None];cu=copper(b);board=shape(b['outline']);edge=b['rules']['edge_clearance_mm'];guard=.015;ks=[(k['layers'],shape(k['shape'])) for k in b['keepouts']]
+    def mark(g):return intersects_xy(g,xx,yy)
+    masks=np.ones((3,H,W),np.uint8);vm=np.ones((H,W),np.uint8)
+    for k,l in enumerate(active):
+        obs=[g.buffer(clearance(b,n,q)+w/2+guard) for _,q,g,_,_ in cu[l] if q!=n]+[g.buffer(w/2+guard) for ls,g in ks if l in ls]
+        masks[k]=mark(unary_union(obs))|~mark(board.buffer(-edge-w/2-guard))
+    # A through via is checked against every physical layer, including fixed planes.
+    # No hidden plane cuts or new blind/buried via assumptions.
+    obstacles=[g.buffer(clearance(b,n,q)+vd/2+guard) for l in b['layers'] for _,q,g,_,_ in cu[l] if q!=n]
+    obstacles += [g.buffer(b['rules']['hole_clearance_mm']+dr/2+guard) for _,g,_ in holes(b)]+[g.buffer(vd/2+guard) for _,g in ks]
+    vm[:]=(~mark(unary_union(obstacles)))&mark(board.buffer(-edge-vd/2-guard))
+    if not i['max_vias']:vm[:]=0
+    def endpoint(p):
+        x,y=p['at'];ix,iy=round((x-x0)/step),round((y-y0)/step)
+        if not(0<=ix<W and 0<=iy<H):return []
+        # Reject endpoints not actually contacted by their snapped grid point.
+        q=Point(x0+ix*step,y0+iy*step)
+        if not shape(p['shape']).covers(q):return []
+        return [(ix,iy,k) for k,l in enumerate(active) if l in p['layers'] and not masks[k,iy,ix]]
+    starts,ends=map(endpoint,pads)
+    if not starts or not ends:return blocked('no legal endpoint access')
+    buf=np.zeros(20000,np.int32);choices=[];occupied={x['id'] for k in ('pads','tracks','vias','regions') for x in b[k]}
+    def new_id(k,j):
+        id=f'route:{n}:{k}:{j}'
+        while id in occupied:id+=':'
+        return id
+    for start in starts:
+        for end in ends:
+            vmask=vm.copy()
+            for _ in range(6):
+                cnt=kernel(masks,vmask,W,H,*start,*end,len(active)-1,buf,len(buf),costs)
+                if cnt<2:break
+                path=[(int(q%N%W),int(q%N//W),int(q//N)) for q in buf[:cnt]]
+                sites=[p[:2] for p,q in zip(path,path[1:]) if p[2]!=q[2]]
+                bad=next((q for j,p in enumerate(sites) for q in sites[j+1:] if math.dist(p,q)*step<max(vd,dr+b['rules']['hole_clearance_mm'])+guard),None)
+                if bad is not None:vmask[bad[1],bad[0]]=0;continue
+                if len(sites)>i['max_vias']:break
+                def mm(p):return [round(x0+p[0]*step,6),round(y0+p[1]*step,6)]
+                ts=[];vs=[];piece=[mm(path[0])];cost=0.;heading=None
+                def emit(layer,pts):
+                    z=compact(pts)
+                    for a,c in zip(z,z[1:]):ts.append(dict(id=new_id('t',len(ts)),net=n,layer=active[layer],a=a,b=c,width_mm=w))
+                for p,q in zip(path,path[1:]):
+                    if p[2]!=q[2]:
+                        emit(p[2],piece);vs.append(dict(id=new_id('v',len(vs)),net=n,at=mm(p),diameter_mm=vd,drill_mm=dr,layers=b['layers']));piece=[mm(q)];cost+=float(costs[3]+(costs[4] if 2 in (p[2],q[2]) else 0));heading=None
+                    else:
+                        piece.append(mm(q));dx,dy=q[0]-p[0],q[1]-p[1];h=round(math.atan2(dy,dx)/(math.pi/4))%8;cost+=math.hypot(dx,dy)*float(costs[p[2]])
+                        if heading is not None:
+                            turn=min(abs(h-heading),8-abs(h-heading));cost+=float(costs[5]+costs[6]*(turn-1)) if turn else 0
+                        heading=h
+                emit(path[-1][2],piece);length=sum(math.dist(t['a'],t['b']) for t in ts)
+                if length>i['max_length_mm']:break
+                cand={**b,'tracks':b['tracks']+ts,'vias':b['vias']+vs};after=audit(cand)
+                if after['nets'][n]['components']!=1 or any(after['nets'][q]!=before['nets'][q] for q in b['nets'] if q!=n) or any(x not in before['findings'] for x in after['findings']) or after['baseline_pad_findings']!=before['baseline_pad_findings'] or after['fixed_overlap']!=before['fixed_overlap']:break
+                choices.append((cost,length,len(vs),cand,after));break
+    if not choices:return blocked('bounded search or independent geometry gate rejected all routes')
+    cost,length,nv,cand,after=min(choices,key=lambda x:x[:3]);return cand,{**report,'status':'accepted','candidate_digest':digest(cand),'cost':cost,'length_mm':length,'vias':nv,'audit':after,'feasible_candidates':len(choices)}
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='cmd',required=True)
+    a=sub.add_parser('audit');a.add_argument('board',type=Path);a.add_argument('-o',type=Path,required=True)
+    r=sub.add_parser('route');r.add_argument('board',type=Path);r.add_argument('intent',type=Path);r.add_argument('--kernel',type=Path,default=D/'corridor.so');r.add_argument('-o',type=Path,required=True);r.add_argument('--report',type=Path,required=True)
+    a=p.parse_args();b=json.loads(a.board.read_text())
+    if a.cmd=='audit':
+        if a.o.resolve()==a.board.resolve():raise ValueError('audit output must not overwrite board')
+        a.o.write_text(json.dumps(audit(b),indent=2,allow_nan=False));return 0
+    if a.o.resolve() in (a.board.resolve(),a.intent.resolve()) or a.report.resolve() in (a.board.resolve(),a.intent.resolve(),a.o.resolve()):raise ValueError('outputs must not overwrite inputs or each other')
+    c,rep=run(b,json.loads(a.intent.read_text()),bind(a.kernel));a.o.write_text(json.dumps(c,separators=(',',':'),allow_nan=False));a.report.write_text(json.dumps(rep,indent=2,allow_nan=False));return 0 if rep['status']=='accepted' else 3
+if __name__=='__main__':raise SystemExit(main())

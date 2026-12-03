@@ -1,10 +1,10 @@
 # Electromechanical engineering skill suite
 
-19 Agent Skills (one coordinator and 18 specialists), 259 focused engineering topic references (185 electrical and 74 mechanical), 25 topic indexes, plus the original five consolidated PCB references in the coordinator. These are authored engineering checklists, not a simulation-validated pattern library or a comprehensive normative standards collection.
+20 Agent Skills (one coordinator and 19 specialists), 265 focused topic references (185 electrical, 74 mechanical and six optimizer workflow topics), 26 topic indexes, plus the original five consolidated PCB references in the coordinator. These are authored engineering checklists, not a simulation-validated pattern library or a comprehensive normative standards collection.
 
 ## Installation and use
 
-Copy the complete set of 19 skill directories into a supported client's documented skills directory, keeping directory names and relative paths intact. Each specialist has its own local references, so it can also be installed separately. See the [Agent Skills specification](https://agentskills.io/specification).
+Copy the complete set of 20 skill directories into a supported client's documented skills directory, keeping directory names and relative paths intact. Each specialist has its own local references, so it can also be installed separately. See the [Agent Skills specification](https://agentskills.io/specification).
 
 The repository now includes a standard-library-only toolchain manager. It discovers existing KiCad, FreeCAD, Gmsh, CalculiX and system tools, plans project-local installations, verifies pinned archives, and installs or removes this skill set with an ownership manifest:
 
@@ -26,6 +26,7 @@ Start with [kicad-engineering](kicad-engineering/SKILL.md) for a cross-domain ta
 | Skill | Domains | Topics |
 | --- | --- | ---: |
 | [kicad-engineering](kicad-engineering/SKILL.md) | Coordination and condensed PCB guidance | 5 existing consolidated references |
+| [kicad-optimizer](kicad-optimizer/SKILL.md) | Experimental geometric optimizer workflow | 6 |
 | [kicad-schematic](kicad-schematic/SKILL.md) | architecture, schematic | 16 |
 | [kicad-library](kicad-library/SKILL.md) | library | 8 |
 | [kicad-layout](kicad-layout/SKILL.md) | stackup, placement, routing, vias | 36 |
@@ -52,3 +53,5 @@ For mechanical work, see the [mechanical engineering source registry](mechanical
 Run `python tools/validate_skills.py` to check expected coverage, required frontmatter, relative links and required topic sections. This is structural validation only. Each reference distinguishes practices, inspection/acceptance, limitations and sources; numerical constraints remain project-specific. Engineering review, client activation testing, native KiCad/CAD verification, manufactured-part tests and actual simulations remain separate validation steps. Do not claim the skill suite improves agent design quality until controlled held-out benchmarks demonstrate it.
 
 The planned native KiCad and simulation-backed pattern library remains a separate research task. Keep the core engine independent, dependency-free and read-only.
+
+The optional experimental optimizer skill is not evidence that the optimizer is installed. See its capability limits and the versioned experiment reports; the read-only core and agent-owned electrical/EMC assessment are unchanged.

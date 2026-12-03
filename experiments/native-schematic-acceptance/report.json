@@ -1,0 +1,278 @@
+{
+ "schema": "native-schematic-acceptance/2",
+ "repository": "https://github.com/Sovichea/kicad-scene",
+ "branch": "develop/agent-native-schematic",
+ "tested_commit": "38964790402c58f394758709627d328092bb3a50",
+ "working_tree": false,
+ "date": "2026-12-03",
+ "os": "Windows 11 10.0.26300 x64",
+ "kicad_cli": "C:/Program Files/KiCad/10.0/bin/kicad-cli.exe",
+ "kicad_version": "10.0.8",
+ "commands": [
+  "python -m pytest",
+  "node experiments/uno-synthesis/verify.mjs --write",
+  "node experiments/uno-synthesis/verify.mjs",
+  "$env:KICAD_SCENE_TEST_CATALOG=outputs/authoring-catalog/api/v1; node --test packages/authoring/authoring.test.mjs",
+  "python tools/verify_authoring_native.py --schematic experiments/uno-synthesis/uno-compatible.kicad_sch --intent experiments/uno-synthesis/native-intent.json --output outputs/uno-native-acceptance-final5 --kicad-cli C:/Program Files/KiCad/10.0/bin/kicad-cli.exe",
+  "python tools/verify_authoring_native.py --schematic experiments/sensor-filter/preview/sensor-filter.kicad_sch --intent experiments/sensor-filter/native-intent.json --output outputs/sensor-native-acceptance-final5 --kicad-cli C:/Program Files/KiCad/10.0/bin/kicad-cli.exe",
+  "C:/Program Files/KiCad/10.0/bin/kicad-cli.exe sch export svg --output experiments/native-schematic-acceptance/uno/svg experiments/uno-synthesis/uno-compatible.kicad_sch",
+  "C:/Program Files/KiCad/10.0/bin/kicad-cli.exe sch export svg --output experiments/native-schematic-acceptance/sensor-filter/svg experiments/sensor-filter/preview/sensor-filter.kicad_sch",
+  "python -m kicad_scene lint experiments/uno-synthesis/uno-compatible.kicad_sch --format json --no-fail",
+  "python -m kicad_scene lint experiments/sensor-filter/preview/sensor-filter.kicad_sch --format json --no-fail"
+ ],
+ "gates": {
+  "uno": {
+   "native_load": "pass",
+   "erc": "pass",
+   "netlist_parity": "pass",
+   "rendering": "pass",
+   "scene_lint": "pass",
+   "overall": "pass"
+  },
+  "sensor_filter": {
+   "native_load": "pass",
+   "erc": "pass",
+   "netlist_parity": "pass",
+   "rendering": "pass",
+   "scene_lint": "pass",
+   "overall": "pass"
+  }
+ },
+ "uno": {
+  "acceptance": {
+   "status": "pass",
+   "native_erc": {
+    "exit_code": 0,
+    "status": "pass"
+   },
+   "native_netlist": {
+    "status": "pass",
+    "expected_partitions": 54,
+    "actual_partitions": 54,
+    "missing": [],
+    "extra": []
+   },
+   "kicad_version": "10.0.8"
+  },
+  "erc": {
+   "file": "experiments/native-schematic-acceptance/uno/erc.json",
+   "total": 0,
+   "severity": {
+    "error": 0,
+    "warning": 0
+   },
+   "types": {},
+   "sheets": {
+    "/": 0,
+    "/Power supply and source selection/": 0,
+    "/ATmega328P and reset/": 0,
+    "/USB serial interface/": 0,
+    "/Shield connectors and status LED/": 0
+   }
+  },
+  "netlist": {
+   "expected_partitions": 54,
+   "actual_partitions": 54,
+   "missing": 0,
+   "extra": 0,
+   "status": "pass"
+  },
+  "native_svgs": [
+   "uno-compatible-ATmega328P and reset.svg",
+   "uno-compatible-Power supply and source selection.svg",
+   "uno-compatible-Shield connectors and status LED.svg",
+   "uno-compatible-USB serial interface.svg",
+   "uno-compatible.svg"
+  ],
+  "repository_svgs": [
+   "headers.svg",
+   "mcu.svg",
+   "power.svg",
+   "usb.svg"
+  ],
+  "scene": {
+   "file": "uno/scene-warnings.json",
+   "total": 0,
+   "by_rule": {},
+   "before_fix": {
+    "file": "uno/scene-warnings-before-fix.json",
+    "total": 30,
+    "by_rule": {
+     "SCH-TEXT-TEXT": 7,
+     "SCH-WIRE-DANGLING": 20,
+     "SCH-TEXT-GRAPHIC": 3
+    },
+    "classification": {
+     "hidden_power_pin_anchor_false_positive": 20,
+     "visual_readability_defect": 10
+    }
+   }
+  },
+  "fixes": [
+   "Serialize right-edge root sheet pins with angle 0 and guard the orientation in the structural verifier.",
+   "Place PWR_FLAG on VIN and USBVCC with clear field positions.",
+   "Use the installed Button_Switch_SMD:SW_Push_1TS009xxxx-xxxx-xxxx_6x6x5mm footprint for SW1.",
+   "Emit a .kicad_pro, sym-lib-table and exact embedded symbol cache so native ERC resolves the authored definitions.",
+   "Reduce dense MCU and USB pin text to 1.0 mm, move J5/J6 and C14 fields, shorten USB port stubs and move PWR_FLAG value text clear of wires.",
+   "Count hidden power pins as connectivity anchors in the scene dangling-wire rule.",
+   "Store the default A4/A3/A2 page layouts in the scene and reserve the 12 mm frame and bottom-right title block during authoring and lint.",
+   "Reposition the root sheets so the tall headers sheet sits in the bottom-left, away from the A3 title block.",
+   "Pull the MCU, USB and other block frames inside the page margin and move the MCU bypass capacitors clear of the block title.",
+   "Shift every Uno child-sheet drawing and root sheet slot two additional 50 mil grids inward on both axes."
+  ],
+  "root_cause": {
+   "finding": "The root sheet serialized 52 right-edge hierarchical sheet pins with angle 180. KiCad 10 treats the electrical connection point as detached from the 6.35 mm wire, so the sheet pin and its label were both reported dangling.",
+   "diagnostic": "uno/diagnostics/sheet-pin-angle-test.json",
+   "angle_test_result": {
+    "netlist_parity": "pass",
+    "expected_partitions": 54,
+    "actual_partitions": 54,
+    "erc_errors": 2,
+    "erc_warnings": 87
+   }
+  }
+ },
+ "sensor_filter": {
+  "acceptance": {
+   "status": "pass",
+   "native_erc": {
+    "exit_code": 0,
+    "status": "pass"
+   },
+   "native_netlist": {
+    "status": "pass",
+    "expected_partitions": 3,
+    "actual_partitions": 3,
+    "missing": [],
+    "extra": []
+   },
+   "kicad_version": "10.0.8"
+  },
+  "erc": {
+   "file": "experiments/native-schematic-acceptance/sensor-filter/erc.json",
+   "total": 0,
+   "severity": {
+    "error": 0,
+    "warning": 0
+   },
+   "types": {},
+   "sheets": {
+    "/": 0
+   }
+  },
+  "netlist": {
+   "expected_partitions": 3,
+   "actual_partitions": 3,
+   "missing": 0,
+   "extra": 0,
+   "status": "pass"
+  },
+  "native_svgs": [
+   "sensor-filter.svg"
+  ],
+  "repository_svgs": [
+   "sensor-filter.svg"
+  ],
+  "scene": {
+   "file": "sensor-filter/scene-warnings.json",
+   "total": 0,
+   "by_rule": {}
+  },
+  "fixes": [
+   "Add PWR_FLAG on the standalone GND net so the passive fixture has a driven power input.",
+   "Emit the same self-contained project and exact symbol cache used by the Uno hierarchy."
+  ]
+ },
+ "verification": {
+  "authoring_tests": "10 passed",
+  "python_tests": "213 passed, 12 subtests passed",
+  "uno_structural": "pass: 54 partitions, 211 physical pins, 195 connected, 16 intentional no-connects",
+  "sensor_structural": "pass: 3 partitions, 18 physical pins, 10 connected, 8 intentional no-connects",
+  "native": "pass for both fixtures",
+  "scene_lint": "0 findings for both fixtures",
+  "page_layout": "pass: stored A4/A3/A2 layouts, custom .kicad_wks conversion, SCH-PAGE-FRAME and SCH-PAGE-TITLE clean",
+  "inputs": "SHA-256 recorded in input_hashes"
+ },
+ "page_layout": {
+  "stored": [
+   "A4",
+   "A3",
+   "A2"
+  ],
+  "file": "page-layouts.json",
+  "converter": "python -m kicad_scene layout INPUT.kicad_wks --paper A4 -o layout.json",
+  "custom_option": "--page-layout INPUT.kicad_wks on build and lint",
+  "rules": [
+   "SCH-PAGE-FRAME",
+   "SCH-PAGE-TITLE"
+  ],
+  "reservation": "12 mm content frame and 110 x 34 mm bottom-right title block",
+  "result": "0 layout findings for both fixtures"
+ },
+ "before_fix": {
+  "report": "report-before-fix.json",
+  "readme": "README-before-fix.md",
+  "uno": "uno/before-fix/",
+  "sensor_filter": "sensor-filter/before-fix/",
+  "summary": "The Uno run had 282 ERC violations and 81 netlist partitions against 54 expected. The sensor run had 7 ERC violations and passed netlist parity 3/3."
+ },
+ "remaining_defects": [],
+ "notes": [
+  "The Uno hierarchy and sensor filter are proof-of-concept schematics. No PCB is generated and neither design is released for fabrication.",
+  "The rendering gate means native SVG export completed and scene lint found no text or figure findings. It is not a pixel-parity claim.",
+  "The generated .kicad_pro and sym-lib-table are part of the authored output, not test-only scaffolding. They make the embedded symbol cache resolvable by KiCad.",
+  "The SW1 footprint is an installed stock tactile switch land pattern. Package suitability and mechanical fit were not qualified.",
+  "The sensor fixture remains a passive attenuator test fixture. Its PWR_FLAG documents the intentional ground reference; it does not add a power source."
+ ],
+ "overall_status": "pass",
+ "input_hashes": {
+  "schema": "native-schematic-input-hashes/1",
+  "tested_commit": "38964790402c58f394758709627d328092bb3a50",
+  "kicad_version": "10.0.8",
+  "os": "Windows 11 10.0.26300 x64",
+  "uno": {
+   "schematics": {
+    "experiments\\uno-synthesis\\headers.kicad_sch": "93d7a41c3f487b5d25c5c3c911f878d22ff77ec525b27f0c0dcaa84f75092b56",
+    "experiments\\uno-synthesis\\mcu.kicad_sch": "220539d0c4892dbcd81f13f35b6fdc4ce1104b83c026c0a28821dcc9db53cb80",
+    "experiments\\uno-synthesis\\power.kicad_sch": "67fcc98bab09c0d68f8a296968e444120c5a4211c8b3e475ea46908203ba1a18",
+    "experiments\\uno-synthesis\\uno-compatible.kicad_sch": "caf5f8fe0c1c10b7b1ad3a44274a5ced772a2611f648b3cf93b249c0bc7cdad8",
+    "experiments\\uno-synthesis\\usb.kicad_sch": "edf85d763533784b119bb4fdc96fc3b1628f8bfb9a35dfe1babb8e73192936f3"
+   },
+   "intent": {
+    "experiments\\uno-synthesis\\native-intent.json": "77a8dde684c7fa82e3b197879b62f05e0e4af20bfffef52d3d1b554c4a4cf18e"
+   },
+   "project": {
+    "experiments\\uno-synthesis\\uno-compatible.kicad_pro": "edf16496650f6dece302086ef87c14142f6f1bf461fb3368b93be50df5898724",
+    "experiments\\uno-synthesis\\sym-lib-table": "6a08e59103d043ec1499cd1103fe7e4c8385456dce380d04e8ecfb04e1c2531f"
+   },
+   "symbol_cache": {
+    "experiments\\uno-synthesis\\symbol-cache\\Amplifier_Operational.kicad_sym": "e7fa024651a01d4b57a770ba93ecdb607499c2981862be43e935efe0ef2a1821",
+    "experiments\\uno-synthesis\\symbol-cache\\Connector.kicad_sym": "79e59e1b62827619ab61fbc220ab848484d240af78cd30479d160107f21c78e6",
+    "experiments\\uno-synthesis\\symbol-cache\\Connector_Generic.kicad_sym": "eef05b12def93dd412ba5b947e8c51b25d03e08571986bb118f69d141c3910f3",
+    "experiments\\uno-synthesis\\symbol-cache\\Device.kicad_sym": "afe9c6b15b5e099b8283b6344845de4c6c35b966ed90fa18c75af854ee5b91be",
+    "experiments\\uno-synthesis\\symbol-cache\\MCU_Microchip_ATmega.kicad_sym": "36b5f5739e8a6afa7d922f0e6a4d94791636c4aa9caf9ddb3a48cf1d77c23f2c",
+    "experiments\\uno-synthesis\\symbol-cache\\power.kicad_sym": "d4c9465780424c58ce7e67ecdc7aa25878df03de5d575e697639dcee58a017b8",
+    "experiments\\uno-synthesis\\symbol-cache\\Regulator_Linear.kicad_sym": "cd28e54d79e30823e79de953e4dab5a61bbdd4b28573fc1957f0c6338abe6947",
+    "experiments\\uno-synthesis\\symbol-cache\\Switch.kicad_sym": "7cfb900686c4f1bc8762c9783729718e303845bbbf43e3ff069e6493ba62e0f0",
+    "experiments\\uno-synthesis\\symbol-cache\\Transistor_FET.kicad_sym": "fa7a38479d4367ddb4f3d3163e5857013c8fd9f0d9b140cfac790434dc47a006"
+   }
+  },
+  "sensor_filter": {
+   "schematics": {
+    "experiments\\sensor-filter\\preview\\sensor-filter.kicad_sch": "1587185db95ce8c7ab83b6e420506570d58105f5ab6779c7f9a845206d96d592"
+   },
+   "intent": {
+    "experiments\\sensor-filter\\native-intent.json": "f667b15a6a825f9b8eab2167df762d668f87a58d27ded0bd03986b3011fde7ed"
+   },
+   "project": {
+    "experiments\\sensor-filter\\preview\\sensor-filter.kicad_pro": "fcee6d6a30eb7cacea80c966784b51a6c4c56174323fee843b008050a9a8603b",
+    "experiments\\sensor-filter\\preview\\sym-lib-table": "c50b49c438c597d5bab70d0d9a8a0495b0c33ae466de9762713c0671897a377f"
+   },
+   "symbol_cache": {
+    "experiments\\sensor-filter\\preview\\symbol-cache\\Connector_Generic.kicad_sym": "4eac43bb074bbb654ae1f7ec74c37ff424a799d7bea03d8be9b7cacf79f74fec",
+    "experiments\\sensor-filter\\preview\\symbol-cache\\Device.kicad_sym": "f90d4b09f860b3fe58889b47ec3878a29e1f45b0f7a215b5fb7a4439a553f423",
+    "experiments\\sensor-filter\\preview\\symbol-cache\\power.kicad_sym": "f7e6853b3919f09b9ccfbd84680baf21da83cde4c99ab9c7ec1af782a941311f"
+   }
+  }
+ }
+}

@@ -1,0 +1,15 @@
+{
+  "status": "pass",
+  "native_erc": {
+    "exit_code": 0,
+    "status": "pass"
+  },
+  "native_netlist": {
+    "status": "pass",
+    "expected_partitions": 3,
+    "actual_partitions": 3,
+    "missing": [],
+    "extra": []
+  },
+  "kicad_version": "10.0.8"
+}

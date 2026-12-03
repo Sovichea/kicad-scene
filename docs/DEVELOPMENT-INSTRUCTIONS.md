@@ -42,7 +42,6 @@ Before modifying the implementation, establish a reproducible baseline.
 Run the existing test suite and available validation tools against:
 
 - Existing unit-test fixtures.
-- CT200h project, if available.
 - BRD4270B demonstration project.
 - KiCad demonstration corpus.
 - Representative stock symbol and footprint libraries.
@@ -153,7 +152,7 @@ Acceptance criteria:
 - All new regression tests pass.
 - All existing tests continue to pass, except explicitly corrected expectations.
 - No unexplained regression in previously validated geometry.
-- The documented CT200h geometry accuracy is preserved where reproducible.
+- Previously validated public-fixture geometry accuracy is preserved.
 - Existing BRD4270B findings remain consistent, except for justified corrections.
 - Every changed finding is explained.
 
@@ -223,7 +222,7 @@ Verify that:
 - Incompatible snapshot configurations are rejected or explicitly identified.
 - Existing review fixtures continue to pass.
 
-For the existing CT200h changed-area example, preserve the compact review behavior. Any substantial increase in output size must be justified by additional actionable information.
+For the public changed-area fixtures, preserve the compact review behavior. Any substantial increase in output size must be justified by additional actionable information.
 
 ## 6. Phase 3: Spatial query interface
 
@@ -305,7 +304,7 @@ Verify that:
 - Impossible placement requests return no valid candidates.
 - Results are deterministic across repeated runs.
 
-Test against BRD4270B and CT200h where available.
+Test against BRD4270B and standalone regression fixtures.
 
 Default query output should normally remain below 300 estimated tokens for five results. Provide expansion options when detailed geometry is needed.
 

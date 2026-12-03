@@ -1,0 +1,13 @@
+{
+  "schema": "native-scene-warnings/3",
+  "source": "experiments/sensor-filter/preview/sensor-filter.kicad_sch",
+  "command": "python -m kicad_scene lint experiments/sensor-filter/preview/sensor-filter.kicad_sch --format json --no-fail",
+  "page_layout": {
+    "stored_defaults": ["A4", "A3", "A2"],
+    "rules": ["SCH-PAGE-FRAME", "SCH-PAGE-TITLE"],
+    "sheet": "A4"
+  },
+  "total": 0,
+  "by_rule": {},
+  "findings": []
+}

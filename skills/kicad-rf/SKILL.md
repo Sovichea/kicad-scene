@@ -33,3 +33,7 @@ Read only topics relevant to the task. More than one specialization can apply; c
 - [rf measurement and validation](references/rf/rf-measurement-and-validation.md)
 - [stripline](references/rf/stripline.md)
 - [transmission line fundamentals](references/rf/transmission-line-fundamentals.md)
+
+## Optimizer RF intent
+
+Provide the exact matching circuit sequence and orientation, constrained antenna anchors, feed-layer and geometry budgets, shunt ground attachments and protected keepout/return regions. Include crystal and bias topology and reserve neighboring pin escape space; close placement must not trap adjacent signals. Supply allowable changes from exact device and stackup requirements. Protect RF paths from generic negotiation unless explicitly included. Evaluate RF performance with the appropriate external evidence, not a routing score.

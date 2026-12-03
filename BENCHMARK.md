@@ -43,8 +43,6 @@ Source fingerprints:
 | `demo/brd4270b/brd4270b.kicad_pcb` | 630,717 | `9d8c654970a7986c98d931ac93db3e9b2f1295103418e7d4b6ca60f9b17687c2` |
 | `tests/fixtures/suggest/suggest.kicad_pcb` | 1,626 | `135cbfcfea7a0240977ecdf1e5c90505c3edb6cf0a7daecb3077a44c9c2a31fb` |
 
-The CT200h checkout changed externally during this cycle and remains a dirty
-working tree. It was exercised but is not used as a stable benchmark source.
 
 ## S7 performance decision
 

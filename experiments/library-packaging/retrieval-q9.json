@@ -1,0 +1,140 @@
+{
+ "schema": "compressed-catalog-retrieval/1",
+ "package": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\package-q9",
+ "package_id": "784dff636ecbf600af8029d9205729fc9622d20fbdbd68d90b3bde45899c10ed",
+ "compression": {
+  "algorithm": "brotli",
+  "independent_streams": true,
+  "lgwin": 22,
+  "quality": 9,
+  "shard_bytes": 0
+ },
+ "distribution_bytes": 23341390,
+ "files": 383,
+ "search_index": {
+  "cold_ms": 305.085,
+  "median_ms": 50.328,
+  "p95_ms": 62.177,
+  "peak_bytes": 52006921,
+  "uncompressed_bytes": 11313488,
+  "compressed_bytes": 692550
+ },
+ "workloads": {
+  "resistor": {
+   "requested": 2,
+   "available": 2,
+   "missing": [],
+   "retrieval": {
+    "cold_ms": 277.075,
+    "median_ms": 0.001,
+    "p95_ms": 0.012,
+    "peak_bytes": 45761274
+   }
+  },
+  "complex_mcu": {
+   "requested": 2,
+   "available": 2,
+   "missing": [],
+   "retrieval": {
+    "cold_ms": 832.915,
+    "median_ms": 0.0,
+    "p95_ms": 0.014,
+    "peak_bytes": 87852595
+   }
+  },
+  "derived_symbol": {
+   "requested": 1,
+   "available": 1,
+   "missing": [],
+   "retrieval": {
+    "cold_ms": 250.954,
+    "median_ms": 0.001,
+    "p95_ms": 0.012,
+    "peak_bytes": 45744250
+   }
+  },
+  "multi_unit": {
+   "requested": 1,
+   "available": 1,
+   "missing": [],
+   "retrieval": {
+    "cold_ms": 208.195,
+    "median_ms": 0.0,
+    "p95_ms": 0.013,
+    "peak_bytes": 30504029
+   }
+  },
+  "complex_footprint": {
+   "requested": 1,
+   "available": 1,
+   "missing": [],
+   "retrieval": {
+    "cold_ms": 1216.911,
+    "median_ms": 0.0,
+    "p95_ms": 0.01,
+    "peak_bytes": 161234897
+   }
+  },
+  "twenty_distinct": {
+   "requested": 8,
+   "available": 8,
+   "missing": [],
+   "retrieval": {
+    "cold_ms": 1626.138,
+    "median_ms": 0.001,
+    "p95_ms": 0.024,
+    "peak_bytes": 137947210
+   }
+  },
+  "uno_components": {
+   "requested": 6,
+   "available": 6,
+   "missing": [],
+   "retrieval": {
+    "cold_ms": 1275.511,
+    "median_ms": 0.001,
+    "p95_ms": 0.019,
+    "peak_bytes": 118227421
+   }
+  },
+  "repeated_resistor": {
+   "requested": 20,
+   "available": 20,
+   "missing": [],
+   "retrieval": {
+    "cold_ms": 277.652,
+    "median_ms": 0.003,
+    "p95_ms": 0.016,
+    "peak_bytes": 45744250
+   }
+  },
+  "symbol_and_footprint": {
+   "requested": 2,
+   "available": 2,
+   "missing": [],
+   "retrieval": {
+    "cold_ms": 307.754,
+    "median_ms": 0.0,
+    "p95_ms": 0.012,
+    "peak_bytes": 45744250
+   }
+  }
+ },
+ "largest_library": {
+  "id": "MCU_ST_STM32H7:STM32H723VEHx",
+  "library": "MCU_ST_STM32H7",
+  "library_uncompressed_bytes": 43290845,
+  "library_compressed_bytes": 394203,
+  "retrieval": {
+   "cold_ms": 1628.752,
+   "median_ms": 0.0,
+   "p95_ms": 0.007,
+   "peak_bytes": 250941132
+  }
+ },
+ "notes": [
+  "Cold retrieval includes compressed file read, Brotli decompression, JSON parse and in-process object lookup.",
+  "Warm retrieval reuses the decompressed library or shard object cache.",
+  "Timings are local filesystem and in-process CPU measurements, not network measurements."
+ ]
+}

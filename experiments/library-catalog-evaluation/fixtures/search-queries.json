@@ -1,0 +1,55 @@
+{
+ "schema": "library-search-queries/1",
+ "queries": [
+  {
+   "name": "exact_resistor",
+   "query": "Device:R",
+   "expected": "Device:R"
+  },
+  {
+   "name": "mcu_prefix",
+   "query": "ATmega328P",
+   "expected": "MCU_Microchip_ATmega:ATmega328P-P"
+  },
+  {
+   "name": "resistor_0603",
+   "query": "resistor 0603",
+   "expected": "R_0603"
+  },
+  {
+   "name": "usb_c",
+   "query": "USB-C",
+   "expected": "USB_C_Receptacle"
+  },
+  {
+   "name": "lqfp48",
+   "query": "LQFP-48",
+   "expected": "LQFP-48"
+  },
+  {
+   "name": "opamp",
+   "query": "opamp",
+   "expected": "Amplifier_Operational"
+  },
+  {
+   "name": "push_switch",
+   "query": "SW_Push",
+   "expected": "SW_Push"
+  },
+  {
+   "name": "i2c_eeprom",
+   "query": "I2C EEPROM",
+   "expected": "CAT24C"
+  },
+  {
+   "name": "filtered_header",
+   "query": "Conn_01x",
+   "expected": "Conn_01x"
+  },
+  {
+   "name": "filtered_footprint",
+   "query": "R_0603",
+   "expected": "R_0603"
+  }
+ ]
+}

@@ -1,0 +1,146 @@
+"""Versioned geometry contract. No project constants, native writer or electrical solver."""
+from __future__ import annotations
+import hashlib,json,math,itertools
+from collections import defaultdict
+from shapely.geometry import Point,LineString,Polygon,box
+from shapely.strtree import STRtree
+
+SCHEMA='pcb-geometry/1'
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest()
+
+def positive(v,zero=False):
+    if type(v) not in (int,float) or not math.isfinite(v) or v<0 or (not zero and v==0):raise ValueError('invalid dimension')
+    return v
+
+def xy(p):
+    if not isinstance(p,list) or len(p)!=2 or any(type(v) not in (int,float) or not math.isfinite(v) for v in p):raise ValueError('invalid point')
+    return p
+
+def shape(s):
+    k=s['kind']
+    if k=='rect':
+        b=s['bounds'];xy(b[:2]);xy(b[2:]);
+        if b[0]>=b[2] or b[1]>=b[3]:raise ValueError('invalid rectangle')
+        g=box(*b)
+    elif k=='circle':g=Point(*xy(s['at'])).buffer(positive(s['diameter'])/2,quad_segs=32)
+    elif k=='polygon':
+        for ring in [s['outer'],*s.get('holes',[])]:
+            if len(ring)<3:raise ValueError('invalid ring')
+            for p in ring:xy(p)
+        g=Polygon(s['outer'],s.get('holes',[]))
+    else:raise ValueError('unsupported shape '+str(k))
+    if not g.is_valid or g.is_empty or g.area<=0:raise ValueError('invalid copper/region shape')
+    return g
+
+def clearance(b,a,z):
+    rules=b['rules'];return max(rules['clearance_mm'],rules['net_clearance_mm'].get(a,0),rules['net_clearance_mm'].get(z,0))
+
+def validate(b):
+    if b['schema']!=SCHEMA or b['units']!='mm':raise ValueError('unsupported geometry schema/units')
+    digest(b);shape(b['outline']);ls=b['layers'];ns=b['nets'];r=b['rules']
+    if not ls or len(set(ls))!=len(ls) or not all(isinstance(x,str) and x for x in ls):raise ValueError('invalid layers')
+    if len(set(ns))!=len(ns) or not all(isinstance(x,str) and x for x in ns):raise ValueError('invalid nets')
+    for k in ('clearance_mm','hole_clearance_mm','edge_clearance_mm'):positive(r[k],True)
+    if not set(r['net_clearance_mm'])<=set(ns):raise ValueError('unknown clearance net')
+    for v in r['net_clearance_mm'].values():positive(v,True)
+    def unique(rows):
+        ids=[x['id'] for x in rows]
+        if len(set(ids))!=len(ids) or not all(isinstance(x,str) and x for x in ids):raise ValueError('duplicate/invalid identity')
+    unique(b['parts']);unique(b['pads']+b['tracks']+b['vias']+b['regions']);unique(b['keepouts'])
+    refs={p['id'] for p in b['parts']}
+    for p in b['parts']:
+        shape(p['envelope']);xy(p['origin'])
+        if type(p['fixed']) is not bool:raise ValueError('invalid mobility')
+    for p in b['pads']:
+        if p['part'] not in refs or not isinstance(p['pin'],str):raise ValueError('unknown pad owner/pin')
+        shape(p['shape']);xy(p['at']);positive(p['drill_mm'],True)
+        if type(p['plated']) is not bool or p['plated'] and not p['drill_mm']:raise ValueError('invalid plating')
+        if not p['layers'] or not set(p['layers'])<=set(ls) or len(set(p['layers']))!=len(p['layers']):raise ValueError('invalid pad layers')
+        if p['net'] is not None and p['net'] not in ns:raise ValueError('unknown pad net')
+    for t in b['tracks']:
+        xy(t['a']);xy(t['b']);positive(t['width_mm'])
+        if t['a']==t['b'] or t['layer'] not in ls or t['net'] not in ns:raise ValueError('invalid track')
+    for v in b['vias']:
+        xy(v['at']);positive(v['drill_mm']);positive(v['diameter_mm'])
+        if v['diameter_mm']<=v['drill_mm'] or v['net'] not in ns or v['layers']!=ls:raise ValueError('only full-stack through vias supported')
+    for z in b['regions']:
+        shape(z['shape'])
+        if z['net'] not in ns or z['layer'] not in ls:raise ValueError('invalid copper region')
+    for k in b['keepouts']:
+        shape(k['shape'])
+        if not k['layers'] or not set(k['layers'])<=set(ls):raise ValueError('invalid keepout layers')
+    return b
+
+def copper(b):
+    """Layer-specific shapes; plated pads and vias bridge only their declared layers.
+    Unplated/unnamed pads are obstacles, not connections. Circular drills are approximations.
+    """
+    out=defaultdict(list)
+    for p in b['pads']:
+        g=shape(p['shape'])
+        for l in p['layers']:out[l].append((p['id'],p['net'],g,'pad',p['id'] if p['plated'] else None))
+    for t in b['tracks']:out[t['layer']].append((t['id'],t['net'],LineString([t['a'],t['b']]).buffer(t['width_mm']/2,quad_segs=16),'track',None))
+    for v in b['vias']:
+        g=Point(*v['at']).buffer(v['diameter_mm']/2,quad_segs=32)
+        for l in v['layers']:out[l].append((v['id'],v['net'],g,'via',v['id']))
+    for z in b['regions']:out[z['layer']].append((z['id'],z['net'],shape(z['shape']),'region',None))
+    return out
+
+def holes(b):
+    return [(p['id'],Point(*p['at']).buffer(p['drill_mm']/2,quad_segs=24),'pad') for p in b['pads'] if p['drill_mm']]+[(v['id'],Point(*v['at']).buffer(v['drill_mm']/2,quad_segs=24),'via') for v in b['vias']]
+
+def audit(b):
+    """Independent physical-contact connectivity; all nets, no attempt-log counts."""
+    validate(b);out=copper(b);parent={};bridges={};term=defaultdict(list);findings=[];pad_findings=[];tol=1e-5
+    def find(a):
+        parent.setdefault(a,a)
+        while parent[a]!=a:parent[a]=parent[parent[a]];a=parent[a]
+        return a
+    def union(a,z):parent[find(a)]=find(z)
+    edge=shape(b['outline']).buffer(-b['rules']['edge_clearance_mm']);ks=[(k,shape(k['shape'])) for k in b['keepouts']]
+    maxc=max([b['rules']['clearance_mm'],*b['rules']['net_clearance_mm'].values()])
+    for l,items in out.items():
+        tree=STRtree([o[2] for o in items])
+        for i,(id,n,g,kind,bridge) in enumerate(items):
+            u=(l,i);find(u)
+            if bridge is not None:
+                if bridge in bridges:union(u,bridges[bridge])
+                else:bridges[bridge]=u
+            if kind=='pad' and n is not None:term[id].append(u)
+            if kind!='pad' and (not edge.buffer(1e-6).covers(g) or any(l in k['layers'] and g.intersects(s) for k,s in ks)):
+                findings.append(['edge_or_keepout',l,id])
+            for j in tree.query(g.buffer(maxc+tol)):
+                j=int(j)
+                if j<=i:continue
+                id2,n2,g2,k2,_=items[j];d=g.distance(g2)
+                if n==n2 and n is not None:
+                    if d<1e-7:union(u,(l,j))
+                    continue
+                if n==n2 and n is None:continue
+                c=clearance(b,n,n2)
+                if d<c-tol or d<1e-7:
+                    rec=['short' if d<1e-7 else 'clearance',l,*sorted([id,id2])]
+                    (pad_findings if kind==k2=='pad' else findings).append(rec)
+    hs=holes(b);tree=STRtree([h[1] for h in hs]);hc=b['rules']['hole_clearance_mm']
+    for i,(id,g,k) in enumerate(hs):
+        for j in tree.query(g.buffer(hc+tol)):
+            j=int(j)
+            if j<=i or k==hs[j][2]=='pad':continue
+            if g.distance(hs[j][1])<hc-tol:findings.append(['hole',*sorted([id,hs[j][0]])])
+    fixed=[]
+    for a,z in itertools.combinations(b['parts'],2):
+        if shape(a['envelope']).intersection(shape(z['envelope'])).area>1e-6:
+            rec=['placement',*sorted([a['id'],z['id']])];(fixed if a['fixed'] and z['fixed'] else findings).append(rec)
+    nets={}
+    for n in b['nets']:
+        # A physical terminal is a pad record; duplicate pin numbers are not magical joins.
+        groups=defaultdict(list)
+        for p in b['pads']:
+            if p['net']==n:
+                nodes=term[p['id']];groups[find(nodes[0])].append(p['id'])
+                # Non-plated multi-layer pads require explicit bridge, otherwise unsupported.
+                if len({find(x) for x in nodes})!=1:raise ValueError('unbridged multi-layer terminal')
+        tt=sum(map(len,groups.values()));nets[n]={'terminals':tt,'components':len(groups),'joined':tt-len(groups),'required':max(0,tt-1),'groups':sorted(sorted(g) for g in groups.values())}
+    return {'schema':'pcb-geometry-audit/1','digest':digest(b),'nets':nets,'findings':sorted(findings),'baseline_pad_findings':sorted(pad_findings),'fixed_overlap':sorted(fixed),'joined_links':sum(x['joined'] for x in nets.values()),'required_links':sum(x['required'] for x in nets.values()),'limitations':['Extracted pad shapes and circular drill geometry; no native rule parity, fabrication, SI/PI or EMC acceptance.','Pad-only findings, source holes and fixed overlaps are not release approval.']}

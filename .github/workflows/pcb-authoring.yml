@@ -1,0 +1,37 @@
+name: Greenfield PCB benchmark
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  geometry:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'shapely>=2,<3' numpy
+      - run: node --test packages/authoring/pcb.test.mjs packages/renderer/tests/scene.test.mjs
+      - name: Rebuild renderer source
+        working-directory: packages/renderer
+        run: npm install --ignore-scripts --no-package-lock && npm run build
+      - run: node --test packages/renderer/tests/scene.test.mjs
+      - name: Retrieve pinned catalog and compose board
+        run: |
+          mkdir -p outputs
+          node experiments/buck-converter/generate.mjs https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ outputs/buck
+      - name: Independent geometry gate
+        run: |
+          python experiments/routing-aware-layout/geometry_route.py audit outputs/buck/board.json -o outputs/buck/audit.json
+          python experiments/buck-converter/check.py outputs/buck/audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: buck-geometry
+          path: outputs/buck/

@@ -1,0 +1,29 @@
+{
+  "status": "complete",
+  "schema": "kicad-scene-library-package/1",
+  "package_id": "06c6ccddd4503292ff805c6aaf38373f15bb582d5a9976ce027de3971ee055ac",
+  "catalog_id": "f057384abc6dd7526a3b84edc27645fd60c4169f3021938c3ffa9619831f4208",
+  "counts": {
+    "symbols": 22911,
+    "footprints": 15468,
+    "symbol_libraries": 223,
+    "footprint_libraries": 155
+  },
+  "compression": {
+    "algorithm": "brotli",
+    "quality": 6,
+    "lgwin": 22,
+    "independent_streams": true,
+    "shard_bytes": 0
+  },
+  "search": {
+    "path": "search.json.br",
+    "compressed_bytes": 704231,
+    "uncompressed_bytes": 11313488,
+    "compressed_sha256": "3c7047f33834a1e7d3bb16ed5c6ebe409bb37bc798be9c3081d15c7d2e766595",
+    "uncompressed_sha256": "30d20c594962f6d1ff1f2055370cf4bb33d4a261425b0e1df83dc4bd00b99bb3"
+  },
+  "generated_bytes": 24968918,
+  "files": 383,
+  "objects": 38379
+}

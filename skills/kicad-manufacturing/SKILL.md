@@ -42,3 +42,7 @@ Read only topics relevant to the task. More than one specialization can apply; c
 - [test point placement](references/testing/test-point-placement.md)
 - [test strategy](references/testing/test-strategy.md)
 - [vna and tdr](references/testing/vna-and-tdr.md)
+
+## Experimental geometry acceptance
+
+Inspect actual copper shape, minimum neck, clearance, drill, annulus, edge keepout, reliefs, isolated islands, mask and assembly access. Straight-sided polygons must be checked as copper, not cosmetic outlines. An extracted pad envelope, solid-connect plane proxy or standalone JSON/HTML candidate is not a native PCB or manufacturing output. Native export, exact-rule verification, parity and release approval remain separate gates. Preserve footprint/net identities and reject unsupported object conversion.

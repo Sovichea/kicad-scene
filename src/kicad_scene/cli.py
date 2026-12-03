@@ -8,7 +8,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from . import libfp, libsym, native, pcb, probe as probe_mod, project, review as review_mod, rules, rules_lib, sch, select, spatial, suggestion as suggestion_mod
+from . import library as library_mod
+from . import libfp, libsym, native, pagelayout, pcb, probe as probe_mod, project, review as review_mod, rules, rules_lib, sch, select, spatial, suggestion as suggestion_mod
 from .part import check as parity_check
 from .part import load_spec
 from .report import estimate_tokens, findings_text, index_text, report
@@ -91,6 +92,8 @@ def strict_check(scene: Scene, operation: str) -> int:
 
 def cmd_build(args) -> int:
     scene = load_any(args.input)
+    if getattr(args, "page_layout", None):
+        pagelayout.apply_to_scene(scene, args.page_layout)
     lint_with_options(scene, options_from(args, args.input))
     out = Path(args.output)
     out.mkdir(parents=True, exist_ok=True)
@@ -117,6 +120,8 @@ def cmd_build(args) -> int:
 
 def cmd_lint(args) -> int:
     scene = load_any(args.input)
+    if getattr(args, "page_layout", None):
+        pagelayout.apply_to_scene(scene, args.page_layout)
     lint_with_options(scene, options_from(args, args.input))
     print_findings(scene, args)
     if getattr(args, "strict", False):
@@ -561,6 +566,37 @@ def cmd_verify(args) -> int:
     return 0
 
 
+def _paper_dimensions(value: str) -> tuple[float, float]:
+    name = value.strip().upper()
+    if name in pagelayout.DEFAULT_LAYOUTS:
+        page = pagelayout.DEFAULT_LAYOUTS[name]["page"]
+        return float(page[0]), float(page[1])
+    parts = name.split("X", 1)
+    if len(parts) == 2:
+        try:
+            width, height = float(parts[0]), float(parts[1])
+        except ValueError:
+            pass
+        else:
+            if width > 0 and height > 0:
+                return width, height
+    raise SystemExit(f"unsupported paper {value!r}; use A4, A3, A2 or WIDTHxHEIGHT")
+
+
+def cmd_layout(args) -> int:
+    if args.input:
+        page = _paper_dimensions(args.paper)
+        layout = pagelayout.parse_wks(args.input, page, paper=args.paper)
+    else:
+        layout = pagelayout.default_layout(args.paper)
+    text = json.dumps(layout, ensure_ascii=False, indent=1) + "\n"
+    if args.output:
+        Path(args.output).write_text(text, encoding="utf-8", newline="\n")
+    else:
+        print(text, end="")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="kicad-scene", description="KiCad design geometry as text and findings.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -581,11 +617,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     build = sub.add_parser("build", help="write the scene, findings and report")
     common(build)
+    build.add_argument("--page-layout", dest="page_layout", help="custom .kicad_wks drawing sheet")
     build.add_argument("-o", "--output")
     build.set_defaults(func=cmd_build)
 
     lint = sub.add_parser("lint", help="print findings")
     common(lint)
+    lint.add_argument("--page-layout", dest="page_layout", help="custom .kicad_wks drawing sheet")
     lint.add_argument("--no-fail", action="store_true")
     lint.set_defaults(func=cmd_lint)
 
@@ -703,6 +741,14 @@ def build_parser() -> argparse.ArgumentParser:
     verify.add_argument("--native-timeout", dest="native_timeout", type=float, default=120.0)
     verify.set_defaults(func=cmd_verify)
 
+    layout = sub.add_parser("layout", help="inspect a stored page layout or convert a .kicad_wks sheet")
+    layout.add_argument("input", nargs="?", help=".kicad_wks file; omit to print a stored default")
+    layout.add_argument("--paper", default="A4", help="A4, A3, A2 or WIDTHxHEIGHT")
+    layout.add_argument("-o", "--output", help="write JSON to this file")
+    layout.set_defaults(func=cmd_layout)
+
+    library_mod.add_parser(sub)
+
     return parser
 
 
@@ -714,7 +760,7 @@ def main(argv: list[str] | None = None) -> int:
         args.output = str(Path("outputs") / path.stem)
     try:
         return args.func(args)
-    except (project.ProjectError, SnapshotError) as exc:
+    except (project.ProjectError, SnapshotError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 

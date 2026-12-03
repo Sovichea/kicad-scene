@@ -31,3 +31,7 @@ Read only topics relevant to the task. More than one specialization can apply; c
 - [rail budget](references/power-integrity/rail-budget.md)
 - [reference transfer](references/power-integrity/reference-transfer.md)
 - [target impedance](references/power-integrity/target-impedance.md)
+
+## Optimizer power intent
+
+Declare supply source pins, actual consumers, rail topology, startup/inrush, simultaneous activity, radio TX/RX, peak and RMS scenarios, temperature and stackup copper thickness. Give current and voltage-drop budgets provenance, distinguish provisional loads from verified worst cases, and account for common upstream current after branching. Request narrow legal pad exits followed by straight-sided tapered copper regions and suitably sized vias. Check necks, islands and actual connected copper. Treat the experimental DC mesh as a provisional supply-side model when ground is ideal; evaluate return resistance, transient impedance, capacitor ESR/ESL and regulator response independently. Do not enlarge every power net indiscriminately.

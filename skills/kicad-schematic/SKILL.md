@@ -11,6 +11,18 @@ Before schematic capture, specify requirements, rails, states, fault behavior, e
 
 Use native KiCad design files as the authority; kicad-scene is read-only. Discover installed capabilities and check command help/version. Obtain authorization for system-wide tool changes. For existing projects record baseline, scope edits, preserve unrelated objects and compare new/worsened findings. Run native ERC/DRC/parity as applicable, including unconnected items. For geometry use targeted index, lint, zoom, nearest, distance, space, supported probe/suggest and review rather than loading all scene JSON. Inspect actual native filled copper, connectivity, stackup and rule settings when not represented in scene. Keep observed geometry, calculations, circuit/field simulations and physical measurements distinct.
 
+## Native composition
+
+Compose the electrical circuit as a visual explanation, not a packing of symbols. Read [readability](references/schematic/readability.md) before placing components. Where available, use the separate native schematic authoring layer (`packages/authoring/schematic.mjs`); discover its actual API first. The agent owns topology, positions, orientations, wire paths and field placement. Use verified catalog objects and resolved native definitions. For existing files use stale-safe UUID-targeted edits where the transaction verifier supports the hierarchy, and preserve unrelated bytes; never regenerate an existing design merely to move a field. Use an optimizer only for demonstrated geometric needs, not as a substitute for composition.
+
+1. Resolve actual library geometry and pin identities. Plan recognizable functional circuits before allocating sheet space.
+2. Place directly connected components close together, align relevant pins, and draw short orthogonal local wires. Reserve labels and hierarchical ports for meaningful interfaces. Never default to a label on every pin.
+3. Keep local spacing proportional to symbol and field sizes. Reserve larger whitespace for separation between blocks. Do not shrink symbols or text to compensate for excessive wire length.
+4. Place references and values immediately beside their actual symbol bodies, with compact aligned pairs and enough clearance to avoid ambiguity or collisions.
+5. Render the actual authored schematic after every substantive revision. Inspect the entire sheet and each changed block. Fix visible defects before claiming visual acceptance. Present actual rendered SVG previews inline when the client supports it (a rasterization of the same SVG is acceptable); provide original SVG links as supplementary access. Do not substitute an illustrative redraw or link-only response for visual review.
+6. Independently compare serialized connectivity and intentional no-connects against the baseline or approved intent; run native KiCad load, ERC and netlist parity when available. Report any unverified checks explicitly.
+
+
 ## Evidence discipline
 
 Treat these reference topics as qualitative engineering practice, not a substitute for an exact component datasheet, interface revision, fabricator process, operating conditions or applicable standard. Record numerical limits with scope, source, units, tolerance and acceptance method. Do not invent limits, claim nonexistent solver/pattern results, or waive rules to clear DRC. Report unresolved requirements as pending. A clean ERC/DRC is not proof of function, SI/PI, EMC, thermal or safety compliance.
@@ -40,3 +52,7 @@ Read only topics relevant to the task. More than one specialization can apply; c
 - [pin types](references/schematic/pin-types.md)
 - [power symbols](references/schematic/power-symbols.md)
 - [readability](references/schematic/readability.md)
+
+## Optimizer design intent
+
+Map each board footprint to its actual schematic sheet-instance path, including repeated instances and nested hierarchy. Identify unassigned footprints explicitly. Supply block membership, inter-sheet interfaces, actual pin roles and critical topology to the optimizer. Use native net and terminal identities, not component prefixes or sheet names alone. Sheet cohesion is a placement preference with explicit cross-group exceptions. Avoid inferring proximity requirements solely from connectivity.

@@ -1,0 +1,88 @@
+{
+ "schema": "library-package-run/1",
+ "catalog": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\library-v1",
+ "package": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\package-q9-shard1024",
+ "quality": 9,
+ "lgwin": 22,
+ "shard_bytes": 1048576,
+ "shard_min_bytes": 8388608,
+ "build": {
+  "command": [
+   "C:\\Users\\Sovichea\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+   "-m",
+   "kicad_scene",
+   "library",
+   "package",
+   "outputs/library-v1",
+   "--output",
+   "outputs\\package-q9-shard1024",
+   "--quality",
+   "9",
+   "--lgwin",
+   "22",
+   "--shard-bytes",
+   "1048576",
+   "--shard-min-bytes",
+   "8388608",
+   "--source-revision",
+   "source-v1"
+  ],
+  "exit_code": 0,
+  "elapsed_seconds": 115.889,
+  "peak_rss_bytes": 389066752,
+  "log": "experiments\\library-packaging\\package-q9-shard1024.build.log"
+ },
+ "verify": {
+  "command": [
+   "C:\\Users\\Sovichea\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+   "-m",
+   "kicad_scene",
+   "library",
+   "package-verify",
+   "outputs\\package-q9-shard1024",
+   "--original",
+   "outputs/library-v1"
+  ],
+  "exit_code": 0,
+  "elapsed_seconds": 52.588,
+  "peak_rss_bytes": 250613760,
+  "log": "experiments\\library-packaging\\package-q9-shard1024.verify.log"
+ },
+ "package_id": "5e7f8cc2ee9f65cea11e8a1d6961ed49e6cccb130c17737f4b83451233ec8c76",
+ "catalog_id": "f057384abc6dd7526a3b84edc27645fd60c4169f3021938c3ffa9619831f4208",
+ "counts": {
+  "footprint_libraries": 155,
+  "footprints": 15468,
+  "symbol_libraries": 223,
+  "symbols": 22911
+ },
+ "distribution_bytes": 31873186,
+ "files": 1051,
+ "search": {
+  "compressed_bytes": 696815,
+  "compressed_sha256": "450e85522607fa4b36efee708067d1d3665345c6cca94b4e47a80ae781697642",
+  "path": "search.json.br",
+  "uncompressed_bytes": 11366028,
+  "uncompressed_sha256": "23feba81b6b2a632bf1d9e7143f088bc5c73119b2b9ac16f616207327c9d3d07"
+ },
+ "indexes": {
+  "footprints": {
+   "compressed_bytes": 115492,
+   "compressed_sha256": "6225423a951f0f2de5e3d3bd732436c5e097cddcfbc20f8504897fd5a2a01eef",
+   "path": "footprints/index.json.br",
+   "uncompressed_bytes": 1654216,
+   "uncompressed_sha256": "d711d5c8d644647aaf207c25bbf0f6cfff318f7cb04408a63a4937c95658f91e"
+  },
+  "symbols": {
+   "compressed_bytes": 151816,
+   "compressed_sha256": "e04d45556bce1b0fffe23a083eb7c4bc031e742dd543264c0bea2d652495e1a4",
+   "path": "symbols/index.json.br",
+   "uncompressed_bytes": 1726586,
+   "uncompressed_sha256": "7d3a93c2bfe34c4b75e76196c5b2b92783953e51834013f7fa2a03b2301197d1"
+  }
+ },
+ "libraries": {
+  "symbols": 223,
+  "footprints": 155
+ }
+}

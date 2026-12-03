@@ -1,0 +1,15 @@
+{
+ "schema": "library-compression/1",
+ "catalog": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\library-v1\\api",
+ "uncompressed_bytes": 1177082944,
+ "gzip": {
+  "status": "ok",
+  "compressed_bytes": 81566148,
+  "elapsed_seconds": 33.12
+ },
+ "brotli": {
+  "status": "ok",
+  "compressed_bytes": 29978260,
+  "elapsed_seconds": 15.248
+ }
+}

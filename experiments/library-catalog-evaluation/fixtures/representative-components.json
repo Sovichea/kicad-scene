@@ -1,0 +1,14 @@
+{
+ "schema": "library-evaluation-fixture/1",
+ "ids": [
+  "Device:R",
+  "Device:Filter_EMI_C",
+  "Amplifier_Operational:LMV358",
+  "MCU_Microchip_ATmega:ATmega328P-P",
+  "Resistor_SMD:R_0603_1608Metric",
+  "Package_DIP:DIP-28_W7.62mm",
+  "MountingHole:MountingHole_3.2mm_M3",
+  "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12"
+ ],
+ "purpose": "Representative simple, derived, multi-unit, complex symbol, SMD, THT, NPTH and connector footprint retrieval."
+}

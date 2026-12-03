@@ -12,28 +12,10 @@ here is reproducible from the repository; generated artifacts stay under
 | Python | 3.12.10 (runtime); package supports 3.10–3.13; KiCad 10.0.8 bundled Python (oracle) |
 | KiCad | 10.0.8 |
 | pcbnew | 10.0.8 |
-| project | `esp32h2-obd2-ct200h`, external dirty checkout; not a stable benchmark source |
 
 All geometry checks are headless. The only images used during validation are
 the SVG exports that provide an independent text-box oracle; the review tool
 itself never rasterises a design.
-
-## Electromechanical T0
-
-The seven-pattern PoC now has a versioned evidence contract and a strict
-completion gate. See [the T0 report](docs/ELECTROMECHANICAL-T0-REPORT.md).
-
-| check | result |
-| --- | --- |
-| unit suite | 187 passed, 8 subtests |
-| evidence contract | 0 structural errors |
-| strict completion | 3 expected failures: P03, P05, M01 |
-| validated patterns | P01, P11, M02, M03 |
-| missing ERC reports | regenerated for P01 remote, P03 both, P05 both and P11 shared |
-| skills | 19 skills, 259 topics, 25 indexes, 0 errors |
-
-Reproduce with `python tools/em_evidence.py` and
-`python tools/em_evidence.py --strict`.
 
 ## Stabilization cycle (S0–S8)
 
@@ -173,133 +155,9 @@ it has its own parity evidence.
 
 
 
-## CT200h project
+## Review cost and changed-area checks
 
-Command:
-
-```powershell
-& "C:/Program Files/KiCad/10.0/bin/python.exe" tools/validate_project.py `
-    --project C:/Users/Sovichea/Documents/esp32h2-obd2-ct200h/kicad/ct200h-dongle.kicad_pro `
-    --output outputs/validation-ct200h
-```
-
-### Scene and geometry
-
-| check | method | result |
-| --- | --- | --- |
-| Documents loaded | 8 sheets + board | 9 |
-| Scene items | every parsed item | 4,920 |
-| Parse errors | exception log | 0 |
-| Visible pin endpoints | transformed pin endpoint vs wire/junction/label/pin geometry | **425 / 425** |
-| Pad positions | native parse vs `pcbnew.GetPosition()` | **381 / 381**, max error **0.000000 mm** |
-| Visible board references | native text box vs `pcbnew.GetEffectiveTextShape()` | **57 / 57**, max error **0.003947 mm** |
-| Board outline | native vs `pcbnew.GetBoardEdgesBoundingBox()` | 53.05 × 45.05 mm, identical |
-
-The pad comparison covers every pad in the project, including the custom
-ESP32-H2 thermal pattern and the unnamed mechanical pads.
-
-### DRC agreement
-
-`kicad-cli pcb drc --schematic-parity --format json` produced 27 violations.
-The tool reproduces all 27 by rule and item UUID:
-
-| DRC type | kicad-scene rule | DRC count | matched |
-| --- | --- | ---: | ---: |
-| `clearance` | `PCB-PAD-PAD` | 12 | 12 |
-| `drill_out_of_range` | `PCB-DRILL-RANGE` | 9 | 9 |
-| `hole_clearance` | `PCB-HOLE-CLEARANCE` | 4 | 4 |
-| `silk_edge_clearance` | `PCB-SILK-EDGE` | 2 | 2 |
-| **total** | | **27** | **27** |
-
-The project has no routed tracks or vias, so the track rules are exercised by
-the synthetic tests and the KiCad demo corpus instead.
-
-### Text overlap agreement
-
-The SVG export contains path geometry for every visible text item. Deduplicated
-by `(text, x, y)`, the whole project has **3** pairs of text boxes that overlap
-by more than 0.03 × 0.03 mm. The tool reports exactly those 3:
-
-| sheet | text A | text B | overlap |
-| --- | --- | --- | --- |
-| OBD-II and CAN | J1962 description | pin name `GND` | 2.53 × 0.39 mm |
-| OBD-II and CAN | J1962 description | pin number `5` | 0.66 × 1.03 mm |
-| OBD-II and CAN | J1962 description | pin number `13` | 1.51 × 1.03 mm |
-
-No extra pairs and no missed pairs. This is the strongest check of the pin-name
-and pin-number geometry: those 3 overlaps do not exist anywhere else in the
-exported graphics.
-
-### Other findings
-
-The full run reports 35 findings:
-
-- 27 DRC-equivalent board findings (above)
-- 3 SVG-equivalent schematic text overlaps (above)
-- 1 text over a wire (the `TCAN3403DDFRQ1` value at a wire stub)
-- 1 text over a neighbouring resistor body (`39.2 kΩ 1%`)
-- 3 informational footprint overhangs (J1 body, U9 antenna, AE1 feed)
-
-The 3 overhangs are intentional; they are classified `info`, not defects.
-
-## Token cost
-
-Measured on the same project with `kicad-scene tokens ... --near U9`:
-
-| surface | characters | estimated tokens |
-| --- | ---: | ---: |
-| index | 1,720 | 430 |
-| findings (35) | 8,808 | 2,202 |
-| zoom around U9 | 3,763 | 941 |
-| full scene DSL | 326,412 | 81,603 |
-| full scene JSON | 1,915,727 | 478,932 |
-
-The estimate is `ceil(characters / 4)`. It is useful for comparing surfaces,
-not for predicting a provider's exact bill. The practical loop is the first
-three rows; the last two are the cache and diff base.
-
-## Changed-area review
-
-`review` compares two `scene.json` snapshots and classifies each finding as
-new, worsened, improved, resolved or unchanged. Identity is based on the rule
-and item UUIDs, so measurement changes match instead of appearing as a pair of
-new and resolved findings. The default text output shows new and worsened
-details, counts the rest, and always reports regressions outside the scope.
-
-Acceptance fixtures live in `tests/fixtures/review/`:
-
-```powershell
-python -m pytest -q tests/test_review.py
-python -m kicad_scene review tests/fixtures/review/before.json `
-    tests/fixtures/review/after.json --ref SW3 --known-overhang J1 --tokens
-```
-
-| fixture check | result |
-| --- | --- |
-| same finding ID, clearance 0.12 → 0.08 mm | **worsened** |
-| moved SW3 introduces a finding against unchanged F1 | **new**, detail lists `SW3.1 / F1.1` |
-| moved SW3 clears the old SW3/J1 finding | **resolved** |
-| unrelated U9 regression outside scope | visible in the **outside scope** summary |
-| known J1 overhang | reported as **known overhang**, not masked |
-| area findings | shown in **mm²** with 0.01 mm² tolerance |
-
-On the CT200h parking-disconnect change (board-only snapshots, `6d8070c^` →
-`6d8070c`), scoped to SW3:
-
-| metric | result |
-| --- | --- |
-| findings | 30 → 25 |
-| scoped | new 0, unchanged 3, known overhang SW3 |
-| outside scope | resolved 6, unchanged 21 |
-| focused text | 71 tokens |
-| full lint text | 1,491 tokens |
-| ratio | **4.8%** |
-| `--changed` scope | 90 tokens, **6.0%** |
-
-The final commit has no new pad or silkscreen regressions around SW3; the
-intermediate clipping cases described in the handoff are covered by the
-fixtures, which exercise a new finding against an unchanged neighbour and a
-resolved finding at the old location.
+See the public demo's [token measurements](demo/brd4270b/README.md) and the deterministic query benchmark in [BENCHMARK.md](BENCHMARK.md). Changed-area behavior is covered by `tests/test_review.py`.
 
 ## Development cycle V1–V6
 
@@ -309,8 +167,8 @@ The current cycle is tracked in `CHECKPOINT.md`; the saved brief is
 ```powershell
 python -m pytest -q
 & "C:/Program Files/KiCad/10.0/bin/python.exe" tools/validate_project.py `
-    --project C:/Users/Sovichea/Documents/esp32h2-obd2-ct200h/kicad/ct200h-dongle.kicad_pro `
-    --output outputs/checkpoint-final/validation-ct200h
+    --project demo/brd4270b/brd4270b.kicad_pro `
+    --output outputs/checkpoint-final/validation-demo
 & "C:/Program Files/KiCad/10.0/bin/python.exe" tools/probe_parity.py `
     --project demo/brd4270b/brd4270b.kicad_pro --matrix
 & "C:/Program Files/KiCad/10.0/bin/python.exe" tools/suggest_validation.py `
@@ -339,10 +197,7 @@ recorded in [BENCHMARK.md](BENCHMARK.md). The benchmark now times real probe
 and suggestion evaluation, separates traced memory from untraced timing, and
 stores medians, p95, item/candidate counts, output size and input fingerprints.
 
-The CT200h checkout changed externally during the cycle (dirty working tree,
-components outside the outline). Queries were exercised there, but its numbers
-are not a stable regression baseline. `BENCHMARK.md` explains the V7
-prerequisites.
+
 
 `V7` AI-agent trials are not available in this environment; the deterministic
 query benchmark is recorded in `BENCHMARK.md`. The 30% iteration/context
@@ -453,31 +308,6 @@ and are documented as a known noise class.
 | Keepout permissions | `(keepout (tracks allowed) ...)` | only disallowed item types are checked |
 | Absolute pad orientation | rotated USB-C pads | pad shape angle is the stored angle |
 
-## Part-library review
-
-`kicad-scene lib` and `kicad-scene part` on the project's own libraries:
-
-| part | check | result |
-| --- | --- | --- |
-| `L76KB-A58` ↔ `Quectel_L76K` | 18 symbol pins, 18 pads | parity ok |
-| `LC76GABMD` ↔ `Quectel_LC76G` | 28 symbol pins, 28 pads | parity ok |
-| `J1962_Type_A_Male` ↔ `Macchina_CCBDM205` | 16 symbol pins, 16 pads | parity ok |
-| `ESP32-H2-MINI-1` | 53 symbol pins, 61 pads with pad 49 repeated 9× | reported as `FP-PAD-DUP` info |
-
-The symbol review reports the issues that motivated the feature:
-
-- 12 symbols store Reference and Value at the same `(0, 0)` anchor
-  (`SYM-FIELD-STACK`).
-- `LC76GABMD` and `L76KB-A58` leave a long Datasheet URL visible
-  (`SYM-FIELD-VISIBLE`); it overlaps the value and pin names.
-- `TCAN3403DDFRQ1` value text crosses the `RXD` pin name.
-- `J1962_Type_A_Male` value text crosses the `GND` pin name.
-- `Decoupling_C` and `Link_R` have no footprint assignment (generic symbols).
-- The two antenna feed lands have no courtyard and no 3D model; the
-  `TI_RPE0009A` has two unnumbered mechanical pads.
-
-None of these were found by rendering; all are derived from geometry.
-
 ## Known limitations and noise
 
 - **No connectivity solver.** ERC and netlist export remain KiCad's job.
@@ -528,80 +358,11 @@ python tools/suggest_validation.py `
 python -m build --wheel
 ```
 
-The CT200h checks require the external checkout and are not a stable release
-baseline:
+Public corpus checks:
 
 ```powershell
-$kicadPy = "C:/Program Files/KiCad/10.0/bin/python.exe"
-& $kicadPy tools/validate_project.py `
-    --project C:/Users/Sovichea/Documents/esp32h2-obd2-ct200h/kicad/ct200h-dongle.kicad_pro `
-    --output outputs/validation-ct200h
 python tools/stress.py "C:/Program Files/KiCad/10.0/share/kicad/demos" --output outputs/stress-demos-final
 python tools/stress.py "C:/Program Files/KiCad/10.0/share/kicad/symbols" --output outputs/stress-stock-final
 ```
 
-`outputs/validation-ct200h/validation.json` contains the raw numbers, and the
-stress directories contain one JSON record per target plus a Markdown summary.
 Generated artifacts stay under `outputs/`, which is ignored by Git.
-
-## Electromechanical proof of concept
-
-Baseline revision `b9de0ef`: 19 skills, 259 specialist topics, 25 topic
-indexes, 160 passing tests. The current unit suite includes the new
-electromechanical metadata and geometry tests.
-
-| check | result |
-| --- | --- |
-| skill structure | `skills=19 specialist_topics=259 topic_indexes=25 errors=0` |
-| unit suite | **171 passed, 8 subtests passed** |
-| toolchain profiles | review, electronics, mechanical, print, circuit, em and structural ready on Windows |
-| toolchain smoke | RC tau 1.007 us vs 1.000 us; CAD box 6000 mm3 exact; cantilever FE 0.356 mm vs 0.400 mm analytical |
-| P01 ERC/DRC | 0 / 0 for local and remote; kicad-scene no findings |
-| P01 PDN | 10 MHz impedance 0.0838 vs 0.1095 ohm; 30 ns droop 91.84 vs 102.14 mV |
-| P03 full-wave | S21 0.9595 continuous vs 0.8377 slotted; slot penalty -1.18 dB at 5 GHz |
-| P05 full-wave | **blocked**; model reported unused copper and no differential transmission |
-| P11 ERC/DRC | 0 / 0 for Kelvin and shared; kicad-scene no findings |
-| P11 current error | 0.0000 percent vs 72.93 percent at 20 C; 0.1250 percent vs 80.22 percent at 45 C |
-| M01 beam | recommended FE force 0.9629 N vs 0.75 N analytical; root strain 0.00346 vs 0.00375 |
-| M01 contact | 0.1982 N recommended vs 13.3392 N counterexample at 0.4 mm stroke |
-| M02 axial | 0.00385 mm unsupported vs 0.00362 mm reinforced at 0.5 mm mesh |
-| M03 ERC/DRC | 0 / 0; one intentional SMA overhang info |
-| M03 assembly | landmark error 0.000 mm; outline delta 0.000 mm; PCB/base and PCB/lid interference 0.000 mm3 |
-| M03 negative fixtures | offset, mirror, missing component, underside and USB obstruction detected |
-| M03 slicer | base 60 layers, 14.29 g; lid 15 layers, 8.29 g; no supports |
-| retrieval | deterministic index and compact query pass |
-| benchmark | **deferred**; fixtures only, no model trials |
-
-P03 full-wave evidence is complete: continuous S21 0.9595, slot S21 0.8377,
-slot penalty -1.18 dB at 5 GHz, and a slot mesh delta of 0.0382 absolute from
-400 to 300 um. The raw values are in
-`electromechanical/patterns/pcb/P03-reference-plane/evidence/`.
-
-P05 is **blocked**. The native ERC/DRC and scene checks pass, but openEMS
-reported every signal and inner-plane box primitive as unused. The observed
-symmetric coarse result was Sdd21 -140.357 dB and Scd21 -151.461 dB. This is a
-model construction failure, not a physical result. The asymmetric variant did
-not complete. See
-`electromechanical/patterns/pcb/P05-differential-transition/evidence/P05-REPORT.md`.
-
-### Reproduce
-
-```powershell
-python tools/validate_skills.py
-python tools/em_patterns.py --write-index
-python tools/em_toolchain.py doctor --json
-python tools/em_smoke.py
-python -m pytest -q
-python electromechanical/patterns/pcb/P01-decoupling/evidence.py
-python electromechanical/patterns/pcb/P11-kelvin-sensing/evidence.py
-& "C:/Program Files/FreeCAD 1.1/bin/freecadcmd.exe" electromechanical/patterns/mechanical/M01-snap-fit/generate_cad.py
-python electromechanical/patterns/mechanical/M01-snap-fit/fea_compare.py
-& "C:/Program Files/FreeCAD 1.1/bin/freecadcmd.exe" electromechanical/patterns/mechanical/M02-boss/generate_cad.py
-python electromechanical/patterns/mechanical/M02-boss/fea_axisymmetric.py
-& "C:/Program Files/FreeCAD 1.1/bin/freecadcmd.exe" electromechanical/patterns/mechanical/M03-integrated-enclosure/assembly_check.py
-python electromechanical/patterns/mechanical/M03-integrated-enclosure/slicer_check.py
-```
-
-The P03 and P05 openEMS commands are in
-[docs/ELECTROMECHANICAL-CI.md](docs/ELECTROMECHANICAL-CI.md). Large solver
-caches and field dumps are ignored.

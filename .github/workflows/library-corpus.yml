@@ -1,0 +1,99 @@
+name: Legacy library corpus validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [develop/agent-native]
+    paths:
+      - '.github/workflows/library-corpus.yml'
+      - 'tools/check_library_rendering.mjs'
+      - 'src/kicad_scene/library.py'
+      - 'packages/renderer/dist/index.js'
+
+permissions:
+  contents: read
+
+jobs:
+  corpus:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Sovichea/kicad-symbols
+          ref: 4e17d7595f9691d45d97aea8ad64572652fb5bed
+          path: input-symbols
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Sovichea/kicad-footprints
+          ref: 7ebfa6b23cc292a56f751b7b5f4a0e12eeef69dd
+          path: input-footprints
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare evidence and install compiler
+        run: |
+          mkdir -p evidence converted-symbols
+          git -C input-symbols rev-parse HEAD > evidence/symbols-revision.txt
+          git -C input-footprints rev-parse HEAD > evidence/footprints-revision.txt
+          python -m pip install -e .
+      - name: Install native legacy migration tool (validation only)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends kicad
+          kicad-cli version | tee evidence/kicad-version.txt
+          kicad-cli sym upgrade --help
+      - name: Upgrade legacy symbols into separate working directory
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, pathlib, subprocess, time
+          inputs = sorted(pathlib.Path('input-symbols').glob('*.lib'))
+          assert len(inputs) == 203, len(inputs)
+          report = {'input_libraries': len(inputs), 'converted': 0, 'errors': []}
+          start = time.monotonic()
+          for p in inputs:
+              dest = pathlib.Path('converted-symbols') / (p.stem + '.kicad_sym')
+              try:
+                  r = subprocess.run(['kicad-cli', 'sym', 'upgrade', '--output', str(dest), str(p)], capture_output=True, text=True, timeout=120)
+                  if r.returncode or not dest.is_file() or not dest.stat().st_size:
+                      raise RuntimeError((r.stdout + r.stderr)[-4000:])
+                  report['converted'] += 1
+              except Exception as e:
+                  report['errors'].append({'library': p.name, 'error': str(e)})
+              print(p.name, flush=True)
+          report['elapsed_seconds'] = round(time.monotonic()-start, 3)
+          pathlib.Path('evidence/migration.json').write_text(json.dumps(report, indent=2))
+          print(json.dumps(report, indent=2))
+          assert not report['errors'], 'Migration incomplete'
+          PY
+      - name: Compile all converted symbols and unchanged footprints
+        run: |
+          set -euo pipefail
+          /usr/bin/time -o evidence/build-time.txt -f 'elapsed_seconds=%e peak_rss_kb=%M' kicad-scene library build --symbols converted-symbols --footprints input-footprints --output outputs/legacy-corpus --source-version 'legacy-2020; symbols 4e17d759; footprints 7ebfa6b2; native symbol migration'
+      - name: Verify complete catalog
+        run: |
+          set -euo pipefail
+          kicad-scene library verify outputs/legacy-corpus | tee evidence/verify.json
+      - name: Render every compiled object (transient previews)
+        run: node tools/check_library_rendering.mjs outputs/legacy-corpus evidence/render.json
+      - name: Report and upload compact evidence
+        if: always()
+        run: |
+          if test -f outputs/legacy-corpus/build-report.json; then cp outputs/legacy-corpus/build-report.json evidence/; fi
+          for f in evidence/*.json evidence/*time.txt; do
+            if test -f "$f"; then printf '\n### %s\n\n' "$f" >> "$GITHUB_STEP_SUMMARY"; printf '\x60\x60\x60json\n' >> "$GITHUB_STEP_SUMMARY"; cat "$f" >> "$GITHUB_STEP_SUMMARY"; printf '\n\x60\x60\x60\n' >> "$GITHUB_STEP_SUMMARY"; fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: legacy-library-validation
+          path: evidence/
+          retention-days: 14
+          if-no-files-found: warn

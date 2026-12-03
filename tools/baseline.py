@@ -29,7 +29,6 @@ from kicad_scene.report import estimate_tokens, findings_text, index_text, repor
 
 KICAD = Path(r"C:/Program Files/KiCad/10.0")
 DEFAULT_TARGETS = [
-    ("ct200h", Path(r"C:/Users/Sovichea/Documents/esp32h2-obd2-ct200h/kicad/ct200h-dongle.kicad_pro")),
     ("brd4270b-sch", ROOT / "demo/brd4270b/brd4270b.kicad_sch"),
     ("brd4270b-pcb", ROOT / "demo/brd4270b/brd4270b.kicad_pcb"),
     ("kicad-vme-wren", Path(r"C:/Program Files/KiCad/10.0/share/kicad/demos/vme-wren/vme-wren.kicad_pro")),
@@ -123,7 +122,7 @@ def versions() -> dict:
 
 
 def existing_validation() -> dict | None:
-    path = ROOT / "outputs/baseline/validation-ct200h/validation.json"
+    path = ROOT / "outputs/baseline/validation-demo/validation.json"
     if not path.exists():
         return None
     return json.loads(path.read_text(encoding="utf-8"))
@@ -170,7 +169,7 @@ def markdown(payload: dict) -> str:
         lines.extend(
             [
                 "",
-                "## CT200h validation",
+                "## Public demo validation",
                 "",
                 f"- documents: {validation['documents']}",
                 f"- items: {validation['items']}",
