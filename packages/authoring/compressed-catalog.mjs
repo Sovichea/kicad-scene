@@ -56,12 +56,12 @@ function topNodes(text) {
 
 const tag = node => node.match(/^\(\s*([^\s()]+)/)?.[1];
 const parseName = node => {
-  const match = node.match(/^\(symbol\s+("(?:\\.|[^"\\])*"|[^\s()]+)/);
+  const match = node.match(/^\(\s*symbol\s+("(?:\\.|[^"\\])*"|[^\s()]+)/);
   if (!match) throw new CatalogError('invalid native symbol definition');
   return match[1][0] === '"' ? JSON.parse(match[1]) : match[1];
 };
-const propertyName = node => JSON.parse(node.match(/^\(property\s+("(?:\\.|[^"\\])*")/)[1]);
-const rename = (node, name) => node.replace(/^\(symbol\s+("(?:\\.|[^"\\])*"|[^\s()]+)/, '(symbol ' + JSON.stringify(name));
+const propertyName = node => { const m = node.match(/^\(\s*property\s+("(?:\\.|[^"\\])*"|[^\s()]+)/); if (!m) throw new CatalogError('invalid native property'); return m[1][0] === '"' ? JSON.parse(m[1]) : m[1]; };
+const rename = (node, name) => node.replace(/^\(\s*symbol\s+("(?:\\.|[^"\\])*"|[^\s()]+)/, '(symbol ' + JSON.stringify(name));
 
 export class CompressedCatalog {
   constructor(manifest, source, options = {}) {

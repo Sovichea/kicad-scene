@@ -219,3 +219,15 @@ test('full compressed package retrieves every source object', {skip: !realPackag
   }
   assert.equal(count, 38379);
 });
+
+test('native symbol properties accept whitespace and unquoted atoms', async () => {
+ const original = objects.Gate;
+ try {
+  const native = original.native.text.replace(/\(property\s+"Reference"/, '( property Reference').replace(/\(symbol\s+"Gate_/, '( symbol "Gate_');
+  assert.notEqual(native, original.native.text);
+  objects.Gate={...original,native:{...original.native,text:native,sha256:sha(Buffer.from(native))}};
+  const {source}=buildPackage();
+  const catalog=await CompressedCatalog.open(source,{decompress:zlib.brotliDecompressSync,sha256:sha});
+  assert.match((await catalog.symbol(original.id)).definition,/property\s+Reference/);
+ } finally {objects.Gate=original;}
+});

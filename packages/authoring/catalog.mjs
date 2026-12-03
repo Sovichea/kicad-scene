@@ -1,9 +1,9 @@
 // Lazy, verified access to an existing library-v1 catalog. No network or KiCad dependency.
 import {topNodes,tag} from './schematic.mjs';
 export const Catalog=(function catalogModule(topNodes,tag){
- const parseName=s=>{const m=s.match(/^\(symbol\s+("(?:\\.|[^"\\])*"|[^\s()]+)/);if(!m)throw Error("invalid symbol definition");return m[1][0]==='"'?JSON.parse(m[1]):m[1]};
- const propertyName=s=>JSON.parse(s.match(/^\(property\s+("(?:\\.|[^"\\])*")/)[1]);
- const rename=(s,name)=>s.replace(/^\(symbol\s+("(?:\\.|[^"\\])*"|[^\s()]+)/,"(symbol "+JSON.stringify(name));
+ const parseName=s=>{const m=s.match(/^\(\s*symbol\s+("(?:\\.|[^"\\])*"|[^\s()]+)/);if(!m)throw Error("invalid symbol definition");return m[1][0]==='"'?JSON.parse(m[1]):m[1]};
+ const propertyName=s=>{const m=s.match(/^\(\s*property\s+("(?:\\.|[^"\\])*"|[^\s()]+)/);if(!m)throw Error("invalid native property");return m[1][0]==='"'?JSON.parse(m[1]):m[1]};
+ const rename=(s,name)=>s.replace(/^\(\s*symbol\s+("(?:\\.|[^"\\])*"|[^\s()]+)/,"(symbol "+JSON.stringify(name));
  const geom=new Set(["symbol","pin","arc","circle","curve","polyline","rectangle","text","text_box","line","polygon","bezier"]);
  class Catalog{
   constructor(manifest,read,sha256){if(!manifest?.indexes?.symbols||!manifest?.indexes?.footprints||typeof read!=="function"||typeof sha256!=="function")throw Error("invalid catalog");this.manifest=manifest;this.read=read;this.sha256=sha256;this.cache=new Map()}
