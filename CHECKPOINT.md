@@ -75,6 +75,8 @@ library. Evidence is in
 - Licensing: CC BY-SA 4.0 with the KiCad Libraries Exception, attribution,
   upstream license text and Brotli decoder notices are included in the
   distribution repository.
+- Implementation commit `7754498`; distribution commits `3c74884` and
+  `c5e020d`.
 - Next: freeze Task B+. Do not start Task C.
 
 ## Electromechanical stabilization
