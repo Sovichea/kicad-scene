@@ -197,6 +197,25 @@ are never applied automatically. The result distinguishes `validated`,
 `no_candidate`, `unsupported_operation`, `budget_exhausted` and
 `incomplete_analysis`; `--max-checks` makes the search budget explicit.
 
+
+## Standalone electrical rules (experimental)
+
+`kicad-scene erc project.kicad_sch --strict` (or pass a `.kicad_pro`) resolves
+scalar electrical connectivity directly from the embedded symbol definitions
+and sheet instances. No KiCad installation or additional runtime dependency is
+required. Use `--format json` for stable finding IDs, instance-scoped pin
+identities, resolved net membership and explicit coverage status.
+
+The `scene-erc-v1` built-in profile checks unconnected pins, explicit
+no-connect misuse, output conflicts, undriven power and input-only nets,
+annotation and hierarchical port matching. It does not implement KiCad's
+configurable conflict matrix, exclusion list, buses, legacy hidden power
+connections, duplicate-pin jumper semantics or full library/footprint parity.
+Unsupported detected constructs are reported as `incomplete`; strict mode
+returns 3 in that case, 1 for findings, and 0 for clean supported analysis.
+This is a first independent ERC profile, not a claim of KiCad ERC equivalence.
+The existing `verify --native` interface and geometry lint remain unchanged.
+
 ## Native verification
 
 `verify --native` optionally runs `kicad-cli sch erc` and
@@ -349,13 +368,13 @@ The review engine is not an electrical design authority or a symbol/footprint cr
 ## Deferred
 
 - An MCP wrapper exposing the review and spatial commands as tools.
-- Net connectivity and zone-fill awareness.
+- PCB copper connectivity and zone-fill awareness; broader schematic ERC coverage.
 - A repeatable AI-agent benchmark across native, text-review and probe workflows.
 - Broader native-rule association on designs with custom UUIDs.
 
 ## Limitations
 
-- No connectivity solver. ERC and netlist export remain KiCad's job.
+- Experimental scalar connectivity and ERC are available via `erc`; full KiCad parity and native netlist export are not implemented.
 - Schematic symbol rotation is not supported by `probe`; symbol translation
   and field rotation are validated against native reloads.
 - `space` is a bounded exhaustive grid search. It evaluates all candidate

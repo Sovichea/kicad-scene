@@ -96,10 +96,10 @@ export async function compose(remote,local){
    const pin=sheet.pinRecord(p.ref,n),end=pin.at.map((v,i)=>v+pin.out[i]*3);
    sheet.connect(net,pin.at,end);sheet.label(net,end,pin.out[0]<0?'L':'R');
  }
- const schematicReport=sheet.validate(),schematic=sheet.svg(renderLibraryObject);
+ const schematicReport=sheet.validate(),schematic=sheet.svg(renderLibraryObject),nativeSchematic=sheet.native();
  const board=new Board({title:'Compact 915 MHz radio',outline,nets,rules:{clearance_mm:.1,hole_clearance_mm:.2,edge_clearance_mm:.25,net_clearance_mm:{},strict_pad_checks:true},catalogId:remote.manifest.catalog_id,packageId:remote.manifest.package_id});
  for(const p of parts){const a=placements[p.ref];board.place(p,Object.values(footprints).find(f=>f.id===p.footprint),a.at,a.angle,a.opts);}
  const rfNets=nets.filter(n=>n.startsWith('RF_')||n==='ANT'||['HF_I','HF_O','LF_I','LF_O'].includes(n));
  const scene=boardToScene(board.model,board.objects,board.title);
- return {board,parts,placements,rfNets,routePriority:['SWO','RESET','RF_P1','RFVDD','PA09'],header:{pitch:2.54,spacing:headerSpacing,rows:{J3:left,J4:right},mount:'underside',holes_per_side:2},schematicReport,schematic,scene,preview:renderScene(scene,{layers:['F.Cu','F.Fab','F.SilkS','Edge.Cuts']})};
+ return {board,parts,placements,rfNets,routePriority:['SWO','RESET','RF_P1','RFVDD','PA09'],header:{pitch:2.54,spacing:headerSpacing,rows:{J3:left,J4:right},mount:'underside',holes_per_side:2},schematicReport,schematic,nativeSchematic,scene,preview:renderScene(scene,{layers:['F.Cu','F.Fab','F.SilkS','Edge.Cuts']})};
 }
