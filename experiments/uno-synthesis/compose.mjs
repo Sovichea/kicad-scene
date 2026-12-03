@@ -70,7 +70,7 @@ export function composeUno(base,plan,render,api){
  for(const n of [14,15,16,17,18,19,23,24,25,26,27,28,2,3,4,5,6,11,12,13])pl("U1",n,"port",2);
  for(const n of [1,3,4,5])pl("J2",n,"local",2);
  for(const n of [2,6]){const a=p("J2",n),b=[a[0]+2,a[1]];w(n===2?"+5V":"GND",a,b);gl(n===2?"+5V":"GND",b)}
- fields(s,[["U1",52,79,"start"],["C7",22.5,15.25,"start"],["C8",32.5,15.25,"start"],["C9",32.5,35.25,"start"],["J2",25,62,"middle"],["Y1",94,33.5,"middle"],["R4",94,22.25,"middle"],["R5",106,58.25,"start"],["D3",117,58.25,"start"],["C6",92,63,"middle"],["SW1",128,62,"middle"]]);
+ fields(s,[["U1",52,79,"start"],["C7",22.5,15.25,"start"],["C8",32.5,15.25,"start"],["C9",32.5,35.25,"start"],["J2",25,60.75,"middle"],["Y1",94,33.5,"middle"],["R4",94,22.25,"middle"],["R5",106,58.25,"start"],["D3",117,58.25,"start"],["C6",92,63,"middle"],["SW1",128,62,"middle"]]);
  sheets.push(s);
  }
  {
@@ -101,7 +101,7 @@ export function composeUno(base,plan,render,api){
  put("R10",106,87,0,"right");w("DTR",p("U2",13),[106,77],p("R10",1));w("DTR",[106,81],[102,81]);port("DTR",[102,81],"L");w("GND",p("R10",2),[106,92]);v("GND",[106,92]);
  put("J4",30,73,0,[30,66]);for(const n of [1,3,4,5])pl("J4",n,"local",2);for(const n of [2,6]){const a=p("J4",n),b=[a[0]+2,a[1]];w(n===2?"+5V":"GND",a,b);gl(n===2?"+5V":"GND",b)}
  for(const n of [15,16,17])pl("U2",n,"local",2);for(const n of [5,6,7,12,14,18,19,20,21,22,23,25,26])nc("U2",n);
- fields(s,[["U2",85,83,"start"],["J3",16,37,"middle"],["F1",28,29.25,"start"],["R7",45,41.25,"middle"],["R6",45,49.25,"middle"],["Y2",42,26.5,"middle"],["R8",42,18.25,"middle"],["C10",29.5,35.25,"end"],["C11",54.5,35.25,"start"],["R9",67,19.25,"start"],["C12",57.5,55.25,"end"],["C13",101.5,20.25,"start"],["C14",114.5,20.25,"start"],["R12",109,59,"middle"],["R11",109,65,"middle"],["R13",127,76.25,"start"],["D6",123,84.25,"end"],["R14",141,76.25,"start"],["D7",137,84.25,"end"],["R10",108,86.25,"start"],["J4",30,68,"middle"]]);
+ fields(s,[["U2",85,83,"start"],["J3",16,37,"middle"],["F1",28,29.25,"start"],["R7",45,42,"middle"],["R6",45,49.25,"middle"],["Y2",42,26.5,"middle"],["R8",42,18.25,"middle"],["C10",29.5,35.25,"end"],["C11",49.5,35.25,"end"],["R9",67,19.25,"start"],["C12",57.5,55.25,"end"],["C13",101.5,20.25,"start"],["C14",114.5,20.25,"start"],["R12",109,59,"middle"],["R11",109,65,"middle"],["R13",127,76.25,"start"],["D6",123,84.25,"end"],["R14",141,76.25,"start"],["D7",137,84.25,"end"],["R10",108,86.25,"start"],["J4",30,66.75,"middle"]]);
  sheets.push(s);
  }
  {
