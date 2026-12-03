@@ -62,15 +62,20 @@ def run(base,i,kernel):
     active=i['active_layers'];step=i['grid_mm'];w=i['width_mm'];vd=i['via_diameter_mm'];dr=i['via_drill_mm'];x0,y0,x1,y1=i['region_mm'];W=math.floor((x1-x0)/step+1e-8)+1;H=math.floor((y1-y0)/step+1e-8)+1;N=W*H
     if min(W,H)<2 or N>i['max_cells']:return blocked('grid budget exceeded')
     xx=x0+step*np.arange(W)[None,:];yy=y0+step*np.arange(H)[:,None];cu=copper(b);board=shape(b['outline']);edge=b['rules']['edge_clearance_mm'];guard=.015;ks=[(k['layers'],shape(k['shape'])) for k in b['keepouts']]
+    npth={p['id'] for p in b['pads'] if p['drill_mm'] and not p['plated']}
+    mechanical=[g for id,g,_ in holes(b) if id in npth]
+    hc=b['rules']['hole_clearance_mm']
     def mark(g):return intersects_xy(g,xx,yy)
     masks=np.ones((3,H,W),np.uint8);vm=np.ones((H,W),np.uint8)
     for k,l in enumerate(active):
         obs=[g.buffer(clearance(b,n,q)+w/2+guard) for _,q,g,_,_ in cu[l] if q!=n]+[g.buffer(w/2+guard) for ls,g in ks if l in ls]
+        obs += [g.buffer(hc+w/2+guard) for g in mechanical]
         masks[k]=mark(unary_union(obs))|~mark(board.buffer(-edge-w/2-guard))
     # A through via is checked against every physical layer, including fixed planes.
     # No hidden plane cuts or new blind/buried via assumptions.
     obstacles=[g.buffer(clearance(b,n,q)+vd/2+guard) for l in b['layers'] for _,q,g,_,_ in cu[l] if q!=n]
     obstacles += [g.buffer(b['rules']['hole_clearance_mm']+dr/2+guard) for _,g,_ in holes(b)]+[g.buffer(vd/2+guard) for _,g in ks]
+    obstacles += [g.buffer(hc+vd/2+guard) for g in mechanical]
     vm[:]=(~mark(unary_union(obstacles)))&mark(board.buffer(-edge-vd/2-guard))
     if not i['max_vias']:vm[:]=0
     def endpoint(p):

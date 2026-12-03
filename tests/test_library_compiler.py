@@ -54,6 +54,16 @@ class CompilerTests(unittest.TestCase):
     def obj(self, kind, lib, name):
         return json.loads((self.out / 'api/v1' / library.item_path(kind, lib, name)).read_bytes())
 
+    def test_native_pose_and_flag_variants(self):
+        old, _ = library.parse('(pin input line (at 1 2 90) (length 1) hide (name "IN") (number "1"))')
+        self.assertTrue(library.pin_record(old)["hidden"])
+        modern, _ = library.parse('(pin input line (at 1 2 90) (hide no))')
+        self.assertFalse(library.flag(modern, "hide"))
+        pad, _ = library.parse('(pad "1" smd rect (at 1 2 90 unlocked) (size 1 1) (layers "F.Cu"))')
+        self.assertEqual(library.pad_record(pad)["at"], [1, 2, 90])
+        with self.assertRaises(library.CatalogError):
+            library.pose(["pad", ["at", "1"]])
+
     def test_packed_unpacked_and_verify(self):
         r = self.build()
         self.assertEqual(r['counts']['symbols'], {'libraries': 2, 'objects': 4})

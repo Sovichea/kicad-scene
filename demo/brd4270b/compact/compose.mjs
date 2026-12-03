@@ -101,5 +101,5 @@ export async function compose(remote,local){
  for(const p of parts){const a=placements[p.ref];board.place(p,Object.values(footprints).find(f=>f.id===p.footprint),a.at,a.angle,a.opts);}
  const rfNets=nets.filter(n=>n.startsWith('RF_')||n==='ANT'||['HF_I','HF_O','LF_I','LF_O'].includes(n));
  const scene=boardToScene(board.model,board.objects,board.title);
- return {board,parts,placements,rfNets,routePriority:['RFVDD','PA09'],header:{pitch:2.54,spacing:headerSpacing,rows:{J3:left,J4:right},mount:'underside',holes_per_side:2},schematicReport,schematic,scene,preview:renderScene(scene,{layers:['F.Cu','F.Fab','F.SilkS','Edge.Cuts']})};
+ return {board,parts,placements,rfNets,routePriority:['RF_P1','RFVDD','PA09'],header:{pitch:2.54,spacing:headerSpacing,rows:{J3:left,J4:right},mount:'underside',holes_per_side:2},schematicReport,schematic,scene,preview:renderScene(scene,{layers:['F.Cu','F.Fab','F.SilkS','Edge.Cuts']})};
 }

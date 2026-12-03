@@ -95,7 +95,10 @@ def val(node, key, default=""):
 
 def flag(node, key):
     c = child(node, key)
-    return bool(c) and (len(c) == 1 or c[1] not in ("no", "false", "0"))
+    if c:
+        return len(c) == 1 or c[1] not in ("no", "false", "0")
+    # Older native files encode boolean flags as bare atoms (e.g. pin hide).
+    return any(isinstance(x, str) and x == key for x in node[1:])
 
 
 def numeric(values):
@@ -106,7 +109,11 @@ def numeric(values):
 
 
 def pose(node):
-    a = numeric(child(node, "at")[1:])
+    raw = child(node, "at")[1:]
+    # Native footprint poses may include an unlocked marker after coordinates.
+    if raw and raw[-1] == "unlocked":
+        raw = raw[:-1]
+    a = numeric(raw)
     if not a:
         return [0.0, 0.0, 0.0]
     if len(a) not in (2, 3):
