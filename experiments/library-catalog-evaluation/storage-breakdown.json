@@ -1,0 +1,459 @@
+{
+ "schema": "library-storage-breakdown/1",
+ "catalog": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\library-v1\\api",
+ "catalog_id": "f057384abc6dd7526a3b84edc27645fd60c4169f3021938c3ffa9619831f4208",
+ "input_bytes": 411514564,
+ "breakdown": {
+  "total_bytes": 1177082944,
+  "objects": 38379,
+  "files": 38761,
+  "native_text_bytes": 549927277,
+  "native_envelope_bytes": 11906826,
+  "geometry_bytes": 556004188,
+  "metadata_bytes": 18326668,
+  "object_envelope_bytes": 8696117,
+  "punctuation_bytes": 383790,
+  "object_other_bytes": 38379,
+  "index_bytes": 28750772,
+  "source_inventory_bytes": 3048927,
+  "object_bytes": 1145283245
+ },
+ "subset_measures": {
+  "integrity_hash_payload_bytes": 4912512,
+  "provenance_path_bytes": 1699133
+ },
+ "ratios": {
+  "catalog_to_input": 2.8604,
+  "object_to_input": 2.7831
+ },
+ "object_size_bytes": {
+  "count": 38379,
+  "mean": 29841.4,
+  "median": 14391,
+  "p95": 94334,
+  "max": 2104782
+ },
+ "largest_objects": [
+  {
+   "bytes": 2104782,
+   "id": "Auxiliary_Items:QR-Code",
+   "kind": "symbols"
+  },
+  {
+   "bytes": 1381323,
+   "id": "FPGA_Xilinx_Virtex7:XC7V2000T-FLG1925",
+   "kind": "symbols"
+  },
+  {
+   "bytes": 1379004,
+   "id": "FPGA_Xilinx_Virtex7:XC7VX1140T-FLG1930",
+   "kind": "symbols"
+  },
+  {
+   "bytes": 1372305,
+   "id": "FPGA_Xilinx_Virtex7:XC7VX1140T-FLG1926",
+   "kind": "symbols"
+  },
+  {
+   "bytes": 1369471,
+   "id": "FPGA_Xilinx_Virtex7:XC7VX1140T-FLG1928",
+   "kind": "symbols"
+  },
+  {
+   "bytes": 1367681,
+   "id": "FPGA_Xilinx_Virtex7:XC7VX690T-FFG1927",
+   "kind": "symbols"
+  },
+  {
+   "bytes": 1367681,
+   "id": "FPGA_Xilinx_Virtex7:XC7VX550T-FFG1927",
+   "kind": "symbols"
+  },
+  {
+   "bytes": 1366609,
+   "id": "FPGA_Xilinx_Virtex7:XC7VX980T-FFG1926",
+   "kind": "symbols"
+  },
+  {
+   "bytes": 1366609,
+   "id": "FPGA_Xilinx_Virtex7:XC7VX690T-FFG1926",
+   "kind": "symbols"
+  },
+  {
+   "bytes": 1363754,
+   "id": "FPGA_Xilinx_Virtex7:XC7VH870T-FLG1932",
+   "kind": "symbols"
+  },
+  {
+   "bytes": 1362588,
+   "id": "FPGA_Xilinx_Virtex6:XC6VHX565T-FF1923",
+   "kind": "symbols"
+  },
+  {
+   "bytes": 1362588,
+   "id": "FPGA_Xilinx_Virtex6:XC6VHX380T-FF1923",
+   "kind": "symbols"
+  },
+  {
+   "bytes": 1361561,
+   "id": "FPGA_Xilinx_Virtex6:XC6VHX565T-FF1924",
+   "kind": "symbols"
+  },
+  {
+   "bytes": 1361561,
+   "id": "FPGA_Xilinx_Virtex6:XC6VHX380T-FF1924",
+   "kind": "symbols"
+  },
+  {
+   "bytes": 1333662,
+   "id": "FPGA_Xilinx_Virtex7:XC7VH580T-FLG1931",
+   "kind": "symbols"
+  },
+  {
+   "bytes": 1305454,
+   "id": "FPGA_Xilinx_Virtex7:XC7VX690T-FFG1930",
+   "kind": "symbols"
+  },
+  {
+   "bytes": 1279985,
+   "id": "FPGA_Xilinx_Virtex7:XC7VX485T-FFG1927",
+   "kind": "symbols"
+  },
+  {
+   "bytes": 1279327,
+   "id": "FPGA_Xilinx_Virtex7:XC7VX980T-FFG1928",
+   "kind": "symbols"
+  },
+  {
+   "bytes": 1259128,
+   "id": "FPGA_Xilinx_Virtex7:XC7V2000T-FHG1761",
+   "kind": "symbols"
+  },
+  {
+   "bytes": 1256304,
+   "id": "FPGA_Xilinx_Virtex7:XC7VX690T-FFG1761",
+   "kind": "symbols"
+  },
+  {
+   "bytes": 1256206,
+   "id": "FPGA_Xilinx_Virtex7:XC7V585T-FFG1761",
+   "kind": "symbols"
+  },
+  {
+   "bytes": 1254126,
+   "id": "FPGA_Xilinx_Virtex6:XC6VLX550T-FF1760",
+   "kind": "symbols"
+  },
+  {
+   "bytes": 1254078,
+   "id": "FPGA_Xilinx_Virtex6:XC6VLX760-FF1760",
+   "kind": "symbols"
+  },
+  {
+   "bytes": 1250757,
+   "id": "FPGA_Xilinx_Virtex7:XC7VX415T-FFG1927",
+   "kind": "symbols"
+  },
+  {
+   "bytes": 1250513,
+   "id": "FPGA_Xilinx_Virtex6:XC6VSX475T-FF1759",
+   "kind": "symbols"
+  }
+ ],
+ "largest_libraries": [
+  {
+   "kind": "symbols",
+   "library": "MCU_ST_STM32H7",
+   "object_bytes": 43290738
+  },
+  {
+   "kind": "symbols",
+   "library": "FPGA_Xilinx_Virtex7",
+   "object_bytes": 36902330
+  },
+  {
+   "kind": "symbols",
+   "library": "MCU_ST_STM32L4",
+   "object_bytes": 31126991
+  },
+  {
+   "kind": "symbols",
+   "library": "FPGA_Xilinx_Virtex5",
+   "object_bytes": 30876973
+  },
+  {
+   "kind": "symbols",
+   "library": "MCU_ST_STM32MP1",
+   "object_bytes": 29706948
+  },
+  {
+   "kind": "symbols",
+   "library": "MCU_ST_STM32F4",
+   "object_bytes": 28517139
+  },
+  {
+   "kind": "footprints",
+   "library": "Package_BGA",
+   "object_bytes": 26577350
+  },
+  {
+   "kind": "symbols",
+   "library": "FPGA_Xilinx_Virtex6",
+   "object_bytes": 26083665
+  },
+  {
+   "kind": "symbols",
+   "library": "MCU_ST_STM32U5",
+   "object_bytes": 24297546
+  },
+  {
+   "kind": "symbols",
+   "library": "MCU_ST_STM32F7",
+   "object_bytes": 22260954
+  },
+  {
+   "kind": "footprints",
+   "library": "Package_DFN_QFN",
+   "object_bytes": 21149314
+  },
+  {
+   "kind": "symbols",
+   "library": "Connector_Generic_Shielded",
+   "object_bytes": 18725925
+  },
+  {
+   "kind": "symbols",
+   "library": "Connector_Generic_MountingPin",
+   "object_bytes": 18609984
+  },
+  {
+   "kind": "symbols",
+   "library": "Connector_Generic",
+   "object_bytes": 18071476
+  },
+  {
+   "kind": "footprints",
+   "library": "Connector_Molex",
+   "object_bytes": 15549771
+  },
+  {
+   "kind": "footprints",
+   "library": "Connector_PinHeader_2.54mm",
+   "object_bytes": 14540543
+  },
+  {
+   "kind": "footprints",
+   "library": "Connector_PinHeader_2.00mm",
+   "object_bytes": 14423940
+  },
+  {
+   "kind": "symbols",
+   "library": "FPGA_Xilinx_Spartan6",
+   "object_bytes": 14170577
+  },
+  {
+   "kind": "footprints",
+   "library": "Connector_Samtec_HLE_SMD",
+   "object_bytes": 13969734
+  },
+  {
+   "kind": "symbols",
+   "library": "MCU_ST_STM32G4",
+   "object_bytes": 13900457
+  },
+  {
+   "kind": "symbols",
+   "library": "Connector",
+   "object_bytes": 13743553
+  },
+  {
+   "kind": "footprints",
+   "library": "Connector_PinHeader_1.00mm",
+   "object_bytes": 13104300
+  },
+  {
+   "kind": "footprints",
+   "library": "Connector_PinHeader_1.27mm",
+   "object_bytes": 12683317
+  },
+  {
+   "kind": "footprints",
+   "library": "Connector_PinSocket_2.54mm",
+   "object_bytes": 12494971
+  },
+  {
+   "kind": "footprints",
+   "library": "Connector_PinSocket_2.00mm",
+   "object_bytes": 12361238
+  }
+ ],
+ "duplicates": {
+  "geometry": {
+   "unique": 38379,
+   "occurrences": 38379,
+   "duplicates": 0,
+   "duplicate_bytes": 0,
+   "unique_bytes": 556004188
+  },
+  "geometry_fields": {
+   "symbols.attributes": {
+    "total_value_bytes": 3890640,
+    "unique_value_bytes": 8525,
+    "duplicate_value_bytes": 3882115,
+    "unique_signatures": 43,
+    "duplicate_occurrences": 22868
+   },
+   "symbols.groups": {
+    "total_value_bytes": 328808906,
+    "unique_value_bytes": 219432271,
+    "duplicate_value_bytes": 109376635,
+    "unique_signatures": 10584,
+    "duplicate_occurrences": 12327
+   },
+   "symbols.pin_numbers": {
+    "total_value_bytes": 4228426,
+    "unique_value_bytes": 788522,
+    "duplicate_value_bytes": 3439904,
+    "unique_signatures": 1239,
+    "duplicate_occurrences": 21672
+   },
+   "symbols.properties": {
+    "total_value_bytes": 30155033,
+    "unique_value_bytes": 30155033,
+    "duplicate_value_bytes": 0,
+    "unique_signatures": 22911,
+    "duplicate_occurrences": 0
+   },
+   "footprints.attributes": {
+    "total_value_bytes": 5875150,
+    "unique_value_bytes": 5340244,
+    "duplicate_value_bytes": 534906,
+    "unique_signatures": 13919,
+    "duplicate_occurrences": 1549
+   },
+   "footprints.graphics": {
+    "total_value_bytes": 92325533,
+    "unique_value_bytes": 84492181,
+    "duplicate_value_bytes": 7833352,
+    "unique_signatures": 12927,
+    "duplicate_occurrences": 2541
+   },
+   "footprints.models": {
+    "total_value_bytes": 2965210,
+    "unique_value_bytes": 2784092,
+    "duplicate_value_bytes": 181118,
+    "unique_signatures": 13927,
+    "duplicate_occurrences": 1541
+   },
+   "footprints.native_name": {
+    "total_value_bytes": 643993,
+    "unique_value_bytes": 643993,
+    "duplicate_value_bytes": 0,
+    "unique_signatures": 15468,
+    "duplicate_occurrences": 0
+   },
+   "footprints.pad_numbers": {
+    "total_value_bytes": 1701108,
+    "unique_value_bytes": 284042,
+    "duplicate_value_bytes": 1417066,
+    "unique_signatures": 643,
+    "duplicate_occurrences": 14825
+   },
+   "footprints.pads": {
+    "total_value_bytes": 73902263,
+    "unique_value_bytes": 58473704,
+    "duplicate_value_bytes": 15428559,
+    "unique_signatures": 11596,
+    "duplicate_occurrences": 3872
+   },
+   "footprints.properties": {
+    "total_value_bytes": 8471911,
+    "unique_value_bytes": 8471911,
+    "duplicate_value_bytes": 0,
+    "unique_signatures": 15468,
+    "duplicate_occurrences": 0
+   }
+  },
+  "metadata": {
+   "unique": 37981,
+   "occurrences": 38379,
+   "duplicates": 398,
+   "duplicate_bytes": 93963,
+   "unique_bytes": 18232705
+  },
+  "native_text": {
+   "unique": 38379,
+   "occurrences": 38379,
+   "duplicates": 0,
+   "duplicate_bytes": 0,
+   "unique_bytes": 549927277
+  }
+ },
+ "estimates": {
+  "v2_deduplicated_bytes": 1069550596,
+  "v2_savings_bytes": 142187618,
+  "v2_reference_overhead_bytes": 34655270,
+  "v3_native_first_bytes": 621078756,
+  "v3_savings_bytes": 556004188
+ },
+ "malformed_objects": [],
+ "variants": {
+  "v1": {
+   "description": "expanded JSON objects with exact native text and resolved geometry",
+   "uncompressed_bytes": 1177082944,
+   "gzip_bytes": 77016299,
+   "brotli_bytes": 27695902,
+   "build_seconds": 160.327,
+   "peak_rss_bytes": 195702784,
+   "browser_compatibility": "native: existing catalog object contract and renderer",
+   "implementation_complexity": "low",
+   "native_fidelity": "exact native text retained; normalized geometry precompiled",
+   "average_object_bytes": 30670.0,
+   "ratio_to_input": 2.8604,
+   "brotli_ratio_to_input": 0.0673
+  },
+  "v2": {
+   "description": "content-addressed geometry fields, first occurrence inline, duplicates by reference",
+   "uncompressed_bytes": 1040857991,
+   "gzip_bytes": 69400720,
+   "brotli_bytes": 27799361,
+   "duplicate_geometry_bytes": 142270235,
+   "unique_geometry_bytes": 410697938,
+   "browser_compatibility": "requires a small geometry-reference resolver",
+   "implementation_complexity": "medium",
+   "native_fidelity": "exact native text retained; shared geometry fields",
+   "average_object_bytes": 27120.5,
+   "ratio_to_input": 2.5293,
+   "brotli_ratio_to_input": 0.0676
+  },
+  "v3": {
+   "description": "native-first JSON objects with normalized geometry removed and resolved on demand",
+   "uncompressed_bytes": 621040377,
+   "gzip_bytes": 36446987,
+   "brotli_bytes": 17984294,
+   "native_definitions_bytes": 561488692,
+   "metadata_bytes": 17904499,
+   "browser_compatibility": "requires native symbol and footprint geometry parsers",
+   "implementation_complexity": "high",
+   "native_fidelity": "exact native text authoritative; geometry resolved on demand",
+   "average_object_bytes": 16181.8,
+   "ratio_to_input": 1.5092,
+   "brotli_ratio_to_input": 0.0437
+  }
+ },
+ "compression": {
+  "schema": "library-compression/1",
+  "catalog": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\library-v1\\api",
+  "uncompressed_bytes": 1177082944,
+  "gzip": {
+   "status": "ok",
+   "compressed_bytes": 81566148,
+   "elapsed_seconds": 33.12
+  },
+  "brotli": {
+   "status": "ok",
+   "compressed_bytes": 29978260,
+   "elapsed_seconds": 15.248
+  }
+ }
+}
