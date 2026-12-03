@@ -12,6 +12,7 @@ Tested source commit `4dee3cc` plus the page-layout work on branch `develop/agen
 - Scene lint reports 0 findings for both fixtures. The former 20 dangling-wire false positives were hidden power pins excluded from connectivity; the rule now counts them as anchors. The 10 text overlaps and border crossings were fixed in the composition.
 - The scene stores the default KiCad A4, A3 and A2 drawing-sheet layouts. Each reserves the 12 mm content frame and the 110 x 34 mm bottom-right title block. `SCH-PAGE-FRAME` and `SCH-PAGE-TITLE` enforce those regions.
 - The authoring layer uses the same reservation. The tall headers sheet moved to the root's bottom-left, the block frames were pulled inside the page margin, and the MCU bypass capacitors moved clear of the block title.
+- The final Uno layout adds a two-grid (100 mil) inset to every child-sheet drawing and root sheet slot on both axes.
 - Custom `.kicad_wks` sheets are converted with `kicad-scene layout FILE --paper A4`; `build` and `lint` accept `--page-layout FILE`.
 - The failed run is preserved under `before-fix/` paths plus `report-before-fix.json` and `README-before-fix.md`.
 - Verification: full Python suite 210 passed with 8 subtests; authoring suite 8 passed.

@@ -81,6 +81,8 @@ The scene stores the default KiCad A4, A3 and A2 layouts directly. Each layout r
 
 The root A3 sheet now places the headers sheet in the bottom-left slot. The previous bottom-right placement extended to `256.54 mm` and overlapped the title block that starts at `253 mm`. The MCU, USB and power block frames were also pulled inside the page margin. The MCU bypass capacitors moved down to keep the block title, power text and frame line separate.
 
+The final Uno layout adds a two-grid (100 mil) inset to every child-sheet drawing and every root sheet slot on both axes. The block frames now start at `15.24 mm` from the page edge, with the frame and title-block reservations still clear.
+
 Custom drawing sheets can be converted with:
 
 ```powershell

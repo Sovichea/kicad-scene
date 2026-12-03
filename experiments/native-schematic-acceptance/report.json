@@ -115,7 +115,8 @@
       "Count hidden power pins as connectivity anchors in the scene dangling-wire rule.",
       "Store the default A4/A3/A2 page layouts in the scene and reserve the 12 mm frame and bottom-right title block during authoring and lint.",
       "Reposition the root sheets so the tall headers sheet sits in the bottom-left, away from the A3 title block.",
-      "Pull the MCU, USB and other block frames inside the page margin and move the MCU bypass capacitors clear of the block title."
+      "Pull the MCU, USB and other block frames inside the page margin and move the MCU bypass capacitors clear of the block title.",
+      "Shift every Uno child-sheet drawing and root sheet slot two additional 50 mil grids inward on both axes."
     ],
     "root_cause": {
       "finding": "The root sheet serialized 52 right-edge hierarchical sheet pins with angle 180. KiCad 10 treats the electrical connection point as detached from the 6.35 mm wire, so the sheet pin and its label were both reported dangling.",
