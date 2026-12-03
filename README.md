@@ -13,8 +13,7 @@ with a short list of text findings.
 
 ## Status
 
-Experimental release candidate for Python 3.10–3.13. Validated against the
-CT200h project, the KiCad demo projects and samples of the KiCad stock
+Experimental release candidate for Python 3.10–3.13. Validated against public demo projects and samples of the KiCad stock
 libraries. See [VALIDATION.md](VALIDATION.md). The package is MIT licensed;
 KiCad is optional for the core commands.
 
@@ -53,26 +52,24 @@ MIT. See [LICENSE](LICENSE).
 ## Quick start
 
 ```powershell
-# whole project: schematic hierarchy + board
-kicad-scene build kicad/ct200h-dongle.kicad_pro -o outputs/ct200h
-kicad-scene lint  kicad/ct200h-dongle.kicad_pro
+# bundled public demo: schematic + board
+kicad-scene build demo/brd4270b/brd4270b.kicad_pro -o outputs/demo
+kicad-scene lint demo/brd4270b/brd4270b.kicad_sch
 
-# a region around a reference, for a text "screenshot"
-kicad-scene zoom kicad/ct200h-dongle.kicad_pro --near U9 --radius 12 --doc "ESP32-H2 and BLE"
+# a focused text view around a component
+kicad-scene zoom demo/brd4270b/brd4270b.kicad_sch --near U1 --radius 12
 
-# coarse layout, one character per cell
-kicad-scene map kicad/ct200h-dongle.kicad_pcb --width 90
+# coarse board layout, one character per cell
+kicad-scene map demo/brd4270b/brd4270b.kicad_pcb --width 90
 
-# part definitions
-kicad-scene lib kicad/dongle.kicad_sym
-kicad-scene part --symbol "kicad/dongle.kicad_sym:L76KB-A58" \
-                 --footprint "kicad/Dongle_RF.pretty:Quectel_L76K"
+# inspect the demo symbol library
+kicad-scene lib demo/brd4270b/brd4270b.kicad_sym
 
-# cost of each surface
-kicad-scene tokens kicad/ct200h-dongle.kicad_pro --near U9
+# measure context costs
+kicad-scene tokens demo/brd4270b/brd4270b.kicad_pro --near U1
 
 # changed-area review: new/worsened vs improved/resolved/unchanged
-kicad-scene review before.json after.json --ref SW3 --known-overhang SW3 --tokens
+kicad-scene review before.json after.json --ref U1 --tokens
 
 # spatial queries
 kicad-scene nearest board.kicad_pcb --ref U1 --layer F.Cu --limit 5
@@ -80,8 +77,8 @@ kicad-scene distance board.kicad_pcb --from U1.1 --to C1.2
 kicad-scene space board.kicad_pcb --near U1 --radius 10 --width 3 --height 2 --layer F.SilkS
 
 # hypothetical placement and verified text suggestions
-kicad-scene probe board.kicad_pcb --ref SW3 --at 25,40 --rotation 90
-kicad-scene suggest board.kicad_pcb --finding 474a61e8b56f --limit 3
+kicad-scene probe board.kicad_pcb --ref U1 --at 25,40 --rotation 90
+kicad-scene suggest board.kicad_pcb --finding "<finding-id>" --limit 3
 
 # stored and custom drawing-sheet layouts
 kicad-scene layout --paper A3
@@ -118,15 +115,16 @@ converted layout instead of being silently dropped.
 
 ## Why it saves tokens
 
-Measured on the CT200h project (8 sheets + board, 1,739 board items):
+Measured on the bundled [radio board demo](demo/brd4270b/README.md), using
+the estimated token count reported by `kicad-scene tokens`:
 
-| surface | characters | estimated tokens |
+| surface | schematic tokens | board tokens |
 | --- | ---: | ---: |
-| index | 1,720 | 430 |
-| findings (35) | 8,808 | 2,202 |
-| zoom around U9 | 3,763 | 941 |
-| full scene DSL | 326,412 | 81,603 |
-| full scene JSON | 1,915,727 | 478,932 |
+| index | 43 | 48 |
+| findings | 3 | 102 |
+| report | 351 | 471 |
+| full scene DSL | 21,003 | 22,571 |
+| full scene JSON | 105,582 | 154,747 |
 
 The full scene is an index and diff base, not something to paste into a
 context. The usual loop is: run `lint`, read the findings, run `zoom` at the
@@ -229,39 +227,19 @@ for comparing surfaces, not for predicting a provider's exact bill.
 
 ## Example output
 
-A finding is a short, stable record with exact geometry:
+A finding identifies the rule, severity, affected items, measured geometry
+and a suggested next step. Changed-area review groups findings as new,
+worsened, improved, resolved or unchanged. Region queries return only items
+within the requested window.
 
-```text
-474a61e8b56f error SCH-TEXT-TEXT          OBD-II and CAN: text boxes overlap by 0.66 x 1.04 mm
-    field      J1962 Type A male right…     box 195.82,69.06 40.25x1.85
-    pin_number 5                            box 206.75,69.68 0.66x1.04
-    hint: move one field or shorten the text
+Run the commands against the bundled demo to inspect real output:
+
+```powershell
+kicad-scene lint demo/brd4270b/brd4270b.kicad_sch
+kicad-scene zoom demo/brd4270b/brd4270b.kicad_sch --near U1 --radius 12
 ```
 
-A changed-area review leads with regressions and keeps the rest as counts:
-
-```text
-project ct200h  findings 30 -> 25
-scope: ref=SW3
-new 0  worsened 0  improved 0  resolved 0  unchanged 3  |  known overhang 1
-known overhang SW3 (PCB-FOOTPRINT-OUTSIDE, info)
-outside scope: new 0  worsened 0  improved 0  resolved 6  unchanged 21
-tokens: review 71  full lint 1491  ratio 4.8%
-```
-
-A region view replaces a screenshot:
-
-```text
-# window 154.46,127.16 .. 174.46,147.16
-## ESP32-H2 and BLE (sheet) 7 items
-symbol      U9  schematic  @ 129.46,109.14 70.00x56.03
-pin_name    GPIO27/FSPICS5/USB_D+  schematic  @ 171.57,126.15 24.65x1.79
-pin_name    GPIO26/FSPICS4/USB_D-  schematic  @ 171.57,128.69 24.65x1.79
-...
-```
-
-The tool never edits a KiCad file. It reads the project, reports geometry and
-findings, and leaves the source of truth in KiCad.
+The review commands are read-only and leave the native design unchanged.
 
 ## Rules
 
@@ -352,15 +330,8 @@ size, for normal and bold text, and writes `src/kicad_scene/data/font_metrics.js
 At review time the tool scales those numbers by the item's size, adds half the
 stroke width and applies the item's justification and rotation.
 
-That is why this works without rasterising anything:
-
-- 381 pads match `pcbnew` exactly; 57 visible board references match its text
-  boxes to 0.004 mm.
-- All 425 visible schematic pins land on drawn geometry.
-- The 3 text overlaps found in the schematic are exactly the 3 overlaps in
-  the SVG path geometry, with no extra or missed pairs.
-- Schematic free text and fields match the SVG path boxes to a median under
-  0.1 mm; pin names and numbers are within about 0.2 mm.
+The review engine uses these measurements directly without rasterising the
+design.
 
 The schematic has a few calibrated vertical/justification constants (for
 example, free text sits half a line height above its anchor). They were fitted
@@ -402,8 +373,8 @@ summaries.
 ```powershell
 $kicadPy = "C:/Program Files/KiCad/10.0/bin/python.exe"
 & $kicadPy tools/validate_project.py `
-    --project C:/Users/Sovichea/Documents/esp32h2-obd2-ct200h/kicad/ct200h-dongle.kicad_pro `
-    --output outputs/validation-ct200h
+    --project demo/brd4270b/brd4270b.kicad_pro `
+    --output outputs/validation-demo
 
 python tools/stress.py "C:/Program Files/KiCad/10.0/share/kicad/demos"
 python tools/stress.py "C:/Program Files/KiCad/10.0/share/kicad/symbols" --output outputs/stress-stock-final
@@ -419,4 +390,6 @@ On this experimental branch, the optional routing-aware layout experiments are i
 
 ## Agent-native development branch
 
-The [architecture plan](docs/AGENT-NATIVE-ARCHITECTURE.md) introduces independent library, schematic, layout, native and viewer boundaries without relocating the existing read-only core. The [static library compiler](docs/LIBRARY-COMPILER.md) is implemented: `kicad-scene library build --symbols <path> --footprints <path> --output outputs/library` and `kicad-scene library verify outputs/library`. It reads local libraries without running KiCad. The complete installed KiCad 10.0.8 corpus was validated: 22,911 symbols and 15,468 footprints, 1.177 GB extracted, 27.7 MB with Brotli. V1 is selected and stabilized; the [catalog evaluation](experiments/library-catalog-evaluation/decision.md) records the V2/V3 comparison. Generated catalog data stays outside Git history; a separate public Pages repository is planned after licensing and distribution approval. No hosted service is required.
+The [architecture plan](docs/AGENT-NATIVE-ARCHITECTURE.md) introduces independent library, schematic, layout, native and viewer boundaries without relocating the existing read-only core. The [static library compiler](docs/LIBRARY-COMPILER.md) is implemented: `kicad-scene library build --symbols <path> --footprints <path> --output outputs/library` and `kicad-scene library verify outputs/library`. It reads local libraries without running KiCad. The complete installed KiCad 10.0.8 corpus was validated: 22,911 symbols and 15,468 footprints, 1.177 GB extracted, 27.7 MB with Brotli. V1 is selected and stabilized; the [catalog evaluation](experiments/library-catalog-evaluation/decision.md) records the V2/V3 comparison. The compressed catalog is published at [KiCad Scene Library](https://sovichea.github.io/kicad-scene-library/), with searchable symbols and footprints, on-demand retrieval and offline packages. The [packaging evaluation](experiments/library-packaging/README.md) documents the distribution format. No hosted service is required for offline use.
+
+The [buck converter benchmark](experiments/buck-converter/README.md) exercises catalog retrieval, schematic authoring, explicit PCB composition, SVG previews and independent geometry checks. These are experimental authoring capabilities, not fabrication qualification.
