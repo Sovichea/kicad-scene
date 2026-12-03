@@ -38,6 +38,12 @@ export function composeUno(base,plan,render,api){
  w("+5V",p("U5",8,3),[95,56],[108,56],p("C5",1));v("+5V",[101,56]);
  w("GND",p("U5",4,3),[95,76],[108,76],p("C5",2));v("GND",[101,76]);
  put("R3",132,60,0,"right");put("D2",132,70,270,"right");w("+5V",p("R3",1),[132,54]);v("+5V",[132,54]);w("PWR_LED_A",p("R3",2),p("D2",2));w("GND",p("D2",1),[132,78]);v("GND",[132,78]);
+
+ // Reference/value pairs follow the actual body outlines, not symbol origins.
+ for(const [ref,x,y,anchor,unit] of [["J1",17,17.5,"middle",1],["D1",30,17,"middle",1],["U3",49,17,"middle",1],["C1",40.5,29.25,"start",1],["C2",63.5,29.25,"start",1],["C3",74.5,29.25,"start",1],["U4",111,17,"middle",1],["C4",131.5,29.25,"start",1],["R1",22,58.25,"start",1],["R2",22,72.25,"start",1],["U5",42,59.5,"middle",1],["Q1",64.5,65.25,"start",1],["U5",97,65.25,"start",3],["C5",110.5,65.25,"start",1],["R3",134,59.25,"start",1],["D2",130,69.25,"end",1]]){
+  s.placeField(ref,"Reference",[x,y],anchor,unit);
+  s.placeField(ref,"Value",[x,y+1.5],anchor,unit);
+ }
  sheets.push(s);
  }
  {
