@@ -98,6 +98,13 @@ the 12 mm frame and `SCH-PAGE-TITLE` for content overlapping the 110 x 34 mm
 title block. Use `layout` to inspect a stored layout or convert a custom
 `.kicad_wks` sheet.
 
+The A4/A3/A2 data is the versioned `src/kicad_scene/data/page_layouts.json`
+contract shared by the Python scene and the authoring JavaScript. The converter
+supports setup margins, rectangle, line, `tbtext` position and repeat/incrx/incry.
+It does not render bitmap, polygon or image primitives, or full text style and
+justification. Unknown tags are listed in the `unsupported` field of the
+converted layout instead of being silently dropped.
+
 `build` writes:
 
 | file | content |

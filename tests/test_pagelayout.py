@@ -59,6 +59,46 @@ class PageLayoutTests(unittest.TestCase):
             layout = pagelayout.parse_wks(path, (297.0, 210.0))
         self.assertEqual(layout["title_block"], [177.0, 166.0, 285.0, 198.0])
 
+    def test_custom_inner_frame_is_detected(self):
+        text = """(page_layout
+          (setup (left_margin 10) (right_margin 10) (top_margin 10) (bottom_margin 10))
+          (rect (start 0 0 ltcorner) (end 0 0 rbcorner))
+          (rect (start 4 4 ltcorner) (end 4 4 rbcorner))
+        )"""
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work) / "inner.kicad_wks"
+            path.write_text(text, encoding="utf-8")
+            layout = pagelayout.parse_wks(path, (200.0, 100.0))
+        self.assertEqual(layout["frame"], [10.0, 10.0, 190.0, 90.0])
+        self.assertEqual(layout["content"], [14.0, 14.0, 186.0, 86.0])
+
+    def test_invalid_worksheet_is_rejected(self):
+        cases = [
+            ('(page_layout (setup) (rect (start 0 0 ltcorner) (end 0 0 rbcorner)))', (0.0, 100.0), "page size"),
+            ('(page_layout (setup (left_margin 200)) (rect (start 0 0 ltcorner) (end 0 0 rbcorner)))', (200.0, 100.0), "horizontal margins"),
+            ('(page_layout (setup) (rect (start 0 0 ltcorner) (end 0 0 rbcorner) (repeat 1001)))', (200.0, 100.0), "repeat"),
+            ('(page_layout (setup) (rect (start 0 0 ltcorner) (end 0 0 rbcorner) (repeat 0)))', (200.0, 100.0), "repeat"),
+        ]
+        for text, page, message in cases:
+            with self.subTest(message=message):
+                with tempfile.TemporaryDirectory() as work:
+                    path = Path(work) / "bad.kicad_wks"
+                    path.write_text(text, encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, message):
+                        pagelayout.parse_wks(path, page)
+
+    def test_unsupported_worksheet_features_are_recorded(self):
+        text = """(page_layout
+          (setup (left_margin 10) (right_margin 10) (top_margin 10) (bottom_margin 10))
+          (rect (start 0 0 ltcorner) (end 0 0 rbcorner))
+          (bitmap (pos 10 10))
+        )"""
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work) / "unsupported.kicad_wks"
+            path.write_text(text, encoding="utf-8")
+            layout = pagelayout.parse_wks(path, (297.0, 210.0))
+        self.assertIn("bitmap", layout["unsupported"])
+
     def test_layout_command_outputs_stored_default(self):
         buffer = io.StringIO()
         with redirect_stdout(buffer):

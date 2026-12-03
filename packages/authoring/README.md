@@ -21,7 +21,7 @@ A dependency-light authoring layer outside the read-only scene engine. An agent 
 
 ## Composition contract
 
-Electrical coordinates are integer 50 mil grid units. Explicit field coordinates may be multiples of 0.25 grid unit (12.5 mil). Reference and value fields should sit close to the transformed visible body, with a compact aligned pair. Use explicit `placeField` calls when the default pair spacing or anchor is unsuitable. Keep local routes short and recognizable without reducing symbol size or replacing connections with labels. Functional block frames and hierarchical sheets are validated against the stored page layout: the 12 mm content frame and the bottom-right title block are reserved before serialization. See the schematic skill's readability reference for visual acceptance criteria.
+Electrical coordinates are integer 50 mil grid units. Explicit field coordinates may be multiples of 0.25 grid unit (12.5 mil). Reference and value fields should sit close to the transformed visible body, with a compact aligned pair. Use explicit `placeField` calls when the default pair spacing or anchor is unsuitable. Keep local routes short and recognizable without reducing symbol size or replacing connections with labels. Functional block frames and hierarchical sheets are validated against the stored page layout: the 12 mm content frame and the bottom-right title block are reserved before serialization. Electrical endpoints, orthogonal wires and field anchors are also rejected inside the title block. The A4/A3/A2 data comes from the versioned `src/kicad_scene/data/page_layouts.json` contract used by both Python and JavaScript. See the schematic skill's readability reference for visual acceptance criteria.
 
 ## Catalog and native edits
 
