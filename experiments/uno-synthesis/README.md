@@ -23,3 +23,13 @@ The subset of converted symbol libraries and both MCU footprints can be passed t
 kicad-scene library build --symbols experiments/uno-synthesis/input/symbols --footprints experiments/uno-synthesis/input/footprints --output outputs/uno-library --source-version legacy-selected
 ```
 The full legacy corpus migration workflow runs independently.
+
+## Optional native acceptance
+
+With a compatible KiCad 10 CLI installed, from repository root run:
+
+```sh
+python tools/verify_authoring_native.py --schematic experiments/uno-synthesis/uno-compatible.kicad_sch --intent experiments/uno-synthesis/native-intent.json --output outputs/uno-native-acceptance
+```
+
+The checker uses a temporary project copy, native ERC and native XML netlist export. It reports exact physical terminal partition mismatches; it cannot declare success when KiCad is unavailable. It does not replace the structural verifier's intentional no-connect geometry check. Native rendering parity remains a separate visual gate.

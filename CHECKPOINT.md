@@ -209,3 +209,7 @@ dependency-free and read-only. Work is tracked in
   ingress protection, EMC, drop or thermal certification.
 - No physical coupon or product measurement was made.
 - The agent benchmark has no trial results and does not claim an improvement.
+
+## Schematic authoring checkpoint (Task A)
+
+Branch `develop/agent-native-schematic`: explicit topology-first authoring, catalog retrieval, cardinal rotation and mirror, compact Uno sheets, scoped native edit transactions with UUID preservation, and an unrelated catalog-backed sensor filter fixture. The independent structural verifier checks physical net partitions and intentional open pins. CI compiles the selected native library fixture, runs the authoring regression suite, verifies generated Uno files, builds scene reports and uploads SVG previews. The sensor fixture is lint-gated; Uno lint findings remain visible for review. The native acceptance helper requires an installed compatible KiCad CLI and does not claim a native pass without running it. Arbitrary nested/repeated hierarchy and general topology-changing edits are outside this initial transaction contract. See packages/authoring/README.md and the two experiments.

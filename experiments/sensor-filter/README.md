@@ -11,3 +11,9 @@ kicad-scene zoom outputs/sensor-filter/sensor-filter.kicad_sch --near R1 --radiu
 ```
 
 The generator refuses to overwrite an output directory and independently verifies three pin partitions and eight intentional no-connects. Native KiCad load/ERC and physical validation are pending. CI compiles the catalog from native fixture files and uses real SHA-256; the committed preview was generated with the same source symbol geometry and a descriptor test harness, not a full installed official KiCad catalog.
+
+## Optional native acceptance
+
+```sh
+python tools/verify_authoring_native.py --schematic outputs/sensor-filter/sensor-filter.kicad_sch --intent experiments/sensor-filter/native-intent.json --output outputs/sensor-native-acceptance
+```
