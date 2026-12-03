@@ -6,7 +6,8 @@ export const {parse,verifyNative} = (function nativeVerification(){
   let parent=new Map(),find=x=>{if(!parent.has(x))parent.set(x,x);let p=parent.get(x);if(p!==x){p=find(p);parent.set(x,p)}return p},join=(a,b)=>{let x=find(a),y=find(b);if(x!==y)parent.set(x,y)},pins=new Map(),ncPins=[],uuids=new Set(),root=parse(files[rootName]),children=all(root,"sheet"),seenRefs=new Set(),allPorts=new Map(),wireCount=0;
   const checkUuid=n=>{if(!Array.isArray(n))return;for(const c of n.slice(1)){if(Array.isArray(c)&&c[0]==="uuid"){if(uuids.has(c[1]))throw Error("duplicate UUID "+c[1]);uuids.add(c[1])}else if(Array.isArray(c))checkUuid(c)}};
   function sheet(n,id,isRoot=false){
-   checkUuid(n);const local=p=>id+"@"+key(p),sites=new Map(),wires=[],nc=new Set(),junction=new Set(),labels=[],symbols=all(n,"symbol"),l=get(n,"lib_symbols"),defs=Object.fromEntries(all(l||[],"symbol").map(d=>[d[1],d]));let mark=p=>{sites.set(key(p),p);find(local(p));return local(p)};
+   if(!isRoot&&all(n,"sheet").length)throw Error("nested hierarchy not supported by this verifier");
+   checkUuid(n);const local=p=>id+"@"+key(p),sites=new Map(),pinSites=new Map(),ncUsed=new Set(),wires=[],nc=new Set(),junction=new Set(),labels=[],symbols=all(n,"symbol"),l=get(n,"lib_symbols"),defs=Object.fromEntries(all(l||[],"symbol").map(d=>[d[1],d]));let mark=p=>{sites.set(key(p),p);find(local(p));return local(p)};
    for(const w of all(n,"wire")){let a=xy(get(w,"pts")[1]),b=xy(get(w,"pts")[2]);if(a[0]!==b[0]&&a[1]!==b[1])throw Error("diagonal wire");if(key(a)===key(b))throw Error("zero length wire");wires.push([a,b]);mark(a);mark(b);wireCount++}
    for(const j of all(n,"junction")){let p=xy(get(j,"at"));junction.add(key(p));mark(p)}
    for(const v of all(n,"no_connect")){let p=xy(get(v,"at"));if(nc.has(key(p)))throw Error("duplicate NC");nc.add(key(p));mark(p)}
@@ -16,7 +17,7 @@ export const {parse,verifyNative} = (function nativeVerification(){
     let declared=new Set(all(s,"pin").map(p=>p[1]));for(const pin of ps){let number=get(pin,"number")[1],raw=xy(get(pin,"at")),p=add(origin,rot([mirror==="y"?-raw[0]:raw[0],mirror==="x"?raw[1]:-raw[1]],angle)),node=mark(p);if(!declared.has(number))throw Error("missing instance pin "+ref+"."+number);
      if(get(d,"power")){join(node,"global|"+prop.Value);continue}
      let name=ref+"."+number;if(pins.has(name))throw Error("duplicate physical pin "+name);pins.set(name,node);
-     if(nc.has(key(p)))ncPins.push(name)
+     pinSites.set(key(p),(pinSites.get(key(p))??0)+1);if(nc.has(key(p))){ncPins.push(name);ncUsed.add(key(p))}
     }
    }
    if(isRoot){for(const child of all(n,"sheet")){let cid=get(child,"uuid")[1];for(const pin of all(child,"pin")){let p=xy(get(pin,"at"));join(mark(p),"port|"+cid+"|"+pin[1]);allPorts.set(cid+"|"+pin[1],false)}}}
@@ -24,10 +25,11 @@ export const {parse,verifyNative} = (function nativeVerification(){
    // Bare interior crossings without a site remain electrically distinct.
    for(const [a,b] of wires){const pts=[...sites.values()].filter(p=>on(p,a,b));pts.sort((p,q)=>p[0]-q[0]||p[1]-q[1]);for(let i=1;i<pts.length;i++)join(local(pts[i-1]),local(pts[i]));}
    for(const {p,net,type} of labels){if(!wires.some(([a,b])=>on(p,a,b)))throw Error("floating label "+net);join(local(p),(type==="global_label"?"global|":"local|"+id+"|")+net);if(type==="hierarchical_label"){let k=id+"|"+net;if(!allPorts.has(k))throw Error("unmatched hierarchy port "+net);allPorts.set(k,true);join(local(p),"port|"+k)}}
-   for(const p of nc){let a=p.split(",").map(Number);if(wires.some(([x,y])=>on(a,x,y)))throw Error("wired no-connect "+id+" "+p)}
+   for(const p of nc){let a=p.split(",").map(Number);if(!ncUsed.has(p))throw Error("no-connect without physical pin "+p);if(wires.some(([x,y])=>on(a,x,y)))throw Error("wired no-connect "+id+" "+p)}
+   for(const [k,count] of pinSites){if(nc.has(k))continue;const p=k.split(",").map(Number);if(count<2&&!wires.some(([a,b])=>on(p,a,b)))throw Error("unwired physical pin "+id+" "+k)}
   }
   sheet(root,"root",true);
-  for(const s of children){let id=get(s,"uuid")[1],file=all(s,"property").find(p=>p[1]==="Sheetfile")?.[2];if(!file||!files[file])throw Error("missing child "+file);sheet(parse(files[file]),id)}
+  const visitedFiles=new Set([rootName]);for(const s of children){let id=get(s,"uuid")[1],file=all(s,"property").find(p=>p[1]==="Sheetfile")?.[2];if(!file||!files[file])throw Error("missing child "+file);if(visitedFiles.has(file))throw Error("repeated sheet not supported by this verifier");visitedFiles.add(file);sheet(parse(files[file]),id)}
   if([...allPorts.values()].some(x=>!x))throw Error("root port without child label");
   const actual=new Map();for(const [name,node] of pins){if(ncPins.includes(name))continue;let r=find(node);if(!actual.has(r))actual.set(r,[]);actual.get(r).push(name)}
   const canon=xs=>xs.slice().sort().join("|"),actualSets=new Set([...actual.values()].map(canon)),expectedSets=new Set(Object.values(intended).map(canon));let missing=[...expectedSets].filter(x=>!actualSets.has(x)),extra=[...actualSets].filter(x=>!expectedSets.has(x));if(missing.length||extra.length)throw Error("native net partitions changed: "+JSON.stringify({missing,extra}));if(canon(ncPins)!==canon(expectedNC))throw Error("NC pin identities changed");

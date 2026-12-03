@@ -29,9 +29,10 @@ jobs:
       - name: Read-only scene review (record findings, do not hide them)
         run: |
           kicad-scene build outputs/sensor-filter/sensor-filter.kicad_sch -o outputs/sensor-review || test -f outputs/sensor-review/scene.json
-          kicad-scene lint outputs/sensor-filter/sensor-filter.kicad_sch --no-fail
+          kicad-scene lint outputs/sensor-filter/sensor-filter.kicad_sch
           kicad-scene zoom outputs/sensor-filter/sensor-filter.kicad_sch --near R1 --radius 12
           kicad-scene nearest outputs/sensor-filter/sensor-filter.kicad_sch --ref R1 --limit 5
+          kicad-scene build experiments/uno-synthesis/uno-compatible.kicad_sch -o outputs/uno-review || test -f outputs/uno-review/scene.json
           kicad-scene lint experiments/uno-synthesis/uno-compatible.kicad_sch --no-fail
       - uses: actions/upload-artifact@v4
         if: always()
@@ -40,4 +41,7 @@ jobs:
           path: |
             outputs/sensor-filter
             outputs/sensor-review
+            outputs/uno-review
+            experiments/uno-synthesis/render
+            experiments/uno-synthesis/composition-report.json
           if-no-files-found: warn

@@ -11,12 +11,12 @@ export function sensor(catalog,api,render,verifyNative){
  ];
  const uuid=api.uuidFactory(),rootId=uuid(),s=new api.Sheet({id:"sensor",title:"Passive sensor attenuator / low-pass filter",parts,objects,definitions,rootId,fileId:rootId,project:"sensor-filter",uuid,powerReference:()=>"#PWR0001"});
  const put=(ref,x,y,angle,mirror,fx,fy,anchor="middle")=>{s.placeSymbol(ref,x,y,angle,1,{mirror});s.placeField(ref,"Reference",[fx,fy],anchor);s.placeField(ref,"Value",[fx,fy+1.5],anchor)};
- put("J1",15,24,0,"y",15,17.25);put("J2",64,24,0,null,64,17.25);put("R1",32,20,270,null,32,16);
+ put("J1",15,24,0,"y",15,16);put("J2",64,24,0,null,64,16);put("R1",32,20,270,null,32,16);
  put("R2",42,29,0,null,44,28.25,"start");put("C1",51,29,0,null,53.5,28.25,"start");
  const p=(r,n)=>s.pin(r,n),w=(n,...ps)=>s.connect(n,...ps);
  w("IN",p("J1",1),p("R1",1));
  w("OUT",p("R1",2),[42,20],[51,20],p("J2",1));w("OUT",[42,20],p("R2",1));w("OUT",[51,20],p("C1",1));
- w("GND",p("J1",2),[23,22],[23,35],[42,35],[51,35],[56,35],[56,22],p("J2",2));w("GND",p("R2",2),[42,35]);w("GND",p("C1",2),[51,35]);s.powerSymbol("GND",[42,35]);
+ w("GND",p("J1",2),[23,22],[23,35],[42,35],[51,35],[58,35],[58,22],p("J2",2));w("GND",p("R2",2),[42,35]);w("GND",p("C1",2),[51,35]);s.powerSymbol("GND",[42,35]);
  for(const j of ["J1","J2"])for(const n of [3,4,5,6])s.noConnect(j,n);
  const root="sensor-filter.kicad_sch",intended={IN:["J1.1","R1.1"],OUT:["R1.2","R2.1","C1.1","J2.1"],GND:["J1.2","J2.2","R2.2","C1.2"]},nc=parts.flatMap(c=>Object.entries(c.pins).filter(([,n])=>n===null).map(([n])=>c.ref+"."+n));
  const files={[root]:s.native(),"sensor-filter.svg":s.svg(render)},report=verifyNative(files,root,intended,nc);
