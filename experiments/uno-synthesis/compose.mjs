@@ -14,6 +14,7 @@ export function composeUno(base,plan,render,api){
   const port=(net,at,side="R")=>l(net,at,side,"port"),gl=(net,at,side="R")=>l(net,at,side,"global");
   return {p,w,l,v,nc,pl,put,port,gl}
  }
+ const fields=(s,rows)=>{for(const [ref,x,y,anchor,unit=1] of rows){s.placeField(ref,'Reference',[x,y],anchor,unit);s.placeField(ref,'Value',[x,y+1.5],anchor,unit)}};
  const sheets=[];
  {
  const s=sh("power"),{p,w,l,v,nc,pl,put,port}=tools(s);
@@ -48,68 +49,69 @@ export function composeUno(base,plan,render,api){
  }
  {
  const s=sh("mcu"),{p,w,l,v,nc,pl,put,port,gl}=tools(s);
- s.block("ATmega328P and local bypass",8,10,114,111).block("16 MHz resonator",116,10,184,57).block("Reset and auto-reset",116,59,224,103).block("ISP programming",8,113,114,140);
- put("U1",85,59,0,[95,94,"start"]);put("C7",42,24,0,"right");put("C8",57,24,0,"right");put("C9",62,50,0,"right");put("J2",62,127,0,[62,118]);
- w("+5V",p("C7",1),[42,17],[57,17],[85,17],[87,17],p("U1",20));w("+5V",[57,17],p("C8",1));w("+5V",[85,17],p("U1",7));v("+5V",[70,17]); // split point on shared rail
- w("GND",p("C7",2),[42,35],[57,35],p("C8",2));v("GND",[49,35]);
- w("AREF",p("U1",21),[62,35],p("C9",1));w("GND",p("C9",2),[62,58]);v("GND",[62,58]);w("AREF",[62,35],[62,43],[53,43]);port("AREF",[53,43],"L");
- w("GND",p("U1",8),[85,96]);v("GND",[85,96]);
- put("Y1",140,36,0,[140,30]);put("R4",140,24,270);
- w("XTAL1",p("U1",9),[120,47],[120,36],p("Y1",1));w("XTAL1",[120,36],[120,24],p("R4",1));
- w("XTAL2",p("U1",10),[124,49],[124,53],[162,53],[162,36],p("Y1",3));w("XTAL2",[162,36],[162,24],p("R4",2));
- w("GND",p("Y1",2),[140,45]);v("GND",[140,45]);
- put("R5",159,73,0,"right");put("D3",174,73,90,"right");put("C6",139,84,270);put("SW1",190,84,0,[190,77]);
- w("RESET",p("U1",1),[150,65],[150,84],p("C6",2));w("RESET",[150,84],[159,84],[174,84],p("SW1",1));w("RESET",p("R5",2),[159,84]);w("RESET",p("D3",2),[174,84]);w("RESET",[150,84],[150,92],[154,92]);port("RESET",[154,92]);
- w("+5V",p("R5",1),[159,67],[174,67],p("D3",1));v("+5V",[166,67]);
- w("DTR",p("C6",1),[130,84]);port("DTR",[130,84],"L");
- w("GND",p("SW1",2),[201,84],[201,92]);v("GND",[201,92]);
- // Pin labels are intentional inter-sheet interfaces, not replacements for subcircuit wires.
- for(const n of [14,15,16,17,18,19,23,24,25,26,27,28,2,3,4,5,6,11,12,13])pl("U1",n,"port",3);
- for(const n of [1,3,4,5])pl("J2",n,"local",4);
- // Dense connector supply pins retain global names; the other supply occurrences use stock symbols.
- for(const n of [2,6]){const a=p("J2",n),b=[a[0]+5,a[1]];w(n===2?"+5V":"GND",a,b);gl(n===2?"+5V":"GND",b)}
+ s.block("ATmega328P and local bypass",8,7,80,89).block("16 MHz resonator",82,19,110,52).block("Reset and auto-reset",82,54,141,83);
+ put("U1",50,50,0,[54,78,"start"]);put("C7",20,16,0,"right");put("C8",30,16,0,"right");put("C9",30,36,0,"right");put("J2",25,67,0,[25,60]);
+ w("+5V",p("C7",1),[20,11],[30,11],[50,11],[52,11],p("U1",20));w("+5V",[30,11],p("C8",1));w("+5V",[50,11],p("U1",7));v("+5V",[40,11]);
+ w("GND",p("C7",2),[20,21],[30,21],p("C8",2));v("GND",[25,21]);
+ w("AREF",p("U1",21),[30,26],p("C9",1));w("AREF",[30,26],[23,26]);port("AREF",[23,26],"L");w("GND",p("C9",2),[30,41]);v("GND",[30,41]);
+ w("GND",p("U1",8),[50,83]);v("GND",[50,83]);
+ put("Y1",94,38,0,[94,33]);put("R4",94,26,270,[94,22]);
+ w("XTAL1",p("U1",9),[86,38],p("Y1",1));w("XTAL1",[86,38],[86,26],p("R4",1));
+ w("XTAL2",p("U1",10),[82,40],[82,49],[102,49],[102,38],p("Y1",3));w("XTAL2",[102,38],[102,26],p("R4",2));
+ w("GND",p("Y1",2),[94,44]);v("GND",[94,44]);
+ put("R5",104,59,0,"right");put("D3",115,59,90,"right");put("C6",88,67,270);put("SW1",128,67,0,[128,62]);
+ w("RESET",p("U1",1),[98,56],[98,67],p("C6",2));w("RESET",[98,67],[104,67],[115,67],p("SW1",1));w("RESET",p("R5",2),[104,67]);w("RESET",p("D3",2),[115,67]);w("RESET",[98,67],[98,74],[101,74]);port("RESET",[101,74]);
+ w("+5V",p("R5",1),[104,53],[115,53],p("D3",1));v("+5V",[110,53]);
+ w("DTR",p("C6",1),[83,67]);port("DTR",[83,67],"L");
+ w("GND",p("SW1",2),[135,67],[135,73]);v("GND",[135,73]);
+ for(const n of [14,15,16,17,18,19,23,24,25,26,27,28,2,3,4,5,6,11,12,13])pl("U1",n,"port",2);
+ for(const n of [1,3,4,5])pl("J2",n,"local",2);
+ for(const n of [2,6]){const a=p("J2",n),b=[a[0]+2,a[1]];w(n===2?"+5V":"GND",a,b);gl(n===2?"+5V":"GND",b)}
+ fields(s,[["U1",52,79,"start"],["C7",22.5,15.25,"start"],["C8",32.5,15.25,"start"],["C9",32.5,35.25,"start"],["J2",25,62,"middle"],["Y1",94,33.5,"middle"],["R4",94,22.25,"middle"],["R5",106,58.25,"start"],["D3",117,58.25,"start"],["C6",88,63,"middle"],["SW1",128,62,"middle"]]);
  sheets.push(s);
  }
  {
  const s=sh("usb"),{p,w,l,v,nc,pl,put,port,gl}=tools(s);
- s.block("USB-to-UART controller",8,10,169,101).block("Activity LEDs",171,85,224,129).block("DTR pull-down",135,103,158,129).block("USB ISP",8,104,82,130);
- put("U2",117,65,0,[125,95,"start"]);put("J3",25,55,0,[25,42]);put("F1",25,23,180,"right");put("R7",55,51,270);put("R6",55,61,270,"bottom");
- w("VBUS",p("J3",1),[34,51],[34,30],[25,30],p("F1",1));
- w("USBVCC",p("F1",2),[25,15],[30,15]);l("USBVCC",[30,15]);
- w("USB_DP",p("J3",3),[40,55],[40,51],p("R7",1));w("U_DP",p("R7",2),[72,51],[72,55],p("U2",29));
- w("USB_DM",p("J3",2),[40,57],[40,61],p("R6",1));w("U_DM",p("R6",2),[72,61],[72,57],p("U2",30));
- w("GND",p("J3",4),[25,72],[23,72],p("J3",5));v("GND",[24,72]);
- put("Y2",56,29,0,[56,23]);put("R8",56,19,270,[56,12]);put("C10",44,36,0,"left");put("C11",70,36,0,"right");
- w("USB_XTAL1",p("Y2",1),[44,29],[44,19],p("R8",1));w("USB_XTAL1",[44,29],p("C10",1));w("USB_XTAL1",[44,19],[44,16],[91,16],[91,47],p("U2",1));
- w("USB_XTAL2",p("Y2",2),[70,29],[70,19],p("R8",2));w("USB_XTAL2",[70,29],p("C11",1));w("USB_XTAL2",[70,29],[86,29],[86,51],p("U2",2));
- w("GND",p("C10",2),[44,43],[70,43],p("C11",2));v("GND",[56,43]);
- put("R9",96,33,0,"right");put("C12",94,75,0,"left");put("C13",139,25,0,"right");put("C14",154,25,0,"right");
- w("USB_RESET",p("R9",2),[96,43],p("U2",24));l("USB_RESET",[96,43],"R");w("+5V",p("R9",1),[96,23]);v("+5V",[96,23]);
- w("UCAP",p("U2",27),[94,61],p("C12",1));w("GND",p("C12",2),[94,83]);v("GND",[94,83]);
- w("+5V",p("U2",4),[117,32],[119,32],p("U2",32));w("+5V",[119,32],[119,16],[139,16],p("C13",1));v("+5V",[130,16]);w("GND",p("C13",2),[139,32]);v("GND",[139,32]);
- w("USBVCC",p("U2",31),[115,21],[109,21]);port("USBVCC",[109,21],"L");w("USBVCC",p("C14",1),[154,16],[151,16]);l("USBVCC",[151,16],"L");w("GND",p("C14",2),[154,32]);v("GND",[154,32]);
- w("GND",p("U2",3),[117,95],[115,95],p("U2",28));v("GND",[116,95]);
- put("R12",154,71,270);put("R11",154,79,270,[154,73]);
- w("USB_UART_RX",p("U2",8),[139,77],[139,71],p("R12",1));w("USB_UART_TX",p("U2",9),p("R11",1));pl("R12",2,"port",4);pl("R11",2,"port",4);
- put("R13",184,98,0,"right");put("D6",184,110,270,"right");put("R14",204,98,0,"right");put("D7",204,110,270,"right");
- w("+5V",p("R13",1),[184,92],[204,92],p("R14",1));v("+5V",[194,92]);
+ s.block("USB-to-UART controller",8,9,118,91).block("Activity LEDs",120,68,149,99);
+ put("U2",83,55,0,[85,83,"start"]);put("J3",16,45,0,[16,37]);put("F1",26,30,180,"right");put("R7",45,45,270);put("R6",45,47,270,"bottom");
+ w("VBUS",p("J3",1),[26,41],p("F1",1));
+ w("USBVCC",p("F1",2),[26,25],[23,25]);l("USBVCC",[23,25],"L");
+ w("USB_DP",p("J3",3),p("R7",1));w("U_DP",p("R7",2),p("U2",29));
+ w("USB_DM",p("J3",2),p("R6",1));w("U_DM",p("R6",2),p("U2",30));
+ w("GND",p("J3",4),[16,55],[14,55],p("J3",5));v("GND",[15,55]);
+ put("Y2",42,31,0,[42,26]);put("R8",42,22,270,[42,17]);put("C10",32,36,0,"left");put("C11",52,36,0,"right");
+ w("USB_XTAL1",p("Y2",1),[32,31],[32,22],p("R8",1));w("USB_XTAL1",[32,31],p("C10",1));w("USB_XTAL1",[32,22],[32,16],[60,16],[60,37],p("U2",1));
+ w("USB_XTAL2",p("Y2",2),[52,31],[52,22],p("R8",2));w("USB_XTAL2",[52,31],p("C11",1));w("USB_XTAL2",[52,31],[56,31],[56,41],p("U2",2));
+ w("GND",p("C10",2),[32,41],[52,41],p("C11",2));v("GND",[42,41]);
+ put("R9",65,24,0,"right");put("C12",60,56,0,"left");put("C13",99,21,0,"right");put("C14",112,21,0,"right");
+ w("USB_RESET",p("R9",2),[65,33],p("U2",24));l("USB_RESET",[65,33],"R");w("+5V",p("R9",1),[65,17]);v("+5V",[65,17]);
+ w("UCAP",p("U2",27),[60,51],p("C12",1));w("GND",p("C12",2),[60,61]);v("GND",[60,61]);
+ w("+5V",p("U2",4),[83,24],[85,24],p("U2",32));w("+5V",[85,24],[85,13],[99,13],p("C13",1));v("+5V",[92,13]);w("GND",p("C13",2),[99,26]);v("GND",[99,26]);
+ w("USBVCC",p("U2",31),[81,22],[76,22]);port("USBVCC",[76,22],"L");w("USBVCC",p("C14",1),[112,13],[109,13]);l("USBVCC",[109,13],"L");w("GND",p("C14",2),[112,26]);v("GND",[112,26]);
+ w("GND",p("U2",3),[83,86],[81,86],p("U2",28));v("GND",[82,86]);
+ put("R12",109,67,270);put("R11",109,69,270,"bottom");
+ w("USB_UART_RX",p("U2",8),p("R12",1));w("USB_UART_TX",p("U2",9),p("R11",1));pl("R12",2,"port",2);pl("R11",2,"port",2);
+ put("R13",125,77,0,"right");put("D6",125,85,270,"right");put("R14",139,77,0,"right");put("D7",139,85,270,"right");
+ w("+5V",p("R13",1),[125,72],[139,72],p("R14",1));v("+5V",[132,72]);
  w("RX_LED_A",p("R13",2),p("D6",2));w("TX_LED_A",p("R14",2),p("D7",2));
- w("RX_LED_CTL",p("U2",10),[168,81],[168,114],[184,114],p("D6",1));w("TX_LED_CTL",p("U2",11),[163,83],[163,120],[204,120],p("D7",1));
- put("R10",147,114,0,"right");w("DTR",p("U2",13),[147,87],p("R10",1));w("DTR",[147,92],[155,92]);port("DTR",[155,92]);w("GND",p("R10",2),[147,122]);v("GND",[147,122]);
- put("J4",55,117,0,[55,109]);for(const n of [1,3,4,5])pl("J4",n,"local",4);for(const n of [2,6]){const a=p("J4",n),b=[a[0]+5,a[1]];w(n===2?"+5V":"GND",a,b);gl(n===2?"+5V":"GND",b)}
- for(const n of [15,16,17])pl("U2",n,"local",4);for(const n of [5,6,7,12,14,18,19,20,21,22,23,25,26])nc("U2",n);
+ w("RX_LED_CTL",p("U2",10),[119,71],[119,90],[125,90],p("D6",1));w("TX_LED_CTL",p("U2",11),[115,73],[115,94],[139,94],p("D7",1));
+ put("R10",106,87,0,"right");w("DTR",p("U2",13),[106,77],p("R10",1));w("DTR",[106,81],[102,81]);port("DTR",[102,81],"L");w("GND",p("R10",2),[106,92]);v("GND",[106,92]);
+ put("J4",30,73,0,[30,66]);for(const n of [1,3,4,5])pl("J4",n,"local",2);for(const n of [2,6]){const a=p("J4",n),b=[a[0]+2,a[1]];w(n===2?"+5V":"GND",a,b);gl(n===2?"+5V":"GND",b)}
+ for(const n of [15,16,17])pl("U2",n,"local",2);for(const n of [5,6,7,12,14,18,19,20,21,22,23,25,26])nc("U2",n);
+ fields(s,[["U2",85,83,"start"],["J3",16,37,"middle"],["F1",28,29.25,"start"],["R7",45,41.25,"middle"],["R6",45,49.25,"middle"],["Y2",42,26.5,"middle"],["R8",42,18.25,"middle"],["C10",29.5,35.25,"end"],["C11",54.5,35.25,"start"],["R9",67,23.25,"start"],["C12",57.5,55.25,"end"],["C13",101.5,20.25,"start"],["C14",114.5,20.25,"start"],["R12",109,63.25,"middle"],["R11",109,70.75,"middle"],["R13",127,76.25,"start"],["D6",123,84.25,"end"],["R14",141,76.25,"start"],["D7",137,84.25,"end"],["R10",108,86.25,"start"],["J4",30,68,"middle"]]);
  sheets.push(s);
  }
  {
  const s=sh("headers"),{p,w,l,v,nc,pl,put,port,gl}=tools(s);
- s.block("Digital expansion",8,10,114,64).block("Analog and power expansion",8,68,114,122).block("Buffered D13 status LED",121,10,224,64);
- put("J5",43,34,0,[43,20]);put("J6",95,36,0,[95,20]);put("J7",43,92,0,[43,80]);put("J8",95,92,0,[95,78]);
- for(let n=1;n<=8;n++)pl("J5",n,"port",5);
- for(let n=1;n<=10;n++){if(n!==7)pl("J6",n,"port",5);else pl("J6",n,"global",5)}
- for(let n=1;n<=6;n++)pl("J7",n,n>=5?"local":"port",5);
- nc("J8",1);for(const n of [2,4,5,6,7])pl("J8",n,"global",5);for(const n of [3,8])pl("J8",n,"port",5);
- put("U5",158,40,0,[158,31],2);put("R15",183,40,270);put("D8",199,40,180);
- pl("U5",5,"local",4,2);w("LED_BUF",p("U5",7,2),[173,40],p("R15",1));w("LED_BUF",p("U5",6,2),[146,42],[146,53],[173,53],[173,40]);w("L_LED_A",p("R15",2),p("D8",2));w("GND",p("D8",1),[211,40],[211,48]);v("GND",[211,48]);
+ s.block("Digital expansion",8,10,77,42).block("Analog and power expansion",8,46,77,77).block("Buffered D13 status LED",82,10,139,42);
+ put("J5",30,25,0,[30,16]);put("J6",61,25,0,[61,14]);put("J7",30,61,0,[30,53]);put("J8",61,61,0,[61,51]);
+ for(let n=1;n<=8;n++)pl("J5",n,"port",2);
+ for(let n=1;n<=10;n++){if(n!==7)pl("J6",n,"port",2);else pl("J6",n,"global",2)}
+ for(let n=1;n<=6;n++)pl("J7",n,n>=5?"local":"port",2);
+ nc("J8",1);for(const n of [2,4,5,6,7])pl("J8",n,"global",2);for(const n of [3,8])pl("J8",n,"port",2);
+ put("U5",99,25,0,[99,18],2);put("R15",116,25,270);put("D8",126,25,180);
+ pl("U5",5,"local",2,2);w("LED_BUF",p("U5",7,2),[109,25],p("R15",1));w("LED_BUF",p("U5",6,2),[91,27],[91,33],[109,33],[109,25]);w("L_LED_A",p("R15",2),p("D8",2));w("GND",p("D8",1),[134,25],[134,31]);v("GND",[134,31]);
+ fields(s,[["J5",30,15.25,"middle"],["J6",61,13.25,"middle"],["J7",30,52.25,"middle"],["J8",61,50.25,"middle"],["U5",99,19,"middle",2],["R15",116,21,"middle"],["D8",126,20.5,"middle"]]);
  sheets.push(s);
  }
  const report={baseline:"5dd41d1daa578ceae6c6c148b6f3848ad7aeb57d",status:"structural_validation_native_erc_pending",sheets:{}};

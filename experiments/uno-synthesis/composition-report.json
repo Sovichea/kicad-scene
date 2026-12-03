@@ -20,7 +20,7 @@
       "physicalPins": 53,
       "connected": 53,
       "nc": 0,
-      "wires": 74,
+      "wires": 72,
       "junctions": 8,
       "powerSymbols": 7,
       "localLabels": 4,
@@ -33,7 +33,7 @@
       "physicalPins": 80,
       "connected": 67,
       "nc": 13,
-      "wires": 98,
+      "wires": 86,
       "junctions": 5,
       "powerSymbols": 10,
       "localLabels": 10,
@@ -62,8 +62,8 @@
     "noConnectPins": 16,
     "netPartitions": 54,
     "rootPorts": 52,
-    "wires": 319,
-    "uniqueUuids": 910
+    "wires": 305,
+    "uniqueUuids": 890
   },
   "negativeTests": {
     "removedWire": "rejected",
