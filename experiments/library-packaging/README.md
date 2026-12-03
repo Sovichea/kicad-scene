@@ -202,6 +202,12 @@ The result list is paginated at 25, 50, 100 or 200 rows per page. The browser
 test advances from page 1 to page 2 and verifies `51-100 of 22,911`, then
 returns to page 1. Desktop and mobile runs have zero console or page errors.
 
+The test also copies a canonical ID and downloads native files. Footprints
+export as `.kicad_mod`; symbols export as `.kicad_sym`. A derived symbol exports
+its exact base definition in the same file, so `74xx:7400` includes `74LS00`.
+KiCad 10.0.8 exports the two test symbol files with exit code 0 and writes 20 and
+2 SVGs respectively (`native-export-validation.json`).
+
 The browser uses `brotli-dec-wasm` 2.3.2 only when native
 `DecompressionStream('brotli')` is unavailable. The WASM binary is 208,439
 bytes and is vendored with its MIT and Apache-2.0 license files.
@@ -213,8 +219,8 @@ bytes and is vendored with its MIT and Apache-2.0 license files.
   <https://sovichea.github.io/kicad-scene-library/catalog/latest.json>
 - Release:
   <https://github.com/Sovichea/kicad-scene-library/releases/tag/v1.0.0-kicad-10.0.8>
-- Release ZIP: 25,943,827 bytes, SHA-256
-  `d8d38eb60e5d2dd0e87f07bab33153b2aa2d3ca47ac051c59e21db77eb0d16c3`
+- Release ZIP: 25,943,948 bytes, SHA-256
+  `4862c1ba6e13aac22e2f47f016668129ddfb8a272c35f006e818fab84413b7cb`
 - Distribution source: `Sovichea/kicad-scene-library`, branch `main`,
   deployed by `.github/workflows/pages.yml`.
 

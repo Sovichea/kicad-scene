@@ -68,15 +68,15 @@ library. Evidence is in
   compressed transfer is 746,335 bytes; two component selections reach
   1,078,757 bytes. Desktop and mobile Chrome runs have zero errors and exercise
   search, pagination, SVG preview, copyable IDs and native export.
-- Release `v1.0.0-kicad-10.0.8`: offline ZIP 25,943,827 bytes, SHA-256
-  `d8d38eb60e5d2dd0e87f07bab33153b2aa2d3ca47ac051c59e21db77eb0d16c3`.
+- Release `v1.0.0-kicad-10.0.8`: offline ZIP 25,943,948 bytes, SHA-256
+  `4862c1ba6e13aac22e2f47f016668129ddfb8a272c35f006e818fab84413b7cb`.
   The downloaded ZIP hash matches, all 527 catalog entries verify and the
   extracted package retrieves objects without the 1.177 GB extracted catalog.
 - Licensing: CC BY-SA 4.0 with the KiCad Libraries Exception, attribution,
   upstream license text and Brotli decoder notices are included in the
   distribution repository.
-- Implementation commit `7754498`; distribution commits `3c74884` and
-  `c5e020d`.
+- Implementation commit `7754498`; distribution commits `3c74884`,
+  `c5e020d` and `2cf3370`.
 - Next: freeze Task B+. Do not start Task C.
 
 ## Electromechanical stabilization

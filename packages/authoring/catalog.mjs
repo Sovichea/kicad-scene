@@ -15,7 +15,7 @@ export const Catalog=(function catalogModule(topNodes,tag){
     for(const k of new Set(nodes.map(tag).filter(k=>!geom.has(k)&&k!=="property"&&k!=="extends")))attrs.set(k,nodes.filter(n=>tag(n)===k));
    }
    const name=o.name;body=body.map(n=>{if(tag(n)!=="symbol")return n;let suffix=parseName(n).match(/_(\d+)_(\d+)$/);if(!suffix)throw Error("invalid unit name");return rename(n,name+suffix[0])});
-   return {object:o,definition:`(symbol ${JSON.stringify(o.id)} ${[...attrs.values()].flat().concat([...props.values()],body).join("\n")})`};
+   return {object:o,definition:`(symbol ${JSON.stringify(o.id)} ${[...attrs.values()].flat().concat([...props.values()],body).join("\n")})`,chain:chain.map(x=>({id:x.id,text:x.native.text}))};
   }
   footprint(id){return this.object("footprints",id)}
   pair(symbolId,footprintId){const s=this.symbol(symbolId),f=this.footprint(footprintId),pins=new Set(s.object.geometry.pin_numbers.filter(Boolean)),pads=new Set(f.geometry.pads.filter(p=>p.number&&p.layers.some(l=>l==="*.Cu"||l.endsWith(".Cu"))).map(p=>p.number));return {...s,footprint:f,parity:{missing:[...pins].filter(n=>!pads.has(n)).sort(),extra:[...pads].filter(n=>!pins.has(n)).sort()}}}

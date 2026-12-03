@@ -13,8 +13,15 @@ await fs.mkdir(outDir, {recursive: true});
 const browser = await chromium.launch({executablePath: chromePath, headless: true});
 const report = {schema: 'library-browser-validation/1', url, desktop: {}, mobile: {}, console: [], errors: []};
 
+async function download(page, selector) {
+  const [item] = await Promise.all([page.waitForEvent('download'), page.click(selector)]);
+  const file = await item.path();
+  if (!file) throw new Error('download path is unavailable');
+  return {name: item.suggestedFilename(), text: await fs.readFile(file, 'utf8')};
+}
+
 async function run(viewport, label, screenshot) {
-  const context = await browser.newContext({viewport, deviceScaleFactor: 1});
+  const context = await browser.newContext({viewport, deviceScaleFactor: 1, permissions: ['clipboard-read', 'clipboard-write']});
   const page = await context.newPage();
   const consoleErrors = [];
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
@@ -57,6 +64,7 @@ async function run(viewport, label, screenshot) {
     hasSvg: !!document.querySelector('#preview svg'),
     resources: performance.getEntriesByType('resource').map(entry => ({name: entry.name, transferSize: entry.transferSize, encodedBodySize: entry.encodedBodySize, decodedBodySize: entry.decodedBodySize, duration: entry.duration})),
   }));
+  const footprintExport = await download(page, '#export-native');
   await page.click('.tab[data-kind="symbol"]');
   await page.fill('#search', 'ATmega328P-P');
   await page.waitForFunction(() => document.querySelector('#results .result .id')?.textContent === 'MCU_Microchip_ATmega:ATmega328P-P', null, {timeout: 30000});
@@ -70,9 +78,21 @@ async function run(viewport, label, screenshot) {
     hasSvg: !!document.querySelector('#preview svg'),
     resources: performance.getEntriesByType('resource').map(entry => ({name: entry.name, transferSize: entry.transferSize, encodedBodySize: entry.encodedBodySize, decodedBodySize: entry.decodedBodySize, duration: entry.duration})),
   }));
+  const symbolExport = await download(page, '#export-native');
+  await page.click('#copy-id');
+  await page.waitForFunction(() => document.querySelector('#status')?.textContent?.startsWith('Copied '), null, {timeout: 30000});
+  const copyStatus = await page.textContent('#status');
+  await page.fill('#search', '74xx:7400');
+  await page.waitForFunction(() => document.querySelector('#results .result .id')?.textContent === '74xx:7400', null, {timeout: 30000});
+  await page.waitForTimeout(200);
+  await page.click('#results .result');
+  await page.waitForFunction(() => document.querySelector('#detail h2')?.textContent === '74xx:7400', null, {timeout: 30000});
+  await page.waitForSelector('#preview svg', {timeout: 30000});
+  const derived = await page.evaluate(() => ({title: document.querySelector('#detail h2')?.textContent, hasSvg: !!document.querySelector('#preview svg')}));
+  const derivedExport = await download(page, '#export-native');
   await page.screenshot({path: path.join(outDir, screenshot), fullPage: true});
   await context.close();
-  return {initial, nextPage, search, detail, second, consoleErrors};
+  return {initial, nextPage, search, detail, second, derived, footprintExport, symbolExport, derivedExport, copyStatus, consoleErrors};
 }
 
 report.desktop = await run({width: 1440, height: 1000}, 'desktop', 'browser-desktop.png');
@@ -102,5 +122,15 @@ for (const view of ['desktop', 'mobile']) {
 if (!report.desktop.detail.title?.startsWith('Resistor_SMD:R_0603')) throw new Error('unexpected resistor result: ' + report.desktop.detail.title);
 if (report.desktop.second.title !== 'MCU_Microchip_ATmega:ATmega328P-P') throw new Error('unexpected MCU result: ' + report.desktop.second.title);
 if (!report.desktop.nextPage.status?.startsWith('51-')) throw new Error('pagination did not advance: ' + report.desktop.nextPage.status);
+if (!report.desktop.copyStatus?.startsWith('Copied MCU_Microchip_ATmega:ATmega328P-P')) throw new Error('copy did not run: ' + report.desktop.copyStatus);
+if (!report.desktop.footprintExport.name.endsWith('.kicad_mod') || !report.desktop.footprintExport.text.includes('(footprint ')) throw new Error('footprint export is invalid');
+if (!report.desktop.symbolExport.name.endsWith('.kicad_sym') || !report.desktop.symbolExport.text.includes('(kicad_symbol_lib ') || !report.desktop.symbolExport.text.includes('(symbol "ATmega328P-P"')) throw new Error('symbol export is invalid');
+if (!report.desktop.derivedExport.text.includes('(symbol "74LS00"') || !report.desktop.derivedExport.text.includes('(symbol "7400"')) throw new Error('derived symbol export is missing its base definition');
+for (const view of ['desktop', 'mobile']) {
+  for (const key of ['footprintExport', 'symbolExport', 'derivedExport']) {
+    const item = report[view][key];
+    report[view][key] = {name: item.name, bytes: item.text.length};
+  }
+}
 await fs.writeFile(path.join(outDir, 'network-report.json'), JSON.stringify(report, null, 1) + '\n', 'utf8');
-console.log(JSON.stringify({desktop: {initial: report.desktop.initial, nextPage: report.desktop.nextPage, search: report.desktop.search, detail: report.desktop.detail, second: report.desktop.second, catalogRequests: report.desktop.catalogRequests, transfer: report.desktop.catalogTransferBytes}, mobile: {catalogRequests: report.mobile.catalogRequests, transfer: report.mobile.catalogTransferBytes}, errors: report.errors}, null, 2));
+console.log(JSON.stringify({desktop: {initial: report.desktop.initial, nextPage: report.desktop.nextPage, search: report.desktop.search, detail: report.desktop.detail, second: report.desktop.second, derived: report.desktop.derived, copyStatus: report.desktop.copyStatus, exports: {footprint: report.desktop.footprintExport, symbol: report.desktop.symbolExport, derived: report.desktop.derivedExport}, catalogRequests: report.desktop.catalogRequests, transfer: report.desktop.catalogTransferBytes}, mobile: {catalogRequests: report.mobile.catalogRequests, transfer: report.mobile.catalogTransferBytes}, errors: report.errors}, null, 2));

@@ -135,7 +135,7 @@ downloads only its library or shard. The full report and retrieval tables are in
 
 The catalog is deployed at <https://sovichea.github.io/kicad-scene-library/> from
 the separate `Sovichea/kicad-scene-library` repository. Release
-`v1.0.0-kicad-10.0.8` carries the 25,943,827-byte offline ZIP and its
+`v1.0.0-kicad-10.0.8` carries the 25,943,948-byte offline ZIP and its
 `SHA256SUMS`. Public Chrome tests, all 38,379 package objects, the full renderer
 sweep, the compressed authoring suite and native KiCad sensor acceptance pass.
 

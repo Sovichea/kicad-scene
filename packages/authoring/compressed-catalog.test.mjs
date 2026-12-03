@@ -115,6 +115,7 @@ test('compressed reader opens, verifies and lazily resolves a symbol chain', asy
   assert.match(alias.definition, /^\(symbol "Test:Alias"/);
   assert.match(alias.definition, /\(property "Value" "Alias"/);
   assert.ok(alias.definition.includes('(symbol "Alias_1_1"'), 'inherited unit names must be rebased');
+  assert.deepEqual(alias.chain.map(entry => entry.id), ['Test:Gate', 'Test:Alias']);
   assert.equal((await catalog.object('symbol', 'Test:Gate')).id, 'Test:Gate');
   assert.equal((await catalog.object('footprint', 'Test:Demo')).id, 'Test:Demo');
   assert.equal((await catalog.footprint('Test:Demo')).id, 'Test:Demo');
