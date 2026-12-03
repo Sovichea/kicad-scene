@@ -218,4 +218,4 @@ Limitations: no automatic placement or topology optimizer; no arbitrary nested/r
 
 ## Task C/D: SVG-first greenfield increment
 
-Added scene/2 primitive preview and explicit PCB authoring adapter using the pinned public catalog. The buck-converter fixture shares electrical intent across schematic and PCB. Independent geometry acceptance and full renderer/native parity are pending. No native project generated. See `experiments/buck-converter/README.md`.
+Added scene/2 primitive preview and explicit PCB authoring adapter using the pinned public catalog. The buck-converter fixture shares electrical intent across schematic and PCB. Independent modeled geometry acceptance passed at `e70a319`: seven nets, 36/36 pad links, zero findings, 14 components, 44 physical pad records, 41 tracks, nine added vias and one explicit ground region. The schematic uses the same intent and has 34 connected pins, one NC and zero crossings. Full renderer/native parity, general routing and native PCB generation remain pending. No native project generated. See `experiments/buck-converter/README.md` and `report.json`.

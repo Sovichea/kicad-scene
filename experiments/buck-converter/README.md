@@ -14,3 +14,7 @@ python experiments/buck-converter/check.py outputs/buck/audit.json
 ```
 
 NumPy and Shapely >=2 required. The same command accepts a local compressed package directory. The independent auditor measures physical contact, clearance, placement and connectivity. All findings are unresolved until measured clean. Renderer output is a preview; conservative roundrect/oval pad envelopes, native rule parity, full zone fill, silk and drill checks, 3D, thermal and electrical verification remain limited or unimplemented. No fabrication approval. No general autorouter, arbitrary pad shape support or native export.
+
+## Measured acceptance
+
+Commit `e70a319` was tested by the [Greenfield PCB benchmark](https://github.com/Sovichea/kicad-scene/actions/runs/47062949121). The artifact `buck-geometry` contains the exact schematic/top/ground-plane SVGs, board model, scene snapshot, intent, and independent audit. All seven named nets are single connected components, with 36/36 required pad links, zero modeled geometry findings, zero source-pad observations, and zero fixed placement overlaps. The schematic has 35 physical pins, 34 connected and one deliberate NC, 57 wire segments and zero crossings. Both PCB views report zero renderer warnings. See `report.json` for identities and SVG hashes. The renderer reproducibility gate initially failed because the checked-in generated module was not byte-identical to TypeScript output; the generated files have been synchronized without changing their rendering semantics.

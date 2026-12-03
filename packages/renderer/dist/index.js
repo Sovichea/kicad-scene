@@ -409,55 +409,76 @@ export function renderLibraryObject(object, options = {}) {
         d.warn('no visible geometry');
     return d.finish(object.id, num(options.padding ?? (object.kind === 'symbol' ? 1 : .6)));
 }
-
-export function renderScene(scene,options={}) {
-  if(scene.schema!=='kicad-scene/2'||!Array.isArray(scene.docs))throw Error('unsupported scene schema');
-  if(scene.errors?.length)throw Error('scene contains parse errors');
-  const doc=options.document?scene.docs.find(x=>x.name===options.document):scene.docs.length===1?scene.docs[0]:undefined;
-  if(!doc)throw Error('select an existing scene document');
-  const palette=options.theme==='dark'?PALETTES.dark:PALETTES.light;
-  const d=new Drawing(palette),board=doc.kind==='board',layers=options.layers??(board?['F.Cu','F.SilkS','Edge.Cuts']:['schematic']);
-  const matches=(item)=>!board||!item.layer||layers.some(l=>item.layer.split(',').some(x=>matchesLayer(x,l)));
-  const colour=(item)=>board?layerColor(layers.find(l=>item.layer?.split(',').some(x=>matchesLayer(x,l)))??item.layer??'',palette):item.kind==='wire'||item.kind==='junction'?palette.pin:palette.symbol;
-  const rank=(item)=>item.kind==='zone'||item.kind==='keepout'?0:item.kind==='track'||item.kind==='wire'?1:item.kind==='pad'||item.kind==='via'?2:item.kind==='text'||item.text?4:3;
-  const drills=[];
-  for(const item of [...doc.items].sort((a,b)=>rank(a)-rank(b))){
-    if((item.hidden&&!options.showHidden)||(!matches(item)&&!item.meta?.library_graphics))continue;
-    d.guard(item.uid,()=>d.group('data-item="'+esc(item.uid)+'"'+(item.net?' data-net="'+esc(item.net)+'"':''),()=>{
-      const c=colour(item),m=item.meta??{},box=item.box;
-      if(m.library_graphics){
-        const t=transform(point(m.origin),num(m.angle??0));
-        for(const n of m.library_graphics){
-          const l=String(val(n,'layer'));if(!layers.includes(l)||n[0]==='fp_text')continue;
-          d.guard(item.uid+' '+n[0],()=>graphic(d,n,t,layerColor(l,palette),palette.bg,.12,num(m.angle??0)));
-        }
-      }
-      if(item.kind==='zone'&&m.explicit_copper&&Array.isArray(m.rings)){
-        const rings=m.rings.map((ring)=>ring.map(point));
-        d.bound(rings.flat());d.parts.push('<path d="'+rings.map((ps)=>'M '+ps.map(fmt).join(' L ')+' Z').join(' ')+'" fill="'+c+'" fill-opacity=".35" fill-rule="evenodd" stroke="'+c+'" stroke-width=".12"/>');
-      }else for(const p of item.prims??[]){
-        if(p.t==='s')d.line(point(p.a),point(p.b),c,Math.max(.035,num(p.w??0)));
-        else if(p.t==='p'&&p.pts){
-          const fill=['pad','via'].includes(item.kind)?c:'none';
-          const outline=item.kind==='zone'||item.kind==='keepout';
-          if(outline)d.warn('native zone/keepout shown as outline, not filled copper');
-          d.poly(p.pts.map(point),c,fill==='none'?Math.max(.06,num(p.w??0)):0,fill,!!p.c,outline);
-        }else d.warn('unsupported scene primitive '+p.t);
-      }
-      if(item.kind==='junction')d.circle(point(m.at),positive(m.radius??.35),c,0,c);
-      else if(item.kind==='no_connect'){const [x,y]=point(m.at);d.line([x-.5,y-.5],[x+.5,y+.5],c,.16);d.line([x-.5,y+.5],[x+.5,y-.5],c,.16);}
-      if(item.text&&options.showFields!==false){
-        const p=m.anchor?point(m.anchor):[(box[0]+box[2])/2,(box[1]+box[3])/2];
-        d.text(item.text,p,num(item.size??1),num(item.angle??0),palette.text,m.hjust==='left'?'start':m.hjust==='right'?'end':'middle',m.vjust==='top'?'top':m.vjust==='bottom'?'bottom':'middle',!!m.bold,!!m.italic);
-      }
-      if(board&&options.showDrills!==false&&num(m.drill??0)>0){
-        if(m.drill_oval)d.warn('oval scene drill shown as circular approximation');
-        drills.push({at:point(m.center??m.at),r:num(m.drill)/2});
-      }
-      if(!item.prims?.length&&!item.text&&!m.library_graphics&&!['footprint','symbol','junction','no_connect','sheet'].includes(item.kind))d.warn('no geometry for '+item.kind);
-    }));
-  }
-  for(const hole of drills)d.circle(hole.at,hole.r,palette.bg,0,palette.bg);
-  if(d.minX===Infinity)d.warn('no visible geometry');
-  return d.finish(scene.project+' / '+doc.name,num(options.padding??1));
+export function renderScene(scene, options = {}) {
+    if (scene.schema !== 'kicad-scene/2' || !Array.isArray(scene.docs))
+        throw Error('unsupported scene schema');
+    if (scene.errors?.length)
+        throw Error('scene contains parse errors');
+    const doc = options.document ? scene.docs.find(x => x.name === options.document) : scene.docs.length === 1 ? scene.docs[0] : undefined;
+    if (!doc)
+        throw Error('select an existing scene document');
+    const palette = options.theme === 'dark' ? PALETTES.dark : PALETTES.light;
+    const d = new Drawing(palette), board = doc.kind === 'board', layers = options.layers ?? (board ? ['F.Cu', 'F.SilkS', 'Edge.Cuts'] : ['schematic']);
+    const matches = (item) => !board || !item.layer || layers.some(l => item.layer.split(',').some(x => matchesLayer(x, l)));
+    const colour = (item) => board ? layerColor(layers.find(l => item.layer?.split(',').some(x => matchesLayer(x, l))) ?? item.layer ?? '', palette) : item.kind === 'wire' || item.kind === 'junction' ? palette.pin : palette.symbol;
+    const rank = (item) => item.kind === 'zone' || item.kind === 'keepout' ? 0 : item.kind === 'track' || item.kind === 'wire' ? 1 : item.kind === 'pad' || item.kind === 'via' ? 2 : item.kind === 'text' || item.text ? 4 : 3;
+    const drills = [];
+    for (const item of [...doc.items].sort((a, b) => rank(a) - rank(b))) {
+        if ((item.hidden && !options.showHidden) || (!matches(item) && !item.meta?.library_graphics))
+            continue;
+        d.guard(item.uid, () => d.group('data-item="' + esc(item.uid) + '"' + (item.net ? ' data-net="' + esc(item.net) + '"' : ''), () => {
+            const c = colour(item), m = item.meta ?? {}, box = item.box;
+            if (m.library_graphics) {
+                const t = transform(point(m.origin), num(m.angle ?? 0));
+                for (const n of m.library_graphics) {
+                    const l = String(val(n, 'layer'));
+                    if (!layers.includes(l) || n[0] === 'fp_text')
+                        continue;
+                    d.guard(item.uid + ' ' + n[0], () => graphic(d, n, t, layerColor(l, palette), palette.bg, .12, num(m.angle ?? 0)));
+                }
+            }
+            if (item.kind === 'zone' && m.explicit_copper && Array.isArray(m.rings)) {
+                const rings = m.rings.map((ring) => ring.map(point));
+                d.bound(rings.flat());
+                d.parts.push('<path d="' + rings.map((ps) => 'M ' + ps.map(fmt).join(' L ') + ' Z').join(' ') + '" fill="' + c + '" fill-opacity=".35" fill-rule="evenodd" stroke="' + c + '" stroke-width=".12"/>');
+            }
+            else
+                for (const p of item.prims ?? []) {
+                    if (p.t === 's')
+                        d.line(point(p.a), point(p.b), c, Math.max(.035, num(p.w ?? 0)));
+                    else if (p.t === 'p' && p.pts) {
+                        const fill = ['pad', 'via'].includes(item.kind) ? c : 'none';
+                        const outline = item.kind === 'zone' || item.kind === 'keepout';
+                        if (outline)
+                            d.warn('native zone/keepout shown as outline, not filled copper');
+                        d.poly(p.pts.map(point), c, fill === 'none' ? Math.max(.06, num(p.w ?? 0)) : 0, fill, !!p.c, outline);
+                    }
+                    else
+                        d.warn('unsupported scene primitive ' + p.t);
+                }
+            if (item.kind === 'junction')
+                d.circle(point(m.at), positive(m.radius ?? .35), c, 0, c);
+            else if (item.kind === 'no_connect') {
+                const [x, y] = point(m.at);
+                d.line([x - .5, y - .5], [x + .5, y + .5], c, .16);
+                d.line([x - .5, y + .5], [x + .5, y - .5], c, .16);
+            }
+            if (item.text && options.showFields !== false) {
+                const p = m.anchor ? point(m.anchor) : [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
+                d.text(item.text, p, num(item.size ?? 1), num(item.angle ?? 0), palette.text, m.hjust === 'left' ? 'start' : m.hjust === 'right' ? 'end' : 'middle', m.vjust === 'top' ? 'top' : m.vjust === 'bottom' ? 'bottom' : 'middle', !!m.bold, !!m.italic);
+            }
+            if (board && options.showDrills !== false && num(m.drill ?? 0) > 0) {
+                if (m.drill_oval)
+                    d.warn('oval scene drill shown as circular approximation');
+                drills.push({ at: point(m.center ?? m.at), r: num(m.drill) / 2 });
+            }
+            if (!item.prims?.length && !item.text && !m.library_graphics && !['footprint', 'symbol', 'junction', 'no_connect', 'sheet'].includes(item.kind))
+                d.warn('no geometry for ' + item.kind);
+        }));
+    }
+    for (const hole of drills)
+        d.circle(hole.at, hole.r, palette.bg, 0, palette.bg);
+    if (d.minX === Infinity)
+        d.warn('no visible geometry');
+    return d.finish(scene.project + ' / ' + doc.name, num(options.padding ?? 1));
 }
