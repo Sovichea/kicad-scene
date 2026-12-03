@@ -25,11 +25,11 @@ jobs:
       - name: Retrieve pinned catalog and compose board
         run: |
           mkdir -p outputs
-          node experiments/buck-converter/generate.mjs https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ outputs/buck
+          node demo/buck-converter/generate.mjs https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ outputs/buck
       - name: Independent geometry gate
         run: |
           python experiments/routing-aware-layout/geometry_route.py audit outputs/buck/board.json -o outputs/buck/audit.json
-          python experiments/buck-converter/check.py outputs/buck/audit.json
+          python demo/buck-converter/check.py outputs/buck/audit.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -99,6 +99,7 @@ def audit(b):
         while parent[a]!=a:parent[a]=parent[parent[a]];a=parent[a]
         return a
     def union(a,z):parent[find(a)]=find(z)
+    strict=b['rules'].get('strict_pad_checks',False)
     edge=shape(b['outline']).buffer(-b['rules']['edge_clearance_mm']);ks=[(k,shape(k['shape'])) for k in b['keepouts']]
     maxc=max([b['rules']['clearance_mm'],*b['rules']['net_clearance_mm'].values()])
     for l,items in out.items():
@@ -109,7 +110,7 @@ def audit(b):
                 if bridge in bridges:union(u,bridges[bridge])
                 else:bridges[bridge]=u
             if kind=='pad' and n is not None:term[id].append(u)
-            if kind!='pad' and (not edge.buffer(1e-6).covers(g) or any(l in k['layers'] and g.intersects(s) for k,s in ks)):
+            if (kind!='pad' or strict) and (not edge.buffer(1e-6).covers(g) or any(l in k['layers'] and g.intersects(s) for k,s in ks)):
                 findings.append(['edge_or_keepout',l,id])
             for j in tree.query(g.buffer(maxc+tol)):
                 j=int(j)
@@ -118,7 +119,7 @@ def audit(b):
                 if n==n2 and n is not None:
                     if d<1e-7:union(u,(l,j))
                     continue
-                if n==n2 and n is None:continue
+                if n==n2 and n is None and not strict:continue
                 c=clearance(b,n,n2)
                 if d<c-tol or d<1e-7:
                     rec=['short' if d<1e-7 else 'clearance',l,*sorted([id,id2])]
@@ -127,7 +128,7 @@ def audit(b):
     for i,(id,g,k) in enumerate(hs):
         for j in tree.query(g.buffer(hc+tol)):
             j=int(j)
-            if j<=i or k==hs[j][2]=='pad':continue
+            if j<=i or (k==hs[j][2]=='pad' and not strict):continue
             if g.distance(hs[j][1])<hc-tol:findings.append(['hole',*sorted([id,hs[j][0]])])
     fixed=[]
     for a,z in itertools.combinations(b['parts'],2):

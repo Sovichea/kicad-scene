@@ -1,0 +1,49 @@
+name: Compact radio demo
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'demo/brd4270b/compact/**'
+      - 'packages/authoring/**'
+      - 'packages/renderer/**'
+      - 'experiments/routing-aware-layout/**'
+      - '.github/workflows/compact-radio.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  radio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e . numpy 'shapely>=2,<3'
+      - name: Compile and test routing kernel
+        working-directory: experiments/routing-aware-layout
+        run: |
+          g++ -O3 -shared -fPIC corridor.cpp -o corridor.so
+          python -m unittest -v test_geometry_v11.py test_branches.py
+      - name: Compile missing component definitions
+        run: |
+          kicad-scene library build --symbols demo/brd4270b/compact/library/symbols --footprints demo/brd4270b/compact/library/footprints --output outputs/radio-local --source-version compact-radio-local
+          kicad-scene library verify outputs/radio-local
+      - name: Compose
+        run: node demo/brd4270b/compact/generate.mjs https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ outputs/radio-local/api/v1 outputs/radio
+      - name: Route and audit
+        run: python experiments/routing-aware-layout/route_board.py outputs/radio/board.json outputs/radio/intent.json outputs/radio/routed.json outputs/radio/routing-report.json
+      - name: Render exact resulting geometry
+        run: node demo/brd4270b/compact/generate.mjs https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ outputs/radio-local/api/v1 outputs/radio render
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compact-radio
+          path: outputs/radio/
+          if-no-files-found: warn
+      - name: Acceptance
+        run: python -c "import json; r=json.load(open('outputs/radio/routing-report.json')); assert r['status']=='accepted', r['status']"

@@ -1,0 +1,25 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {createHash} from 'node:crypto';
+import {brotliDecompressSync} from 'node:zlib';
+import {openCompressedCatalog,createHttpSource} from '../../../packages/authoring/compressed-catalog.mjs';
+import {openCompressedCatalogNode} from '../../../packages/authoring/compressed-catalog-node.mjs';
+import {openCatalog} from '../../../packages/authoring/catalog-node.mjs';
+import {boardToScene} from '../../../packages/authoring/pcb.mjs';
+import {renderScene} from '../../../packages/renderer/dist/index.js';
+import {compose} from './compose.mjs';
+const [source,custom,dest,mode]=process.argv.slice(2);
+if(!source||!custom||!dest)throw Error('usage: node generate.mjs <catalog URL/directory> <local compiled catalog api/v1> <output directory> [render]');
+const remote=/^https?:\/\//.test(source)?await openCompressedCatalog(createHttpSource(source.endsWith('/')?source:source+'/'),{decompress:b=>new Uint8Array(brotliDecompressSync(b,{maxOutputLength:64*1024*1024})),sha256:b=>createHash('sha256').update(b).digest('hex'),libraryCacheSize:12}):await openCompressedCatalogNode(source,{libraryCacheSize:12});
+if(remote.manifest.package_id!=='2775124082b4807012d6111788fac5283e4b1179f059afcdbffa5057322c3810')throw Error('unexpected package');
+const a=await compose(remote,openCatalog(custom));await fs.mkdir(dest,{recursive:true});
+const write=(n,v)=>fs.writeFile(path.join(dest,n),typeof v==='string'?v:JSON.stringify(v,null,2)+'\n');
+if(mode==='render'){
+ const model=JSON.parse(await fs.readFile(path.join(dest,'routed.json'),'utf8')),scene=boardToScene(model,a.board.objects,a.board.title);
+ await write('scene.json',scene);
+ for(const [name,layers] of Object.entries({top:['F.Cu','F.Fab','F.SilkS','Edge.Cuts'],bottom:['B.Cu','Edge.Cuts'],ground:['In1.Cu','Edge.Cuts'],power:['In2.Cu','Edge.Cuts']})){
+   const r=renderScene(scene,{layers,showFields:name==='top'});await write(name+'.svg',r.svg);await write(name+'-warnings.json',r.warnings);
+ }
+}else{
+ await write('board.json',a.board.model);await write('intent.json',{parts:a.parts,rfNets:a.rfNets,planes:{GND:'In1.Cu',VMCU:'In2.Cu'},header:a.header});await write('schematic.svg',a.schematic);await write('schematic-report.json',a.schematicReport);await write('placement.svg',a.preview.svg);
+}

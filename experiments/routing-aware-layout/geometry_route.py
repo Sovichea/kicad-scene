@@ -18,15 +18,16 @@ def bind(path):
 
 def prepare(b,i):
     validate(b)
-    if i['schema']!='pcb-route-intent/1' or i['baseline_digest']!=digest(b):raise ValueError('unsupported or stale intent')
+    branch=i['schema']=='pcb-route-branch/1'
+    if i['schema'] not in ('pcb-route-intent/1','pcb-route-branch/1') or i['baseline_digest']!=digest(b):raise ValueError('unsupported or stale intent')
     n=i['net'];pads=[p for p in b['pads'] if p['net']==n]
-    if n not in b['nets'] or len(pads)!=2 or set(i['terminals'])!={p['id'] for p in pads} or len(i['terminals'])!=2:raise ValueError('exact two-terminal net required')
+    if n not in b['nets'] or len(i['terminals'])!=2 or len(set(i['terminals']))!=2 or not set(i['terminals'])<={p['id'] for p in pads} or (not branch and len(pads)!=2):raise ValueError('invalid route terminal pair')
     if any(z['net']==n for z in b['regions']):raise ValueError('target net has protected copper region')
     if n in i['protected_nets']:raise ValueError('protected net')
     active=i['active_layers'];ls=b['layers']
     if not 1<=len(active)<=3 or len(set(active))!=len(active) or not set(active)<=set(ls):raise ValueError('unsupported active layer count')
     if set(active)&set(i['protected_layers']) or not set(i['protected_layers'])<=set(ls):raise ValueError('protected or unknown layer')
-    if any(t['net']==n and t['layer'] not in active for t in b['tracks']):raise ValueError('target has copper on protected/inactive layer')
+    if not branch and any(t['net']==n and t['layer'] not in active for t in b['tracks']):raise ValueError('target has copper on protected/inactive layer')
     if not set(i['protected_nets'])<=set(b['nets']):raise ValueError('unknown protected net')
     for k in ('width_mm','grid_mm','max_length_mm','via_diameter_mm','via_drill_mm'):positive(i[k])
     if i['via_diameter_mm']<=i['via_drill_mm'] or i['grid_mm']>.25 or type(i['max_vias'])!=int or i['max_vias']<0:raise ValueError('invalid routing dimensions/budget')
@@ -51,7 +52,11 @@ def compact(points):
     return out
 
 def run(base,i,kernel):
-    pads,costs=prepare(base,i);before=audit(base);n=i['net'];b=copy.deepcopy(base);b['tracks']=[t for t in b['tracks'] if t['net']!=n];b['vias']=[v for v in b['vias'] if v['net']!=n]
+    pads,costs=prepare(base,i);before=audit(base);n=i['net'];b=copy.deepcopy(base);branch=i['schema']=='pcb-route-branch/1'
+    if not branch:
+        b['tracks']=[t for t in b['tracks'] if t['net']!=n];b['vias']=[v for v in b['vias'] if v['net']!=n]
+    elif any(set(i['terminals'])<=set(g) for g in before['nets'][n]['groups']):
+        return base,{'schema':'pcb-route-report/1','status':'accepted','reason':'already connected','net':n,'candidate_digest':digest(base)}
     report={'schema':'pcb-route-report/1','baseline_digest':digest(base),'intent_digest':digest(i),'status':'blocked','net':n,'scope':'explicit two-terminal route; immutable regions and unrelated objects; geometry only'}
     def blocked(reason):return base,{**report,'reason':reason,'candidate_digest':digest(base)}
     active=i['active_layers'];step=i['grid_mm'];w=i['width_mm'];vd=i['via_diameter_mm'];dr=i['via_drill_mm'];x0,y0,x1,y1=i['region_mm'];W=math.floor((x1-x0)/step+1e-8)+1;H=math.floor((y1-y0)/step+1e-8)+1;N=W*H
@@ -109,7 +114,7 @@ def run(base,i,kernel):
                 emit(path[-1][2],piece);length=sum(math.dist(t['a'],t['b']) for t in ts)
                 if length>i['max_length_mm']:break
                 cand={**b,'tracks':b['tracks']+ts,'vias':b['vias']+vs};after=audit(cand)
-                if after['nets'][n]['components']!=1 or any(after['nets'][q]!=before['nets'][q] for q in b['nets'] if q!=n) or any(x not in before['findings'] for x in after['findings']) or after['baseline_pad_findings']!=before['baseline_pad_findings'] or after['fixed_overlap']!=before['fixed_overlap']:break
+                if (not any(set(i['terminals'])<=set(g) for g in after['nets'][n]['groups']) if branch else after['nets'][n]['components']!=1) or (branch and after['nets'][n]['components']>=before['nets'][n]['components']) or any(after['nets'][q]!=before['nets'][q] for q in b['nets'] if q!=n) or any(x not in before['findings'] for x in after['findings']) or after['baseline_pad_findings']!=before['baseline_pad_findings'] or after['fixed_overlap']!=before['fixed_overlap']:break
                 choices.append((cost,length,len(vs),cand,after));break
     if not choices:return blocked('bounded search or independent geometry gate rejected all routes')
     cost,length,nv,cand,after=min(choices,key=lambda x:x[:3]);return cand,{**report,'status':'accepted','candidate_digest':digest(cand),'cost':cost,'length_mm':length,'vias':nv,'audit':after,'feasible_candidates':len(choices)}

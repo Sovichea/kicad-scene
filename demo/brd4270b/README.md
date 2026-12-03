@@ -144,3 +144,7 @@ The practical estimates include the initial reference notes and part/net table,
 one or two ERC/DRC iterations, the routing log and a few focused review zooms.
 They assume the agent keeps the generated `.kicad_sch` / `.kicad_pcb` out of
 its context and works through `parts.py`, `gen_*.py` and `kicad-scene`.
+
+## Compact breadboard revision
+
+See [compact](compact/README.md) for the new catalog-backed schematic/PCB workflow and current geometry acceptance status. This original native demo remains the reproducible baseline.

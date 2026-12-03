@@ -1,6 +1,3 @@
-import json,sys
+import runpy
 from pathlib import Path
-r=json.loads(Path(sys.argv[1]).read_text())
-print(json.dumps(r,indent=2))
-if r["joined_links"]!=r["required_links"] or r["findings"] or r["baseline_pad_findings"] or r["fixed_overlap"]:
-    raise SystemExit("PCB geometry acceptance failed")
+runpy.run_path(str(Path(__file__).resolve().parents[2] / 'demo/buck-converter/check.py'), run_name='__main__')

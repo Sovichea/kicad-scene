@@ -214,3 +214,7 @@ Added scene/2 primitive preview and explicit PCB authoring adapter using the pin
 ## Mainline integration
 
 The agent-native development work is integrated into `main`. Retain the historical branches. The active tree uses standalone public fixtures and generic geometry contracts. The buck-converter benchmark is the next shared authoring acceptance case; native verification and full production coverage remain separate gates.
+
+## Compact radio redesign and demo promotion
+
+The buck converter is now a canonical demo under `demo/buck-converter/`. The compact radio revision uses a 21.4 × 53 mm outline, two underside headers on a 17.78 mm span, 0201 RF matching and 0402 other passives. Added a bounded branch-routing transaction and opt-in stricter authored-pad geometry checks. Full radio acceptance is pending measured CI; do not treat an incomplete candidate as a validated PCB.

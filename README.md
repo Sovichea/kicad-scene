@@ -26,6 +26,11 @@ DRC with zero errors and zero unconnected items. The demo README also records
 the measured review cost (43 tokens for the schematic index, 48 for the board
 index) and an authoring-token estimate.
 
+### Additional demos
+
+- [24 V to 3.3 V / 2 A buck converter](demo/buck-converter/README.md): shared schematic and PCB intent, verified geometry and SVG outputs.
+- [Compact 915 MHz breadboard radio](demo/brd4270b/compact/README.md): catalog-backed redesign with underside headers and bounded multi-terminal routing; acceptance measured separately.
+
 ## Install
 
 ```powershell
@@ -390,4 +395,4 @@ The optional generic geometry audit and bounded routing transactions are isolate
 
 The [architecture plan](docs/AGENT-NATIVE-ARCHITECTURE.md) introduces independent library, schematic, layout, native and viewer boundaries without relocating the existing read-only core. The [static library compiler](docs/LIBRARY-COMPILER.md) is implemented: `kicad-scene library build --symbols <path> --footprints <path> --output outputs/library` and `kicad-scene library verify outputs/library`. It reads local libraries without running KiCad. The complete installed KiCad 10.0.8 corpus was validated: 22,911 symbols and 15,468 footprints, 1.177 GB extracted, 27.7 MB with Brotli. V1 is selected and stabilized; the [catalog evaluation](experiments/library-catalog-evaluation/decision.md) records the V2/V3 comparison. The compressed catalog is published at [KiCad Scene Library](https://sovichea.github.io/kicad-scene-library/), with searchable symbols and footprints, on-demand retrieval and offline packages. The [packaging evaluation](experiments/library-packaging/README.md) documents the distribution format. No hosted service is required for offline use.
 
-The [buck converter benchmark](experiments/buck-converter/README.md) exercises catalog retrieval, schematic authoring, explicit PCB composition, SVG previews and independent geometry checks. These are experimental authoring capabilities, not fabrication qualification.
+The [buck converter demo](demo/buck-converter/README.md) exercises catalog retrieval, schematic authoring, explicit PCB composition, SVG previews and independent geometry checks. These are experimental authoring capabilities, not fabrication qualification.
