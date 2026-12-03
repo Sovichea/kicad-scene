@@ -4,7 +4,7 @@ A dependency-light authoring layer outside the read-only scene engine. An agent 
 
 | Operation | Purpose |
 |---|---|
-| placeSymbol | Place and rotate a real library symbol at an explicit grid coordinate. |
+| placeSymbol | Place and rotate a real library symbol at an explicit grid coordinate; options support mirror x/y and body style. |
 | pin | Resolve a numbered pin endpoint after rotation. |
 | connect | Specify an orthogonal wire path belonging to an intended net. |
 | junction | Explicit branch node. |
@@ -20,4 +20,10 @@ A dependency-light authoring layer outside the read-only scene engine. An agent 
 
 Electrical coordinates are integer 50 mil grid units. Explicit field coordinates may be multiples of 0.25 grid unit (12.5 mil). Reference and value fields should sit close to the transformed visible body, with a compact aligned pair. Use explicit `placeField` calls when the default pair spacing or anchor is unsuitable. Keep local routes short and recognizable without reducing symbol size or replacing connections with labels. See the schematic skill's readability reference for visual acceptance criteria.
 
-This initial implementation supports cardinal rotations; mirroring and general symbol editing are not implemented. Its native KiCad serialization and renderer overlay have not yet been exercised in native KiCad. The separate verify.mjs module independently checks net partitions in serialized schematics. See the experiment for regeneration and verification.
+## Catalog and native edits
+
+`catalog-node.mjs` opens the manifest directory (`api/v1`), lazily reads descriptors, verifies SHA-256 and preserves native definitions. `Catalog.symbol(id)` resolves inheritance into an embedded definition; `pair(symbolId, footprintId)` reports numbered copper-pad parity (not electrical compatibility). Read the exact selected object; do not infer geometry from names. The manifest must come from a trusted verified compiler build. The browser-compatible catalog class accepts caller-provided read and digest functions.
+
+`placeSymbol(ref,x,y,angle,unit,{mirror:'x'|'y'|null,style:1})` supports cardinal rotations and pre-rotation reflections in the KiCad convention. Text in the SVG is compensated for reflection. Native plot parity is pending. `editNative(files, rootName, edits, intended, expectedNC)` performs explicit UUID-addressed top-level node replacements, rejects stale source nodes and verifies the resulting pin partitions. It returns new file strings; no automatic rerouting or file mutation. `moveField` provides a fine-grid field edit. The transaction preserves bytes outside replaced nodes, and symbol instance/pin UUIDs. Scope is the supported flat/one-level non-repeated hierarchy and grid-aligned native wire geometry; arbitrary legacy syntax, nested/repeated sheets, stacked physical pins and arbitrary semantic edits are not supported by this verifier. Source ERC and native netlist parity remain independent requirements.
+
+Run the `Schematic authoring` workflow or reproduce its commands. The standalone sensor fixture exercises the compiled catalog and mirrored connector, and existing scene lint/zoom/nearest consume the emitted native schematic. Findings are evidence for visual refinement, not automatically waived. Native KiCad acceptance remains pending.

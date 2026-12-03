@@ -13,7 +13,7 @@ Use native KiCad design files as the authority; kicad-scene is read-only. Discov
 
 ## Native composition
 
-Compose the electrical circuit as a visual explanation, not a packing of symbols. Read [readability](references/schematic/readability.md) before placing components. Where available, use the separate native schematic authoring layer (`packages/authoring/schematic.mjs`); discover its actual API first. The agent owns topology, positions, orientations, wire paths and field placement. Use an optimizer only for demonstrated geometric needs, not as a substitute for composition.
+Compose the electrical circuit as a visual explanation, not a packing of symbols. Read [readability](references/schematic/readability.md) before placing components. Where available, use the separate native schematic authoring layer (`packages/authoring/schematic.mjs`); discover its actual API first. The agent owns topology, positions, orientations, wire paths and field placement. Use verified catalog objects and resolved native definitions. For existing files use stale-safe UUID-targeted edits where the transaction verifier supports the hierarchy, and preserve unrelated bytes; never regenerate an existing design merely to move a field. Use an optimizer only for demonstrated geometric needs, not as a substitute for composition.
 
 1. Resolve actual library geometry and pin identities. Plan recognizable functional circuits before allocating sheet space.
 2. Place directly connected components close together, align relevant pins, and draw short orthogonal local wires. Reserve labels and hierarchical ports for meaningful interfaces. Never default to a label on every pin.

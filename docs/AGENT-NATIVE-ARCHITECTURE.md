@@ -14,7 +14,7 @@ Keep the Python package `kicad_scene` and CLI backward compatible while extracti
 | --- | --- | --- |
 | Core | `src/kicad_scene/{scene,geom,sexpr,sch,pcb,...}.py`, existing read-only review | Standard library; does not depend on authoring, hosted data or optional solvers |
 | Library | `src/kicad_scene/library.py`, first compiler | Standard library; versioned catalog contract; future preview adapter may consume core |
-| Schematic | Planned topology-to-schematic synthesis | Shared design and library contracts; no layout dependency |
+| Schematic | `packages/authoring/`, explicit topology-first primitives, catalog adapter and scoped native edit transactions (PoC) | Shared design and library contracts; no layout dependency |
 | Layout | `experiments/routing-aware-layout/`, frozen PoC | Shared geometry and intent contracts; optional numerical dependencies isolated |
 | Native | Existing `native.py` verification and experimental native exporter | Native import/export adapters and headless verification; core remains independently usable |
 | Viewer | `packages/renderer/`, browser-side library renderer; experimental PCB viewers | Consume versioned data; pure TypeScript/ES module, no runtime dependencies, does not own geometry or electrical decisions |
