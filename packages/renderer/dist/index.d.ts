@@ -67,3 +67,9 @@ export interface RenderResult {
 }
 /** No DOM, network, external fonts, native parsing or dependencies. */
 export declare function renderLibraryObject(object: LibraryObject, options?: RenderOptions): RenderResult;
+
+export interface ScenePrimitive {t:string;a?:Point;b?:Point;pts?:Point[];w?:number;c?:boolean;}
+export interface SceneItem {uid:string;kind:string;box:[number,number,number,number];layer?:string;prims?:ScenePrimitive[];meta?:Record<string,any>;net?:string;hidden?:boolean;text?:string;size?:number;angle?:number;}
+export interface SceneSnapshot {schema:string;project:string;errors?:string[];docs:{name:string;kind:string;items:SceneItem[]}[];}
+export interface SceneRenderOptions extends RenderOptions {document?:string;}
+export declare function renderScene(scene: SceneSnapshot, options?: SceneRenderOptions): RenderResult;

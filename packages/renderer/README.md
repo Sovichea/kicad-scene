@@ -52,3 +52,7 @@ python -m http.server 8000 --bind 127.0.0.1
 ```
 
 Open `http://127.0.0.1:8000/examples/preview.html` and select an individual compiled `items/*.json` object. The page renders the selected object only. Node tests compile native fixture symbols/footprints through the actual Python compiler in a temporary directory, verify that catalog, then exercise the browser module in Node. Local Chromium smoke tests additionally checked valid DOM SVG, unit/style switching, layer selection and themes with compiler-produced fixtures. Full official library visual coverage, native render parity, browser memory/network behavior at catalog scale and actual device latency remain pending. See [architecture](../../docs/AGENT-NATIVE-ARCHITECTURE.md).
+
+## Scene snapshot preview (Task C increment)
+
+`renderScene(scene,{document,layers,theme})` accepts full `kicad-scene/2` snapshots using shared Drawing primitives. Native zone outlines are not filled copper. Explicit region polygons may be rendered from the authored geometry model. Text and conservative pad envelopes are previews; native parity remains pending.

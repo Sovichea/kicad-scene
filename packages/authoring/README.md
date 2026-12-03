@@ -40,3 +40,7 @@ Run the `Schematic authoring` workflow or reproduce its commands. The standalone
 - Page-layout defaults cover A4, A3 and A2. Custom `.kicad_wks` support covers setup margins, rectangle, line, `tbtext` position, repeat, incrx and incry. Bitmap, polygon, image and full text styling are recorded as unsupported, not rendered.
 - The schematic serializer targets KiCad 10 native files. It does not claim pixel parity with eeschema plots.
 - Validation covers the declared page frame, title-block reservation, physical pin partitions, intentional no-connects, sheet-pin orientation and embedded definitions. It is not a general KiCad DRC or ERC replacement.
+
+## SVG-first PCB composition (Task D increment)
+
+`pcb.mjs` exposes `Board` and `boardToScene`: verified catalog footprint placement, numbered pad coverage, cardinal rotation, explicit tracks/vias/regions and a `pcb-geometry/1` to `kicad-scene/2` adapter. Roundrect/oval pad envelopes are conservative. Unsupported pad and courtyard shapes fail explicitly. The independent geometry audit is required. No automatic routing or native PCB export is provided.
