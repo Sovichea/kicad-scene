@@ -24,7 +24,7 @@ export function composeUno(base,plan,render,api){
  const sheets=[];
  {
  const s=sh("power"),{p,w,l,v,flag,nc,pl,put,port}=tools(s);
- s.block("DC input / 5 V regulator",8,10,82,43).block("3.3 V regulator",87,10,146,43).block("Automatic USB / VIN selection",8,48,82,87).block("Comparator supply",87,48,116,87).block("Power indicator",121,48,146,87);
+ s.block("DC input / 5 V regulator",10,10,82,43).block("3.3 V regulator",87,10,146,43).block("Automatic USB / VIN selection",10,48,82,87).block("Comparator supply",87,48,116,87).block("Power indicator",121,48,146,87);
  put("J1",17,23,0,[17,16]);put("D1",30,21,180,[30,15]);put("U3",49,21,0,[49,15]);put("C1",38,30,0,"right");put("C2",61,30,0,"right");put("C3",72,30,0,"right");
  w("PWRIN",p("J1",1),p("D1",2));w("VIN",p("D1",1),[38,21],p("U3",3));w("VIN",[38,21],p("C1",1));w("VIN",[38,21],[38,17],[40,17]);port("VIN",[40,17]);flag("VIN",[38,18]);
  w("+5V",p("U3",2),[61,21],[72,21],[78,21]);w("+5V",[61,21],p("C2",1));w("+5V",[72,21],p("C3",1));v("+5V",[78,21]);
@@ -55,10 +55,10 @@ export function composeUno(base,plan,render,api){
  }
  {
  const s=sh("mcu"),{p,w,l,v,nc,pl,put,port,gl}=tools(s);
- s.block("ATmega328P and local bypass",8,7,80,89).block("16 MHz resonator",82,19,110,52).block("Reset circuit",82,52,141,83);
- put("U1",50,50,0,[54,78,"start"]);put("C7",20,16,0,"right");put("C8",30,16,0,"right");put("C9",30,36,0,"right");put("J2",25,67,0,[25,60]);
- w("+5V",p("C7",1),[20,11],[30,11],[50,11],[52,11],p("U1",20));w("+5V",[30,11],p("C8",1));w("+5V",[50,11],p("U1",7));v("+5V",[40,11]);
- w("GND",p("C7",2),[20,21],[30,21],p("C8",2));v("GND",[25,21]);
+ s.block("ATmega328P and bypass",10,10,80,89,1).block("16 MHz resonator",82,19,110,52).block("Reset circuit",82,52,141,83);
+ put("U1",50,50,0,[54,78,"start"]);put("C7",20,19,0,"right");put("C8",30,19,0,"right");put("C9",30,36,0,"right");put("J2",25,67,0,[25,60]);
+ w("+5V",p("C7",1),[20,14],[30,14],[50,14],[52,14],p("U1",20));w("+5V",[30,14],p("C8",1));w("+5V",[50,14],p("U1",7));v("+5V",[40,14]);
+ w("GND",p("C7",2),[20,24],[30,24],p("C8",2));v("GND",[25,24]);
  w("AREF",p("U1",21),[30,26],p("C9",1));w("AREF",[30,26],[23,26]);port("AREF",[23,26],"L");w("GND",p("C9",2),[30,41]);v("GND",[30,41]);
  w("GND",p("U1",8),[50,83]);v("GND",[50,83]);
  put("Y1",94,38,0,[94,33]);put("R4",94,26,270,[94,22]);
@@ -73,12 +73,12 @@ export function composeUno(base,plan,render,api){
  for(const n of [14,15,16,17,18,19,23,24,25,26,27,28,2,3,4,5,6,11,12,13])pl("U1",n,"port",2);
  for(const n of [1,3,4,5])pl("J2",n,"local",2);
  for(const n of [2,6]){const a=p("J2",n),b=[a[0]+2,a[1]];w(n===2?"+5V":"GND",a,b);gl(n===2?"+5V":"GND",b)}
- fields(s,[["U1",52,79,"start"],["C7",22.5,15.25,"start"],["C8",32.5,15.25,"start"],["C9",32.5,35.25,"start"],["J2",25,60.75,"middle"],["Y1",94,33.5,"middle"],["R4",94,22.25,"middle"],["R5",106,58.25,"start"],["D3",117,58.25,"start"],["C6",92,63,"middle"],["SW1",128,62,"middle"]]);
+ fields(s,[["U1",52,79,"start"],["C7",22.5,18.25,"start"],["C8",32.5,18.25,"start"],["C9",32.5,35.25,"start"],["J2",25,60.75,"middle"],["Y1",94,33.5,"middle"],["R4",94,22.25,"middle"],["R5",106,58.25,"start"],["D3",117,58.25,"start"],["C6",92,63,"middle"],["SW1",128,62,"middle"]]);
  sheets.push(s);
  }
  {
  const s=sh("usb"),{p,w,l,v,nc,pl,put,port,gl}=tools(s);
- s.block("USB-to-UART controller",8,9,118,91).block("Activity LEDs",120,68,149,99);
+ s.block("USB-to-UART controller",10,10,118,91).block("Activity LEDs",120,68,149,99);
  put("U2",83,55,0,[85,83,"start"]);put("J3",16,45,0,[16,37]);put("F1",26,30,180,"right");put("R7",45,45,270);put("R6",45,47,270,"bottom");
  w("VBUS",p("J3",1),[26,41],p("F1",1));
  w("USBVCC",p("F1",2),[26,25],[23,25]);l("USBVCC",[23,25],"L");
@@ -90,9 +90,9 @@ export function composeUno(base,plan,render,api){
  w("USB_XTAL2",p("Y2",2),[52,31],[52,22],p("R8",2));w("USB_XTAL2",[52,31],p("C11",1));w("USB_XTAL2",[52,31],[56,31],[56,41],p("U2",2));
  w("GND",p("C10",2),[32,41],[52,41],p("C11",2));v("GND",[35,41]);
  put("R9",65,20,0,"right");put("C12",60,56,0,"left");put("C13",99,21,0,"right");put("C14",112,21,0,"right");
- w("USB_RESET",p("R9",2),[65,33],p("U2",24));l("USB_RESET",[65,26],"R");w("+5V",p("R9",1),[65,13]);v("+5V",[65,13]);
+ w("USB_RESET",p("R9",2),[65,33],p("U2",24));l("USB_RESET",[65,26],"R");w("+5V",p("R9",1),[65,14]);v("+5V",[65,14]);
  w("UCAP",p("U2",27),[60,51],p("C12",1));w("GND",p("C12",2),[60,61]);v("GND",[60,61]);
- w("+5V",p("U2",4),[83,24],[85,24],p("U2",32));w("+5V",[85,24],[85,13],[99,13],p("C13",1));v("+5V",[92,13]);w("GND",p("C13",2),[99,26]);v("GND",[99,26]);
+ w("+5V",p("U2",4),[83,24],[85,24],p("U2",32));w("+5V",[85,24],[85,14],[99,14],p("C13",1));v("+5V",[92,14]);w("GND",p("C13",2),[99,26]);v("GND",[99,26]);
  w("USBVCC",p("U2",31),[81,22],[76,22]);port("USBVCC",[76,22],"L");w("USBVCC",p("C14",1),[112,13],[109,13]);l("USBVCC",[109,13],"L");w("GND",p("C14",2),[112,26]);v("GND",[112,26]);
  w("GND",p("U2",3),[83,86],[81,86],p("U2",28));v("GND",[82,86]);
  put("R12",109,63,270);put("R11",109,69,270,"bottom");
@@ -109,7 +109,7 @@ export function composeUno(base,plan,render,api){
  }
  {
  const s=sh("headers"),{p,w,l,v,nc,pl,put,port,gl}=tools(s);
- s.block("Digital expansion",8,10,77,42).block("Analog and power expansion",8,46,77,77).block("Buffered D13 status LED",82,10,139,42);
+ s.block("Digital expansion",10,10,77,42).block("Analog and power expansion",10,46,77,77).block("Buffered D13 status LED",82,10,139,42);
  put("J5",30,25,0,[30,16]);put("J6",61,25,0,[61,14]);put("J7",30,61,0,[30,53]);put("J8",61,61,0,[61,51]);
  for(let n=1;n<=8;n++)pl("J5",n,"port",2);
  for(let n=1;n<=10;n++){if(n!==7)pl("J6",n,"port",2);else pl("J6",n,"global",2)}
@@ -123,9 +123,9 @@ export function composeUno(base,plan,render,api){
  const report={baseline:"5dd41d1daa578ceae6c6c148b6f3848ad7aeb57d",status:"structural_validation_native_erc_pending",sheets:{}};
  for(const s of sheets)report.sheets[s.id]=s.validate();
  const files={};for(const s of sheets){files[s.id+".kicad_sch"]=s.native();files["render/"+s.id+".svg"]=s.svg(render)}
- const root=[`(kicad_sch (version 20260306) (generator "kicad_scene_author") (generator_version "0.1") (uuid ${Q(rootId)}) (paper "A3") (title_block (title "Uno-compatible functional hierarchy") (rev "PoC")) (lib_symbols)`];
- for(let i=0;i<sheets.length;i++){let s=sheets[i],x=20+(i%2)*155,y=20+Math.floor(i/2)*105,w=104,names=cross(s.id).sort(),h=Math.max(26,8+3*names.length),pins=[];for(let j=0;j<names.length;j++){let n=names[j],a=[x+w,y+5+j*3],b=[a[0]+5,a[1]];pins.push(`(pin ${Q(n)} bidirectional (at ${pt(a)} 0) ${effect(1.27,"right")} (uuid ${Q(u())}))`);root.push(`(wire (pts (xy ${pt(a)}) (xy ${pt(b)})) (stroke (width 0) (type default)) (uuid ${Q(u())}))`,`(label ${Q(n)} (at ${pt(b)} 0) ${effect(1.0,"left bottom")} (uuid ${Q(u())}))`)}
- root.push(`(sheet (at ${pt([x,y])}) (size ${pt([w,h])}) (stroke (width 0.254) (type default)) (fill (color 0 0 0 0)) (uuid ${Q(sheetIds[s.id])}) (property "Sheetname" ${Q(s.title)} (at ${pt([x,y-1])} 0) ${effect(1.27,"left bottom")}) (property "Sheetfile" ${Q(s.id+".kicad_sch")} (at ${pt([x,y+h+1])} 0) ${effect(1.27,"left top")}) ${pins.join(" ")} (instances (project ${Q(project)} (path ${Q("/"+rootId)} (page ${Q(String(i+2))})))))`)}
+ const root=[`(kicad_sch (version 20260306) (generator "kicad_scene_author") (generator_version "0.1") (uuid ${Q(rootId)}) (paper "A3") (title_block (title "Uno-compatible functional hierarchy") (rev "PoC")) (lib_symbols)`],rootLayout=api.pageLayout("A3"),rootSlots={power:0,mcu:1,headers:2,usb:3};
+ for(let i=0;i<sheets.length;i++){let s=sheets[i],slot=rootSlots[s.id],x=20+(slot%2)*155,y=20+Math.floor(slot/2)*105,w=104,names=cross(s.id).sort(),h=Math.max(26,8+3*names.length),pins=[],a=[x,y],b=[x+w,y+h];if(!rootLayout.contains(a,b))throw Error("root sheet outside page frame: "+s.id);if(rootLayout.overlaps(a,b,rootLayout.titleBlock.a,rootLayout.titleBlock.b))throw Error("root sheet overlaps title block: "+s.id);for(let j=0;j<names.length;j++){let n=names[j],a=[x+w,y+5+j*3],b=[a[0]+5,a[1]];pins.push(`(pin ${Q(n)} bidirectional (at ${pt(a)} 0) ${effect(1.27,"right")} (uuid ${Q(u())}))`);root.push(`(wire (pts (xy ${pt(a)}) (xy ${pt(b)})) (stroke (width 0) (type default)) (uuid ${Q(u())}))`,`(label ${Q(n)} (at ${pt(b)} 0) ${effect(1.0,"left bottom")} (uuid ${Q(u())}))`)}
+ root.push(`(sheet (at ${pt([x,y])}) (size ${pt([w,h])}) (stroke (width 0.254) (type default)) (fill (color 0 0 0 0)) (uuid ${Q(sheetIds[s.id])}) (property "Sheetname" ${Q(s.title)} (at ${pt([x,y-1])} 0) ${effect(1.27,"left bottom")}) (property "Sheetfile" ${Q(s.id+".kicad_sch")} (at ${pt([x,y+h+1])} 0) ${effect(1.27,"left top")}) ${pins.join(" ")} (instances (project ${Q(project)} (path ${Q("/"+rootId)} (page ${Q(String(slot+2))})))))`)}
  root.push('(sheet_instances (path "/" (page "1"))) (embedded_fonts no))');files[project+".kicad_sch"]=root.join("\n")+"\n";
  Object.assign(files,api.projectFiles(files,project));
  files["composition-report.json"]=JSON.stringify(report,null,2)+"\n";return {files,report}

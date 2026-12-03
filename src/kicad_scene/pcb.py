@@ -11,7 +11,7 @@ import math
 import re
 from pathlib import Path
 
-from . import sexpr
+from . import pagelayout, sexpr
 from .font import layout_text
 from .geom import Box, Poly, Seg, circle_poly, dist_point_seg, dist_seg_seg, point_in_poly, rotate, rounded_rect
 from .scene import Document, Item, Scene
@@ -118,6 +118,7 @@ class BoardLoader:
         tree = sexpr.parse_file(self.path)
         self.scene.project = self.path.stem
         self.doc.paper = _paper(tree)
+        self.doc.layout = pagelayout.default_for_page(self.doc.paper)
         self.doc.meta["thickness"] = float(sexpr.value(sexpr.child(tree, "general") or [], "thickness", 1.6))
         self.doc.meta["title"] = self._title(tree)
         for net in sexpr.child_all(tree, "net"):

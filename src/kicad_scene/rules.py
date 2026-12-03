@@ -6,6 +6,7 @@ import math
 from collections import defaultdict
 from dataclasses import dataclass, field
 
+from . import pagelayout
 from .geom import Box, Poly, Seg, box_gap, dist_box_seg, dist_point_poly, dist_point_seg, dist_poly_poly, dist_seg_seg, point_in_poly, segs_intersect
 from .scene import Finding, Item, Scene
 
@@ -280,8 +281,51 @@ def _lint_schematic(scene: Scene, doc, options: Options) -> None:
                     "separate the symbols",
                 )
 
+    _page_rules(scene, doc)
     _wire_rules(scene, doc, options)
     _text_outside(scene, doc, options)
+
+
+def _page_rules(scene: Scene, doc) -> None:
+    layout = pagelayout.layout_for_doc(doc)
+    if not layout:
+        return
+    content = Box(*layout["content"])
+    title = Box(*layout["title_block"]) if layout.get("title_block") else None
+    for item in doc.items:
+        if item.hidden or item.kind in ("symbol", "footprint"):
+            continue
+        box = item.box
+        overflow = (
+            max(0.0, content.x0 - box.x0),
+            max(0.0, content.y0 - box.y0),
+            max(0.0, box.x1 - content.x1),
+            max(0.0, box.y1 - content.y1),
+        )
+        if max(overflow) > 0.01:
+            _add(
+                scene,
+                "SCH-PAGE-FRAME",
+                "error",
+                doc.name,
+                "item crosses the drawing frame",
+                [item],
+                {"overflow": [round(value, 3) for value in overflow]},
+                "move the item inside the 12 mm page frame",
+            )
+        if title is not None:
+            dx, dy, area = box.overlap(title)
+            if dx > 0.01 and dy > 0.01 and area > 0.01:
+                _add(
+                    scene,
+                    "SCH-PAGE-TITLE",
+                    "error",
+                    doc.name,
+                    "item overlaps the title block",
+                    [item],
+                    {"dx": round(dx, 3), "dy": round(dy, 3), "area": round(area, 3)},
+                    "move the item clear of the title block",
+                )
 
 
 def _wire_rules(scene: Scene, doc, options: Options) -> None:

@@ -2,7 +2,7 @@
   "schema": "native-schematic-acceptance/2",
   "repository": "https://github.com/Sovichea/kicad-scene",
   "branch": "develop/agent-native-schematic",
-  "tested_commit": "eeb9c4e",
+  "tested_commit": "4dee3cc",
   "working_tree": true,
   "date": "2026-12-03",
   "os": "Windows 11 10.0.26300 x64",
@@ -14,7 +14,9 @@
     "C:/Program Files/KiCad/10.0/bin/kicad-cli.exe sch export svg --output experiments/native-schematic-acceptance/uno/svg experiments/uno-synthesis/uno-compatible.kicad_sch",
     "C:/Program Files/KiCad/10.0/bin/kicad-cli.exe sch export svg --output experiments/native-schematic-acceptance/sensor-filter/svg experiments/sensor-filter/preview/sensor-filter.kicad_sch",
     "python -m kicad_scene lint experiments/uno-synthesis/uno-compatible.kicad_sch --format json --no-fail",
-    "python -m kicad_scene lint experiments/sensor-filter/preview/sensor-filter.kicad_sch --format json --no-fail"
+    "python -m kicad_scene lint experiments/sensor-filter/preview/sensor-filter.kicad_sch --format json --no-fail",
+    "python -m kicad_scene layout --paper A3",
+    "python -m kicad_scene layout C:/Program Files/KiCad/10.0/share/kicad/template/pagelayout_default.kicad_wks --paper A4 -o outputs/a4-page-layout.json"
   ],
   "gates": {
     "uno": {
@@ -110,7 +112,10 @@
       "Use the installed Button_Switch_SMD:SW_Push_1TS009xxxx-xxxx-xxxx_6x6x5mm footprint for SW1.",
       "Emit a .kicad_pro, sym-lib-table and exact embedded symbol cache so native ERC resolves the authored definitions.",
       "Reduce dense MCU and USB pin text to 1.0 mm, move J5/J6 and C14 fields, shorten USB port stubs and move PWR_FLAG value text clear of wires.",
-      "Count hidden power pins as connectivity anchors in the scene dangling-wire rule."
+      "Count hidden power pins as connectivity anchors in the scene dangling-wire rule.",
+      "Store the default A4/A3/A2 page layouts in the scene and reserve the 12 mm frame and bottom-right title block during authoring and lint.",
+      "Reposition the root sheets so the tall headers sheet sits in the bottom-left, away from the A3 title block.",
+      "Pull the MCU, USB and other block frames inside the page margin and move the MCU bypass capacitors clear of the block title."
     ],
     "root_cause": {
       "finding": "The root sheet serialized 52 right-edge hierarchical sheet pins with angle 180. KiCad 10 treats the electrical connection point as detached from the 6.35 mm wire, so the sheet pin and its label were both reported dangling.",
@@ -176,12 +181,22 @@
     ]
   },
   "verification": {
-    "authoring_tests": "7 passed",
-    "python_tests": "201 passed, 8 subtests passed",
+    "authoring_tests": "8 passed",
+    "python_tests": "210 passed, 8 subtests passed",
     "uno_structural": "pass: 54 partitions, 211 physical pins, 195 connected, 16 intentional no-connects",
     "sensor_structural": "pass: 3 partitions, 18 physical pins, 10 connected, 8 intentional no-connects",
     "native": "pass for both fixtures",
-    "scene_lint": "0 findings for both fixtures"
+    "scene_lint": "0 findings for both fixtures",
+    "page_layout": "pass: stored A4/A3/A2 layouts, custom .kicad_wks conversion, SCH-PAGE-FRAME and SCH-PAGE-TITLE clean"
+  },
+  "page_layout": {
+    "stored": ["A4", "A3", "A2"],
+    "file": "page-layouts.json",
+    "converter": "python -m kicad_scene layout INPUT.kicad_wks --paper A4 -o layout.json",
+    "custom_option": "--page-layout INPUT.kicad_wks on build and lint",
+    "rules": ["SCH-PAGE-FRAME", "SCH-PAGE-TITLE"],
+    "reservation": "12 mm content frame and 110 x 34 mm bottom-right title block",
+    "result": "0 layout findings for both fixtures"
   },
   "before_fix": {
     "report": "report-before-fix.json",

@@ -1,7 +1,13 @@
 {
-  "schema": "native-scene-warnings/2",
+  "schema": "native-scene-warnings/3",
   "source": "experiments/uno-synthesis/uno-compatible.kicad_sch",
   "command": "python -m kicad_scene lint experiments/uno-synthesis/uno-compatible.kicad_sch --format json --no-fail",
+  "page_layout": {
+    "stored_defaults": ["A4", "A3", "A2"],
+    "rules": ["SCH-PAGE-FRAME", "SCH-PAGE-TITLE"],
+    "root_sheet": "A3",
+    "child_sheets": ["A4", "A3"]
+  },
   "total": 0,
   "by_rule": {},
   "findings": [],

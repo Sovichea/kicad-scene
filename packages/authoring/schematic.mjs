@@ -1,12 +1,13 @@
 // Explicit 50 mil grid authoring primitives. No placement/routing optimizer.
 // Device definitions are taken from the caller's resolved KiCad library objects.
 // Stock power geometry is projected from KiCad legacy power.lib at 4e17d7595f9691d45d97aea8ad64572652fb5bed (CC BY-SA).
-export const {Sheet,uuidFactory,topNodes,tag,mm,pt,effect,Q,esc,paperSize,stockPower,projectFiles} = (function authoring(){
+export const {Sheet,uuidFactory,topNodes,tag,mm,pt,effect,Q,esc,paperSize,pageLayout,stockPower,projectFiles} = (function authoring(){
 const G=1.27,Q=JSON.stringify,mm=n=>String(Number((n*G).toFixed(6))),pt=p=>p.map(mm).join(" "),key=p=>p.join(","),eq=(a,b)=>key(a)===key(b),add=(a,b)=>[a[0]+b[0],a[1]+b[1]],rotate=(p,a)=>({0:p,90:[-p[1],p[0]],180:[-p[0],-p[1]],270:[p[1],-p[0]]})[a],on=(p,a,b)=>((a[0]===b[0]&&p[0]===a[0])||(a[1]===b[1]&&p[1]===a[1]))&&p.every((n,i)=>n>=Math.min(a[i],b[i])&&n<=Math.max(a[i],b[i])),esc=x=>String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const point=p=>{if(!Array.isArray(p)||p.length!==2||p.some(x=>!Number.isInteger(x)))throw Error("expected integer 50 mil grid point: "+p);return p.slice()};
 const effect=(size=1.27,justify="")=>`(effects (font (size ${size} ${size})) ${justify?`(justify ${justify})`:""})`;
 const uuidFactory=()=>{let i=0;return()=>`c1310000-1234-4a00-9000-${(++i).toString(16).padStart(12,"0")}`};
 const paperSize={A4:[234,165],A3:[330,233]};
+const pageLayout=paper=>{const [w,h]=paperSize[paper];if(!w||!h)throw Error("unknown paper "+paper);const g=mm=>mm/G,frame={a:[Math.ceil(g(10)),Math.ceil(g(10))],b:[Math.floor(w-g(10)),Math.floor(h-g(10))]},content={a:[Math.ceil(g(12)),Math.ceil(g(12))],b:[Math.floor(w-g(12)),Math.floor(h-g(12))]},titleBlock={a:[Math.floor(w-g(120)),Math.floor(h-g(44))],b:[Math.ceil(w-g(12)),Math.ceil(h-g(12))]};const contains=(a,b)=>a[0]>=content.a[0]&&a[1]>=content.a[1]&&b[0]<=content.b[0]&&b[1]<=content.b[1],overlaps=(a,b,c,d)=>Math.min(b[0],d[0])>Math.max(a[0],c[0])&&Math.min(b[1],d[1])>Math.max(a[1],c[1]);return {paper,page:[w,h],frame,content,titleBlock,contains,overlaps}};
 function topNodes(s){let d=0,start=0,quoted=false,escape=false,out=[];for(let i=0;i<s.length;i++){let c=s[i];if(quoted){if(escape)escape=false;else if(c==="\\")escape=true;else if(c==='"')quoted=false;continue}if(c==='"'){quoted=true;continue}if(c==="("){d++;if(d===2)start=i}else if(c===")"){if(d===2)out.push(s.slice(start,i+1));d--}}if(d||quoted)throw Error("unbalanced S-expression");return out}
 const tag=n=>n.match(/^\(\s*([^\s()]+)/)?.[1];
 const stockPower=n=>{if(n==="PWR_FLAG")return `(symbol ${Q("power:PWR_FLAG")} (power global) (pin_names (offset 0) (hide yes)) (pin_numbers (hide yes)) (in_bom no) (on_board yes) (property "Reference" "#FLG" (at 0 1.905 0) (hide yes) ${effect()}) (property "Value" "PWR_FLAG" (at 0 3.81 0) ${effect()}) (property "Footprint" "" (at 0 0 0) (hide yes) ${effect()}) (property "Datasheet" "" (at 0 0 0) (hide yes) ${effect()}) (symbol ${Q("PWR_FLAG_0_0")} (pin power_out line (at 0 0 90) (length 0) (name "" ${effect()}) (number "1" ${effect()}))) (symbol ${Q("PWR_FLAG_0_1")} (polyline (pts (xy 0 0) (xy 0 1.27) (xy -1.016 1.905) (xy 0 2.54) (xy 1.016 1.905) (xy 0 1.27)) (stroke (width 0) (type default)) (fill (type none)))))`;if(!["GND","+5V","+3V3"].includes(n))throw Error("unsupported stock power rail "+n);let shape=n==="GND"?[[0,0],[0,-1],[1,-1],[0,-2],[-1,-1],[0,-1]]:[[-.6,1],[0,2],[.6,1]];const poly=ps=>`(polyline (pts ${ps.map(p=>`(xy ${pt(p)})`).join(" ")}) (stroke (width 0) (type default)) (fill (type none)))`;return `(symbol ${Q("power:"+n)} (power) (pin_names (offset 0) (hide yes)) (pin_numbers (hide yes)) (in_bom no) (on_board yes) (property "Reference" "#PWR" (at 0 0 0) (hide yes) ${effect()}) (property "Value" ${Q(n)} (at 0 ${n==="GND"?-3.81:3.556} 0) ${effect()}) (symbol ${Q(n+"_0_1")} ${poly(shape)} ${n==="GND"?"":poly([[0,0],[0,2]])}) (symbol ${Q(n+"_1_1")} (pin power_in line (at 0 0 ${n==="GND"?270:90}) (length 0) (hide yes) (name ${Q(n)} ${effect()}) (number "1" ${effect()}))))`};
@@ -24,7 +25,7 @@ class Sheet{
  noConnect(ref,n,unit=1){let p=this.pinRecord(ref,n,unit);if(p.net!==null)throw Error("NC on connected pin");if(!this.markers.some(a=>eq(a,p.at)))this.markers.push(p.at);return this}
  junction(net,p){this.explicitJunctions.push({net,at:point(p)});return this}
  pinLabel(ref,n,kind="local",length=3,unit=1){let p=this.pinRecord(ref,n,unit);if(p.net===null)throw Error("label on NC");if(p.out[1])throw Error("pinLabel requires horizontal pin");let end=add(p.at,[p.out[0]*length,0]);return this.connect(p.net,p.at,end).label(p.net,end,p.out[0]<0?"L":"R",kind)}
- block(title,x1,y1,x2,y2){if(x2<=x1||y2<=y1)throw Error("invalid block");this.blocks.push({title,a:point([x1,y1]),b:point([x2,y2])});return this}
+ block(title,x1,y1,x2,y2,titleOffset=2){if(x2<=x1||y2<=y1)throw Error("invalid block");if(!Number.isInteger(titleOffset)||titleOffset<1)throw Error("invalid block title offset");this.blocks.push({title,a:point([x1,y1]),b:point([x2,y2]),titleOffset});return this}
  validate(){
   const fail=m=>{throw Error(this.id+": "+m)};if(this.symbols.size!==this.parts.length)fail("unplaced symbols");
   for(const s of this.symbols.values())if(!s.fields.Reference||!s.fields.Value)fail("missing fields "+s.id);
@@ -46,7 +47,7 @@ class Sheet{
    const scopes=new Set(terminals.filter(t=>t.kind!=="flag").map(t=>["global","power"].includes(t.kind)?"global":"sheet"));if(scopes.size>1)fail("mixed label scope "+n)}
   for(const t of this.terminals)if(t.kind==="port"&&!this.ports.has(t.net))fail("unexpected port");
   let crossings=0;for(let i=0;i<this.edges.length;i++)for(let j=0;j<i;j++){let a=this.edges[i],b=this.edges[j];if(a.net===b.net||(a.a[0]===a.b[0])===(b.a[0]===b.b[0]))continue;let v=a.a[0]===a.b[0]?a:b,h=v===a?b:a,p=[v.a[0],h.a[1]];if(on(p,v.a,v.b)&&on(p,h.a,h.b))crossings++}
-  const [w,h]=paperSize[this.paper];for(const p of sites.values())if(p.at[0]<5||p.at[1]<5||p.at[0]>w-5||p.at[1]>h-5)fail("site outside sheet "+p.at);
+  const L=pageLayout(this.paper);for(const b of this.blocks){if(!L.contains(b.a,b.b))fail("block outside page frame "+b.title);if(L.overlaps(b.a,b.b,L.titleBlock.a,L.titleBlock.b))fail("block overlaps title block "+b.title)}for(const p of sites.values())if(!L.contains(p.at,p.at))fail("site outside page frame "+p.at);
   return {instances:this.symbols.size,physicalPins:this.pins.length,connected:this.pins.filter(p=>p.net!==null).length,nc:this.markers.length,wires:this.edges.length,junctions:this.junctions.length,powerSymbols:this.terminals.filter(t=>t.kind==="power").length,powerFlags:this.terminals.filter(t=>t.kind==="flag").length,localLabels:this.terminals.filter(t=>t.kind==="local").length,globalLabels:this.terminals.filter(t=>t.kind==="global").length,ports:this.terminals.filter(t=>t.kind==="port").length,crossings};
  }
  native(){
@@ -63,7 +64,7 @@ class Sheet{
    else if(t.kind==="local")out.push(`(label ${Q(t.net)} (at ${a} 0) ${effect(1.0,left?"right bottom":"left bottom")} (uuid ${Q(u())}))`);
    else if(t.kind==="port")out.push(`(hierarchical_label ${Q(t.net)} (shape bidirectional) (at ${a} ${left?0:180}) ${effect(1.0,left?"right":"left")} (uuid ${Q(u())}))`);
    else out.push(`(global_label ${Q(t.net)} (shape passive) (at ${a} ${left?0:180}) ${effect(1.0,left?"right":"left")} (uuid ${Q(u())}) (property "Intersheetrefs" "\${INTERSHEET_REFS}" (at ${a} 0) (hide yes) ${effect(1)}))`)}
-  for(const b of this.blocks){out.push(`(rectangle (start ${pt(b.a)}) (end ${pt(b.b)}) (stroke (width 0.15) (type dash)) (fill (type none)) (uuid ${Q(u())}))`);out.push(`(text ${Q(b.title)} (at ${pt([b.a[0]+2,b.a[1]+2])} 0) ${effect(1.5,"left")} (uuid ${Q(u())}))`)}
+  for(const b of this.blocks){out.push(`(rectangle (start ${pt(b.a)}) (end ${pt(b.b)}) (stroke (width 0.15) (type dash)) (fill (type none)) (uuid ${Q(u())}))`);out.push(`(text ${Q(b.title)} (at ${pt([b.a[0]+2,b.a[1]+b.titleOffset])} 0) ${effect(1.5,"left")} (uuid ${Q(u())}))`)}
   out.push("(embedded_fonts no))");return out.join("\n")+"\n"
  }
  svg(render){this.validate();
@@ -76,7 +77,7 @@ class Sheet{
   const txt=(p,s,size=1.27,anchor="middle",color="#243349",weight="400")=>`<text x="${mm(p[0])}" y="${mm(p[1])}" font-family="Arial,sans-serif" font-size="${size}" text-anchor="${anchor}" dominant-baseline="central" fill="${color}" font-weight="${weight}">${esc(s)}</text>`;
   const line=(a,b,width=.22,color="#087955")=>`<line x1="${mm(a[0])}" y1="${mm(a[1])}" x2="${mm(b[0])}" y2="${mm(b[1])}" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>`;
   let o=[`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${mm(minX)} ${mm(minY)} ${mm(w)} ${mm(h)}" width="${w*8}" height="${h*8}"><rect x="${mm(minX)}" y="${mm(minY)}" width="${mm(w)}" height="${mm(h)}" fill="white"/>`,txt([5,4],this.title,2.5,"start","#12344c","600")];
-  for(const b of this.blocks)o.push(`<rect x="${mm(b.a[0])}" y="${mm(b.a[1])}" width="${mm(b.b[0]-b.a[0])}" height="${mm(b.b[1]-b.a[1])}" fill="none" stroke="#9da8b0" stroke-width=".15" stroke-dasharray="1.5 1"/>`,txt([b.a[0]+2,b.a[1]+2],b.title,1.5,"start","#465969","600"));
+  for(const b of this.blocks)o.push(`<rect x="${mm(b.a[0])}" y="${mm(b.a[1])}" width="${mm(b.b[0]-b.a[0])}" height="${mm(b.b[1]-b.a[1])}" fill="none" stroke="#9da8b0" stroke-width=".15" stroke-dasharray="1.5 1"/>`,txt([b.a[0]+2,b.a[1]+b.titleOffset],b.title,1.5,"start","#465969","600"));
   for(const s of this.edges)o.push(line(s.a,s.b));
   for(const s of this.symbols.values()){let r=renders.get(s.id),[a,b,c,d]=r.bounds;let nested=r.svg.replace(/<rect [^>]*fill="#ffffff"\/>/,"").replace("<svg ",`<svg x="${a}" y="${b}" width="${c-a}" height="${d-b}" `);
    if(s.angle||s.mirror)nested=nested.replace(/<text transform="translate\(([^)]*)\) rotate\((-?[\d.]+)\)" text-anchor="(start|end|middle)"/g,(all,t,angle,anchor)=>{if(!s.mirror){let total=((Number(angle)+s.angle)%360+360)%360;if(total>90&&total<=270)return `<text transform="translate(${t}) rotate(${Number(angle)+180})" text-anchor="${anchor==="start"?"end":anchor==="end"?"start":anchor}"`;return all}const sx=s.mirror==="y"?-1:1,sy=s.mirror==="x"?-1:1;const rad=Number(angle)*Math.PI/180;let screen=Math.atan2(sy*Math.sin(rad),sx*Math.cos(rad))*180/Math.PI+s.angle;let flip=((screen%360+360)%360)>90&&((screen%360+360)%360)<=270;return `<text transform="translate(${t}) scale(${sx} ${sy}) rotate(${screen-s.angle+(flip?180:0)})" text-anchor="${flip?(anchor==="start"?"end":anchor==="end"?"start":anchor):anchor}"`});
@@ -117,5 +118,5 @@ const projectFiles=(files,project)=>{
  out[project+".kicad_pro"]=JSON.stringify({meta:{filename:project+".kicad_pro",version:1},schematic:{top_level_sheets:[{filename:rootName,name:project,uuid:rootUuid}]},sheets:[],text_variables:{}},null,2)+"\n";
  return out
 };
-return {Sheet,uuidFactory,topNodes,tag,mm,pt,effect,Q,esc,paperSize,stockPower,projectFiles}
+return {Sheet,uuidFactory,topNodes,tag,mm,pt,effect,Q,esc,paperSize,pageLayout,stockPower,projectFiles}
 })();

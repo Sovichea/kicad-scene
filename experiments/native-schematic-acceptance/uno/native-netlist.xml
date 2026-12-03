@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <export version="E">
   <design>
-    <source>C:\Users\Sovichea\AppData\Local\Temp\schematic-acceptance-i6fqssy3\project\uno-compatible.kicad_sch</source>
-    <date>2026-12-03T10:02:16</date>
+    <source>C:\Users\Sovichea\AppData\Local\Temp\schematic-acceptance-dsxuzb17\project\uno-compatible.kicad_sch</source>
+    <date>2026-12-03T10:37:00</date>
     <tool>Eeschema 10.0.8</tool>
     <sheet number="1" name="/" tstamps="/">
       <title_block>
@@ -58,13 +58,13 @@
         <comment number="9" value=""/>
       </title_block>
     </sheet>
-    <sheet number="4" name="/USB serial interface/" tstamps="/c1310000-1234-4a00-9000-000000000004/">
+    <sheet number="4" name="/Shield connectors and status LED/" tstamps="/c1310000-1234-4a00-9000-000000000005/">
       <title_block>
-        <title>USB serial interface</title>
+        <title>Shield connectors and status LED</title>
         <company/>
         <rev>PoC</rev>
         <date/>
-        <source>usb.kicad_sch</source>
+        <source>headers.kicad_sch</source>
         <comment number="1" value=""/>
         <comment number="2" value=""/>
         <comment number="3" value=""/>
@@ -76,13 +76,13 @@
         <comment number="9" value=""/>
       </title_block>
     </sheet>
-    <sheet number="5" name="/Shield connectors and status LED/" tstamps="/c1310000-1234-4a00-9000-000000000005/">
+    <sheet number="5" name="/USB serial interface/" tstamps="/c1310000-1234-4a00-9000-000000000004/">
       <title_block>
-        <title>Shield connectors and status LED</title>
+        <title>USB serial interface</title>
         <company/>
         <rev>PoC</rev>
         <date/>
-        <source>headers.kicad_sch</source>
+        <source>usb.kicad_sch</source>
         <comment number="1" value=""/>
         <comment number="2" value=""/>
         <comment number="3" value=""/>
@@ -719,6 +719,162 @@
         </unit>
       </units>
     </comp>
+    <comp ref="D8">
+      <value>Yellow</value>
+      <footprint>LED_SMD:LED_0603_1608Metric</footprint>
+      <fields>
+        <field name="Footprint">LED_SMD:LED_0603_1608Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Device" part="LED" description=""/>
+      <property name="Sheetname" value="Shield connectors and status LED"/>
+      <property name="Sheetfile" value="headers.kicad_sch"/>
+      <sheetpath names="/Shield connectors and status LED/" tstamps="/c1310000-1234-4a00-9000-000000000005/"/>
+      <tstamps>c1310000-1234-4a00-9000-000000000296</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="J5">
+      <value>Digital 0-7</value>
+      <footprint>Connector_PinSocket_2.54mm:PinSocket_1x08_P2.54mm_Vertical</footprint>
+      <fields>
+        <field name="Footprint">Connector_PinSocket_2.54mm:PinSocket_1x08_P2.54mm_Vertical</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Connector_Generic" part="Conn_01x08" description=""/>
+      <property name="Sheetname" value="Shield connectors and status LED"/>
+      <property name="Sheetfile" value="headers.kicad_sch"/>
+      <sheetpath names="/Shield connectors and status LED/" tstamps="/c1310000-1234-4a00-9000-000000000005/"/>
+      <tstamps>c1310000-1234-4a00-9000-00000000026b</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+            <pin num="3"/>
+            <pin num="4"/>
+            <pin num="5"/>
+            <pin num="6"/>
+            <pin num="7"/>
+            <pin num="8"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="J6">
+      <value>Digital 8-13 + I2C</value>
+      <footprint>Connector_PinSocket_2.54mm:PinSocket_1x10_P2.54mm_Vertical</footprint>
+      <fields>
+        <field name="Footprint">Connector_PinSocket_2.54mm:PinSocket_1x10_P2.54mm_Vertical</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Connector_Generic" part="Conn_01x10" description=""/>
+      <property name="Sheetname" value="Shield connectors and status LED"/>
+      <property name="Sheetfile" value="headers.kicad_sch"/>
+      <sheetpath names="/Shield connectors and status LED/" tstamps="/c1310000-1234-4a00-9000-000000000005/"/>
+      <tstamps>c1310000-1234-4a00-9000-000000000274</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+            <pin num="3"/>
+            <pin num="4"/>
+            <pin num="5"/>
+            <pin num="6"/>
+            <pin num="7"/>
+            <pin num="8"/>
+            <pin num="9"/>
+            <pin num="10"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="J7">
+      <value>Analog</value>
+      <footprint>Connector_PinSocket_2.54mm:PinSocket_1x06_P2.54mm_Vertical</footprint>
+      <fields>
+        <field name="Footprint">Connector_PinSocket_2.54mm:PinSocket_1x06_P2.54mm_Vertical</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Connector_Generic" part="Conn_01x06" description=""/>
+      <property name="Sheetname" value="Shield connectors and status LED"/>
+      <property name="Sheetfile" value="headers.kicad_sch"/>
+      <sheetpath names="/Shield connectors and status LED/" tstamps="/c1310000-1234-4a00-9000-000000000005/"/>
+      <tstamps>c1310000-1234-4a00-9000-00000000027f</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+            <pin num="3"/>
+            <pin num="4"/>
+            <pin num="5"/>
+            <pin num="6"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="J8">
+      <value>Power</value>
+      <footprint>Connector_PinSocket_2.54mm:PinSocket_1x08_P2.54mm_Vertical</footprint>
+      <fields>
+        <field name="Footprint">Connector_PinSocket_2.54mm:PinSocket_1x08_P2.54mm_Vertical</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Connector_Generic" part="Conn_01x08" description=""/>
+      <property name="Sheetname" value="Shield connectors and status LED"/>
+      <property name="Sheetfile" value="headers.kicad_sch"/>
+      <sheetpath names="/Shield connectors and status LED/" tstamps="/c1310000-1234-4a00-9000-000000000005/"/>
+      <tstamps>c1310000-1234-4a00-9000-000000000286</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+            <pin num="3"/>
+            <pin num="4"/>
+            <pin num="5"/>
+            <pin num="6"/>
+            <pin num="7"/>
+            <pin num="8"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R15">
+      <value>1k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="Footprint">Resistor_SMD:R_0603_1608Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Device" part="R" description=""/>
+      <property name="Sheetname" value="Shield connectors and status LED"/>
+      <property name="Sheetfile" value="headers.kicad_sch"/>
+      <sheetpath names="/Shield connectors and status LED/" tstamps="/c1310000-1234-4a00-9000-000000000005/"/>
+      <tstamps>c1310000-1234-4a00-9000-000000000293</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
     <comp ref="C10">
       <value>22p</value>
       <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
@@ -1210,162 +1366,6 @@
       <property name="Sheetfile" value="usb.kicad_sch"/>
       <sheetpath names="/USB serial interface/" tstamps="/c1310000-1234-4a00-9000-000000000004/"/>
       <tstamps>c1310000-1234-4a00-9000-0000000001a4</tstamps>
-      <units>
-        <unit name="A">
-          <pins>
-            <pin num="1"/>
-            <pin num="2"/>
-          </pins>
-        </unit>
-      </units>
-    </comp>
-    <comp ref="D8">
-      <value>Yellow</value>
-      <footprint>LED_SMD:LED_0603_1608Metric</footprint>
-      <fields>
-        <field name="Footprint">LED_SMD:LED_0603_1608Metric</field>
-        <field name="Datasheet"/>
-        <field name="Description"/>
-      </fields>
-      <libsource lib="Device" part="LED" description=""/>
-      <property name="Sheetname" value="Shield connectors and status LED"/>
-      <property name="Sheetfile" value="headers.kicad_sch"/>
-      <sheetpath names="/Shield connectors and status LED/" tstamps="/c1310000-1234-4a00-9000-000000000005/"/>
-      <tstamps>c1310000-1234-4a00-9000-000000000296</tstamps>
-      <units>
-        <unit name="A">
-          <pins>
-            <pin num="1"/>
-            <pin num="2"/>
-          </pins>
-        </unit>
-      </units>
-    </comp>
-    <comp ref="J5">
-      <value>Digital 0-7</value>
-      <footprint>Connector_PinSocket_2.54mm:PinSocket_1x08_P2.54mm_Vertical</footprint>
-      <fields>
-        <field name="Footprint">Connector_PinSocket_2.54mm:PinSocket_1x08_P2.54mm_Vertical</field>
-        <field name="Datasheet"/>
-        <field name="Description"/>
-      </fields>
-      <libsource lib="Connector_Generic" part="Conn_01x08" description=""/>
-      <property name="Sheetname" value="Shield connectors and status LED"/>
-      <property name="Sheetfile" value="headers.kicad_sch"/>
-      <sheetpath names="/Shield connectors and status LED/" tstamps="/c1310000-1234-4a00-9000-000000000005/"/>
-      <tstamps>c1310000-1234-4a00-9000-00000000026b</tstamps>
-      <units>
-        <unit name="A">
-          <pins>
-            <pin num="1"/>
-            <pin num="2"/>
-            <pin num="3"/>
-            <pin num="4"/>
-            <pin num="5"/>
-            <pin num="6"/>
-            <pin num="7"/>
-            <pin num="8"/>
-          </pins>
-        </unit>
-      </units>
-    </comp>
-    <comp ref="J6">
-      <value>Digital 8-13 + I2C</value>
-      <footprint>Connector_PinSocket_2.54mm:PinSocket_1x10_P2.54mm_Vertical</footprint>
-      <fields>
-        <field name="Footprint">Connector_PinSocket_2.54mm:PinSocket_1x10_P2.54mm_Vertical</field>
-        <field name="Datasheet"/>
-        <field name="Description"/>
-      </fields>
-      <libsource lib="Connector_Generic" part="Conn_01x10" description=""/>
-      <property name="Sheetname" value="Shield connectors and status LED"/>
-      <property name="Sheetfile" value="headers.kicad_sch"/>
-      <sheetpath names="/Shield connectors and status LED/" tstamps="/c1310000-1234-4a00-9000-000000000005/"/>
-      <tstamps>c1310000-1234-4a00-9000-000000000274</tstamps>
-      <units>
-        <unit name="A">
-          <pins>
-            <pin num="1"/>
-            <pin num="2"/>
-            <pin num="3"/>
-            <pin num="4"/>
-            <pin num="5"/>
-            <pin num="6"/>
-            <pin num="7"/>
-            <pin num="8"/>
-            <pin num="9"/>
-            <pin num="10"/>
-          </pins>
-        </unit>
-      </units>
-    </comp>
-    <comp ref="J7">
-      <value>Analog</value>
-      <footprint>Connector_PinSocket_2.54mm:PinSocket_1x06_P2.54mm_Vertical</footprint>
-      <fields>
-        <field name="Footprint">Connector_PinSocket_2.54mm:PinSocket_1x06_P2.54mm_Vertical</field>
-        <field name="Datasheet"/>
-        <field name="Description"/>
-      </fields>
-      <libsource lib="Connector_Generic" part="Conn_01x06" description=""/>
-      <property name="Sheetname" value="Shield connectors and status LED"/>
-      <property name="Sheetfile" value="headers.kicad_sch"/>
-      <sheetpath names="/Shield connectors and status LED/" tstamps="/c1310000-1234-4a00-9000-000000000005/"/>
-      <tstamps>c1310000-1234-4a00-9000-00000000027f</tstamps>
-      <units>
-        <unit name="A">
-          <pins>
-            <pin num="1"/>
-            <pin num="2"/>
-            <pin num="3"/>
-            <pin num="4"/>
-            <pin num="5"/>
-            <pin num="6"/>
-          </pins>
-        </unit>
-      </units>
-    </comp>
-    <comp ref="J8">
-      <value>Power</value>
-      <footprint>Connector_PinSocket_2.54mm:PinSocket_1x08_P2.54mm_Vertical</footprint>
-      <fields>
-        <field name="Footprint">Connector_PinSocket_2.54mm:PinSocket_1x08_P2.54mm_Vertical</field>
-        <field name="Datasheet"/>
-        <field name="Description"/>
-      </fields>
-      <libsource lib="Connector_Generic" part="Conn_01x08" description=""/>
-      <property name="Sheetname" value="Shield connectors and status LED"/>
-      <property name="Sheetfile" value="headers.kicad_sch"/>
-      <sheetpath names="/Shield connectors and status LED/" tstamps="/c1310000-1234-4a00-9000-000000000005/"/>
-      <tstamps>c1310000-1234-4a00-9000-000000000286</tstamps>
-      <units>
-        <unit name="A">
-          <pins>
-            <pin num="1"/>
-            <pin num="2"/>
-            <pin num="3"/>
-            <pin num="4"/>
-            <pin num="5"/>
-            <pin num="6"/>
-            <pin num="7"/>
-            <pin num="8"/>
-          </pins>
-        </unit>
-      </units>
-    </comp>
-    <comp ref="R15">
-      <value>1k</value>
-      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
-      <fields>
-        <field name="Footprint">Resistor_SMD:R_0603_1608Metric</field>
-        <field name="Datasheet"/>
-        <field name="Description"/>
-      </fields>
-      <libsource lib="Device" part="R" description=""/>
-      <property name="Sheetname" value="Shield connectors and status LED"/>
-      <property name="Sheetfile" value="headers.kicad_sch"/>
-      <sheetpath names="/Shield connectors and status LED/" tstamps="/c1310000-1234-4a00-9000-000000000005/"/>
-      <tstamps>c1310000-1234-4a00-9000-000000000293</tstamps>
       <units>
         <unit name="A">
           <pins>

@@ -2,7 +2,7 @@
 
 ## Native schematic acceptance
 
-Tested source commit `eeb9c4e` plus the working-tree fixes on branch `develop/agent-native-schematic` with KiCad 10.0.8 on Windows 11 x64. Evidence is in [`experiments/native-schematic-acceptance/`](experiments/native-schematic-acceptance/README.md) with the structured result in [`report.json`](experiments/native-schematic-acceptance/report.json).
+Tested source commit `4dee3cc` plus the page-layout work on branch `develop/agent-native-schematic` with KiCad 10.0.8 on Windows 11 x64. Evidence is in [`experiments/native-schematic-acceptance/`](experiments/native-schematic-acceptance/README.md) with the structured result in [`report.json`](experiments/native-schematic-acceptance/report.json).
 
 - Native loading, ERC, netlist parity and SVG export pass for both the Uno-compatible hierarchy and the passive sensor filter. Uno netlist parity is 54/54; sensor netlist parity is 3/3.
 - Both native ERC runs report 0 violations. The earlier Uno run had 282 violations and the earlier sensor run had 7.
@@ -10,8 +10,11 @@ Tested source commit `eeb9c4e` plus the working-tree fixes on branch `develop/ag
 - `PWR_FLAG` now drives `VIN`, `USBVCC` and the sensor `GND` reference. `SW1` uses the installed `Button_Switch_SMD:SW_Push_1TS009xxxx-xxxx-xxxx_6x6x5mm` footprint.
 - The generator emits `.kicad_pro`, `sym-lib-table` and an exact `symbol-cache/`. This clears the `lib_symbol_mismatch` warnings by resolving the authored definitions rather than the installed libraries.
 - Scene lint reports 0 findings for both fixtures. The former 20 dangling-wire false positives were hidden power pins excluded from connectivity; the rule now counts them as anchors. The 10 text overlaps and border crossings were fixed in the composition.
+- The scene stores the default KiCad A4, A3 and A2 drawing-sheet layouts. Each reserves the 12 mm content frame and the 110 x 34 mm bottom-right title block. `SCH-PAGE-FRAME` and `SCH-PAGE-TITLE` enforce those regions.
+- The authoring layer uses the same reservation. The tall headers sheet moved to the root's bottom-left, the block frames were pulled inside the page margin, and the MCU bypass capacitors moved clear of the block title.
+- Custom `.kicad_wks` sheets are converted with `kicad-scene layout FILE --paper A4`; `build` and `lint` accept `--page-layout FILE`.
 - The failed run is preserved under `before-fix/` paths plus `report-before-fix.json` and `README-before-fix.md`.
-- Verification: full Python suite 201 passed with 8 subtests; authoring suite 7 passed.
+- Verification: full Python suite 210 passed with 8 subtests; authoring suite 8 passed.
 - Next: review, commit and push the focused fixes. Do not merge.
 
 ## Electromechanical stabilization

@@ -83,9 +83,20 @@ kicad-scene space board.kicad_pcb --near U1 --radius 10 --width 3 --height 2 --l
 kicad-scene probe board.kicad_pcb --ref SW3 --at 25,40 --rotation 90
 kicad-scene suggest board.kicad_pcb --finding 474a61e8b56f --limit 3
 
+# stored and custom drawing-sheet layouts
+kicad-scene layout --paper A3
+kicad-scene layout custom.kicad_wks --paper A4 -o layout.json
+kicad-scene lint schematic.kicad_sch --page-layout custom.kicad_wks
+
 # optional native ERC/DRC and schematic parity, kept separate from internal findings
 kicad-scene verify project.kicad_pro --native --parity
 ```
+
+Schematic and board documents carry the default KiCad drawing-sheet reservation
+for A4, A3 and A2. Page-layout findings use `SCH-PAGE-FRAME` for content outside
+the 12 mm frame and `SCH-PAGE-TITLE` for content overlapping the 110 x 34 mm
+title block. Use `layout` to inspect a stored layout or convert a custom
+`.kicad_wks` sheet.
 
 `build` writes:
 
@@ -95,7 +106,7 @@ kicad-scene verify project.kicad_pro --native --parity
 | `findings.json` | stable findings with item IDs and exact measurements |
 | `findings.txt` | the short form to put in an agent context |
 | `report.md` | the full human-readable report |
-| `scene.json` | every item and primitive; cache and diff base |
+| `scene.json` | every item and primitive, plus the document page layout; cache and diff base |
 | `scene.kicadscn` | line-oriented scene index |
 
 ## Why it saves tokens

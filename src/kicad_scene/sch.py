@@ -12,7 +12,7 @@ import math
 import re
 from pathlib import Path
 
-from . import sexpr
+from . import pagelayout, sexpr
 from .font import SCHEMATIC_BOLD_THICKNESS, SCHEMATIC_THICKNESS, layout_text, metrics
 from .geom import Box, Poly, Seg, circle_poly, rotate, transform_point
 from .scene import Document, Item, Scene
@@ -296,7 +296,7 @@ class SchematicLoader:
         self.page += 1
         tree = sexpr.parse_file(path)
         paper = paper_size(tree)
-        doc = Document(name=name, kind="sheet", path=str(path), paper=paper)
+        doc = Document(name=name, kind="sheet", path=str(path), paper=paper, layout=pagelayout.default_for_page(paper))
         doc.meta["title"] = self._title(tree)
         if sheet_node is not None:
             at = sexpr.floats(sheet_node, "at")

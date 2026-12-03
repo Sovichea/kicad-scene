@@ -8,7 +8,7 @@ Independent KiCad 10 validation of the generated Uno-compatible hierarchy and th
 | --- | --- |
 | Repository | `https://github.com/Sovichea/kicad-scene` |
 | Branch | `develop/agent-native-schematic` |
-| Tested source commit | `eeb9c4e` plus the working-tree fixes in this evidence set |
+| Tested source commit | `4dee3cc` plus the page-layout work in this evidence set |
 | Operating system | Windows 11, 10.0.26300, x64 |
 | KiCad CLI | `C:/Program Files/KiCad/10.0/bin/kicad-cli.exe` |
 | KiCad version | 10.0.8 |
@@ -22,6 +22,9 @@ python tools/verify_authoring_native.py --schematic experiments/sensor-filter/pr
 & "C:/Program Files/KiCad/10.0/bin/kicad-cli.exe" sch export svg --output experiments/native-schematic-acceptance/sensor-filter/svg experiments/sensor-filter/preview/sensor-filter.kicad_sch
 python -m kicad_scene lint experiments/uno-synthesis/uno-compatible.kicad_sch --format json --no-fail
 python -m kicad_scene lint experiments/sensor-filter/preview/sensor-filter.kicad_sch --format json --no-fail
+python -m kicad_scene layout --paper A3
+python -m kicad_scene layout "C:/Program Files/KiCad/10.0/share/kicad/template/pagelayout_default.kicad_wks" --paper A4 -o outputs/a4-page-layout.json
+python -m kicad_scene lint experiments/uno-synthesis/uno-compatible.kicad_sch --page-layout "C:/Program Files/KiCad/10.0/share/kicad/template/pagelayout_default.kicad_wks"
 ```
 
 ## Gate status
@@ -32,6 +35,7 @@ python -m kicad_scene lint experiments/sensor-filter/preview/sensor-filter.kicad
 | Native ERC | **pass** | **pass** |
 | Native netlist parity | **pass** | **pass** |
 | Native SVG rendering | **pass** | **pass** |
+| Page-layout reservation | **pass** | **pass** |
 | Scene lint | **pass** | **pass** |
 | Overall | **pass** | **pass** |
 
@@ -67,9 +71,24 @@ The generator now writes angle 0 on right edges and the verifier rejects a regre
 
 Native SVGs are in `uno/svg/`; repository previews are in `uno/repo-svg/`. The rendering gate passes when native SVG export completes and scene lint finds no text or figure collisions. It is not a pixel-parity claim.
 
-- The root exports the four sheet symbols and 52 sheet pins.
-- The child sheets export the expected symbols, wires, junctions, power symbols and hierarchical labels.
+- The root exports the four sheet symbols and 52 sheet pins. The tall headers sheet is in the bottom-left and clear of the A3 title block.
+- The child sheets export the expected symbols, wires, junctions, power symbols and hierarchical labels. Block frames sit inside the 12 mm page frame.
 - Scene lint confirms the text-collision fixes near U1, U2, J3, J5, J6 and the USB block border.
+
+### Page layout
+
+The scene stores the default KiCad A4, A3 and A2 layouts directly. Each layout reserves the 12 mm content frame and the 110 x 34 mm bottom-right title block. The scene rules `SCH-PAGE-FRAME` and `SCH-PAGE-TITLE` use those stored regions, and the authoring layer uses the same reservation before serialization.
+
+The root A3 sheet now places the headers sheet in the bottom-left slot. The previous bottom-right placement extended to `256.54 mm` and overlapped the title block that starts at `253 mm`. The MCU, USB and power block frames were also pulled inside the page margin. The MCU bypass capacitors moved down to keep the block title, power text and frame line separate.
+
+Custom drawing sheets can be converted with:
+
+```powershell
+python -m kicad_scene layout custom.kicad_wks --paper A4 -o layout.json
+python -m kicad_scene lint schematic.kicad_sch --page-layout custom.kicad_wks
+```
+
+The converter reads the worksheet margins, frame rectangles and title-block rectangle. `build` and `lint` accept `--page-layout` so a custom sheet is used by the same audit rules.
 
 ## Passive sensor filter
 
@@ -87,7 +106,7 @@ The native SVG is in `sensor-filter/svg/`; the repository preview is in `sensor-
 
 ## Scene warning classification
 
-The current tree has **0 scene findings** for both fixtures.
+The current tree has **0 scene findings** for both fixtures. That includes the new `SCH-PAGE-FRAME` and `SCH-PAGE-TITLE` checks against the stored A4/A3/A2 layouts.
 
 The previous Uno run had 30 warnings:
 
@@ -120,6 +139,7 @@ The earlier failed run is preserved:
 experiments/native-schematic-acceptance/
   README.md
   report.json
+  page-layouts.json
   report-before-fix.json
   README-before-fix.md
   uno/

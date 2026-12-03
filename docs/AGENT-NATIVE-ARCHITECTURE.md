@@ -1,6 +1,6 @@
 # Agent-native electronic design architecture
 
-Status: development branch, based on the routing-aware layout experiment at `9018898436e444420e047b269a43a73fd529e259`. Preserve the original read-only core and experimental history. V13's held-out routing result has not yet been integrated into the branch. Native KiCad acceptance remains pending.
+Status: development branch, based on the routing-aware layout experiment at `9018898436e444420e047b269a43a73fd529e259`. Preserve the original read-only core and experimental history. V13's held-out routing result has not yet been integrated into the branch. Native KiCad acceptance passes for the Uno hierarchy and the passive sensor fixture. Stored A4/A3/A2 page layouts are shared by authoring and scene audit.
 
 ## Goal and ownership
 
@@ -12,9 +12,9 @@ Keep the Python package `kicad_scene` and CLI backward compatible while extracti
 
 | Logical module | Current location / status | Dependency direction |
 | --- | --- | --- |
-| Core | `src/kicad_scene/{scene,geom,sexpr,sch,pcb,...}.py`, existing read-only review | Standard library; does not depend on authoring, hosted data or optional solvers |
+| Core | `src/kicad_scene/{scene,geom,sexpr,sch,pcb,pagelayout,...}.py`, existing read-only review | Standard library; does not depend on authoring, hosted data or optional solvers |
 | Library | `src/kicad_scene/library.py`, first compiler | Standard library; versioned catalog contract; future preview adapter may consume core |
-| Schematic | `packages/authoring/`, explicit topology-first primitives, catalog adapter and scoped native edit transactions (PoC) | Shared design and library contracts; no layout dependency |
+| Schematic | `packages/authoring/`, explicit topology-first primitives, page-layout reservation, catalog adapter and scoped native edit transactions (PoC) | Shared design, library and drawing-sheet contracts; no routing-layout dependency |
 | Layout | `experiments/routing-aware-layout/`, frozen PoC | Shared geometry and intent contracts; optional numerical dependencies isolated |
 | Native | Existing `native.py` verification and experimental native exporter | Native import/export adapters and headless verification; core remains independently usable |
 | Viewer | `packages/renderer/`, browser-side library renderer; experimental PCB viewers | Consume versioned data; pure TypeScript/ES module, no runtime dependencies, does not own geometry or electrical decisions |

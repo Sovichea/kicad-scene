@@ -1,6 +1,6 @@
 import unittest
 
-from kicad_scene import rules
+from kicad_scene import pagelayout, rules
 from kicad_scene.geom import Box, Poly, Seg, rounded_rect
 from kicad_scene.scene import Document, Item, Scene
 
@@ -50,6 +50,27 @@ class SchematicRuleTests(unittest.TestCase):
         dangling = [finding for finding in scene.findings if finding.rule == "SCH-WIRE-DANGLING"]
         self.assertEqual(len(dangling), 1)
         self.assertEqual(dangling[0].measured["at"], [10.0, 0.0])
+
+    def test_page_title_block_overlap(self):
+        doc = Document("d", "sheet", paper=(297.0, 210.0), layout=pagelayout.default_layout("A4"))
+        doc.items = [text("t", (180, 170, 200, 175))]
+        scene = Scene("p", docs=[doc])
+        rules.lint(scene)
+        self.assertIn("SCH-PAGE-TITLE", {finding.rule for finding in scene.findings})
+
+    def test_page_frame_overflow(self):
+        doc = Document("d", "sheet", paper=(297.0, 210.0), layout=pagelayout.default_layout("A4"))
+        doc.items = [text("t", (0, 0, 5, 5))]
+        scene = Scene("p", docs=[doc])
+        rules.lint(scene)
+        self.assertIn("SCH-PAGE-FRAME", {finding.rule for finding in scene.findings})
+
+    def test_page_layout_clean_item(self):
+        doc = Document("d", "sheet", paper=(297.0, 210.0), layout=pagelayout.default_layout("A4"))
+        doc.items = [text("t", (100, 100, 110, 105))]
+        scene = Scene("p", docs=[doc])
+        rules.lint(scene)
+        self.assertFalse([finding for finding in scene.findings if finding.rule.startswith("SCH-PAGE-")])
 
 
 class BoardRuleTests(unittest.TestCase):
