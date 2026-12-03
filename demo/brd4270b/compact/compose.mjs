@@ -40,7 +40,7 @@ export async function compose(remote,local){
  two('CP2','c','5.7pF','RF_P1','RF_P2',[13.05,11.25],270);
  two('CD1','c','4.2pF','RF_N2','RF_P2',[10.8,10.1],0);
  two('CN4','c','220pF','RF_N2','RF_BN',[8.2,9.65],270);
- two('CP4','c','220pF','RF_P2','RF_BP',[11.6,9.65],270);
+ two('CP4','c','220pF','RF_P2','RF_BP',[12.05,9.65],270);
  two('CM1','c','2.2pF','RF_UB','GND',[11.6,5.6],0);
  two('LM1','l','7.5nH','RF_UB','ANT',[11.7,7.25],0);
  two('CM2','c','4.4pF','ANT','GND',[11.7,8.5],0);
@@ -73,10 +73,10 @@ export async function compose(remote,local){
  two('C23','c','1u','VMCU','GND',[14.1,43.7],90);
  two('C24','c','1u','VMCU','GND',[15.4,43.7],90);
  two('C25','c','100n','RESET','GND',[5.15,21.15],0);
- two('R1','r','10k','RESET','VMCU',[5.15,22.35],0);
- two('R2','r','330k','FLASH_CS','VMCU',[7.25,36.5],90);
- two('R3','r','10k','FLASH_WP','VMCU',[8.5,36.5],90);
- two('R4','r','10k','FLASH_RESET','VMCU',[9.75,36.5],90);
+ two('R1','r','10k','RESET','VMCU',[7.1,25.8],0);
+ two('R2','r','330k','FLASH_CS','VMCU',[7.25,37.1],90);
+ two('R3','r','10k','FLASH_WP','VMCU',[8.5,37.1],90);
+ two('R4','r','10k','FLASH_RESET','VMCU',[9.75,37.1],90);
  // 32 kHz load-capacitor values are starting points, crystal-specific validation required.
  two('C26','c','12p','LF_I','GND',[16.3,24.05],90);
  two('C27','c','12p','LF_O','GND',[16.3,26.15],90);
