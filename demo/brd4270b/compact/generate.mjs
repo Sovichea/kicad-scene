@@ -22,5 +22,5 @@ if(mode==='render'){
    const r=renderScene(scene,{layers,showFields:name==='top'});await write(name+'.svg',r.svg);await write(name+'-warnings.json',r.warnings);
  }
 }else{
- await write('board.json',a.board.model);await write('intent.json',{parts:a.parts,rfNets:a.rfNets,routePriority:a.routePriority,planes:{GND:'In1.Cu',VMCU:'In2.Cu'},header:a.header});await write('schematic.svg',a.schematic);await write('schematic-report.json',a.schematicReport);await write('placement.svg',a.preview.svg);
+ await write('board.json',a.board.model);await write('intent.json',{parts:a.parts,rfNets:a.rfNets,routePriority:a.routePriority,planes:{GND:'In1.Cu',VMCU:'In2.Cu'},header:a.header});await write('schematic.svg',a.schematic);await write('radio.kicad_sch',a.nativeSchematic);await write('schematic-report.json',a.schematicReport);await write('placement.svg',a.preview.svg);
 }

@@ -1,0 +1,44 @@
+name: Standalone ERC demo acceptance
+on:
+  push:
+    paths:
+      - 'src/kicad_scene/**'
+      - 'demo/**'
+      - 'packages/authoring/**'
+      - 'tools/validate_erc_demos.py'
+      - '.github/workflows/standalone-erc.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  demos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install -e .
+      - name: Generate real schematics from pinned catalog
+        run: |
+          mkdir -p outputs
+          kicad-scene library build --symbols demo/brd4270b/compact/library/symbols --footprints demo/brd4270b/compact/library/footprints --output outputs/radio-local --source-version compact-radio-local
+          node demo/buck-converter/generate.mjs https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ outputs/buck
+          node demo/brd4270b/compact/generate.mjs https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ outputs/radio-local/api/v1 outputs/radio
+      - name: Standalone electrical and connectivity acceptance
+        run: python tools/validate_erc_demos.py --buck outputs/buck --compact outputs/radio --output outputs/erc-acceptance.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: standalone-erc
+          path: |
+            outputs/erc-acceptance.json
+            outputs/buck/buck.kicad_sch
+            outputs/buck/intent.json
+            outputs/radio/radio.kicad_sch
+            outputs/radio/intent.json
+          if-no-files-found: warn

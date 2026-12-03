@@ -18,7 +18,7 @@ export async function buck(catalog){
  two('L1','l','6.8uH','l','SW','VOUT_3V3');two('R1','r','100k','r','VOUT_3V3','FB');two('R2','r','43.2k','r','FB','GND');
  for(let i=5;i<=8;i++)two('C'+i,'c','22u / 10V','big','VOUT_3V3','GND');
  const nets=[...new Set(parts.flatMap(p=>Object.values(p.pins)).filter(Boolean))];
- const uuid=uuidFactory(),rootId=uuid(),s=new Sheet({id:'buck',title:'24 V to 3.3 V / 2 A synchronous buck',parts,objects,definitions,rootId,fileId:rootId,project:'buck',uuid,powerReference:()=> '#PWR0001'});
+ let powerCount=0;const uuid=uuidFactory(),rootId=uuid(),s=new Sheet({id:'buck',title:'24 V to 3.3 V / 2 A synchronous buck',parts,objects,definitions,rootId,fileId:rootId,project:'buck',uuid,powerReference:()=> '#PWR'+String(++powerCount).padStart(4,'0')});
  const put=(ref,x,y,angle=0,mirror=null,fx=x,fy=y-6,anchor='middle')=>{s.placeSymbol(ref,x,y,angle,1,{mirror});s.placeField(ref,'Reference',[fx,fy],anchor);s.placeField(ref,'Value',[fx,fy+1.5],anchor)};
  put('J1',16,24,0,'y',16,16);put('U1',60,28,0,null,60,17);put('C1',32,33,0,null,34.5,36.5,'start');put('C2',42,33,0,null,39.5,32,'end');
  put('C3',80,18,270,null,80,12);put('C4',47,40,0,null,49.5,39,'start');put('L1',96,26,270,null,96,20);
@@ -32,7 +32,7 @@ export async function buck(catalog){
  w('VOUT_3V3',p('L1',2),[104,26],[116,26],[128,26],[140,26],[152,26],p('J2',1));s.label('VOUT_3V3',[110,26],'R');w('VOUT_3V3',[104,26],p('R1',1));for(let i=5;i<=8;i++)w('VOUT_3V3',[116+(i-5)*12,26],p('C'+i,1));
  w('FB',p('U1',5),[74,30],[74,44],[104,44]);w('FB',p('R1',2),[104,44],p('R2',1));w('GND',p('R2',2),[104,58]);s.powerSymbol('GND',[104,58]);
  w('GND',p('J2',2),[160,28],[160,44],[152,44],[140,44],[128,44],[116,44]);for(let i=5;i<=8;i++)w('GND',p('C'+i,2),[116+(i-5)*12,44]);s.powerSymbol('GND',[128,44]);
- const schematicReport=s.validate(),schematic=s.svg(renderLibraryObject);
+ const schematicReport=s.validate(),schematic=s.svg(renderLibraryObject),nativeSchematic=s.native();
 
  const board=new Board({title:'24 V to 3.3 V / 2 A buck',outline:[0,0,50,30],nets,rules:{clearance_mm:.2,hole_clearance_mm:.25,edge_clearance_mm:.3,net_clearance_mm:{}},catalogId:catalog.manifest.catalog_id,packageId:catalog.manifest.package_id});
  const place=(ref,at,angle=0,opts={})=>{const part=parts.find(c=>c.ref===ref),actual=objects[part.k].geometry.pin_numbers;if(actual.length!==Object.keys(part.pins).length||actual.some(n=>!(n in part.pins)))throw Error('symbol pin coverage '+ref);return board.place(part,Object.values(footprints).find(f=>f.id===part.footprint),at,angle,opts)};
@@ -69,5 +69,5 @@ export async function buck(catalog){
  const square=(x,y,r)=>[[x-r,y-r],[x+r,y-r],[x+r,y+r],[x-r,y+r]];
  board.region('GND','In1.Cu',[[.5,.5],[49.5,.5],[49.5,29.5],[.5,29.5]],[square(5,7,1.65),square(37,7,1.65)]);
  const scene=boardToScene(board.model,board.objects,board.title);
- return {board:board.model,scene,parts,schematic,schematicReport,top:renderScene(scene,{layers:['F.Cu','F.SilkS','F.Fab','Edge.Cuts']}),plane:renderScene(scene,{layers:['In1.Cu','Edge.Cuts'],showFields:false})};
+ return {board:board.model,scene,parts,schematic,schematicReport,nativeSchematic,top:renderScene(scene,{layers:['F.Cu','F.SilkS','F.Fab','Edge.Cuts']}),plane:renderScene(scene,{layers:['In1.Cu','Edge.Cuts'],showFields:false})};
 }
