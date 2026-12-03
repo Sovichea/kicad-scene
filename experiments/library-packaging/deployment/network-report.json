@@ -1,0 +1,376 @@
+{
+ "schema": "library-browser-validation/1",
+ "url": "http://127.0.0.1:8138/",
+ "desktop": {
+  "initial": {
+   "version": "Catalog kicad-10.0.8-installed | 22,911 symbols | 15,468 footprints",
+   "footer": "package 2775124082b4 | catalog f057384abc6d",
+   "resultCount": 50,
+   "status": "1-50 of 22,911 results for \"\" | 17.8 ms | search index only",
+   "page": "Page 1 of 459 | 1-50 of 22,911"
+  },
+  "nextPage": {
+   "status": "51-100 of 22,911 results for \"\" | 7.9 ms | search index only",
+   "page": "Page 2 of 459 | 51-100 of 22,911",
+   "first": "4xxx_IEEE:4050"
+  },
+  "search": {
+   "resultCount": 34,
+   "first": [
+    "Resistor_SMD:R_0603_1608Metric",
+    "Resistor_SMD:R_0603_1608Metric_Pad0.98x0.95mm_HandSolder",
+    "Resistor_SMD:R_0201_0603Metric",
+    "Resistor_SMD:R_0201_0603Metric_Pad0.64x0.40mm_HandSolder",
+    "Resistor_SMD:R_4020_10251Metric"
+   ],
+   "status": "1-34 of 34 results for \"resistor 0603\" | 34.7 ms | search index only"
+  },
+  "detail": {
+   "title": "Resistor_SMD:R_0603_1608Metric",
+   "pinRows": 2,
+   "hasSvg": true
+  },
+  "second": {
+   "title": "MCU_Microchip_ATmega:ATmega328P-P",
+   "pinRows": 28,
+   "hasSvg": true
+  },
+  "consoleErrors": [],
+  "initialCatalog": {
+   "requests": [
+    {
+     "path": "/catalog/latest.json",
+     "transferSize": 718,
+     "encodedBodySize": 418,
+     "decodedBodySize": 418,
+     "duration": 6.299999952316284
+    },
+    {
+     "path": "/catalog/v1/kicad-10.0.8/manifest.json",
+     "transferSize": 227224,
+     "encodedBodySize": 226924,
+     "decodedBodySize": 226924,
+     "duration": 8.599999904632568
+    },
+    {
+     "path": "/catalog/v1/kicad-10.0.8/search.json.br",
+     "transferSize": 694814,
+     "encodedBodySize": 694514,
+     "decodedBodySize": 694514,
+     "duration": 13.600000023841858
+    }
+   ],
+   "transferBytes": 922756,
+   "decodedBytes": 921856
+  },
+  "catalog": {
+   "requests": [
+    {
+     "path": "/catalog/latest.json",
+     "transferSize": 718,
+     "encodedBodySize": 418,
+     "decodedBodySize": 418,
+     "duration": 6.299999952316284
+    },
+    {
+     "path": "/catalog/v1/kicad-10.0.8/manifest.json",
+     "transferSize": 227224,
+     "encodedBodySize": 226924,
+     "decodedBodySize": 226924,
+     "duration": 8.599999904632568
+    },
+    {
+     "path": "/catalog/v1/kicad-10.0.8/search.json.br",
+     "transferSize": 694814,
+     "encodedBodySize": 694514,
+     "decodedBodySize": 694514,
+     "duration": 13.600000023841858
+    },
+    {
+     "path": "/catalog/v1/kicad-10.0.8/footprints/index.json.br",
+     "transferSize": 100909,
+     "encodedBodySize": 100609,
+     "decodedBodySize": 100609,
+     "duration": 3.399999976158142
+    },
+    {
+     "path": "/catalog/v1/kicad-10.0.8/footprints/Resistor_SMD.json.br",
+     "transferSize": 39276,
+     "encodedBodySize": 38976,
+     "decodedBodySize": 38976,
+     "duration": 3.100000023841858
+    },
+    {
+     "path": "/catalog/v1/kicad-10.0.8/symbols/index.json.br",
+     "transferSize": 116355,
+     "encodedBodySize": 116055,
+     "decodedBodySize": 116055,
+     "duration": 3.899999976158142
+    },
+    {
+     "path": "/catalog/v1/kicad-10.0.8/symbols/MCU_Microchip_ATmega/000.json.br",
+     "transferSize": 36138,
+     "encodedBodySize": 35838,
+     "decodedBodySize": 35838,
+     "duration": 3.600000023841858
+    },
+    {
+     "path": "/catalog/v1/kicad-10.0.8/symbols/MCU_Microchip_ATmega/001.json.br",
+     "transferSize": 42998,
+     "encodedBodySize": 42698,
+     "decodedBodySize": 42698,
+     "duration": 3.200000047683716
+    }
+   ],
+   "transferBytes": 1258432,
+   "decodedBytes": 1256032
+  },
+  "catalogRequests": [
+   {
+    "path": "/catalog/latest.json",
+    "transferSize": 718,
+    "encodedBodySize": 418,
+    "decodedBodySize": 418,
+    "duration": 6.299999952316284
+   },
+   {
+    "path": "/catalog/v1/kicad-10.0.8/manifest.json",
+    "transferSize": 227224,
+    "encodedBodySize": 226924,
+    "decodedBodySize": 226924,
+    "duration": 8.599999904632568
+   },
+   {
+    "path": "/catalog/v1/kicad-10.0.8/search.json.br",
+    "transferSize": 694814,
+    "encodedBodySize": 694514,
+    "decodedBodySize": 694514,
+    "duration": 13.600000023841858
+   },
+   {
+    "path": "/catalog/v1/kicad-10.0.8/footprints/index.json.br",
+    "transferSize": 100909,
+    "encodedBodySize": 100609,
+    "decodedBodySize": 100609,
+    "duration": 3.399999976158142
+   },
+   {
+    "path": "/catalog/v1/kicad-10.0.8/footprints/Resistor_SMD.json.br",
+    "transferSize": 39276,
+    "encodedBodySize": 38976,
+    "decodedBodySize": 38976,
+    "duration": 3.100000023841858
+   },
+   {
+    "path": "/catalog/v1/kicad-10.0.8/symbols/index.json.br",
+    "transferSize": 116355,
+    "encodedBodySize": 116055,
+    "decodedBodySize": 116055,
+    "duration": 3.899999976158142
+   },
+   {
+    "path": "/catalog/v1/kicad-10.0.8/symbols/MCU_Microchip_ATmega/000.json.br",
+    "transferSize": 36138,
+    "encodedBodySize": 35838,
+    "decodedBodySize": 35838,
+    "duration": 3.600000023841858
+   },
+   {
+    "path": "/catalog/v1/kicad-10.0.8/symbols/MCU_Microchip_ATmega/001.json.br",
+    "transferSize": 42998,
+    "encodedBodySize": 42698,
+    "decodedBodySize": 42698,
+    "duration": 3.200000047683716
+   }
+  ],
+  "catalogTransferBytes": 1258432,
+  "catalogDecodedBytes": 1256032
+ },
+ "mobile": {
+  "initial": {
+   "version": "Catalog kicad-10.0.8-installed | 22,911 symbols | 15,468 footprints",
+   "footer": "package 2775124082b4 | catalog f057384abc6d",
+   "resultCount": 50,
+   "status": "1-50 of 22,911 results for \"\" | 8.9 ms | search index only",
+   "page": "Page 1 of 459 | 1-50 of 22,911"
+  },
+  "nextPage": {
+   "status": "51-100 of 22,911 results for \"\" | 6.2 ms | search index only",
+   "page": "Page 2 of 459 | 51-100 of 22,911",
+   "first": "4xxx_IEEE:4050"
+  },
+  "search": {
+   "resultCount": 34,
+   "first": [
+    "Resistor_SMD:R_0603_1608Metric",
+    "Resistor_SMD:R_0603_1608Metric_Pad0.98x0.95mm_HandSolder",
+    "Resistor_SMD:R_0201_0603Metric",
+    "Resistor_SMD:R_0201_0603Metric_Pad0.64x0.40mm_HandSolder",
+    "Resistor_SMD:R_4020_10251Metric"
+   ],
+   "status": "1-34 of 34 results for \"resistor 0603\" | 39.1 ms | search index only"
+  },
+  "detail": {
+   "title": "Resistor_SMD:R_0603_1608Metric",
+   "pinRows": 2,
+   "hasSvg": true
+  },
+  "second": {
+   "title": "MCU_Microchip_ATmega:ATmega328P-P",
+   "pinRows": 28,
+   "hasSvg": true
+  },
+  "consoleErrors": [],
+  "initialCatalog": {
+   "requests": [
+    {
+     "path": "/catalog/latest.json",
+     "transferSize": 718,
+     "encodedBodySize": 418,
+     "decodedBodySize": 418,
+     "duration": 4.100000023841858
+    },
+    {
+     "path": "/catalog/v1/kicad-10.0.8/manifest.json",
+     "transferSize": 227224,
+     "encodedBodySize": 226924,
+     "decodedBodySize": 226924,
+     "duration": 6.600000023841858
+    },
+    {
+     "path": "/catalog/v1/kicad-10.0.8/search.json.br",
+     "transferSize": 694814,
+     "encodedBodySize": 694514,
+     "decodedBodySize": 694514,
+     "duration": 31.300000071525574
+    }
+   ],
+   "transferBytes": 922756,
+   "decodedBytes": 921856
+  },
+  "catalog": {
+   "requests": [
+    {
+     "path": "/catalog/latest.json",
+     "transferSize": 718,
+     "encodedBodySize": 418,
+     "decodedBodySize": 418,
+     "duration": 4.100000023841858
+    },
+    {
+     "path": "/catalog/v1/kicad-10.0.8/manifest.json",
+     "transferSize": 227224,
+     "encodedBodySize": 226924,
+     "decodedBodySize": 226924,
+     "duration": 6.600000023841858
+    },
+    {
+     "path": "/catalog/v1/kicad-10.0.8/search.json.br",
+     "transferSize": 694814,
+     "encodedBodySize": 694514,
+     "decodedBodySize": 694514,
+     "duration": 31.300000071525574
+    },
+    {
+     "path": "/catalog/v1/kicad-10.0.8/footprints/index.json.br",
+     "transferSize": 100909,
+     "encodedBodySize": 100609,
+     "decodedBodySize": 100609,
+     "duration": 3.399999976158142
+    },
+    {
+     "path": "/catalog/v1/kicad-10.0.8/footprints/Resistor_SMD.json.br",
+     "transferSize": 39276,
+     "encodedBodySize": 38976,
+     "decodedBodySize": 38976,
+     "duration": 2.799999952316284
+    },
+    {
+     "path": "/catalog/v1/kicad-10.0.8/symbols/index.json.br",
+     "transferSize": 116355,
+     "encodedBodySize": 116055,
+     "decodedBodySize": 116055,
+     "duration": 3.600000023841858
+    },
+    {
+     "path": "/catalog/v1/kicad-10.0.8/symbols/MCU_Microchip_ATmega/000.json.br",
+     "transferSize": 36138,
+     "encodedBodySize": 35838,
+     "decodedBodySize": 35838,
+     "duration": 3.5
+    },
+    {
+     "path": "/catalog/v1/kicad-10.0.8/symbols/MCU_Microchip_ATmega/001.json.br",
+     "transferSize": 42998,
+     "encodedBodySize": 42698,
+     "decodedBodySize": 42698,
+     "duration": 3.200000047683716
+    }
+   ],
+   "transferBytes": 1258432,
+   "decodedBytes": 1256032
+  },
+  "catalogRequests": [
+   {
+    "path": "/catalog/latest.json",
+    "transferSize": 718,
+    "encodedBodySize": 418,
+    "decodedBodySize": 418,
+    "duration": 4.100000023841858
+   },
+   {
+    "path": "/catalog/v1/kicad-10.0.8/manifest.json",
+    "transferSize": 227224,
+    "encodedBodySize": 226924,
+    "decodedBodySize": 226924,
+    "duration": 6.600000023841858
+   },
+   {
+    "path": "/catalog/v1/kicad-10.0.8/search.json.br",
+    "transferSize": 694814,
+    "encodedBodySize": 694514,
+    "decodedBodySize": 694514,
+    "duration": 31.300000071525574
+   },
+   {
+    "path": "/catalog/v1/kicad-10.0.8/footprints/index.json.br",
+    "transferSize": 100909,
+    "encodedBodySize": 100609,
+    "decodedBodySize": 100609,
+    "duration": 3.399999976158142
+   },
+   {
+    "path": "/catalog/v1/kicad-10.0.8/footprints/Resistor_SMD.json.br",
+    "transferSize": 39276,
+    "encodedBodySize": 38976,
+    "decodedBodySize": 38976,
+    "duration": 2.799999952316284
+   },
+   {
+    "path": "/catalog/v1/kicad-10.0.8/symbols/index.json.br",
+    "transferSize": 116355,
+    "encodedBodySize": 116055,
+    "decodedBodySize": 116055,
+    "duration": 3.600000023841858
+   },
+   {
+    "path": "/catalog/v1/kicad-10.0.8/symbols/MCU_Microchip_ATmega/000.json.br",
+    "transferSize": 36138,
+    "encodedBodySize": 35838,
+    "decodedBodySize": 35838,
+    "duration": 3.5
+   },
+   {
+    "path": "/catalog/v1/kicad-10.0.8/symbols/MCU_Microchip_ATmega/001.json.br",
+    "transferSize": 42998,
+    "encodedBodySize": 42698,
+    "decodedBodySize": 42698,
+    "duration": 3.200000047683716
+   }
+  ],
+  "catalogTransferBytes": 1258432,
+  "catalogDecodedBytes": 1256032
+ },
+ "console": [],
+ "errors": []
+}

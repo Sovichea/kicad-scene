@@ -33,6 +33,50 @@ Tested source commit `38964790402c58f394758709627d328092bb3a50` on branch `devel
 - Licensing: KiCad official libraries are CC BY-SA 4.0 with the KiCad Libraries Exception. The installed distribution has no local license files; the separate distribution repository must add the upstream license and attribution documents.
 - Next: commit the evaluation, keep the complete catalog out of Git, and wait for distribution and licensing approval before creating the separate public catalog repository.
 
+## Library distribution packaging (Task B+)
+
+**Task B+ complete and deployed.** The stabilized V1 catalog is packaged as
+`kicad-scene-library-package/1` with one independent Brotli stream per original
+library. Evidence is in
+[`experiments/library-packaging/`](experiments/library-packaging/README.md).
+
+- Selected Brotli quality 9 and 4 MB shards for libraries above 8 MB. Package:
+  26,099,246 bytes in 527 files; package ID
+  `2775124082b4807012d6111788fac5283e4b1179f059afcdbffa5057322c3810`.
+- Compression benchmark: q4 30,090,447 bytes, q6 24,968,918, q9 23,341,390,
+  q11 20,248,969. Quality 11 takes 909.7 s versus 57.7 s for quality 9.
+- Sharding benchmark: no shards 23,341,390 bytes; 4 MB 26,099,246; 1 MB
+  31,873,186; 512 KB 36,520,058; 256 KB 42,934,833. Largest-library cold
+  retrieval drops from 1,628.8 ms and 250.9 MB to 133.7 ms and 22.6 MB with
+  4 MB shards.
+- Reader: lazy per-library or per-shard Brotli decompression, package and
+  descriptor SHA-256 checks, size limits, safe paths, in-flight deduplication,
+  bounded cache and symbol inheritance resolution. Search covers all 38,379
+  metadata rows with exact, prefix, token, keyword, description, library, kind,
+  pin/pad and footprint filters plus pagination.
+- Full source comparison: 22,911 symbols, 15,468 footprints, 378 libraries and
+  all 38,379 search rows verified. The Node reader retrieved every packaged
+  object in 26.7 s.
+- Renderer sweep through the compressed reader: 28,355 symbol unit/style views
+  plus 15,468 footprint views, 0 errors, 0 malformed SVGs, 25 warning categories
+  (309 occurrences) in 26.1 s.
+- Authoring suite passes against extracted and compressed catalogs (10/10 each).
+  The five compressed-package sensor outputs are byte-identical to the extracted
+  V1 outputs. KiCad 10.0.8 native acceptance passes with 0 ERC violations and
+  3/3 net partitions.
+- Static browser: <https://sovichea.github.io/kicad-scene-library/>. Initial
+  compressed transfer is 746,335 bytes; two component selections reach
+  1,078,757 bytes. Desktop and mobile Chrome runs have zero errors and exercise
+  search, pagination, SVG preview, copyable IDs and native export.
+- Release `v1.0.0-kicad-10.0.8`: offline ZIP 25,943,827 bytes, SHA-256
+  `d8d38eb60e5d2dd0e87f07bab33153b2aa2d3ca47ac051c59e21db77eb0d16c3`.
+  The downloaded ZIP hash matches, all 527 catalog entries verify and the
+  extracted package retrieves objects without the 1.177 GB extracted catalog.
+- Licensing: CC BY-SA 4.0 with the KiCad Libraries Exception, attribution,
+  upstream license text and Brotli decoder notices are included in the
+  distribution repository.
+- Next: freeze Task B+. Do not start Task C.
+
 ## Electromechanical stabilization
 
 T0 replaced the free-text electromechanical validation with a versioned,

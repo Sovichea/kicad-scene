@@ -99,6 +99,51 @@ The installed libraries are the KiCad 10.0.8 official symbols and footprints. Up
 - No complete catalog or generated SVG collection is committed.
 - The catalog contract is stable for V1 use, but the distribution repository and public publication remain separate approval steps.
 
+## Distribution packaging selection
+
+Task B+ packages V1 as `kicad-scene-library-package/1`: one independent Brotli
+stream per original library, a separate manifest, two library indexes, a
+metadata-only search index and a provenance stream. The package preserves the
+378 library names and all 38,379 canonical IDs.
+
+Selected settings: **Brotli quality 9, `lgwin=22`, and 4 MB shards only for
+libraries above 8 MB uncompressed**. The resulting package is 26,099,246 bytes
+in 527 files.
+
+| variant | package bytes | build seconds | largest-library cold retrieval | peak RSS |
+| --- | ---: | ---: | ---: | ---: |
+| q4, no shards | 30,090,447 | 38.6 | not measured | not measured |
+| q6, no shards | 24,968,918 | 42.9 | not measured | not measured |
+| q9, no shards | 23,341,390 | 57.7 | 1,628.8 ms | 250.9 MB |
+| q11, no shards | 20,248,969 | 909.7 | not measured | not measured |
+| q9, 4 MB shards | 26,099,246 | 96.8 | 133.7 ms | 22.6 MB |
+| q9, 1 MB shards | 31,873,186 | 115.9 | not measured | not measured |
+| q9, 512 KB shards | 36,520,058 | 115.7 | not measured | not measured |
+| q9, 256 KB shards | 42,934,833 | 102.4 | not measured | not measured |
+
+Quality 11 saves 3.09 MB over quality 9 but takes 15.7 times longer to package.
+Quality 6 is 1.63 MB larger and 25% faster than quality 9, so quality 9 is the
+practical rebuild balance. Sharding costs 2.76 MB (11.8%) but reduces the
+largest-library read from 1.63 s and 250.9 MB to 134 ms and 22.6 MB. Smaller
+shards add 5.8 MB to 19.6 MB with no measured need.
+
+The compressed catalogue is served as static files. Initial browser load needs
+only `latest.json`, the manifest and the compressed search index, about 0.92 MB
+uncompressed or 0.75 MB over GitHub Pages compression. Selecting a component
+downloads only its library or shard. The full report and retrieval tables are in
+[`experiments/library-packaging/README.md`](../library-packaging/README.md).
+
+The catalog is deployed at <https://sovichea.github.io/kicad-scene-library/> from
+the separate `Sovichea/kicad-scene-library` repository. Release
+`v1.0.0-kicad-10.0.8` carries the 25,943,827-byte offline ZIP and its
+`SHA256SUMS`. Public Chrome tests, all 38,379 package objects, the full renderer
+sweep, the compressed authoring suite and native KiCad sensor acceptance pass.
+
 ## Status
 
-Task B selection: **V1 stabilized with compressed distribution**. The catalog contract is ready for the current authoring/rendering consumers and for a separate static distribution repository. Do not freeze a V2/V3 schema without a measured workflow that requires it.
+Task B selection: **V1 stabilized with compressed distribution**. Task B+ adds
+the deterministic `kicad-scene-library-package/1` transport, lazy browser
+retrieval, metadata search and a static catalog site. The catalog contract is
+ready for the current authoring/rendering consumers and for the separate static
+distribution repository. Do not freeze a V2/V3 schema without a measured
+workflow that requires it.

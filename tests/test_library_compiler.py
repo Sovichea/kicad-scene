@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from kicad_scene import library
+from kicad_scene import catalog_package, library
 
 HEADER = '(kicad_symbol_lib (version 20251024) (generator "kicad_symbol_editor") '
 BASE = '''(symbol "Base" (pin_names (offset 0.508))
@@ -59,6 +59,25 @@ class CompilerTests(unittest.TestCase):
         self.assertEqual(r['counts']['symbols'], {'libraries': 2, 'objects': 4})
         self.assertEqual(r['counts']['footprints']['objects'], 1)
         self.assertEqual(library.verify(self.out)['objects'], {'symbols': 4, 'footprints': 1})
+
+    def test_compressed_package_roundtrip_and_integrity(self):
+        self.build()
+        package = self.root / 'package'
+        result = catalog_package.build_package(self.out, package, quality=9, shard_bytes=512, shard_min_bytes=0)
+        self.assertEqual(result['counts']['symbols'], 4)
+        self.assertEqual(result['counts']['footprints'], 1)
+        self.assertEqual(result['compression']['shard_bytes'], 512)
+        verified = catalog_package.verify_package(package, self.out)
+        self.assertEqual(verified['counts'], {'symbols': 4, 'footprints': 1, 'libraries': 3})
+        manifest = json.loads((package / 'manifest.json').read_text(encoding='utf-8'))
+        search = json.loads(catalog_package.decompress((package / manifest['search']['path']).read_bytes()))
+        self.assertEqual(len(search['records']), 5)
+        self.assertEqual(search['fields'], ['id', 'kind', 'description', 'keywords', 'pin_count', 'footprint', 'library', 'locator', 'name'])
+        payload = bytearray((package / 'search.json.br').read_bytes())
+        payload[0] ^= 0xFF
+        (package / 'search.json.br').write_bytes(payload)
+        with self.assertRaises(catalog_package.PackageError):
+            catalog_package.verify_package(package, self.out)
 
     def test_inheritance_and_all_units(self):
         self.build()

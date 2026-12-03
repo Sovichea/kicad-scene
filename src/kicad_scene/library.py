@@ -479,6 +479,19 @@ def add_parser(sub):
     v = commands.add_parser("verify", help="validate a generated static catalog")
     v.add_argument("output", type=Path)
     v.set_defaults(func=command)
+    p = commands.add_parser("package", help="build a deterministic compressed catalog package")
+    p.add_argument("catalog", type=Path)
+    p.add_argument("--output", required=True, type=Path)
+    p.add_argument("--quality", type=int, default=6)
+    p.add_argument("--lgwin", type=int, default=22)
+    p.add_argument("--shard-bytes", type=int, default=0)
+    p.add_argument("--shard-min-bytes", type=int, default=0)
+    p.add_argument("--source-revision", default="")
+    p.set_defaults(func=command)
+    pv = commands.add_parser("package-verify", help="verify a compressed catalog package")
+    pv.add_argument("package", type=Path)
+    pv.add_argument("--original", type=Path)
+    pv.set_defaults(func=command)
     return parser
 
 
@@ -488,8 +501,14 @@ def command(args):
             result = build(args.symbols, args.footprints, args.output, args.source_version,
                            args.symbol_library, args.footprint_library,
                            progress=lambda s: print(s, file=sys.stderr, flush=True))
-        else:
+        elif args.library_command == "verify":
             result = verify(args.output)
+        else:
+            from . import catalog_package
+            if args.library_command == "package":
+                result = catalog_package.build_package(args.catalog, args.output, args.quality, args.lgwin, args.shard_bytes, args.shard_min_bytes, args.source_revision)
+            else:
+                result = catalog_package.verify_package(args.package, args.original)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0 if result["status"] in ("complete", "verified") else 2
     except (OSError, ValueError, KeyError, TypeError) as exc:

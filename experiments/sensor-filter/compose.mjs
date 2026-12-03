@@ -1,7 +1,7 @@
 // Standalone passive sensor front end, using the compiled catalog rather than the Uno synthesis adapter.
-export function sensor(catalog,api,render,verifyNative){
+export async function sensor(catalog,api,render,verifyNative){
  const ids={r:"Device:R",c:"Device:C",j:"Connector_Generic:Conn_01x06"},objects={},definitions={};
- for(const [k,id] of Object.entries(ids)){const s=catalog.symbol(id);objects[k]=s.object;definitions[id]=s.definition}
+ for(const [k,id] of Object.entries(ids)){const s=await catalog.symbol(id);objects[k]=s.object;definitions[id]=s.definition}
  const parts=[
   {ref:"J1",k:"j",unit:1,value:"Sensor input",footprint:"",pins:{"1":"IN","2":"GND","3":null,"4":null,"5":null,"6":null}},
   {ref:"J2",k:"j",unit:1,value:"ADC output",footprint:"",pins:{"1":"OUT","2":"GND","3":null,"4":null,"5":null,"6":null}},
