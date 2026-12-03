@@ -2,7 +2,7 @@
 
 ## Native schematic acceptance
 
-Tested source commit `4dee3cc` plus the page-layout work on branch `develop/agent-native-schematic` with KiCad 10.0.8 on Windows 11 x64. Evidence is in [`experiments/native-schematic-acceptance/`](experiments/native-schematic-acceptance/README.md) with the structured result in [`report.json`](experiments/native-schematic-acceptance/report.json).
+Tested source commit `38964790402c58f394758709627d328092bb3a50` on branch `develop/agent-native-schematic` with KiCad 10.0.8 on Windows 11 x64. Evidence is in [`experiments/native-schematic-acceptance/`](experiments/native-schematic-acceptance/README.md) with the structured result in [`report.json`](experiments/native-schematic-acceptance/report.json) and input hashes in [`input-hashes.json`](experiments/native-schematic-acceptance/input-hashes.json).
 
 - Native loading, ERC, netlist parity and SVG export pass for both the Uno-compatible hierarchy and the passive sensor filter. Uno netlist parity is 54/54; sensor netlist parity is 3/3.
 - Both native ERC runs report 0 violations. The earlier Uno run had 282 violations and the earlier sensor run had 7.
@@ -15,7 +15,7 @@ Tested source commit `4dee3cc` plus the page-layout work on branch `develop/agen
 - The final Uno layout adds a two-grid (100 mil) inset to every child-sheet drawing and root sheet slot on both axes.
 - Custom `.kicad_wks` sheets are converted with `kicad-scene layout FILE --paper A4`; `build` and `lint` accept `--page-layout FILE`.
 - The failed run is preserved under `before-fix/` paths plus `report-before-fix.json` and `README-before-fix.md`.
-- Verification: full Python suite 210 passed with 8 subtests; authoring suite 8 passed.
+- Verification: full Python suite 213 passed with 12 subtests; authoring suite 10 passed.
 - Next: review, commit and push the focused fixes. Do not merge.
 
 ## Electromechanical stabilization
@@ -230,4 +230,8 @@ dependency-free and read-only. Work is tracked in
 
 ## Schematic authoring checkpoint (Task A)
 
-Branch `develop/agent-native-schematic`: explicit topology-first authoring, catalog retrieval, cardinal rotation and mirror, compact Uno sheets, scoped native edit transactions with UUID preservation, and an unrelated catalog-backed sensor filter fixture. The independent structural verifier checks physical net partitions and intentional open pins. CI compiles the selected native library fixture, runs the authoring regression suite, verifies generated Uno files, builds scene reports and uploads SVG previews. The sensor fixture is lint-gated; Uno lint findings remain visible for review. The native acceptance helper requires an installed compatible KiCad CLI and does not claim a native pass without running it. Arbitrary nested/repeated hierarchy and general topology-changing edits are outside this initial transaction contract. See packages/authoring/README.md and the two experiments.
+**Task A complete.** Branch `develop/agent-native-schematic`: explicit topology-first authoring, catalog retrieval, cardinal rotation and mirror, compact Uno sheets, scoped native edit transactions with UUID preservation, and an unrelated catalog-backed sensor filter fixture.
+
+Supported API: symbol placement, pin lookup, orthogonal wiring, junctions, labels and hierarchical ports, power symbols, `PWR_FLAG`, no-connects, explicit reference/value fields, functional blocks, native and SVG serialization, page-layout validation, project/symbol-cache emission, and scoped native field/symbol edits. The independent structural verifier checks physical net partitions, intentional open pins, sheet-pin orientation and embedded definitions. Native KiCad 10.0.8 acceptance passes: Uno 54/54 partitions and sensor 3/3, with zero ERC violations and zero scene-lint findings. CI compiles the selected library fixture, runs the authoring regression suite, verifies generated Uno files, builds scene reports and uploads SVG previews.
+
+Limitations: no automatic placement or topology optimizer; no arbitrary nested/repeated hierarchy; no general topology-changing edit transaction; no full worksheet rendering engine. Custom worksheet support covers setup margins, rectangle, line, `tbtext` position, repeat, incrx and incry. Bitmap, polygon, image, full text styling and unresolved worksheet tags are recorded as unsupported, not rendered. Page-layout defaults are A4, A3 and A2 only. See packages/authoring/README.md and the two experiments.

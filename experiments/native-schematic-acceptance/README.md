@@ -8,16 +8,23 @@ Independent KiCad 10 validation of the generated Uno-compatible hierarchy and th
 | --- | --- |
 | Repository | `https://github.com/Sovichea/kicad-scene` |
 | Branch | `develop/agent-native-schematic` |
-| Tested source commit | `4dee3cc` plus the page-layout work in this evidence set |
+| Tested source commit | `38964790402c58f394758709627d328092bb3a50` |
 | Operating system | Windows 11, 10.0.26300, x64 |
 | KiCad CLI | `C:/Program Files/KiCad/10.0/bin/kicad-cli.exe` |
 | KiCad version | 10.0.8 |
 
+The SHA-256 hashes of every generated schematic input, intent file, project file and symbol cache are in `input-hashes.json` and embedded in `report.json`.
+
 ## Commands
 
 ```powershell
-python tools/verify_authoring_native.py --schematic experiments/uno-synthesis/uno-compatible.kicad_sch --intent experiments/uno-synthesis/native-intent.json --output outputs/uno-native-acceptance-final --kicad-cli "C:/Program Files/KiCad/10.0/bin/kicad-cli.exe"
-python tools/verify_authoring_native.py --schematic experiments/sensor-filter/preview/sensor-filter.kicad_sch --intent experiments/sensor-filter/native-intent.json --output outputs/sensor-native-acceptance-final --kicad-cli "C:/Program Files/KiCad/10.0/bin/kicad-cli.exe"
+python -m pytest
+node experiments/uno-synthesis/verify.mjs --write
+node experiments/uno-synthesis/verify.mjs
+$env:KICAD_SCENE_TEST_CATALOG = "outputs/authoring-catalog/api/v1"
+node --test packages/authoring/authoring.test.mjs
+python tools/verify_authoring_native.py --schematic experiments/uno-synthesis/uno-compatible.kicad_sch --intent experiments/uno-synthesis/native-intent.json --output outputs/uno-native-acceptance-final5 --kicad-cli "C:/Program Files/KiCad/10.0/bin/kicad-cli.exe"
+python tools/verify_authoring_native.py --schematic experiments/sensor-filter/preview/sensor-filter.kicad_sch --intent experiments/sensor-filter/native-intent.json --output outputs/sensor-native-acceptance-final5 --kicad-cli "C:/Program Files/KiCad/10.0/bin/kicad-cli.exe"
 & "C:/Program Files/KiCad/10.0/bin/kicad-cli.exe" sch export svg --output experiments/native-schematic-acceptance/uno/svg experiments/uno-synthesis/uno-compatible.kicad_sch
 & "C:/Program Files/KiCad/10.0/bin/kicad-cli.exe" sch export svg --output experiments/native-schematic-acceptance/sensor-filter/svg experiments/sensor-filter/preview/sensor-filter.kicad_sch
 python -m kicad_scene lint experiments/uno-synthesis/uno-compatible.kicad_sch --format json --no-fail
@@ -141,6 +148,7 @@ The earlier failed run is preserved:
 experiments/native-schematic-acceptance/
   README.md
   report.json
+  input-hashes.json
   page-layouts.json
   report-before-fix.json
   README-before-fix.md
