@@ -1,6 +1,6 @@
 # Routing-aware CT200h experiment V3
 
-Standalone research branch. Source PCB revision ff67019d3ece50f9f83f6afc1f8d4b627c92ecb7; V2 is the comparison baseline. No KiCad executable, native write, or production DRC. Keep the dependency-free scene core and electromechanical stabilization separate.
+Standalone research branch. Source PCB revision ff67019d3ece50f9f83f6afc1f8d4b627c92ecb7; V2 is the comparison baseline. No KiCad executable, native write, or production DRC. Keep the dependency-free scene core separate.
 
 ## Implementation
 

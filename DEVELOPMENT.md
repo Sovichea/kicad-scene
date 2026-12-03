@@ -148,32 +148,9 @@ python tools/stress.py "C:/Program Files/KiCad/10.0/share/kicad/demos" --output 
 - No full connectivity solver, routing, automatic schematic generation or
   placement optimization.
 
-## Electromechanical proof of concept
+## Engineering toolchain
 
-The electromechanical work stays outside `src/kicad_scene` and keeps the core
-runtime dependency-free. The optional tools are discovered and installed by
-`tools/em_toolchain.py`; the pattern library lives under
-`electromechanical/`.
-
-| component | responsibility |
-| --- | --- |
-| `tools/em_toolchain.py` | tool discovery, profile planning, pinned local installs, skill install/update/uninstall |
-| `tools/em_patterns.py` | pattern metadata validation and compact index |
-| `tools/em_retrieve.py` | deterministic retrieval by mechanism, signal, material, process, joint, stage and constraint |
-| `tools/em_smoke.py` | RC, CAD solid and cantilever smoke checks |
-| `electromechanical/generators/` | shared KiCad schematic/board helpers that reuse stock symbols and footprints |
-| `electromechanical/lib/` | dependency-free board geometry extraction and SVG evidence helpers |
-| pattern `generate*.py` | native KiCad or FreeCAD geometry generators |
-| pattern `evidence*.py` | ngspice, openEMS, CalculiX, assembly and slicer evidence |
-
-Native KiCad files, FreeCAD BRep solids and the actual solver inputs are the
-geometry authorities. STEP, STL and G-code are derivatives. Pattern JSON keeps
-geometry, assumptions, simulation inputs, numerical evidence and limitations
-separate. Large solver caches and field dumps are ignored.
-
-The P03 and P05 full-wave models use PEC metal and a single FR4 loss tangent.
-M01 and M02 use a bulk isotropic PETG estimate and do not model printed-layer
-orthotropy. M02 lateral loading and insert retention remain pending. M03 does
-not claim ingress protection, EMC, drop or thermal certification. The agent
-benchmark remains deferred until a pinned model harness and independent grader
-are available.
+`tools/em_toolchain.py` discovers and optionally installs the external tools
+used by the engineering skills. It uses the pinned archives in
+`tools/em_toolchain.lock.json`, plans project-local installs and manages the
+skill manifest. The core runtime and review profile remain dependency-free.

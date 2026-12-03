@@ -18,23 +18,6 @@ All geometry checks are headless. The only images used during validation are
 the SVG exports that provide an independent text-box oracle; the review tool
 itself never rasterises a design.
 
-## Electromechanical T0
-
-The seven-pattern PoC now has a versioned evidence contract and a strict
-completion gate. See [the T0 report](docs/ELECTROMECHANICAL-T0-REPORT.md).
-
-| check | result |
-| --- | --- |
-| unit suite | 187 passed, 8 subtests |
-| evidence contract | 0 structural errors |
-| strict completion | 3 expected failures: P03, P05, M01 |
-| validated patterns | P01, P11, M02, M03 |
-| missing ERC reports | regenerated for P01 remote, P03 both, P05 both and P11 shared |
-| skills | 19 skills, 259 topics, 25 indexes, 0 errors |
-
-Reproduce with `python tools/em_evidence.py` and
-`python tools/em_evidence.py --strict`.
-
 ## Stabilization cycle (S0–S8)
 
 Baseline revision `3223263`. The cycle fixed correctness gaps found by
@@ -543,65 +526,3 @@ python tools/stress.py "C:/Program Files/KiCad/10.0/share/kicad/symbols" --outpu
 `outputs/validation-ct200h/validation.json` contains the raw numbers, and the
 stress directories contain one JSON record per target plus a Markdown summary.
 Generated artifacts stay under `outputs/`, which is ignored by Git.
-
-## Electromechanical proof of concept
-
-Baseline revision `b9de0ef`: 19 skills, 259 specialist topics, 25 topic
-indexes, 160 passing tests. The current unit suite includes the new
-electromechanical metadata and geometry tests.
-
-| check | result |
-| --- | --- |
-| skill structure | `skills=19 specialist_topics=259 topic_indexes=25 errors=0` |
-| unit suite | **171 passed, 8 subtests passed** |
-| toolchain profiles | review, electronics, mechanical, print, circuit, em and structural ready on Windows |
-| toolchain smoke | RC tau 1.007 us vs 1.000 us; CAD box 6000 mm3 exact; cantilever FE 0.356 mm vs 0.400 mm analytical |
-| P01 ERC/DRC | 0 / 0 for local and remote; kicad-scene no findings |
-| P01 PDN | 10 MHz impedance 0.0838 vs 0.1095 ohm; 30 ns droop 91.84 vs 102.14 mV |
-| P03 full-wave | S21 0.9595 continuous vs 0.8377 slotted; slot penalty -1.18 dB at 5 GHz |
-| P05 full-wave | **blocked**; model reported unused copper and no differential transmission |
-| P11 ERC/DRC | 0 / 0 for Kelvin and shared; kicad-scene no findings |
-| P11 current error | 0.0000 percent vs 72.93 percent at 20 C; 0.1250 percent vs 80.22 percent at 45 C |
-| M01 beam | recommended FE force 0.9629 N vs 0.75 N analytical; root strain 0.00346 vs 0.00375 |
-| M01 contact | 0.1982 N recommended vs 13.3392 N counterexample at 0.4 mm stroke |
-| M02 axial | 0.00385 mm unsupported vs 0.00362 mm reinforced at 0.5 mm mesh |
-| M03 ERC/DRC | 0 / 0; one intentional SMA overhang info |
-| M03 assembly | landmark error 0.000 mm; outline delta 0.000 mm; PCB/base and PCB/lid interference 0.000 mm3 |
-| M03 negative fixtures | offset, mirror, missing component, underside and USB obstruction detected |
-| M03 slicer | base 60 layers, 14.29 g; lid 15 layers, 8.29 g; no supports |
-| retrieval | deterministic index and compact query pass |
-| benchmark | **deferred**; fixtures only, no model trials |
-
-P03 full-wave evidence is complete: continuous S21 0.9595, slot S21 0.8377,
-slot penalty -1.18 dB at 5 GHz, and a slot mesh delta of 0.0382 absolute from
-400 to 300 um. The raw values are in
-`electromechanical/patterns/pcb/P03-reference-plane/evidence/`.
-
-P05 is **blocked**. The native ERC/DRC and scene checks pass, but openEMS
-reported every signal and inner-plane box primitive as unused. The observed
-symmetric coarse result was Sdd21 -140.357 dB and Scd21 -151.461 dB. This is a
-model construction failure, not a physical result. The asymmetric variant did
-not complete. See
-`electromechanical/patterns/pcb/P05-differential-transition/evidence/P05-REPORT.md`.
-
-### Reproduce
-
-```powershell
-python tools/validate_skills.py
-python tools/em_patterns.py --write-index
-python tools/em_toolchain.py doctor --json
-python tools/em_smoke.py
-python -m pytest -q
-python electromechanical/patterns/pcb/P01-decoupling/evidence.py
-python electromechanical/patterns/pcb/P11-kelvin-sensing/evidence.py
-& "C:/Program Files/FreeCAD 1.1/bin/freecadcmd.exe" electromechanical/patterns/mechanical/M01-snap-fit/generate_cad.py
-python electromechanical/patterns/mechanical/M01-snap-fit/fea_compare.py
-& "C:/Program Files/FreeCAD 1.1/bin/freecadcmd.exe" electromechanical/patterns/mechanical/M02-boss/generate_cad.py
-python electromechanical/patterns/mechanical/M02-boss/fea_axisymmetric.py
-& "C:/Program Files/FreeCAD 1.1/bin/freecadcmd.exe" electromechanical/patterns/mechanical/M03-integrated-enclosure/assembly_check.py
-python electromechanical/patterns/mechanical/M03-integrated-enclosure/slicer_check.py
-```
-
-The P03 and P05 openEMS commands are in
-[docs/ELECTROMECHANICAL-CI.md](docs/ELECTROMECHANICAL-CI.md). Large solver
-caches and field dumps are ignored.

@@ -79,37 +79,6 @@ library. Evidence is in
   `c5e020d` and `2cf3370`.
 - Next: freeze Task B+. Do not start Task C.
 
-## Electromechanical stabilization
-
-T0 replaced the free-text electromechanical validation with a versioned,
-fail-closed evidence contract. See [the T0 report](docs/ELECTROMECHANICAL-T0-REPORT.md),
-[the gate status](docs/ELECTROMECHANICAL-GATE-STATUS.md), [the evidence
-contract](electromechanical/evidence-contract.json) and [the evidence
-index](electromechanical/evidence-index.json).
-
-| pattern | gate | open mandatory checks |
-| --- | --- | --- |
-| P01 | validated | none |
-| P03 | partial | full-wave convergence and boundary sensitivity |
-| P05 | blocked | four-port mesh and time-domain convergence |
-| P11 | validated | none |
-| M01 | partial | actual latch/catch contact cycle |
-| M02 | validated | physical insert qualification pending |
-| M03 | validated | none |
-
-Baseline `4e4737d`: 171 tests, 19 skills, 259 topics and 25 indexes. T0 added
-16 focused negative tests and six missing ERC reports. Gate closures:
-P11 `99dfbaa`, M03 `b4f2d54`, M02 `7572d75`. Verification:
-`python -m pytest -q` reports 187 passed and 8 subtests; `python
-tools/em_evidence.py` reports 0 structural errors; `python
-tools/em_evidence.py --strict` reports the three open gates and exits nonzero.
-The kicad-scene skill suite still reports 19 skills, 259 topics, 25 indexes and
-0 errors.
-
-Next: finish P05 and P03, then replace the M01 rectangular-beam contact study
-with the actual latch/catch cycle. Do not mark P03, P05 or M01 validated until
-their open checks pass.
-
 ## Status
 
 | checkpoint | state | evidence |
@@ -238,56 +207,6 @@ their open checks pass.
 - V7 AI-agent trials remain deferred; actual model token usage is not
   available and is not fabricated.
 - The package is not published and the repository is not public.
-
-## Electromechanical proof of concept
-
-Baseline revision `b9de0ef` (19 skills, 259 specialist topics, 25 topic indexes,
-160 passing tests). The proof of concept keeps the core scene engine
-dependency-free and read-only. Work is tracked in
-`electromechanical/` and `docs/ELECTROMECHANICAL-CI.md`.
-
-| checkpoint | state | evidence |
-| --- | --- | --- |
-| M0 baseline | **passed** | `tools/validate_skills.py`; 160 tests at baseline |
-| M1 toolchain | **passed on Windows** | `doctor` all profiles ready; `outputs/toolchain/smoke.json` |
-| M2 PCB-to-enclosure | **passed** | `evidence/m03_assembly.json`; exact BRep interference and negative fixtures |
-| M3 pattern format | **partial** | all seven patterns present; P05 full-wave model is blocked |
-| M4 PCB simulations | **partial** | P01, P03 and P11 completed; P05 full-wave model failed and is not claimed |
-| M5 mechanical PoC | **partial** | M01 and M03 complete; M02 axial complete, lateral pending |
-| M6 evidence | **passed for completed cases** | JSON, CSV, Markdown, fingerprints and explicit assumptions |
-| M7 retrieval | **passed** | `tools/em_retrieve.py`, `patterns/index.json` |
-| M8 benchmark | **deferred** | fixtures and scoring schema only |
-| M9 CI | **passed for lightweight checks** | `.github/workflows/ci.yml` and documented optional commands |
-
-### Actual capability inventory
-
-- KiCad 10.0.8 with `kicad-cli` and `pcbnew` is installed and reused.
-- FreeCAD 1.1.4 provides `freecadcmd.exe`, `gmsh.exe` and `ccx.exe`.
-- ngspice 47, PrusaSlicer 2.9.7 and openEMS 0.37.0 are installed under the
-  ignored `outputs/toolchain` directory from pinned archives.
-- All seven requested profiles report ready on this Windows host.
-- Linux tool discovery is implemented but was not executed on this host.
-- Actual client skill activation was not run; installation, check and
-  uninstallation were tested in a temporary project directory.
-
-### Evidence boundaries
-
-- P01 and P11 use assumed capacitor or shunt temperature coefficients where
-  stated. Trace and via geometry is extracted from the native boards.
-- P03 uses PEC metal and a single FR4 loss tangent. The slot penalty is
-  -1.18 dB at 5 GHz and the mesh delta is 0.0382 absolute from 400 to 300 um.
-- P05 is blocked. openEMS reported every signal and inner-plane box primitive
-  as unused, and the observed symmetric coarse result was Sdd21 -140.357 dB.
-  This is a model construction failure, not a physical result. The asymmetric
-  variant did not complete.
-- M01 uses a bulk isotropic PETG estimate and a 2D contact idealisation. It does
-  not claim fatigue, creep or production retention.
-- M02 has an axisymmetric axial model only. Lateral and pull-out tests remain
-  pending.
-- M03 uses exact BRep interference and actual slicer G-code. It does not claim
-  ingress protection, EMC, drop or thermal certification.
-- No physical coupon or product measurement was made.
-- The agent benchmark has no trial results and does not claim an improvement.
 
 ## Schematic authoring checkpoint (Task A)
 

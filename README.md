@@ -413,18 +413,7 @@ Generated artifacts stay under `outputs/`, which is ignored by Git.
 
 ## Engineering agent skills
 
-The [engineering skill suite](skills/README.md) provides a coordinator and 19 specialist skills, with 265 selectively loaded topic references covering electronics, PCB engineering, enclosure design, additive manufacturing, fastening, materials, mechanical manufacturing and simulation. Mechanical CAD and solvers are separate optional tools. The scene engine remains independently installable. The skills provide guidance, not simulated or physical proof of electrical performance. Validate local skill structure with `python tools/validate_skills.py`.
-
-The repository also contains a bounded electromechanical proof of concept under [electromechanical](electromechanical/README.md): four PCB patterns (P01, P03, P05, P11), three mechanical patterns (M01, M02, M03), native KiCad and FreeCAD geometry, ngspice and openEMS simulations, CalculiX structural models, exact BRep assembly checks, PrusaSlicer G-code, and compact pattern retrieval.
-
-```powershell
-python tools/em_toolchain.py doctor --json
-python tools/em_patterns.py --write-index
-python tools/em_retrieve.py --mechanism decoupling --evidence
-python tools/em_smoke.py
-```
-
-The proof of concept keeps the core runtime dependency-free. Native KiCad, FreeCAD, openEMS, ngspice, Gmsh, CalculiX and the slicer remain optional external tools. The pattern evidence records what actually ran and what remains pending; see [CHECKPOINT.md](CHECKPOINT.md) and [VALIDATION.md](VALIDATION.md).
+The [engineering skill suite](skills/README.md) provides a coordinator and 19 specialist skills, with 265 selectively loaded topic references covering electronics, PCB engineering, enclosure design, additive manufacturing, fastening, materials, mechanical manufacturing and simulation. Mechanical CAD and solvers are separate optional tools. The scene engine remains independently installable. The skills provide guidance, not simulated or physical proof of electrical performance. Validate local skill structure with `python tools/validate_skills.py`. The optional toolchain manager is `tools/em_toolchain.py`; installation commands are in the [skill suite README](skills/README.md).
 
 On this experimental branch, the optional routing-aware layout experiments are isolated under `experiments/routing-aware-layout/`. The optimizer skill coordinates explicit design intent; it does not imply production authoring or EMC analysis capability.
 
