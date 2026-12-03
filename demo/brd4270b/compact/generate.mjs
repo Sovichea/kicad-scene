@@ -17,9 +17,10 @@ const write=(n,v)=>fs.writeFile(path.join(dest,n),typeof v==='string'?v:JSON.str
 if(mode==='render'){
  const model=JSON.parse(await fs.readFile(path.join(dest,'routed.json'),'utf8')),scene=boardToScene(model,a.board.objects,a.board.title);
  await write('scene.json',scene);
+ await write('top-clean.svg',renderScene(scene,{layers:['F.Cu','F.Fab','F.SilkS','Edge.Cuts'],showFields:false}).svg);
  for(const [name,layers] of Object.entries({top:['F.Cu','F.Fab','F.SilkS','Edge.Cuts'],bottom:['B.Cu','Edge.Cuts'],ground:['In1.Cu','Edge.Cuts'],power:['In2.Cu','Edge.Cuts']})){
    const r=renderScene(scene,{layers,showFields:name==='top'});await write(name+'.svg',r.svg);await write(name+'-warnings.json',r.warnings);
  }
 }else{
- await write('board.json',a.board.model);await write('intent.json',{parts:a.parts,rfNets:a.rfNets,planes:{GND:'In1.Cu',VMCU:'In2.Cu'},header:a.header});await write('schematic.svg',a.schematic);await write('schematic-report.json',a.schematicReport);await write('placement.svg',a.preview.svg);
+ await write('board.json',a.board.model);await write('intent.json',{parts:a.parts,rfNets:a.rfNets,routePriority:a.routePriority,planes:{GND:'In1.Cu',VMCU:'In2.Cu'},header:a.header});await write('schematic.svg',a.schematic);await write('schematic-report.json',a.schematicReport);await write('placement.svg',a.preview.svg);
 }

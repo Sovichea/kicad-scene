@@ -40,7 +40,7 @@ def build_plane(b,net,layer):
       def ring(r):return [[round(x,6),round(y,6)] for x,y in list(r.coords)[:-1]]
       b['regions'].append(dict(id=f'plane:{net}:{i}',net=net,layer=layer,shape=dict(kind='polygon',outer=ring(p.exterior),holes=[ring(h) for h in p.interiors])))
 
-def route_board(base,rf,planes):
+def route_board(base,rf,planes,priority=()):
     b=copy.deepcopy(base);initial=audit(b);fail=[];attempts=[]
     if initial['findings'] or initial['baseline_pad_findings'] or initial['fixed_overlap']:
       return b,{'status':'placement_blocked','initial':initial,'audit':initial,'attempts':attempts}
@@ -56,7 +56,8 @@ def route_board(base,rf,planes):
     kernel=bind(D/'corridor.so')
     # Route RF/clock first on top only. Never make a via-based shortcut on RF.
     order=[n for n in b['nets'] if n not in planes]
-    order.sort(key=lambda n:(n not in rf,n))
+    rank={n:i for i,n in enumerate(priority)}
+    order.sort(key=lambda n:(0,rank[n]) if n in rank else (1 if n in rf else 2,n))
     limits=b['outline']['bounds']
     for n in order:
       pads={p['id']:p for p in b['pads'] if p['net']==n};blocked=set()
@@ -85,7 +86,7 @@ def route_board(base,rf,planes):
 def main():
     p=argparse.ArgumentParser();p.add_argument('board',type=Path);p.add_argument('intent',type=Path);p.add_argument('output',type=Path);p.add_argument('report',type=Path);a=p.parse_args()
     base=json.loads(a.board.read_text());i=json.loads(a.intent.read_text())
-    b,r=route_board(base,set(i['rfNets']),i['planes'])
+    b,r=route_board(base,set(i['rfNets']),i['planes'],i.get('routePriority',[]))
     a.output.write_text(json.dumps(b,indent=2,allow_nan=False));a.report.write_text(json.dumps(r,indent=2,allow_nan=False))
     print(r['status'],r['audit']['joined_links'],r['audit']['required_links'],len(r['audit']['findings']),len(r['audit']['baseline_pad_findings']))
     # Preserve draft for inspection even when incomplete. Acceptance is a separate gate.
