@@ -1,0 +1,467 @@
+{
+ "schema": "library-fidelity-report/1",
+ "catalog_id": "f057384abc6dd7526a3b84edc27645fd60c4169f3021938c3ffa9619831f4208",
+ "symbols": {
+  "checked": 22911,
+  "native_hash_errors": [],
+  "pin_errors": [],
+  "metadata_errors": [],
+  "derived": 12326,
+  "multi_unit": 1344,
+  "alternate_styles": 43,
+  "alternate_functions": 1345625,
+  "missing_reference": 0,
+  "missing_value": 0
+ },
+ "footprints": {
+  "checked": 15468,
+  "native_hash_errors": [],
+  "pad_errors": [],
+  "pad_number_errors": [],
+  "custom_pads": 2027,
+  "slotted_drills": 431,
+  "models": 14867,
+  "zones": 475,
+  "graphics": 669809
+ },
+ "pin_pad": {
+  "pairs": 18160,
+  "exact": 17296,
+  "missing_pins": 218,
+  "extra_pads": 807,
+  "duplicate_pad_numbers": 1184,
+  "unresolved": 35,
+  "examples": [
+   {
+    "symbol": "Amplifier_Audio:IR4302",
+    "footprint": "Package_DFN_QFN:Infineon_PQFN-44-31-5EP_7x7mm_P0.5mm",
+    "missing": [
+     "15",
+     "18",
+     "25",
+     "28"
+    ],
+    "extra": [],
+    "duplicate_pads": true
+   },
+   {
+    "symbol": "Amplifier_Audio:IR4312",
+    "footprint": "Package_DFN_QFN:Infineon_PQFN-44-31-5EP_7x7mm_P0.5mm",
+    "missing": [
+     "15",
+     "18",
+     "25",
+     "28"
+    ],
+    "extra": [],
+    "duplicate_pads": true
+   },
+   {
+    "symbol": "Amplifier_Audio:IR4322",
+    "footprint": "Package_DFN_QFN:Infineon_PQFN-44-31-5EP_7x7mm_P0.5mm",
+    "missing": [
+     "15",
+     "18",
+     "25",
+     "28"
+    ],
+    "extra": [],
+    "duplicate_pads": true
+   },
+   {
+    "symbol": "Amplifier_Audio:MA12040",
+    "footprint": "Package_DFN_QFN:QFN-64-1EP_9x9mm_P0.5mm_EP5.45x5.45mm",
+    "missing": [],
+    "extra": [
+     "65"
+    ],
+    "duplicate_pads": false
+   },
+   {
+    "symbol": "Amplifier_Audio:MA12040P",
+    "footprint": "Package_DFN_QFN:QFN-64-1EP_9x9mm_P0.5mm_EP5.45x5.45mm",
+    "missing": [],
+    "extra": [
+     "65"
+    ],
+    "duplicate_pads": false
+   },
+   {
+    "symbol": "Amplifier_Audio:MA12070",
+    "footprint": "Package_DFN_QFN:QFN-64-1EP_9x9mm_P0.5mm_EP5.45x5.45mm",
+    "missing": [],
+    "extra": [
+     "65"
+    ],
+    "duplicate_pads": false
+   },
+   {
+    "symbol": "Amplifier_Audio:MA12070P",
+    "footprint": "Package_DFN_QFN:QFN-64-1EP_9x9mm_P0.5mm_EP5.45x5.45mm",
+    "missing": [],
+    "extra": [
+     "65"
+    ],
+    "duplicate_pads": false
+   },
+   {
+    "symbol": "Amplifier_Audio:MAX9744",
+    "footprint": "Package_DFN_QFN:TQFN-44-1EP_7x7mm_P0.5mm_EP4.7x4.7mm_ThermalVias",
+    "missing": [],
+    "extra": [
+     "45"
+    ],
+    "duplicate_pads": true
+   },
+   {
+    "symbol": "Amplifier_Audio:PAM8302AAY",
+    "footprint": "Package_DFN_QFN:DFN-8-1EP_3x3mm_P0.65mm_EP1.55x2.4mm",
+    "missing": [],
+    "extra": [
+     "9"
+    ],
+    "duplicate_pads": false
+   },
+   {
+    "symbol": "Amplifier_Audio:TDA7266D",
+    "footprint": "Package_SO:HSOP-20-1EP_11.0x15.9mm_P1.27mm_SlugDown",
+    "missing": [],
+    "extra": [
+     "21"
+    ],
+    "duplicate_pads": true
+   },
+   {
+    "symbol": "Amplifier_Audio:TDA7266P",
+    "footprint": "Package_SO:ST_PowerSSO-24_SlugDown",
+    "missing": [],
+    "extra": [
+     "25"
+    ],
+    "duplicate_pads": false
+   },
+   {
+    "symbol": "Amplifier_Current:LMP8640",
+    "footprint": "Package_TO_SOT_SMD:SOT-23-6",
+    "missing": [],
+    "extra": [
+     "5"
+    ],
+    "duplicate_pads": false
+   },
+   {
+    "symbol": "Amplifier_Operational:ADA4898-1YRDZ",
+    "footprint": "Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.29x3mm",
+    "missing": [],
+    "extra": [
+     "1",
+     "5"
+    ],
+    "duplicate_pads": false
+   },
+   {
+    "symbol": "Amplifier_Operational:OPA2695xRGT",
+    "footprint": "Package_DFN_QFN:VQFN-16-1EP_3x3mm_P0.5mm_EP1.45x1.45mm_ThermalVias",
+    "missing": [],
+    "extra": [
+     "17"
+    ],
+    "duplicate_pads": true
+   },
+   {
+    "symbol": "Amplifier_Operational:THS4226DGQ",
+    "footprint": "Package_SO:HVSSOP-10-1EP_3x3mm_P0.5mm_EP1.57x1.88mm",
+    "category": "unresolved"
+   },
+   {
+    "symbol": "Amplifier_Operational:TSV991AIQ1T",
+    "footprint": "Package_DFN_QFN:DFN-6_1.6x1.3mm_P0.4mm",
+    "missing": [],
+    "extra": [
+     "3"
+    ],
+    "duplicate_pads": false
+   },
+   {
+    "symbol": "Analog_ADC:MCP3427x-xMF",
+    "footprint": "Package_DFN_QFN:DFN-8-1EP_3x3mm_P0.5mm_EP1.66x2.38mm",
+    "missing": [
+     "10",
+     "11"
+    ],
+    "extra": [],
+    "duplicate_pads": false
+   },
+   {
+    "symbol": "Analog_DAC:AD9744",
+    "footprint": "Package_SO:TSSOP-28_4.4x9.7mm_P0.65mm",
+    "missing": [],
+    "extra": [
+     "19",
+     "23"
+    ],
+    "duplicate_pads": false
+   },
+   {
+    "symbol": "Analog_DAC:DAC8531IDRB",
+    "footprint": "Package_SON:VSON-8-1EP_3x3mm_P0.65mm_EP1.65x2.4mm",
+    "missing": [],
+    "extra": [
+     "9"
+    ],
+    "duplicate_pads": false
+   },
+   {
+    "symbol": "Analog_DAC:DAC8550IxDGK",
+    "footprint": "Package_SON:VSON-8-1EP_3x3mm_P0.65mm_EP1.65x2.4mm",
+    "missing": [],
+    "extra": [
+     "9"
+    ],
+    "duplicate_pads": false
+   }
+  ]
+ },
+ "native_round_trip": {
+  "symbols": [
+   {
+    "ids": [
+     "Device:R",
+     "Device:Filter_EMI_C",
+     "Amplifier_Operational:LMV358",
+     "MCU_Microchip_ATmega:ATmega328P-P"
+    ],
+    "exit_code": 0,
+    "svg_count": 11,
+    "stderr": ""
+   }
+  ],
+  "footprints": [
+   {
+    "ids": [
+     "Resistor_SMD:R_0603_1608Metric",
+     "Package_DIP:DIP-28_W7.62mm",
+     "MountingHole:MountingHole_3.2mm_M3",
+     "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12"
+    ],
+    "exit_code": 0,
+    "svg_count": 4,
+    "stderr": ""
+   }
+  ],
+  "errors": []
+ },
+ "unpacked_support": {
+  "installed_corpus": 0,
+  "constructed_fixture": "covered by tests/test_library_compiler.py"
+ },
+ "status": "pass",
+ "integration": {
+  "renderer": {
+   "counts": {
+    "symbols": {
+     "objects": 22911,
+     "views": 28355,
+     "warning_views": 17,
+     "failed_views": 0
+    },
+    "footprints": {
+     "objects": 15468,
+     "views": 15468,
+     "warning_views": 251,
+     "failed_views": 0
+    }
+   },
+   "error_count": 0,
+   "elapsed_seconds": 20.4052312,
+   "warning_categories": 25,
+   "warning_examples": [
+    {
+     "id": "Analog_ADC:AD574A",
+     "options": {
+      "unit": 1,
+      "style": 1,
+      "showFields": false
+     },
+     "warning": "non-solid graphic stroke rendered solid"
+    },
+    {
+     "id": "Analog_ADC:AD574A",
+     "options": {
+      "unit": 1,
+      "style": 1,
+      "showFields": false
+     },
+     "warning": "text box layout approximated"
+    },
+    {
+     "id": "Analog_ADC:AD574A",
+     "options": {
+      "unit": 1,
+      "style": 1,
+      "showFields": false
+     },
+     "warning": "text box missing bounds"
+    },
+    {
+     "id": "Analog_DAC:DAC1006LCN",
+     "options": {
+      "unit": 1,
+      "style": 1,
+      "showFields": false
+     },
+     "warning": "text box layout approximated"
+    },
+    {
+     "id": "Analog_DAC:DAC1006LCN",
+     "options": {
+      "unit": 1,
+      "style": 1,
+      "showFields": false
+     },
+     "warning": "text box missing bounds"
+    },
+    {
+     "id": "Analog_DAC:DAC1006LCWM",
+     "options": {
+      "unit": 1,
+      "style": 1,
+      "showFields": false
+     },
+     "warning": "text box layout approximated"
+    },
+    {
+     "id": "Analog_DAC:DAC1006LCWM",
+     "options": {
+      "unit": 1,
+      "style": 1,
+      "showFields": false
+     },
+     "warning": "text box missing bounds"
+    },
+    {
+     "id": "Analog_DAC:DAC1007LCN",
+     "options": {
+      "unit": 1,
+      "style": 1,
+      "showFields": false
+     },
+     "warning": "text box layout approximated"
+    },
+    {
+     "id": "Analog_DAC:DAC1007LCN",
+     "options": {
+      "unit": 1,
+      "style": 1,
+      "showFields": false
+     },
+     "warning": "text box missing bounds"
+    },
+    {
+     "id": "Analog_DAC:DAC1008LCN",
+     "options": {
+      "unit": 1,
+      "style": 1,
+      "showFields": false
+     },
+     "warning": "text box layout approximated"
+    }
+   ]
+  },
+  "authoring": {
+   "exit_code": 0,
+   "symbols": [
+    {
+     "id": "Device:R",
+     "pins": 2,
+     "svg": true,
+     "bounds": [
+      -1.193,
+      -3.9362,
+      1.193,
+      3.9362
+     ]
+    },
+    {
+     "id": "MCU_Microchip_ATmega:ATmega328P-P",
+     "pins": 28,
+     "svg": true,
+     "bounds": [
+      -15.671000000000001,
+      -38.531,
+      15.671000000000001,
+      38.2262
+     ]
+    },
+    {
+     "id": "Connector_Generic:Conn_01x06",
+     "pins": 6,
+     "svg": true,
+     "bounds": [
+      -5.2062,
+      -6.74125,
+      1.447,
+      9.067000000000002
+     ]
+    }
+   ],
+   "pair_parity": {
+    "missing": [],
+    "extra": []
+   }
+  },
+  "native_acceptance": {
+   "uno": {
+    "status": "pass",
+    "native_erc": {
+     "exit_code": 0,
+     "status": "pass"
+    },
+    "native_netlist": {
+     "status": "pass",
+     "expected_partitions": 54,
+     "actual_partitions": 54,
+     "missing": [],
+     "extra": []
+    },
+    "kicad_version": "10.0.8"
+   },
+   "sensor_filter": {
+    "status": "pass",
+    "native_erc": {
+     "exit_code": 0,
+     "status": "pass"
+    },
+    "native_netlist": {
+     "status": "pass",
+     "expected_partitions": 3,
+     "actual_partitions": 3,
+     "missing": [],
+     "extra": []
+    },
+    "kicad_version": "10.0.8"
+   },
+   "scene_lint": "0 findings for both fixtures"
+  },
+  "tests": {
+   "python": "213 passed, 12 subtests passed",
+   "authoring": "10 passed"
+  },
+  "search": {
+   "records": 38379,
+   "accuracy": 1.0,
+   "median_query_ms": 37.276,
+   "index_bytes": 12186345,
+   "brotli_bytes": 1164800
+  },
+  "licensing": {
+   "symbols": "https://gitlab.com/kicad/libraries/kicad-symbols",
+   "footprints": "https://gitlab.com/kicad/libraries/kicad-footprints",
+   "license": "CC BY-SA 4.0 with the KiCad Libraries Exception",
+   "license_url": "https://gitlab.com/kicad/libraries/kicad-symbols/-/raw/master/LICENSE.md",
+   "attribution": "Redistributed library collections must retain the license and attribution documents and remain under the same license.",
+   "installed_license_files": [],
+   "source_revisions": "Installed KiCad 10.0.8 distribution; no library git revision metadata is present. Per-file SHA-256 inventory is recorded in the catalog sources."
+  }
+ }
+}
