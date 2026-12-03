@@ -4,7 +4,7 @@ Four native KiCad child sheets under a root sheet. The circuit uses actual legac
 
 ## Topology-first composition
 
-The separate authoring layer in `packages/authoring/` resolves actual symbol pins, places and rotates symbols, places fields, and emits explicitly specified wires, junctions, power symbols, labels, no-connects and hierarchical interfaces. `compose.mjs` describes the layout of the four functional sheets. There is no automatic row packing or label-every-pin fallback in this composition. The old synthesizer is retained as the pin-intent and library fixture baseline; its report is not the revised drawing report.
+The separate authoring layer in `packages/authoring/` resolves actual symbol pins, places and rotates symbols, places fields, and emits explicitly specified wires, junctions, power symbols, labels, no-connects and hierarchical interfaces. `compose.mjs` describes the layout of the four functional sheets. There is no automatic row packing or label-every-pin fallback in this composition. The generic connector instances hide redundant Pin_N names and display pin numbers through presentation-only embedded definition overrides; original library inputs are unchanged. The old synthesizer is retained as the pin-intent and library fixture baseline; its report is not the revised drawing report.
 
 Run from repository root:
 

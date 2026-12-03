@@ -59,8 +59,8 @@ class Sheet{
   for(const p of this.markers)out.push(`(no_connect (at ${pt(p)}) (uuid ${Q(u())}))`);
   for(const t of this.terminals){const a=pt(t.at),left=t.side==="L";if(t.kind==="power"){let ref=this.powerReference(),p=[t.at[0],t.at[1]+(t.net==="GND"?3:-3)];out.push(`(symbol (lib_id ${Q("power:"+t.net)}) (at ${a} 0) (unit 1) (in_bom no) (on_board yes) (dnp no) (uuid ${Q(u())}) ${prop("Reference",ref,t.at,"middle",true)} ${prop("Value",t.net,p,"middle")} ${prop("Footprint","",t.at,"middle",true)} ${prop("Datasheet","",t.at,"middle",true)} (pin "1" (uuid ${Q(u())})) ${inst("power:"+t.net,ref,1)})`)}
    else if(t.kind==="local")out.push(`(label ${Q(t.net)} (at ${a} 0) ${effect(1.0,left?"right bottom":"left bottom")} (uuid ${Q(u())}))`);
-   else if(t.kind==="port")out.push(`(hierarchical_label ${Q(t.net)} (shape bidirectional) (at ${a} ${left?0:180}) ${effect(1.0,"left")} (uuid ${Q(u())}))`);
-   else out.push(`(global_label ${Q(t.net)} (shape passive) (at ${a} ${left?0:180}) ${effect(1.0,"left")} (uuid ${Q(u())}) (property "Intersheetrefs" "\${INTERSHEET_REFS}" (at ${a} 0) (hide yes) ${effect(1)}))`)}
+   else if(t.kind==="port")out.push(`(hierarchical_label ${Q(t.net)} (shape bidirectional) (at ${a} ${left?0:180}) ${effect(1.0,left?"right":"left")} (uuid ${Q(u())}))`);
+   else out.push(`(global_label ${Q(t.net)} (shape passive) (at ${a} ${left?0:180}) ${effect(1.0,left?"right":"left")} (uuid ${Q(u())}) (property "Intersheetrefs" "\${INTERSHEET_REFS}" (at ${a} 0) (hide yes) ${effect(1)}))`)}
   for(const b of this.blocks){out.push(`(rectangle (start ${pt(b.a)}) (end ${pt(b.b)}) (stroke (width 0.15) (type dash)) (fill (type none)) (uuid ${Q(u())}))`);out.push(`(text ${Q(b.title)} (at ${pt([b.a[0]+2,b.a[1]+2])} 0) ${effect(1.5,"left")} (uuid ${Q(u())}))`)}
   out.push("(embedded_fonts no))");return out.join("\n")+"\n"
  }

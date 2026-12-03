@@ -48,6 +48,7 @@
 <line x1="25.4" y1="96.52" x2="25.4" y2="101.6" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
 <line x1="40.64" y1="86.36" x2="45.72" y2="86.36" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
 <line x1="40.64" y1="86.36" x2="40.64" y2="93.98" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
+<line x1="40.64" y1="93.98" x2="44.45" y2="93.98" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
 <line x1="60.96" y1="83.82" x2="71.12" y2="83.82" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
 <line x1="78.74" y1="69.85" x2="78.74" y2="78.74" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
 <line x1="78.74" y1="69.85" x2="82.55" y2="69.85" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
@@ -151,10 +152,10 @@
 <line x1="25.4" y1="101.6" x2="25.4" y2="102.87" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
 <path d="M 24.13 102.87 L 26.67 102.87 L 25.4 104.14 Z" stroke="#873c25" stroke-width=".2" fill="none"/>
 <text x="25.4" y="105.41" font-family="Arial,sans-serif" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#873c25" font-weight="400">GND</text>
-<line x1="40.64" y1="93.98" x2="40.64" y2="91.44" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
-<line x1="39.878" y1="92.71" x2="40.64" y2="91.44" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
-<line x1="41.402" y1="92.71" x2="40.64" y2="91.44" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
-<text x="40.64" y="90.17" font-family="Arial,sans-serif" font-size="1.1" text-anchor="middle" dominant-baseline="central" fill="#873c25" font-weight="400">+3V3</text>
+<line x1="44.45" y1="93.98" x2="44.45" y2="91.44" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
+<line x1="43.688" y1="92.71" x2="44.45" y2="91.44" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
+<line x1="45.212" y1="92.71" x2="44.45" y2="91.44" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>
+<text x="44.45" y="90.17" font-family="Arial,sans-serif" font-size="1.1" text-anchor="middle" dominant-baseline="central" fill="#873c25" font-weight="400">+3V3</text>
 <polygon points="82.55,69.85 83.566,68.8594 89.0143,68.8594 89.8398,69.85 89.0143,70.8406 83.566,70.8406" fill="white" stroke="#7b425c" stroke-width=".15"/>
 <text x="86.1949" y="69.85" font-family="Arial,sans-serif" font-size="1" text-anchor="middle" dominant-baseline="central" fill="#7b425c" font-weight="400">USBVCC</text>
 <line x1="92.71" y1="96.52" x2="92.71" y2="93.98" stroke="#087955" stroke-width="0.22" stroke-linecap="round"/>

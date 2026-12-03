@@ -4,8 +4,11 @@ export function composeUno(base,plan,render,api){
  const u=uuidFactory(),rootId=u(),project=plan.name,sheetIds=Object.fromEntries(plan.sheets.map(s=>[s.id,u()])),rails=new Set(["GND","+5V","+3V3"]),netSheets=new Map(),definitions={};let pr=0;
  for(const s of plan.sheets){for(const c of s.parts)for(const net of Object.values(c.pins))if(net!==null){if(!netSheets.has(net))netSheets.set(net,new Set());netSheets.get(net).add(s.id)}
  const libs=topNodes(base.files[s.id+".kicad_sch"]).find(n=>tag(n)==="lib_symbols");for(const d of topNodes(libs)){const id=d.match(/^\(symbol "([^"]+)"/)?.[1];if(id)definitions[id]=d}}
+ // The original library definitions remain unchanged in the fixture. For generic
+ // connectors only, show pin numbers instead of redundant Pin_N names.
+ const objects={...base.objects};for(const k of ["icsp","h6","h8","h10"]){const o=base.objects[k],g=o.geometry;const attributes=g.attributes.filter(n=>!["pin_names","pin_numbers"].includes(n[0])).concat([["pin_names",["offset","1.016"],["hide","yes"]]]);objects[k]={...o,geometry:{...g,attributes}};let d=definitions[o.id];for(const n of topNodes(d).filter(n=>["pin_names","pin_numbers"].includes(tag(n))))d=d.replace(n,"");definitions[o.id]=d.replace(/^(\(symbol "[^"]+")/,"$1 (pin_names (offset 1.016) (hide yes))");}
  const cross=id=>[...netSheets].filter(([n,s])=>!rails.has(n)&&s.size>1&&s.has(id)).map(([n])=>n);
- const sh=id=>{const s=plan.sheets.find(s=>s.id===id);return new Sheet({id,title:s.title,paper:id==="usb"?"A3":"A4",parts:s.parts,objects:base.objects,definitions,rootId,sheetId:sheetIds[id],fileId:u(),project,ports:cross(id),uuid:u,powerReference:()=>"#PWR"+String(++pr).padStart(4,"0")})};
+ const sh=id=>{const s=plan.sheets.find(s=>s.id===id);return new Sheet({id,title:s.title,paper:id==="usb"?"A3":"A4",parts:s.parts,objects,definitions,rootId,sheetId:sheetIds[id],fileId:u(),project,ports:cross(id),uuid:u,powerReference:()=>"#PWR"+String(++pr).padStart(4,"0")})};
  // All distances below are integer 50 mil grid units. The agent explicitly owns
  // the circuit composition. Only coordinate transforms and serialization are automated.
  function tools(s){
@@ -31,7 +34,7 @@ export function composeUno(base,plan,render,api){
  put("R1",20,59,0,"right");put("R2",20,73,0,"right");put("U5",42,66,0,[42,58]);put("Q1",60,66,0,[66,64,"start"]);
  w("VIN",p("R1",1),[20,54],[16,54]);l("VIN",[16,54],"L");
  w("VIN_DIV",p("R1",2),[20,64],p("R2",1));w("VIN_DIV",[20,64],p("U5",3));w("GND",p("R2",2),[20,80]);v("GND",[20,80]);
- w("+3V3",p("U5",2),[32,68],[32,74]);v("+3V3",[32,74]);
+ w("+3V3",p("U5",2),[32,68],[32,74],[35,74]);v("+3V3",[35,74]);
  w("USB_GATE",p("U5",1),p("Q1",1));
  w("USBVCC",p("Q1",3),[62,55],[65,55]);port("USBVCC",[65,55],"R");
  w("+5V",p("Q1",2),[62,76],[73,76]);v("+5V",[73,76]);
@@ -49,7 +52,7 @@ export function composeUno(base,plan,render,api){
  }
  {
  const s=sh("mcu"),{p,w,l,v,nc,pl,put,port,gl}=tools(s);
- s.block("ATmega328P and local bypass",8,7,80,89).block("16 MHz resonator",82,19,110,52).block("Reset and auto-reset",82,54,141,83);
+ s.block("ATmega328P and local bypass",8,7,80,89).block("16 MHz resonator",82,19,110,52).block("Reset circuit",82,52,141,83);
  put("U1",50,50,0,[54,78,"start"]);put("C7",20,16,0,"right");put("C8",30,16,0,"right");put("C9",30,36,0,"right");put("J2",25,67,0,[25,60]);
  w("+5V",p("C7",1),[20,11],[30,11],[50,11],[52,11],p("U1",20));w("+5V",[30,11],p("C8",1));w("+5V",[50,11],p("U1",7));v("+5V",[40,11]);
  w("GND",p("C7",2),[20,21],[30,21],p("C8",2));v("GND",[25,21]);
@@ -59,15 +62,15 @@ export function composeUno(base,plan,render,api){
  w("XTAL1",p("U1",9),[86,38],p("Y1",1));w("XTAL1",[86,38],[86,26],p("R4",1));
  w("XTAL2",p("U1",10),[82,40],[82,49],[102,49],[102,38],p("Y1",3));w("XTAL2",[102,38],[102,26],p("R4",2));
  w("GND",p("Y1",2),[94,44]);v("GND",[94,44]);
- put("R5",104,59,0,"right");put("D3",115,59,90,"right");put("C6",88,67,270);put("SW1",128,67,0,[128,62]);
+ put("R5",104,59,0,"right");put("D3",115,59,90,"right");put("C6",92,67,270);put("SW1",128,67,0,[128,62]);
  w("RESET",p("U1",1),[98,56],[98,67],p("C6",2));w("RESET",[98,67],[104,67],[115,67],p("SW1",1));w("RESET",p("R5",2),[104,67]);w("RESET",p("D3",2),[115,67]);w("RESET",[98,67],[98,74],[101,74]);port("RESET",[101,74]);
- w("+5V",p("R5",1),[104,53],[115,53],p("D3",1));v("+5V",[110,53]);
- w("DTR",p("C6",1),[83,67]);port("DTR",[83,67],"L");
+ w("+5V",p("R5",1),[104,53],[115,53],p("D3",1));w("+5V",[115,53],[121,53]);v("+5V",[121,53]);
+ w("DTR",p("C6",1),[86,67]);port("DTR",[86,67],"L");
  w("GND",p("SW1",2),[135,67],[135,73]);v("GND",[135,73]);
  for(const n of [14,15,16,17,18,19,23,24,25,26,27,28,2,3,4,5,6,11,12,13])pl("U1",n,"port",2);
  for(const n of [1,3,4,5])pl("J2",n,"local",2);
  for(const n of [2,6]){const a=p("J2",n),b=[a[0]+2,a[1]];w(n===2?"+5V":"GND",a,b);gl(n===2?"+5V":"GND",b)}
- fields(s,[["U1",52,79,"start"],["C7",22.5,15.25,"start"],["C8",32.5,15.25,"start"],["C9",32.5,35.25,"start"],["J2",25,62,"middle"],["Y1",94,33.5,"middle"],["R4",94,22.25,"middle"],["R5",106,58.25,"start"],["D3",117,58.25,"start"],["C6",88,63,"middle"],["SW1",128,62,"middle"]]);
+ fields(s,[["U1",52,79,"start"],["C7",22.5,15.25,"start"],["C8",32.5,15.25,"start"],["C9",32.5,35.25,"start"],["J2",25,62,"middle"],["Y1",94,33.5,"middle"],["R4",94,22.25,"middle"],["R5",106,58.25,"start"],["D3",117,58.25,"start"],["C6",92,63,"middle"],["SW1",128,62,"middle"]]);
  sheets.push(s);
  }
  {
@@ -82,23 +85,23 @@ export function composeUno(base,plan,render,api){
  put("Y2",42,31,0,[42,26]);put("R8",42,22,270,[42,17]);put("C10",32,36,0,"left");put("C11",52,36,0,"right");
  w("USB_XTAL1",p("Y2",1),[32,31],[32,22],p("R8",1));w("USB_XTAL1",[32,31],p("C10",1));w("USB_XTAL1",[32,22],[32,16],[60,16],[60,37],p("U2",1));
  w("USB_XTAL2",p("Y2",2),[52,31],[52,22],p("R8",2));w("USB_XTAL2",[52,31],p("C11",1));w("USB_XTAL2",[52,31],[56,31],[56,41],p("U2",2));
- w("GND",p("C10",2),[32,41],[52,41],p("C11",2));v("GND",[42,41]);
- put("R9",65,24,0,"right");put("C12",60,56,0,"left");put("C13",99,21,0,"right");put("C14",112,21,0,"right");
- w("USB_RESET",p("R9",2),[65,33],p("U2",24));l("USB_RESET",[65,33],"R");w("+5V",p("R9",1),[65,17]);v("+5V",[65,17]);
+ w("GND",p("C10",2),[32,41],[52,41],p("C11",2));v("GND",[35,41]);
+ put("R9",65,20,0,"right");put("C12",60,56,0,"left");put("C13",99,21,0,"right");put("C14",112,21,0,"right");
+ w("USB_RESET",p("R9",2),[65,33],p("U2",24));l("USB_RESET",[65,26],"R");w("+5V",p("R9",1),[65,13]);v("+5V",[65,13]);
  w("UCAP",p("U2",27),[60,51],p("C12",1));w("GND",p("C12",2),[60,61]);v("GND",[60,61]);
  w("+5V",p("U2",4),[83,24],[85,24],p("U2",32));w("+5V",[85,24],[85,13],[99,13],p("C13",1));v("+5V",[92,13]);w("GND",p("C13",2),[99,26]);v("GND",[99,26]);
  w("USBVCC",p("U2",31),[81,22],[76,22]);port("USBVCC",[76,22],"L");w("USBVCC",p("C14",1),[112,13],[109,13]);l("USBVCC",[109,13],"L");w("GND",p("C14",2),[112,26]);v("GND",[112,26]);
  w("GND",p("U2",3),[83,86],[81,86],p("U2",28));v("GND",[82,86]);
- put("R12",109,67,270);put("R11",109,69,270,"bottom");
- w("USB_UART_RX",p("U2",8),p("R12",1));w("USB_UART_TX",p("U2",9),p("R11",1));pl("R12",2,"port",2);pl("R11",2,"port",2);
+ put("R12",109,63,270);put("R11",109,69,270,"bottom");
+ w("USB_UART_RX",p("U2",8),[101,67],[101,63],p("R12",1));w("USB_UART_TX",p("U2",9),p("R11",1));pl("R12",2,"port",2);pl("R11",2,"port",2);
  put("R13",125,77,0,"right");put("D6",125,85,270,"right");put("R14",139,77,0,"right");put("D7",139,85,270,"right");
- w("+5V",p("R13",1),[125,72],[139,72],p("R14",1));v("+5V",[132,72]);
+ w("+5V",p("R13",1),[125,72],[139,72],p("R14",1));v("+5V",[138,72]);
  w("RX_LED_A",p("R13",2),p("D6",2));w("TX_LED_A",p("R14",2),p("D7",2));
  w("RX_LED_CTL",p("U2",10),[119,71],[119,90],[125,90],p("D6",1));w("TX_LED_CTL",p("U2",11),[115,73],[115,94],[139,94],p("D7",1));
  put("R10",106,87,0,"right");w("DTR",p("U2",13),[106,77],p("R10",1));w("DTR",[106,81],[102,81]);port("DTR",[102,81],"L");w("GND",p("R10",2),[106,92]);v("GND",[106,92]);
  put("J4",30,73,0,[30,66]);for(const n of [1,3,4,5])pl("J4",n,"local",2);for(const n of [2,6]){const a=p("J4",n),b=[a[0]+2,a[1]];w(n===2?"+5V":"GND",a,b);gl(n===2?"+5V":"GND",b)}
  for(const n of [15,16,17])pl("U2",n,"local",2);for(const n of [5,6,7,12,14,18,19,20,21,22,23,25,26])nc("U2",n);
- fields(s,[["U2",85,83,"start"],["J3",16,37,"middle"],["F1",28,29.25,"start"],["R7",45,41.25,"middle"],["R6",45,49.25,"middle"],["Y2",42,26.5,"middle"],["R8",42,18.25,"middle"],["C10",29.5,35.25,"end"],["C11",54.5,35.25,"start"],["R9",67,23.25,"start"],["C12",57.5,55.25,"end"],["C13",101.5,20.25,"start"],["C14",114.5,20.25,"start"],["R12",109,63.25,"middle"],["R11",109,70.75,"middle"],["R13",127,76.25,"start"],["D6",123,84.25,"end"],["R14",141,76.25,"start"],["D7",137,84.25,"end"],["R10",108,86.25,"start"],["J4",30,68,"middle"]]);
+ fields(s,[["U2",85,83,"start"],["J3",16,37,"middle"],["F1",28,29.25,"start"],["R7",45,41.25,"middle"],["R6",45,49.25,"middle"],["Y2",42,26.5,"middle"],["R8",42,18.25,"middle"],["C10",29.5,35.25,"end"],["C11",54.5,35.25,"start"],["R9",67,19.25,"start"],["C12",57.5,55.25,"end"],["C13",101.5,20.25,"start"],["C14",114.5,20.25,"start"],["R12",109,59,"middle"],["R11",109,65,"middle"],["R13",127,76.25,"start"],["D6",123,84.25,"end"],["R14",141,76.25,"start"],["D7",137,84.25,"end"],["R10",108,86.25,"start"],["J4",30,68,"middle"]]);
  sheets.push(s);
  }
  {
