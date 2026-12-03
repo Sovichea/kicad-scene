@@ -1,6 +1,6 @@
 # Agent-native electronic design architecture
 
-Status: development branch, based on the routing-aware layout experiment at `9018898436e444420e047b269a43a73fd529e259`. Preserve the original read-only core and experimental history. V13's held-out routing result has not yet been integrated into the branch. Native KiCad acceptance passes for the Uno hierarchy and the passive sensor fixture. Stored A4/A3/A2 page layouts are shared by authoring and scene audit.
+Status: Task A schematic authoring is complete. Development branch based on the routing-aware layout experiment at `9018898436e444420e047b269a43a73fd529e259`. Preserve the original read-only core and experimental history. V13's held-out routing result has not yet been integrated into the branch. Native KiCad acceptance passes for the Uno hierarchy and the passive sensor fixture. Stored A4/A3/A2 page layouts are shared by authoring and scene audit.
 
 ## Goal and ownership
 
