@@ -125,6 +125,17 @@ def audit(b):
                     rec=['short' if d<1e-7 else 'clearance',l,*sorted([id,id2])]
                     (pad_findings if kind==k2=='pad' else findings).append(rec)
     hs=holes(b);tree=STRtree([h[1] for h in hs]);hc=b['rules']['hole_clearance_mm']
+    # Non-plated drills have no electrical connection, even if a pad has a net.
+    # Check the actual drill envelope against copper on every layer.
+    if strict:
+        nonplated={p['id'] for p in b['pads'] if p['drill_mm'] and not p['plated']}
+        for id,g,_ in hs:
+            if not edge.buffer(1e-6).covers(g):findings.append(['hole_edge',id])
+            if id not in nonplated:continue
+            for l,items in out.items():
+                for id2,n2,g2,k2,_ in items:
+                    if id2!=id and (g.distance(g2)<hc-tol or g.intersects(g2)):
+                        findings.append(['hole_copper',l,id,id2])
     for i,(id,g,k) in enumerate(hs):
         for j in tree.query(g.buffer(hc+tol)):
             j=int(j)

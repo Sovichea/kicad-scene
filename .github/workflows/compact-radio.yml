@@ -7,6 +7,17 @@ on:
       - 'packages/authoring/**'
       - 'packages/renderer/**'
       - 'experiments/routing-aware-layout/**'
+      - 'src/kicad_scene/library.py'
+      - 'tests/test_library_compiler.py'
+      - '.github/workflows/compact-radio.yml'
+  pull_request:
+    paths:
+      - 'demo/brd4270b/compact/**'
+      - 'packages/authoring/**'
+      - 'packages/renderer/**'
+      - 'experiments/routing-aware-layout/**'
+      - 'src/kicad_scene/library.py'
+      - 'tests/test_library_compiler.py'
       - '.github/workflows/compact-radio.yml'
   workflow_dispatch:
 permissions:
@@ -46,4 +57,4 @@ jobs:
           path: outputs/radio/
           if-no-files-found: warn
       - name: Acceptance
-        run: python -c "import json; r=json.load(open('outputs/radio/routing-report.json')); assert r['status']=='accepted', r['status']"
+        run: python demo/brd4270b/compact/check.py outputs/radio
