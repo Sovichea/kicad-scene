@@ -232,7 +232,7 @@ No KiCad process was used during the computational workflow. Native KiCad was
 invoked only after the loop for ERC and DRC acceptance. The exported project
 contains project-local native footprints, project-local symbol libraries,
 matching library tables and no missing footprint definitions. The full
-regression suite is 283 passed with 12 subtests.
+regression suite is 290 passed with 12 subtests.
 
 External corpus, measured on the same machine:
 
@@ -242,15 +242,18 @@ External corpus, measured on the same machine:
 | ecc83-pp_v2 | 2 | 34 | 53 | 0 | clean | clean | accepted |
 | pic_programmer | 2 | 247 | 370 | 6 | clean | clean | accepted |
 | complex_hierarchy | 2 | 165 | 365 | 0 | clean | 5 silk warnings | accepted geometry |
-| StickHub | 2 | 274 | 1293 | 87 | clean | clean | accepted geometry |
+| StickHub | 2 | 274 | 1293 | 87 | 2 exact clearance findings, 169 bounded near misses | clean | native max-error tolerance difference; strict standalone incomplete |
 | One-Air-Max | 4 | 655 | 1654 | 410 | 458 | 478 | historical, not accepted |
 | tinytapeout-demo | 4 | 753 | 2143 | 405 | 91, open outline | 742 | historical incomplete |
 
 The earlier StickHub short and complex-hierarchy clearance discrepancies were
 caused by the pad rotation and drill-offset defects above, not by a policy
-difference. Both boards are now clean in standalone DRC and agree with native
-KiCad on supported checks. One-Air-Max and tinytapeout remain historical
-observations from before the fixes and were not revalidated.
+difference. Complex_hierarchy is now clean. StickHub exposes two exact
+0.14951 mm measurements and 169 bounded measurements within the 0.005 mm
+geometry band. Native KiCad suppresses them with its maximum-error setting.
+Standalone strict verification therefore reports findings and incomplete
+uncertainty instead of claiming a clean result. One-Air-Max and tinytapeout
+remain historical observations from before the fixes and were not revalidated.
 
 ```powershell
 python tools/validate_drc_defects.py --output outputs/drc-defects.json
@@ -596,7 +599,8 @@ and are documented as a known noise class.
   flex and custom-rule assertions remain unsupported.
 - **Geometry near a threshold is approximate.** Tessellated arcs and rounded
   pads carry a 0.005 mm error bound. Measurements within that band are reported
-  as `near_misses`, not as definitive findings.
+  as `near_misses`; strict verification becomes incomplete. Exact measurements
+  below a limit remain findings.
 - **Vertical pin names in library symbols** use the same placement rule as
   horizontal pins; a small number can be offset by a few tenths of a
   millimetre. Schematic pin names and numbers are validated against the SVG

@@ -321,12 +321,13 @@ Measured against KiCad 10.0.8 on the BRD4270B demo:
   remain bounded because mirroring and complex justification are simplified.
 - The earlier external-corpus differences were traced to board pad angles and
   drill offsets being interpreted as footprint-relative or as hole-only moves.
-  After correction, complex_hierarchy and StickHub are clean in standalone DRC
-  and agree with native KiCad on supported checks. Their native silk warnings
-  remain separate.
-- Clearance measurements within the documented 0.005 mm geometry error are
-  reported as `near_misses` rather than definitive findings. A measurement
-  outside that band is still a finding.
+  Complex_hierarchy is clean after correction. StickHub has two exact
+  measurements at 0.14951 mm against a 0.15 mm requirement; native KiCad
+  suppresses them through its 0.005 mm maximum-error setting.
+- Clearance measurements involving bounded geometry within the documented
+  0.005 mm error are reported as `near_misses` and make strict verification
+  incomplete. Exact geometry is checked without that band; a below-limit exact
+  measurement remains a finding.
 - Custom mask apertures, arbitrary HDI stackups, blind and buried via approval,
   backdrilling, castellations, edge plating, press-fit, panelization, complex
   flex coverlays and the full KiCad custom-rule expression language are out of
@@ -386,14 +387,15 @@ External corpus, 2026-12-04:
 | ecc83-pp_v2 | 2 | 34 | 53 | 0 | clean | clean | accepted |
 | pic_programmer | 2 | 247 | 370 | 6 | clean | clean | accepted |
 | complex_hierarchy | 2 | 165 | 365 | 0 | clean | 5 silk warnings | accepted geometry |
-| StickHub | 2 | 274 | 1293 | 87 | clean | clean | accepted geometry |
+| StickHub | 2 | 274 | 1293 | 87 | 2 exact clearance findings, 169 bounded near misses | clean | tolerance difference, incomplete strict result |
 | One-Air-Max | 4 | 655 | 1654 | 410 | 458 | 478 | historical, not revalidated |
 | tinytapeout-demo | 4 | 753 | 2143 | 405 | 91 plus open outline | 742 | historical, incomplete |
 
 The StickHub short and complex-hierarchy clearance differences were caused by
-the pad-angle and drill-offset defects described above. Both boards are now
-clean in standalone DRC. One-Air-Max and tinytapeout remain historical
-observations and are not presented as accepted.
+the pad-angle and drill-offset defects described above. StickHub now shows two
+real 0.14951 mm measurements and 169 bounded measurements inside the geometry
+uncertainty band. Those are reported, not silently accepted. One-Air-Max and
+tinytapeout remain historical observations and are not presented as accepted.
 
 Runtime with `tracemalloc` enabled: BRD4270B model 1.24 s, constraints 0.001 s,
 connectivity 0.31 s, DRC 12.6 s, zone fill 8.5 s, native serialization 5.0 s,

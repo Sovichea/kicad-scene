@@ -109,10 +109,11 @@ and tested, not merely planned.
 | `d8244a6` | complete native artifacts | full footprints, project symbols, authored workflow and native gates |
 | `fdf9dfe` | targeted performance index | hole-to-copper STRtree and zone connectivity reuse |
 | `ebca6d6` | release documentation | routed radio, native export and benchmark evidence |
+| `662b064` | strict acceptance policy | native report validation and explicit geometry uncertainty |
 
 ## Measured acceptance
 
-- Full suite: 283 passed, 12 subtests.
+- Full suite: 290 passed, 12 subtests.
 - BRD4270B project DRC: clean, 212 pads, 463 tracks, 80 vias, 0 opens,
   0 shorts.
 - BRD4270B with built-in JLCPCB 4-layer profile: clean.
@@ -137,7 +138,9 @@ and tested, not merely planned.
 - Native export: complete footprints and project-local symbol libraries;
   original footprint identities preserved; no pad-only fallback for authored
   boards.
-- External corpus: microwave, ecc83, pic_programmer, complex_hierarchy and
-  StickHub all standalone-clean and consistent with native supported checks.
+- External corpus: microwave, ecc83, pic_programmer and complex_hierarchy are
+  standalone-clean. StickHub reports two exact 0.14951 mm measurements and 169
+  bounded near misses; strict verification is incomplete and native KiCad
+  suppresses them through its maximum-error setting.
 - Parity: 61 components and 69 nets on BRD4270B, 14 and 8 on buck, 56 and 65
   on routed compact radio, all clean.
