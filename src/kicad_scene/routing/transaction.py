@@ -11,7 +11,8 @@ import math
 import numpy as np
 from shapely import intersects_xy
 from shapely.geometry import Point
-from shapely.ops import unary_union
+from shapely.ops import unary_union, nearest_points
+from shapely.strtree import STRtree
 
 from .geometry import (
     audit,
@@ -80,6 +81,25 @@ def compact(points):
         out.append(p)
     return out
 
+def connected_copper(board, pad, current):
+    """Physical copper reachable from the terminal; no synthetic pad aliases."""
+    net=pad['net'];rows={l:[r for r in items if r[1]==net] for l,items in current.items()}
+    indexes={l:STRtree([r[2] for r in items]) for l,items in rows.items()}
+    bridges={};queue=[]
+    for layer,items in rows.items():
+        for index,row in enumerate(items):
+            if row[4] is not None:bridges.setdefault(row[4],[]).append((layer,index))
+            if row[0]==pad['id']:queue.append((layer,index))
+    seen=set()
+    while queue:
+        layer,index=queue.pop()
+        if (layer,index) in seen:continue
+        seen.add((layer,index));row=rows[layer][index];geom=row[2]
+        if row[4] is not None:queue.extend(bridges[row[4]])
+        queue.extend((layer,int(j)) for j in indexes[layer].query(geom.buffer(1e-7)) if geom.distance(rows[layer][int(j)][2])<1e-7)
+    return [(layer,rows[layer][index]) for layer,index in sorted(seen)]
+
+
 def run(base,i,kernel):
     pads,costs=prepare(base,i);before=audit(base);n=i['net'];b=copy.deepcopy(base);branch=i['schema']=='pcb-route-branch/1'
     if not branch:
@@ -93,7 +113,8 @@ def run(base,i,kernel):
     xx=x0+step*np.arange(W)[None,:];yy=y0+step*np.arange(H)[:,None];cu=copper(b);board=shape(b['outline']);edge=b['rules']['edge_clearance_mm'];guard=.015;ks=[(k['layers'],shape(k['shape'])) for k in b['keepouts']]
     npth={p['id'] for p in b['pads'] if p['drill_mm'] and not p['plated']}
     mechanical=[g for id,g,_ in holes(b) if id in npth]
-    hc=b['rules']['hole_clearance_mm']
+    hc=max(b['rules']['hole_clearance_mm'],(b.get('constraints') or {}).get('hole_clearance_mm') or 0)
+    hh=max(hc,(b.get('constraints') or {}).get('hole_to_hole_mm') or 0)
     def mark(g):return intersects_xy(g,xx,yy)
     masks=np.ones((3,H,W),np.uint8);vm=np.ones((H,W),np.uint8)
     for k,l in enumerate(active):
@@ -103,7 +124,7 @@ def run(base,i,kernel):
     # A through via is checked against every physical layer, including fixed planes.
     # No hidden plane cuts or new blind/buried via assumptions.
     obstacles=[g.buffer(clearance(b,n,q,l)+vd/2+guard) for l in b['layers'] for _,q,g,_,_ in cu[l] if q!=n]
-    obstacles += [g.buffer(b['rules']['hole_clearance_mm']+dr/2+guard) for _,g,_ in holes(b)]+[g.buffer(vd/2+guard) for _,g in ks]
+    obstacles += [g.buffer(hh+dr/2+guard) for _,g,_ in holes(b)]+[g.buffer(vd/2+guard) for _,g in ks]
     obstacles += [g.buffer(hc+vd/2+guard) for g in mechanical]
     from .geometry import smd_drill_policy, smd_lands
     smd_min = smd_drill_policy(b)
@@ -130,42 +151,64 @@ def run(base,i,kernel):
                 access=snapped(via['at'],land,[target] if target else via['layers'])
                 if access:return access
         return snapped(p['at'],shape(p['shape']),p['layers'])
-    starts,ends=map(endpoint,pads)
+    access=i.get('connected_access',False)
+    if type(access) is not bool:raise ValueError('connected_access must be boolean')
+    if access and branch:
+        def extended(p,other):
+            legal=set(endpoint(p));target=Point(*other['at'])
+            for layer,row in connected_copper(b,p,cu):
+                if layer not in active:continue
+                k=active.index(layer);g=row[2]
+                nearest=nearest_points(g,target)[0]
+                samples=[g.centroid,nearest,g.representative_point()]
+                for sample in samples:
+                    ix,iy=round((sample.x-x0)/step),round((sample.y-y0)/step)
+                    for ox,oy in ((0,0),(1,0),(-1,0),(0,1),(0,-1),(1,1),(1,-1),(-1,1),(-1,-1)):
+                        gx,gy=ix+ox,iy+oy
+                        if 0<=gx<W and 0<=gy<H and not masks[k,gy,gx] and g.covers(Point(x0+gx*step,y0+gy*step)):
+                            legal.add((gx,gy,k))
+            def rank(q):return (math.hypot(x0+q[0]*step-other['at'][0],y0+q[1]*step-other['at'][1]),q)
+            # Keep several physically attached launch sites on each layer.
+            return [q for k in range(len(active)) for q in sorted((q for q in legal if q[2]==k),key=rank)[:3]]
+        starts,ends=extended(pads[0],pads[1]),extended(pads[1],pads[0])
+    else:starts,ends=map(endpoint,pads)
     if not starts or not ends:return blocked('no legal endpoint access')
     buf=np.zeros(20000,np.int32);choices=[];occupied={x['id'] for k in ('pads','tracks','vias','regions') for x in b[k]}
     def new_id(k,j):
         id=f'route:{n}:{k}:{j}'
         while id in occupied:id+=':'
         return id
-    for start in starts:
-        for end in ends:
-            vmask=vm.copy()
-            for _ in range(6):
-                cnt=kernel.corridor_multi(masks,vmask,W,H,*start,*end,len(active)-1,buf,len(buf),costs)
-                if cnt<2:break
-                path=[(int(q%N%W),int(q%N//W),int(q//N)) for q in buf[:cnt]]
-                sites=[p[:2] for p,q in zip(path,path[1:]) if p[2]!=q[2]]
-                bad=next((q for j,p in enumerate(sites) for q in sites[j+1:] if math.dist(p,q)*step<max(vd,dr+b['rules']['hole_clearance_mm'])+guard),None)
-                if bad is not None:vmask[bad[1],bad[0]]=0;continue
-                if len(sites)>i['max_vias']:break
-                def mm(p):return [round(x0+p[0]*step,6),round(y0+p[1]*step,6)]
-                ts=[];vs=[];piece=[mm(path[0])];cost=0.;heading=None
-                def emit(layer,pts):
-                    z=compact(pts)
-                    for a,c in zip(z,z[1:]):ts.append(dict(id=new_id('t',len(ts)),net=n,layer=active[layer],a=a,b=c,width_mm=w))
-                for p,q in zip(path,path[1:]):
-                    if p[2]!=q[2]:
-                        emit(p[2],piece);vs.append(dict(id=new_id('v',len(vs)),net=n,at=mm(p),diameter_mm=vd,drill_mm=dr,layers=b['layers']));piece=[mm(q)];cost+=float(costs[3]+(costs[4] if 2 in (p[2],q[2]) else 0));heading=None
-                    else:
-                        piece.append(mm(q));dx,dy=q[0]-p[0],q[1]-p[1];h=round(math.atan2(dy,dx)/(math.pi/4))%8;cost+=math.hypot(dx,dy)*float(costs[p[2]])
-                        if heading is not None:
-                            turn=min(abs(h-heading),8-abs(h-heading));cost+=float(costs[5]+costs[6]*(turn-1)) if turn else 0
-                        heading=h
-                emit(path[-1][2],piece);length=sum(math.dist(t['a'],t['b']) for t in ts)
-                if length>i['max_length_mm']:break
-                cand={**b,'tracks':b['tracks']+ts,'vias':b['vias']+vs};after=audit(cand)
-                if (not any(set(i['terminals'])<=set(g) for g in after['nets'][n]['groups']) if branch else after['nets'][n]['components']!=1) or (branch and after['nets'][n]['components']>=before['nets'][n]['components']) or any(after['nets'][q]!=before['nets'][q] for q in b['nets'] if q!=n) or any(x not in before['findings'] for x in after['findings']) or after['baseline_pad_findings']!=before['baseline_pad_findings'] or after['fixed_overlap']!=before['fixed_overlap']:break
-                choices.append((cost,length,len(vs),cand,after));break
+    trials=[(start,end) for start in starts for end in ends]
+    if access and branch:
+        trials=sorted(trials,key=lambda pair:(math.dist(pair[0][:2],pair[1][:2])+ (0 if pair[0][2]==pair[1][2] else 30),pair))[:8]
+    for start,end in trials:
+        vmask=vm.copy()
+        for _ in range(6):
+            cnt=kernel.corridor_multi(masks,vmask,W,H,*start,*end,len(active)-1,buf,len(buf),costs)
+            if cnt<2:break
+            path=[(int(q%N%W),int(q%N//W),int(q//N)) for q in buf[:cnt]]
+            sites=[p[:2] for p,q in zip(path,path[1:]) if p[2]!=q[2]]
+            bad=next((q for j,p in enumerate(sites) for q in sites[j+1:] if math.dist(p,q)*step<max(vd,dr+hh)+guard),None)
+            if bad is not None:vmask[bad[1],bad[0]]=0;continue
+            if len(sites)>i['max_vias']:break
+            def mm(p):return [round(x0+p[0]*step,6),round(y0+p[1]*step,6)]
+            ts=[];vs=[];piece=[mm(path[0])];cost=0.;heading=None
+            def emit(layer,pts):
+                z=compact(pts)
+                for a,c in zip(z,z[1:]):ts.append(dict(id=new_id('t',len(ts)),net=n,layer=active[layer],a=a,b=c,width_mm=w))
+            for p,q in zip(path,path[1:]):
+                if p[2]!=q[2]:
+                    emit(p[2],piece);vs.append(dict(id=new_id('v',len(vs)),net=n,at=mm(p),diameter_mm=vd,drill_mm=dr,layers=b['layers']));piece=[mm(q)];cost+=float(costs[3]+(costs[4] if 2 in (p[2],q[2]) else 0));heading=None
+                else:
+                    piece.append(mm(q));dx,dy=q[0]-p[0],q[1]-p[1];h=round(math.atan2(dy,dx)/(math.pi/4))%8;cost+=math.hypot(dx,dy)*float(costs[p[2]])
+                    if heading is not None:
+                        turn=min(abs(h-heading),8-abs(h-heading));cost+=float(costs[5]+costs[6]*(turn-1)) if turn else 0
+                    heading=h
+            emit(path[-1][2],piece);length=sum(math.dist(t['a'],t['b']) for t in ts)
+            if length>i['max_length_mm']:break
+            cand={**b,'tracks':b['tracks']+ts,'vias':b['vias']+vs};after=audit(cand)
+            if (not any(set(i['terminals'])<=set(g) for g in after['nets'][n]['groups']) if branch else after['nets'][n]['components']!=1) or (branch and after['nets'][n]['components']>=before['nets'][n]['components']) or any(after['nets'][q]!=before['nets'][q] for q in b['nets'] if q!=n) or any(x not in before['findings'] for x in after['findings']) or after['baseline_pad_findings']!=before['baseline_pad_findings'] or after['fixed_overlap']!=before['fixed_overlap']:break
+            choices.append((cost,length,len(vs),cand,after));break
     if not choices:return blocked('bounded search or independent geometry gate rejected all routes')
     cost,length,nv,cand,after=min(choices,key=lambda x:x[:3]);return cand,{**report,'status':'accepted','candidate_digest':digest(cand),'cost':cost,'length_mm':length,'vias':nv,'audit':after,'feasible_candidates':len(choices)}
 

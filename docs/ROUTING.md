@@ -456,3 +456,91 @@ impedance or electrical delay. Both limits must be supplied together.
 An exceeded budget rolls back the group; independent group audit
 recomputes the measurement from the geometry. Existing intents without
 this optional constraint retain their original behavior.
+
+## Routing-aware component placement
+
+Run before final zone fill, on a clean pcb-geometry/1 board with resolved
+manufacturing constraints:
+
+```sh
+kicad-scene route board.json --audit -o placement-baseline-audit.json
+kicad-scene placement-optimize board.json --intent placement-intent.json -o candidate.json --report placement-report.json
+```
+
+Use the audit digest for the placement intent's baseline_digest. The input
+board and intent remain unchanged. A blocked search writes the unchanged
+candidate and a failure report, returning exit 1. The schema is
+pcb-placement-route/1. Its fields are movable (explicit authorized part IDs),
+protected_nets, groups (optional existing group intent objects), branches
+(optional existing branch settings including actual pad IDs and net), and
+max_trials (1–128, including unchanged control). Branch search uses a
+terminal bounding window with margin_mm (1–30, default 4), and every result
+is rechecked against the full board. Use pre-resolved manufacturing
+constraints and explicit width, layer, via, length and kernel budget settings.
+This command does not load or invent a manufacturer profile.
+
+Provide explicit coordinated poses using trials:
+
+```json
+{
+  "id": "local-alternative",
+  "poses": {
+    "C24": {"origin": [57.65,21.1], "angle": 270},
+    "R23": {"origin": [54.25,16], "angle": 180}
+  }
+}
+```
+
+Or generate alternatives with a search list of objects such as:
+
+```json
+{
+  "ref": "C24",
+  "region_mm": [50,16,74,38],
+  "step_mm": 0.85,
+  "angles": [0,90,180,270],
+  "focus_nets": ["ETH_1V2"],
+  "max_options": 8
+}
+```
+
+These are excerpts, not complete intents. The bounded grid prefilter checks
+courtyards, pads and existing copper before ranking candidate poses by
+nearest-terminal distance. Actual route transactions, not estimated
+wirelength, determine the winner: gained target connectivity first, then
+fewer added vias, shorter new tracks and less displacement. Individual
+search entries generate separate single-part alternatives; explicit trials
+allow coordinated moves. Surface-mount moves only, cardinal rotations,
+no fixed or protected-net parts, no post-fill moves, no original copper
+removal or prior connectivity regression. An unchanged pose may win. A
+candidate must add a connection relative to the unrouted baseline; this
+is not a rip-up optimizer for already-closed nets. The caller must still
+review placement electrical consequences, fill and perform independent
+native/standalone checks.
+
+### Bounded automatic pair escapes
+
+In placement optimizer groups, an optional trunk_search object can contain
+region_mm, grid_mm (<=0.25), max_cells, trunks (1–1024 explicit centerline
+point lists, at most 16 points each), allow_reverse_order and max_trials
+(1–4096). The router tries both routing orders and optionally both physical
+member orders, generates each endpoint escape and auxiliary branch using
+the existing kernel, then regenerates and audits the entire group. This
+supports two-member single-layer groups; no implicit via transitions.
+Provide auxiliary terminal IDs and length limits without waypoints.
+All generated escapes/branches share the specified escape width. Do not
+combine trunk_search with explicit sections or access_points. The winning
+trial's group report contains resolved_intent; save it with the corresponding
+report for final group-audit. Geometry/proximity acceptance is not proof
+of electrical coupling or impedance. A failed group blocks that placement
+trial and may not be silently replaced by independent branches.
+
+### Connected-copper branch access
+
+For branch requests, set connected_access: true to allow legal access
+through actual same-net copper connected to the terminal, including tracks
+and plated layer transitions. The search samples bounded legal launch sites
+and tries at most eight endpoint combinations. There are no synthetic pad
+aliases, and the final independent connectivity gate still uses the real
+physical pad IDs. The via mask and same-transaction via spacing now use
+the effective hole-to-hole minimum in addition to the board hole rule.

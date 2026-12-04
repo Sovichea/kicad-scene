@@ -182,6 +182,20 @@ def cmd_package_check(args) -> int:
     return _audit_output(package_check.audit(args.input, args.procurement), args.output)
 
 
+def cmd_placement_optimize(args) -> int:
+    from .routing.placement import optimize_placement
+    source, output, report_path = map(Path, (args.input, args.output, args.report))
+    if len({p.resolve() for p in (source, output, report_path, Path(args.intent))}) != 4:
+        raise ValueError("placement input, intent, candidate and report must be distinct")
+    board = json.loads(source.read_text(encoding="utf-8"))
+    intent = json.loads(Path(args.intent).read_text(encoding="utf-8"))
+    candidate, report = optimize_placement(board, intent)
+    output.write_text(json.dumps(candidate, indent=2) + "\n", encoding="utf-8")
+    report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({k: report[k] for k in ("status", "winner", "baseline_links", "joined_links", "required_links")}))
+    return 0 if report["status"] == "accepted" else 1
+
+
 def cmd_group_audit(args) -> int:
     from .routing.group import audit_group
     from .routing.geometry import validate
@@ -1216,6 +1230,13 @@ def build_parser() -> argparse.ArgumentParser:
     group_audit.add_argument("--route-report", required=True)
     group_audit.add_argument("-o", "--output")
     group_audit.set_defaults(func=cmd_group_audit)
+
+    placement_optimize = sub.add_parser("placement-optimize", help="compare permitted component poses using actual route transactions")
+    placement_optimize.add_argument("input", help="pre-fill pcb-geometry/1 JSON")
+    placement_optimize.add_argument("--intent", required=True, help="pcb-placement-route/1 JSON")
+    placement_optimize.add_argument("-o", "--output", required=True)
+    placement_optimize.add_argument("--report", required=True)
+    placement_optimize.set_defaults(func=cmd_placement_optimize)
 
     zoom = sub.add_parser("zoom", help="text view of a region")
     common(zoom)

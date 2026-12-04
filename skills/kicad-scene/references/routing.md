@@ -58,3 +58,14 @@ pair spacing. Optionally specify pair_spacing.max_gap_mm and
 pair_spacing.max_separated_mm as engineering-derived limits; the router
 and independent auditor measure main-path same-layer geometric proximity,
 including escapes. Do not infer impedance or true coupling from this check.
+
+Use placement-optimize for local pre-fill routing-aware placement.
+Authorize movable SMD references and permitted grid poses or coordinated
+trials; compare the unchanged control and actual routed results, not just
+estimated wirelength. Preserve existing connections and protected critical
+groups. Optional planar trunk_search generates endpoint/auxiliary escapes
+from candidate corridors using the same kernel and full group acceptance.
+Keep resolved_intent and measured reports for final group verification.
+Use connected_access for branch repair through physically attached copper;
+do not invent virtual pads. Final native DRC and actual filled reference
+checks remain mandatory.

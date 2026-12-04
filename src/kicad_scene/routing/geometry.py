@@ -230,8 +230,12 @@ def audit(b):
                 if drill.intersects(land) or drill.distance(land) < smd_min-tol:
                     findings.append(["via_smd_drill_clearance", via["id"], identifier])
     fixed=[]
-    for a,z in itertools.combinations(b['parts'],2):
-        if shape(a['envelope']).intersection(shape(z['envelope'])).area>1e-6:
+    parts=b['parts'];envelopes=[shape(p['envelope']) for p in parts];placement_index=STRtree(envelopes)
+    for i,geom in enumerate(envelopes):
+        for j in placement_index.query(geom):
+            j=int(j)
+            if j<=i or geom.intersection(envelopes[j]).area<=1e-6:continue
+            a,z=parts[i],parts[j]
             rec=['placement',*sorted([a['id'],z['id']])];(fixed if a['fixed'] and z['fixed'] else findings).append(rec)
     nets={}
     for n in b['nets']:
