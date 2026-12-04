@@ -633,6 +633,7 @@ def cmd_export_native(args) -> int:
         args.input, board, args.output, schematic=args.schematic,
         project=args.project, title=args.title, project_rules=project_rules,
         allow_missing_footprints=args.allow_placeholder_footprints,
+        stackup=stackup, copper_finish=args.copper_finish, rules_file=args.rules_file,
     )
     verification = drc_mod.check(
         args.output, board_path=args.output,
@@ -1305,6 +1306,8 @@ def build_parser() -> argparse.ArgumentParser:
     export_native.add_argument("--schematic", help="copy this schematic beside the board")
     export_native.add_argument("--project", help="write a matching .kicad_pro")
     export_native.add_argument("--title", default="kicad-scene export")
+    export_native.add_argument("--rules-file", help="copy an explicit .kicad_dru beside the exported PCB")
+    export_native.add_argument("--copper-finish", help="explicit finish label for selected physical stackup")
     export_native.add_argument("--fill", action="store_true", help="fill zones before export")
     export_native.add_argument(
         "--allow-placeholder-footprints", action="store_true",

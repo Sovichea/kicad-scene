@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 import shutil
 from hashlib import sha256
@@ -9,7 +10,7 @@ from pathlib import Path
 
 from shapely.geometry import Polygon
 
-from . import pcb_model, zone_fill
+from . import pcb_model, sexpr, zone_fill
 from .geom import rotate
 
 SCHEMA = "kicad-scene-native-export/1"
@@ -299,38 +300,91 @@ def _library_definition(text, name):
 _SYMBOL = re.compile(r"\(\s*symbol\s+(" + _ATOM + r")")
 
 
-def _export_symbol_libraries(schematic, project_dir, project_stem):
+def schematic_tree(schematic, destination):
+    """Resolve child sheets before writing; preserve their relative paths."""
+    source_root = Path(schematic).resolve()
+    source_dir = source_root.parent
+    target_root = Path(destination).resolve()
+    target_dir = target_root.parent
+    visited = {}
+    active = set()
+    destinations = set()
+
+    def visit(source, target):
+        source, target = source.resolve(), target.resolve()
+        if source in active:
+            raise ValueError(f"schematic hierarchy cycle at {source}")
+        if source in visited:
+            if visited[source] != target:
+                raise ValueError(f"schematic referenced at multiple output locations: {source}")
+            return
+        if target in destinations:
+            raise ValueError(f"schematic destination collision: {target}")
+        if not source.is_file():
+            raise ValueError(f"missing hierarchical schematic: {source}")
+        if not source.is_relative_to(source_dir) or not target.is_relative_to(target_dir):
+            raise ValueError("hierarchical sheets must remain inside the project directory")
+        active.add(source)
+        visited[source] = target
+        destinations.add(target)
+        node = sexpr.parse_file(source)
+        if sexpr.tag(node) != "kicad_sch":
+            raise ValueError(f"not a native schematic: {source}")
+        for sheet in sexpr.child_all(node, "sheet"):
+            filename = next((p[2] for p in sexpr.child_all(sheet, "property")
+                             if len(p) > 2 and p[1].casefold() == "sheetfile"), None)
+            if not filename:
+                raise ValueError(f"sheet has no Sheetfile property in {source}")
+            rel = Path(filename)
+            if rel.is_absolute() or "\\" in filename or ":" in filename or "$" in filename:
+                raise ValueError(f"unsupported hierarchical sheet path: {filename}")
+            visit(source.parent / rel, target.parent / rel)
+        active.remove(source)
+
+    visit(source_root, target_root)
+    return visited
+
+
+def _export_symbol_libraries(schematics, project_dir, project_stem):
     """Write project-local symbol libraries from the schematic's lib_symbols.
 
     The authored schematic already embeds fully resolved symbol definitions.
     Extracting them keeps the exported project reproducible and avoids
     resolving an existing design against a newer installed library.
     """
-    text = Path(schematic).read_text(encoding="utf-8")
-    block = next((node for _start, _end, node in _node_spans(text, "lib_symbols")), None)
-    if block is None:
-        return {}, []
     libraries: dict[str, list[tuple[str, str]]] = {}
     used: dict[tuple[str, str], str] = {}
-    for start, end in _direct_children(block, 0):
-        node = block[start:end]
-        match = _SYMBOL.match(node)
-        if not match:
+    definitions = {}
+    for schematic in schematics:
+        text = Path(schematic).read_text(encoding="utf-8")
+        block = next((node for _start, _end, node in _node_spans(text, "lib_symbols")), None)
+        if block is None:
             continue
-        identifier = _unquote(match.group(1))
-        library, name = identifier.split(":", 1) if ":" in identifier else ("project", identifier)
-        safe_library = _safe_component(library)
-        safe_name = _safe_component(name)
-        key = (safe_library, safe_name)
-        if key in used and used[key] != identifier:
-            index = 2
-            while (safe_library, f"{safe_name}_{index}") in used:
-                index += 1
-            safe_name = f"{safe_name}_{index}"
+        for start, end in _direct_children(block, 0):
+            node = block[start:end]
+            match = _SYMBOL.match(node)
+            if not match:
+                continue
+            identifier = _unquote(match.group(1))
+            parsed = sexpr.parse(node)
+            if identifier in definitions:
+                if parsed != definitions[identifier]:
+                    raise ValueError(f"conflicting embedded symbol definitions for {identifier}")
+                continue
+            definitions[identifier] = parsed
+            library, name = identifier.split(":", 1) if ":" in identifier else ("project", identifier)
+            safe_library = _safe_component(library)
+            safe_name = _safe_component(name)
             key = (safe_library, safe_name)
-        used[key] = identifier
-        body = f"(symbol {_quote(safe_name)}" + node[match.end():]
-        libraries.setdefault(safe_library, []).append((safe_name, body))
+            if key in used and used[key] != identifier:
+                index = 2
+                while (safe_library, f"{safe_name}_{index}") in used:
+                    index += 1
+                safe_name = f"{safe_name}_{index}"
+                key = (safe_library, safe_name)
+            used[key] = identifier
+            body = f"(symbol {_quote(safe_name)}" + node[match.end():]
+            libraries.setdefault(safe_library, []).append((safe_name, body))
     if not libraries:
         return {}, []
     paths = {}
@@ -418,9 +472,82 @@ def project_rules(resolver) -> dict:
     return result
 
 
+def stackup_setup(stackup, layers, copper_finish=None):
+    """Serialize a normalized manufacturer stackup without inventing dielectric data.
+
+    The current JLCPCB dataset has 1 oz finished outer copper, 0.5 oz inner
+    copper and a nominal coating allowance. Explicit copper_mm/mask_mm can
+    override those dataset conventions in a future catalog.
+    """
+    if stackup.get("layers") != len(layers) or len(layers) < 2:
+        raise ValueError("stackup layer count does not match board")
+    if list(layers) != ["F.Cu", *[f"In{i}.Cu" for i in range(1,len(layers)-1)], "B.Cu"]:
+        raise ValueError("stackup requires ordered native copper layer names")
+    gaps, weights = stackup.get("gaps", []), stackup.get("copper_oz", [])
+    if len(gaps) != len(layers)-1 or len(weights) != len(layers):
+        raise ValueError("stackup gap or copper count mismatch")
+    copper = stackup.get("copper_mm")
+    if copper is None:
+        if any(w not in (0.5, 1) for w in weights):
+            raise ValueError("explicit copper_mm required for this copper weight")
+        copper = [0.035 if w == 1 else 0.0152 for w in weights]
+    if len(copper) != len(layers):
+        raise ValueError("invalid copper thickness count")
+
+    def positive(value):
+        if type(value) not in (int,float) or not math.isfinite(value) or value <= 0:
+            raise ValueError("invalid physical stackup dimension")
+        return value
+
+    mask = positive(stackup.get("mask_mm", 0.03048))
+    total = 2*mask
+    lines = ['    (stackup',
+             '      (layer "F.SilkS" (type "Top Silk Screen"))',
+             '      (layer "F.Paste" (type "Top Solder Paste"))',
+             f'      (layer "F.Mask" (type "Top Solder Mask") (thickness {_num(mask)}))']
+    for index, (layer, thickness) in enumerate(zip(layers,copper)):
+        total += positive(thickness)
+        lines.append(f'      (layer "{layer}" (type "copper") (thickness {_num(thickness)}))')
+        if index == len(gaps):
+            continue
+        gap = gaps[index]
+        if not gap or any(p.get("kind") not in ("core","prepreg") for p in gap):
+            raise ValueError("unsupported or empty dielectric gap")
+        if len({p["kind"] for p in gap}) != 1:
+            raise ValueError("mixed core/prepreg within a gap requires explicit native representation")
+        lines.append(f'      (layer "dielectric {index+1}" (type "{gap[0]["kind"]}")')
+        for ply_index, ply in enumerate(gap):
+            if ply_index:
+                lines.append("        addsublayer")
+            thickness = positive(ply["thickness"])
+            total += thickness
+            if not ply.get("material"):
+                raise ValueError("missing dielectric material")
+            record = f'        (thickness {_num(thickness)}) (material {_quote(ply["material"])})'
+            if ply.get("er") is not None:
+                record += f' (epsilon_r {_num(positive(ply["er"]))})'
+            if ply.get("df") is not None:
+                loss = ply["df"]
+                if type(loss) not in (int,float) or not math.isfinite(loss) or loss < 0:
+                    raise ValueError("invalid dielectric loss tangent")
+                record += f' (loss_tangent {_num(loss)})'
+            lines.append(record)
+        lines.append("      )")
+    lines += [f'      (layer "B.Mask" (type "Bottom Solder Mask") (thickness {_num(mask)}))',
+              '      (layer "B.Paste" (type "Bottom Solder Paste"))',
+              '      (layer "B.SilkS" (type "Bottom Silk Screen"))',
+              f'      (copper_finish {_quote(copper_finish or "None")})',
+              '      (dielectric_constraints no)', '    )']
+    expected = stackup.get("calculated_total_mm")
+    if expected is not None and abs(total-positive(expected)) > 0.02:
+        raise ValueError("stackup physical sum differs from dataset calculated thickness")
+    return "\n".join(lines), round(total,6)
+
+
 def write_native(source, board: pcb_model.Board, output, *, schematic=None,
                  project=None, title="kicad-scene export",
-                 project_rules=None, allow_missing_footprints=False) -> dict:
+                 project_rules=None, allow_missing_footprints=False,
+                 stackup=None, copper_finish=None, rules_file=None) -> dict:
     source = Path(source)
     output = Path(output)
     schematic = Path(schematic) if schematic is not None else None
@@ -429,13 +556,30 @@ def write_native(source, board: pcb_model.Board, output, *, schematic=None,
     nets = [str(net) for net in data.get("nets", [])]
     net_ids = {net: index + 1 for index, net in enumerate(nets)}
     layers = [str(layer) for layer in data.get("layers", board.copper_layers)]
+    if project is not None and (project.parent.resolve() != output.parent.resolve()
+                                or project.stem != output.stem):
+        raise ValueError("project and board must share directory and basename")
+    sheets = schematic_tree(schematic, output.with_suffix(".kicad_sch")) if schematic else {}
+    if rules_file is not None:
+        rules_file = Path(rules_file)
+        if rules_file.suffix.lower() != ".kicad_dru" or not rules_file.is_file():
+            raise ValueError("rules_file must be an existing .kicad_dru")
+    setup = '  (setup (pad_to_mask_clearance 0))'
+    thickness = data.get("thickness_mm", 1.6) or 1.6
+    if stackup is not None:
+        stack_text, thickness = stackup_setup(stackup, layers, copper_finish)
+        setup = '  (setup\n' + stack_text + '\n    (pad_to_mask_clearance 0))'
     layer_lines = []
     for layer in layers:
         number, kind = LAYER_ORDER.get(layer, (len(layer_lines) + 1, "signal"))
         layer_lines.append(f'    ({number} "{layer}" {kind})')
     layer_lines.append('    (44 "Edge.Cuts" user)')
     layer_lines.append('    (49 "F.Fab" user)')
-    layer_lines.append('    (50 "F.SilkS" user)')
+    layer_lines.append('    (37 "F.SilkS" user)')
+    if stackup is not None:
+        layer_lines.extend(['    (34 "B.Paste" user)', '    (35 "F.Paste" user)',
+                            '    (36 "B.SilkS" user)', '    (38 "B.Mask" user)',
+                            '    (39 "F.Mask" user)'])
     net_lines = ['  (net 0 "")'] + [f'  (net {net_ids[net]} "{net}")' for net in nets]
 
     pad_by_part = {}
@@ -568,14 +712,14 @@ def write_native(source, board: pcb_model.Board, output, *, schematic=None,
         )
     text = "\n".join([
         '(kicad_pcb (version 20240108) (generator kicad_scene)',
-        f'  (general (thickness {_num(data.get("thickness_mm", 1.6) or 1.6)}))',
+        f'  (general (thickness {_num(thickness)}))',
         '  (paper "A4")',
         f'  (title_block (title {_quote(title)}) (rev "kicad-scene"))',
         '  (layers',
         *layer_lines,
         '  )',
         *net_lines,
-        '  (setup (pad_to_mask_clearance 0))',
+        setup,
         _outline(board),
         *footprints,
         *tracks,
@@ -629,11 +773,19 @@ def write_native(source, board: pcb_model.Board, output, *, schematic=None,
             )
     symbol_libraries = {}
     symbol_issues = []
-    if schematic is not None:
-        shutil.copyfile(schematic, output.with_suffix(schematic.suffix))
+    if sheets:
         symbol_libraries, symbol_issues = _export_symbol_libraries(
-            schematic, project_dir, project_stem
+            sheets.keys(), project_dir, project_stem
         )
+        for original, destination in sheets.items():
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            if original != destination:
+                shutil.copyfile(original, destination)
+    rule_output = None
+    if rules_file is not None:
+        rule_output = output.with_suffix(".kicad_dru")
+        if rules_file.resolve() != rule_output.resolve():
+            shutil.copyfile(rules_file, rule_output)
     if project is not None:
         rules = data.get("rules", {})
         merged_rules = {
@@ -673,4 +825,9 @@ def write_native(source, board: pcb_model.Board, output, *, schematic=None,
         "footprint_inventory": footprint_inventory,
         "symbol_libraries": symbol_libraries,
         "symbol_issues": symbol_issues,
+        "schematic_files": [str(path) for path in sheets.values()],
+        "custom_rules": str(rule_output) if rule_output is not None else None,
+        "stackup": stackup.get("id") if stackup else None,
+        "physical_thickness_mm": thickness,
+        "nominal_thickness_mm": stackup.get("nominal_mm") if stackup else None,
     }

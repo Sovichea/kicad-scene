@@ -65,3 +65,27 @@ spacing, waveform quality, or actual board acceptance is made.
 
 The analyzer does not route pairs; use explicit routed geometry and retain
 the independent connectivity, native DRC and engineering review gates.
+
+## Native export: physical construction and hierarchy
+
+```sh
+kicad-scene export-native routed.json -o project/board.kicad_pcb --schematic source/root.kicad_sch --project project/board.kicad_pro --manufacturer jlcpcb --dataset jlcpcb-kicad.zip --profile fr4-4l-o1-i0.5-standard-color-routed --stackup JLC04161H-1080A --copper-finish ENIG --rules-file source/board.kicad_dru
+```
+
+The selected normalized stackup now serializes physical copper thickness,
+each prepreg sublayer (including `addsublayer`), core material, dielectric
+thickness and available permittivity/loss data. The archive's current
+copper/coating convention is 0.035 mm for 1 oz, 0.0152 mm for 0.5 oz and
+0.03048 mm mask allowance per side; these are modeled values, not independent
+measurements. The exported general thickness is the physical sum; the JSON
+report preserves nominal thickness separately. Unsupported mixed gap types
+and inconsistent layer counts are rejected, not approximated.
+
+Relative child-sheet files are discovered recursively and copied with their
+relative paths unchanged; missing files, directory escapes, cycles and
+conflicting embedded library definitions are rejected. Embedded symbols from
+all sheets are collected into project-local libraries. An explicit rules file
+can be copied unchanged; this is not automatic conditional-rule synthesis.
+Use a fresh output directory and check native ERC/DRC and schematic parity.
+The export does not yet reconcile native net aliases, sheet-instance paths,
+all footprint properties, or manufacturing files.
