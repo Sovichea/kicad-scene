@@ -20,6 +20,7 @@ exact polygon validity, distance and union operations.
 | `tools/validate_drc_defects.py` | deterministic threshold and defect injection |
 | `tools/validate_drc_native.py` | native KiCad DRC differential and numeric defects |
 | `tools/validate_zone_fill.py` | compare generated fills with stored native fills |
+| `tools/validate_drc_corpus.py` | run a selected board corpus and aggregate coverage |
 
 Coordinates are millimetres rounded to 1 nm. Arcs, circles, rounded pads and
 stroked graphics are bounded polygon approximations and carry an explicit
@@ -229,6 +230,11 @@ python tools/validate_drc_native.py demo/brd4270b/brd4270b.kicad_pro `
   --output outputs/drc-native.json
 python tools/validate_zone_fill.py demo/brd4270b/brd4270b.kicad_pro `
   --output outputs/zone-fill.json
+python tools/validate_drc_corpus.py `
+  demo/brd4270b/brd4270b.kicad_pro outputs/buck/board.json `
+  --manufacturer jlcpcb `
+  --profile fr4-4l-o1-i0.5-standard-color-routed `
+  --output outputs/drc-corpus.json
 ```
 
 Measured on Windows, Python 3.12.10, KiCad 10.0.8:
@@ -245,6 +251,7 @@ Measured on Windows, Python 3.12.10, KiCad 10.0.8:
 | native injected via annular ring | both report `annular_width` |
 | refilled BRD4270B | clean, 0 findings |
 | generated fill against stored fill | IoU 0.974 to 0.997 |
+| selected corpus (BRD4270B and buck) | 2 boards, 0 findings, pass |
 
 Parity results:
 

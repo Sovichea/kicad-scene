@@ -162,8 +162,11 @@ edge clearance, and removes islands without same-net copper.
 
 `kicad-scene drc demo/brd4270b/brd4270b.kicad_pro --refill-zones` is clean
 with 0 findings. Thermal spokes, zone priority and minimum-thickness erosion
-are explicit limitations; stored fills remain the default DRC input. The full
-suite after this milestone was 246 passed and 12 subtests.
+are explicit limitations; stored fills remain the default DRC input.
+
+The selected corpus tool runs the routed BRD4270B and buck boards with the
+built-in four-layer profile and returns pass with 0 findings. The full suite
+after this milestone was 246 passed and 12 subtests.
 
 The full local JLCPCB archive imported with 115 profiles, 49 stackups,
 0 structural errors and 0 warnings. The four-layer standard profile parsed

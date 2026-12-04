@@ -66,10 +66,24 @@ def _union(values):
     return unary_union(values) if values else None
 
 
-def _clearance(resolver, zone, other_net, layer, unsupported):
-    effective = resolver.clearance(zone.net, other_net, layer)
+def _context(zone, item_kind, item_net, resolver, layer):
+    kind = {"pad": "Pad", "track": "Track", "via": "Via",
+            "zone": "Zone", "hole": "Hole"}.get(item_kind, "Graphic")
+    return {
+        "A.Type": "Zone", "A.Net": zone.net or "", "A.Layer": layer,
+        "A.NetClass": resolver.netclass_for(zone.net)[0] if zone.net else "Default",
+        "A.Pad_Type": "",
+        "B.Type": kind, "B.Net": item_net or "", "B.Layer": layer,
+        "B.NetClass": resolver.netclass_for(item_net)[0] if item_net else "Default",
+        "B.Pad_Type": "SMD" if item_kind == "pad" else "",
+    }
+
+
+def _clearance(resolver, zone, other_net, layer, unsupported, item_kind="copper"):
+    context = _context(zone, item_kind, other_net, resolver, layer)
+    effective = resolver.clearance(zone.net, other_net, layer, context)
     if effective is None:
-        effective = resolver.minimum("clearance", layer=layer, net=zone.net)
+        effective = resolver.minimum("clearance", layer=layer, net=zone.net, context=context)
     if effective is None:
         unsupported.append(f"zone {zone.name or zone.id} has no copper clearance rule for {layer}")
         return 0.0
@@ -100,7 +114,7 @@ def _zone_obstacles(board, zone, layer, resolver, unsupported):
             continue
         if item.net == zone.net:
             continue
-        clearance = _clearance(resolver, zone, item.net, layer, unsupported)
+        clearance = _clearance(resolver, zone, item.net, layer, unsupported, item.kind)
         if item.kind == "pad" and zone.connect_clearance > 0:
             clearance = max(clearance, zone.connect_clearance)
         obstacles.append(item.geometry.buffer(clearance + GUARD))
@@ -128,7 +142,9 @@ def _zone_obstacles(board, zone, layer, resolver, unsupported):
                 f"zones {zone.name or zone.id} and {other.name or other.id} overlap on {layer}; "
                 "the fill is conservative"
             )
-            obstacles.append(other.outline.buffer(_clearance(resolver, zone, other.net, layer, unsupported) + GUARD))
+            obstacles.append(other.outline.buffer(
+                _clearance(resolver, zone, other.net, layer, unsupported, "zone") + GUARD
+            ))
     return obstacles
 
 

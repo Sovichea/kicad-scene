@@ -749,6 +749,9 @@ def check(input_path, *, board_path=None, manufacturer_name=None, profile_id=Non
     for rule in resolver.rules:
         if str(rule.get("kind")) in unsupported_kinds:
             builder.unsupported_add(f"{unsupported_kinds[str(rule.get('kind'))]} rules are not evaluated")
+    # Conditions are parsed lazily during checks; capture unsupported ones
+    # discovered after the initial resolver snapshot.
+    builder.unsupported.update(resolver.unsupported)
     for finding in builder.findings:
         key = SEVERITY_KEY.get(str(finding.get("rule")))
         if key:
