@@ -558,6 +558,7 @@ def cmd_drc(args) -> int:
         stackup_id=args.stackup,
         dataset_path=args.dataset,
         overrides=overrides,
+        refill_zones=args.refill_zones,
     )
     text = json.dumps(result, indent=1) if args.format == "json" else drc_mod.report_text(result)
     if args.output:
@@ -650,6 +651,7 @@ def cmd_verify(args) -> int:
             stackup_id=getattr(args, "stackup", None),
             dataset_path=getattr(args, "dataset", None),
             overrides=overrides,
+            refill_zones=getattr(args, "refill_zones", False),
         )
         payload["standalone_drc"] = standalone_drc
     if args.format == "json":
@@ -879,6 +881,8 @@ def build_parser() -> argparse.ArgumentParser:
     drc.add_argument("--min-track-width", dest="min_track_width", type=float)
     drc.add_argument("--min-via-diameter", dest="min_via_diameter", type=float)
     drc.add_argument("--min-via-drill", dest="min_via_drill", type=float)
+    drc.add_argument("--refill-zones", dest="refill_zones", action="store_true",
+                     help="fill zone outlines in memory before DRC")
     drc.set_defaults(func=cmd_drc)
 
     profiles = sub.add_parser("manufacturer", help="list, validate or import a manufacturer catalog")
@@ -908,6 +912,8 @@ def build_parser() -> argparse.ArgumentParser:
     common(verify)
     verify.add_argument("--erc", action="store_true", help="also run the standalone schematic ERC")
     verify.add_argument("--drc", action="store_true", help="also run the standalone PCB DRC")
+    verify.add_argument("--refill-zones", dest="refill_zones", action="store_true",
+                        help="fill zone outlines before standalone DRC")
     verify.add_argument("--manufacturer", help="manufacturer catalog for --drc")
     verify.add_argument("--drc-profile", dest="drc_profile", help="manufacturer profile for --drc")
     verify.add_argument("--stackup", help="manufacturer stackup for --drc")

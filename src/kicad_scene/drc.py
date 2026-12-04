@@ -13,7 +13,7 @@ from pathlib import Path
 
 from shapely.strtree import STRtree
 
-from . import constraints, manufacturer, pcb_connectivity, pcb_model, project, project_config
+from . import constraints, manufacturer, pcb_connectivity, pcb_model, project, project_config, zone_fill
 
 SCHEMA = "kicad-scene-drc/1"
 TOL = 1e-6
@@ -702,7 +702,8 @@ def _required_coverage(board, resolver, builder):
 
 
 def check(input_path, *, board_path=None, manufacturer_name=None, profile_id=None,
-          stackup_id=None, dataset_path=None, overrides=None) -> dict:
+          stackup_id=None, dataset_path=None, overrides=None,
+          refill_zones=False) -> dict:
     board_file, project_path = _resolve(input_path, board_path)
     board = pcb_model.load(board_file)
     catalog, profile, stackup, selection = _manufacturer(
@@ -712,11 +713,18 @@ def check(input_path, *, board_path=None, manufacturer_name=None, profile_id=Non
         project_path or input_path, catalog=catalog, profile=profile, stackup=stackup,
         overrides=overrides or {}, board_rules=board.rules,
     )
+    fill_report = None
+    if refill_zones:
+        fill_report = zone_fill.fill(board, resolver)
+        zone_fill.compare(board, fill_report)
+        zone_fill.apply(board, fill_report)
     connectivity = pcb_connectivity.analyze(board)
     builder = _Builder()
     builder.unsupported.update(board.unsupported)
     builder.unsupported.update(connectivity.unsupported)
     builder.unsupported.update(resolver.unsupported)
+    if fill_report is not None:
+        builder.unsupported.update(fill_report.unsupported)
     _check_outline(board, builder)
     _check_connectivity(connectivity, builder)
     _check_tracks(board, resolver, builder)
@@ -787,6 +795,7 @@ def check(input_path, *, board_path=None, manufacturer_name=None, profile_id=Non
             "not_run": sorted(builder.not_run),
             "unsupported": sorted(builder.unsupported),
         },
+        "zone_fill": fill_report.to_dict() if fill_report is not None else None,
         "policy": "Standalone physical connectivity, copper, hole, edge and keepout checks. Unsupported rules are incomplete, not clean.",
     }
 
