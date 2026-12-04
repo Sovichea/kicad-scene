@@ -4,10 +4,27 @@
 
 ### Added
 
+- Standalone `scene-erc-v2` schematic connectivity and ERC: buses, aliases,
+  hierarchical and repeated sheets, multi-unit and stacked pins, jumper
+  semantics, power symbols, no-connects, configurable pin matrix, project
+  severities and exclusions.
+- Native differential validation, deterministic defect injection and a
+  representative KiCad demo corpus with measured connectivity and timing.
+- Optional `verify --erc` standalone result, kept separate from native checks.
 - Optional engineering toolchain doctor/plan/install/uninstall commands
   with project-local downloads, pinned hashes and portable skill installation.
 - Benchmark fixtures and scoring schema for the four agent workflows; actual
   model trials remain deferred.
+
+### Fixed
+
+- Schematic pin transforms now match KiCad's rotation-then-mirror matrix for
+  every orientation, including mirrored rotated symbols.
+- Bus group membership merges by member identity across different display
+  prefixes, and project-wide aliases are preloaded before hierarchy resolution.
+- Embedded symbols referenced through `lib_name` resolve correctly.
+- `on_board no` symbols remain in schematic checks but are excluded from
+  native netlist parity.
 
 ### Changed
 

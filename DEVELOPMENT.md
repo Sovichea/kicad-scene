@@ -22,17 +22,21 @@ status is in [CHECKPOINT.md](CHECKPOINT.md).
 | `spatial.py` | nearest, distance and available-space queries |
 | `probe.py` | read-only hypothetical translation/rotation evaluation |
 | `suggestion.py` | probe-validated text correction candidates |
+| `connectivity.py` | standalone instance-scoped schematic graph and net resolution |
+| `erc.py` | standalone ERC profile, project matrix/severity/exclusion policy |
 | `native.py` | optional `kicad-cli` ERC/DRC integration |
 | `version.py` | tool and snapshot version identifiers |
 | `select.py` | item lookup, zoom and ASCII map selection |
 | `report.py` | compact index, findings and Markdown reports |
-| `cli.py` | `build`, `lint`, `lib`, `part`, `zoom`, `map`, `nearest`, `distance`, `space`, `tokens`, `diff`, `review`, `probe`, `suggest`, `verify` |
+| `cli.py` | `build`, `lint`, `lib`, `part`, `zoom`, `map`, `nearest`, `distance`, `space`, `tokens`, `diff`, `review`, `probe`, `suggest`, `erc`, `verify` |
 
 ## Constraints
 
 - KiCad files are the source of truth; the engine is read-only.
 - Runtime is dependency-free Python 3.10–3.13; KiCad is optional for core work.
-- The engine does not duplicate ERC/DRC; native KiCad remains the authority.
+- Standalone schematic ERC is an independent profile for agent workflows;
+  native KiCad remains an optional differential oracle and full-parity target,
+  not a runtime dependency. DRC remains native-only for now.
 - Geometry is deterministic. Approximations and unsupported objects must be
   identifiable.
 - Agent-facing output is compact by default. Full scene JSON is a cache.
