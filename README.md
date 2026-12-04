@@ -1,68 +1,172 @@
 # kicad-scene
 
-Agent-oriented electronic design, geometry review and verification for KiCad.
+**Inspect, verify and compose KiCad designs using deterministic geometry, with or without KiCad installed.**
 
-`kicad-scene` reads schematics, boards, symbol libraries and footprint
-libraries and turns them into geometry plus lint findings. Text boxes come
-from KiCad's own stroke-font metrics, so overlaps and clearances are
-computed, not eyeballed. No image is generated at review time.
+kicad-scene is a Python command-line toolkit for electronics engineers and AI coding agents. It turns native schematics, PCBs, symbols and footprints into searchable geometry, compact reports and measurable findings. Separate authoring and rendering modules support new schematic and PCB candidates, bounded routing and editable native export.
 
-The framework combines compact, deterministic geometry review with library retrieval,
-schematic authoring, explicit PCB composition and SVG previews. The original Python
-review engine remains read-only; authoring and rendering are separate modules.
+You can use it on an existing KiCad project without an AI agent, Node.js or a KiCad installation. The review commands do not change your design.
 
-## Status
+[Quick start](#quick-start) · [Demo gallery](#demo-gallery) · [How it works](#how-it-works) · [New-user guide](docs/QUICKSTART.md) · [Agent onboarding](docs/AGENT-ONBOARDING.md) · [Library catalog](https://sovichea.github.io/kicad-scene-library/)
 
-Active development on `main`, with a review core for Python 3.10 to 3.13.
-Validated against public demo projects and samples of the KiCad stock
-libraries. See [VALIDATION.md](VALIDATION.md). The package is MIT licensed;
-KiCad is optional for the core commands and standalone verification.
-Runtime dependencies are `shapely>=2,<3` for exact polygon operations and
-`numpy>=1.26,<3`, which Shapely 2 also requires and routing uses.
+![Compact 915 MHz radio: pad placement, top and bottom routed copper and measured connectivity](docs/images/compact-radio.svg)
 
-## Demo project
+*Geometry from a successful compact-radio CI run. 154/154 required pad links, zero open nets and zero modeled geometry findings. This is an engineering candidate, not fabrication or RF qualification.*
 
-[demo/brd4270b](demo/brd4270b/README.md) is a complete EFR32FG25 915 MHz
-radio board produced with the tool: label-driven schematic, 0402 passives,
-JLCPCB 4-layer stackup, routed board, zones and 3D models. It passes ERC and
-DRC with zero errors and zero unconnected items. The demo README also records
-the measured review cost (43 tokens for the schematic index, 48 for the board
-index) and an authoring-token estimate.
+## Quick start
 
-### Additional demos
+### 1. Install
 
-- [24 V to 3.3 V / 2 A buck converter](demo/buck-converter/README.md): shared schematic and PCB intent, verified geometry and SVG outputs.
-- [Compact 915 MHz breadboard radio](demo/brd4270b/compact/README.md): catalog-backed redesign with underside headers and bounded multi-terminal routing; acceptance measured separately.
-- [Uno-compatible hierarchy](demo/uno-compatible/README.md): multi-sheet schematic authoring with native symbol preservation; not a fabrication-qualified design.
-- [Sensor filter](demo/sensor-filter/README.md): small introductory schematic authoring and verification fixture.
+You need **Python 3.10–3.13** and Git. Run these commands in a terminal (PowerShell, macOS Terminal or a Linux shell):
 
-## Install
-
-```powershell
-pip install .
-pip install ".[routing]"   # explicit routing capability marker
+```sh
+git clone https://github.com/Sovichea/kicad-scene.git
+cd kicad-scene
+python -m pip install .
 kicad-scene --help
 ```
 
-Or install a built wheel without KiCad:
+A virtual environment is recommended; see the [installation walkthrough](docs/QUICKSTART.md#1-install) for Windows, macOS and Linux. KiCad is optional for standalone review and verification. Node.js is needed only for JavaScript-based authoring and rendering demos.
 
-```powershell
-python -m build --wheel
-pip install dist/kicad_scene-0.1.0-py3-none-any.whl
+### 2. Inspect the included radio board
+
+Run from the repository root. The output directory is separate from the native files:
+
+```sh
+kicad-scene build demo/brd4270b/brd4270b.kicad_pro -o outputs/first-review
+kicad-scene zoom demo/brd4270b/brd4270b.kicad_sch --near U1 --radius 12
 ```
 
-Runtime dependencies: Python 3.10 to 3.13, Shapely 2 and NumPy. NumPy is
-already required by Shapely 2 and is also used by routing. The `[routing]` extra
-is retained as an explicit capability marker. The C++ routing kernel is built
-from packaged source on first use when a compiler is available; a pure-Python
-fallback keeps routing usable otherwise. KiCad is only needed by the native
-verification command and the optional differential validation tools. The
-package includes the measured stroke-font metrics under
-`kicad_scene/data/font_metrics.json`.
+Open **`outputs/first-review/report.md`** in a Markdown viewer or text editor. Start with the findings, then zoom into a component or location. The bundled board has intentional edge-connector overhangs and its own documented clearance rules, so do not expect every generic lint setting to produce zero findings.
+
+### 3. Check your own design
+
+Replace `path/to/project.kicad_pro` with your project path (quote paths with spaces):
+
+```sh
+kicad-scene build "path/to/project.kicad_pro" -o outputs/my-review
+kicad-scene erc "path/to/project.kicad_pro" --strict
+kicad-scene drc "path/to/project.kicad_pro" --strict
+```
+
+If you also have KiCad installed, run an independent native check:
+
+```sh
+kicad-scene verify "path/to/project.kicad_pro" --native --parity
+```
+
+**Next:** [learn how to interpret findings, compare revisions and choose a manufacturer profile](docs/QUICKSTART.md). For command options, use `kicad-scene <command> --help`.
+
+## What can I do with it?
+
+| Goal | Command or entry point | Result |
+| --- | --- | --- |
+| Review a schematic or PCB | `build`, `lint` | Geometry findings and reports |
+| Inspect a particular component | `zoom`, `nearest`, `distance` | Focused geometry and measurements |
+| Find room or test a change | `space`, `probe`, `suggest` | Bounded candidates without editing native files |
+| Compare two design revisions | `review` | New, worsened, resolved and improved findings |
+| Check electrical and copper connectivity | `erc`, `netlist`, `parity`, `drc` | Standalone verification with explicit coverage |
+| Select fabrication constraints | `manufacturer`, `constraints` | Versioned profile and stackup policy |
+| Browse or compile parts | [Library catalog](https://sovichea.github.io/kicad-scene-library/), `library` | Searchable native symbols and footprints |
+| Generate and route a candidate | [Authoring API](packages/authoring/README.md), `route`, `fill`, `export-native` | Explicit board intent, audited copper, editable KiCad files |
+
+## Demo gallery
+
+The following are actual repository geometry and schematic outputs, not illustrative AI-generated circuit boards. The PCB overviews simplify the drawings for readability; full evidence and reproduction commands are linked with each example. See [image provenance](docs/images/README.md).
+
+### 01. Passive sensor filter — first schematic
+
+![Generated sensor attenuator and low-pass filter schematic](demo/sensor-filter/preview/sensor-filter.svg)
+
+A small resistor-divider and RC filter with intentionally unused connector pins. It demonstrates catalog-based symbol placement, local wiring, no-connects and native schematic verification. **Start here for schematic authoring.**
+
+[Demo and reproduction](demo/sensor-filter/README.md) · [Native acceptance report](experiments/native-schematic-acceptance/sensor-filter/acceptance.json)
+
+### 02. Buck converter — schematic to PCB
+
+![Audited buck converter top copper with connection and finding counts](docs/images/buck-converter.svg)
+
+A 50 × 30 mm, four-layer 24 V to 3.3 V / 2 A layout from shared electrical intent, with an internal ground plane. The recorded audit has 36/36 required pad links and seven connected nets, with zero modeled geometry findings. It is not an electrically or thermally validated power supply.
+
+[Demo and reproduction](demo/buck-converter/README.md) · [Measured report](demo/buck-converter/report.json) · [CI artifact: schematic, PCB, ground plane and audit](https://github.com/Sovichea/kicad-scene/actions/runs/47062949121)
+
+### 03. Compact radio — routing and independent audit
+
+The hero image above shows the 21.4 × 53 mm four-layer redesign: pad placement, top copper and bottom copper at identical scale and orientation. The routing artifact includes the two internal plane regions as well as complete schematic and layer SVGs. Its accepted run records 154/154 links, 331 track segments and 113 vias.
+
+[Demo and reproduction](demo/brd4270b/compact/README.md) · [Successful CI artifact](https://github.com/Sovichea/kicad-scene/actions/runs/47072704797) · [Routing guide](docs/ROUTING.md)
+
+The recorded result applies to the linked run, not every subsequent version or arbitrary board. The RF layout, native verification and physical performance still need separate acceptance.
+
+### 04. Original BRD4270B-inspired radio — native project review
+
+![Actual track and via geometry from the original 80 by 60 mm radio board, all four layers overlaid](docs/images/native-radio.svg)
+
+The original native baseline contains 61 footprints, 216 pads, 463 track segments, 80 vias and four zones. It uses FreeRouting and has recorded native KiCad ERC/DRC results of zero violations and zero unconnected items under its declared rules. It is distinct from the compact agent-native routing demo.
+
+[Native project and verification](demo/brd4270b/README.md) · [PCB source](demo/brd4270b/brd4270b.kicad_pcb) · [Schematic source](demo/brd4270b/brd4270b.kicad_sch)
+
+### 05. Uno-compatible design — multi-sheet authoring
+
+![Generated ATmega328P and reset schematic sheet](demo/uno-compatible/render/mcu.svg)
+
+Four authored child sheets demonstrate hierarchical interfaces, actual symbol geometry and independent netlist verification. No PCB is generated for this proof of concept.
+
+[Demo and reproduction](demo/uno-compatible/README.md) · [MCU](demo/uno-compatible/render/mcu.svg) · [Power supply](demo/uno-compatible/render/power.svg) · [USB serial](demo/uno-compatible/render/usb.svg) · [Shield headers](demo/uno-compatible/render/headers.svg)
+
+### Library browser — reusable native parts
+
+![KiCad Scene Library desktop browser with symbol and footprint inspection](experiments/library-packaging/deployment-public/browser-desktop.png)
+
+Browse the [published library catalog](https://sovichea.github.io/kicad-scene-library/) or compile your own symbol and footprint libraries for offline use. The documented KiCad 10.0.8 corpus contains 22,911 symbols and 15,468 footprints; its selected Brotli distribution is 27.7 MB.
+
+[Library compiler](docs/LIBRARY-COMPILER.md) · [Packaging evaluation](experiments/library-packaging/README.md)
+
+## How it works
+
+### Review an existing project
+
+```mermaid
+flowchart LR
+    A["Native KiCad project<br/>schematic · PCB · libraries"] --> B["Parser + geometry<br/>stroke-font metrics"]
+    B --> C["Scene snapshot<br/>items · shapes · net data"]
+    C --> D["Lint / ERC / DRC<br/>independent checks"]
+    C --> E["Spatial queries<br/>zoom · distance · probe"]
+    D --> F["Compact findings<br/>and human-readable report"]
+    E --> F
+    F --> G["Engineer or agent<br/>edits native design"]
+    G --> A
+```
+
+The scene is a read-only index. The engineer or agent decides what to change; the engine provides deterministic measurements. Build a second snapshot after editing and run `review` to identify regressions rather than rereading the full design.
+
+### Compose a new PCB
+
+```mermaid
+flowchart TD
+    A["Engineering intent<br/>circuit · parts · placement priorities"] --> B["Catalog + local libraries"]
+    B --> C["Schematic authoring + netlist"]
+    C --> D["Explicit board geometry"]
+    P["Project rules + manufacturer<br/>profile / stackup"] --> R["Resolved constraints"]
+    R --> E["Bounded routing + zone fill"]
+    D --> E
+    E --> F{"Independent audit<br/>ERC · parity · DRC"}
+    R --> F
+    F -->|Findings or incomplete| D
+    F -->|Supported checks pass| G["Native editable KiCad export"]
+    D --> H["SVG previews"]
+    E --> H
+    G --> I["Optional native KiCad checks"]
+```
+
+The authoring layer preserves native part identity and explicit intent. Routing does not replace electrical design, impedance analysis, mechanical validation, EMC, or fabrication review. [Architecture](docs/AGENT-NATIVE-ARCHITECTURE.md) · [Standalone DRC](docs/STANDALONE-DRC.md) · [Manufacturer profiles](docs/MANUFACTURER-PROFILES.md).
+
+### Why compact reports matter
+
+The original radio demo measured estimated schematic and PCB index sizes of **43 and 48 tokens**, respectively, compared with full scene JSON of 105,582 and 154,747 tokens. Use summaries and focused queries, not whole scene dumps. See [the measured comparison below](#why-it-saves-tokens).
 
 ## AI-agent onboarding
 
-Start with [the master skill](skills/kicad-scene/SKILL.md) or the installed CLI:
+Start with [the master skill](skills/kicad-scene/SKILL.md) or discover the installed CLI:
 
 ```sh
 kicad-scene capabilities --format json
@@ -71,18 +175,15 @@ kicad-scene guide design
 kicad-scene skills export --destination /path/to/client/skills
 ```
 
-The wheel includes the skill suite and workflow recipes. Export refuses to
-replace differing files; client activation is separate. JavaScript authoring
-requires a compatible checkout and Node. See [Agent onboarding](docs/AGENT-ONBOARDING.md)
-for installation, project instructions, discovery limitations and the held-out
-agent evaluation protocol. Use `--repo PATH` for checkout discovery and
-`--probe-routing` only when a native kernel probe/build is desired.
+The wheel includes the skill suite and workflow recipes. Export refuses to replace differing files; client activation is separate. JavaScript authoring requires a compatible checkout and Node.js. See [Agent onboarding](docs/AGENT-ONBOARDING.md) for project instructions, checkout discovery and evaluation. Use `--repo PATH` for checkout discovery and `--probe-routing` only when a native routing kernel probe/build is desired.
 
-## License
+## Status and installation notes
 
-MIT. See [LICENSE](LICENSE).
+Active development, Python 3.10–3.13, MIT license. Core dependencies are Shapely 2 and NumPy. The `[routing]` extra is an explicit capability marker. The optional C++ kernel builds from packaged source when a compiler is available; a slower pure-Python fallback is provided. KiCad is optional for core commands; native verification requires `kicad-cli`. For a built wheel, install `build`, run `python -m build --wheel`, then install the generated wheel in `dist/`.
 
-## Quick start
+See [validation](VALIDATION.md), [benchmark](BENCHMARK.md), [changelog](CHANGELOG.md), and [license](LICENSE). The remainder of this README is the detailed command and rule reference.
+
+## Command cookbook
 
 ```powershell
 # bundled public demo: schematic + board
