@@ -5,16 +5,15 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections import Counter
 from pathlib import Path
 
-from . import constraint_bundle, drc as drc_mod, erc, fill_io, manufacturer as manufacturer_mod, netlist as netlist_mod, parity as parity_mod
+from . import constraint_bundle, drc as drc_mod, erc, fill_io, manufacturer as manufacturer_mod, netlist as netlist_mod, parity as parity_mod, pcb_export, pcb_model
 from . import library as library_mod
 from . import libfp, libsym, native, pagelayout, pcb, probe as probe_mod, project, review as review_mod, rules, rules_lib, sch, select, spatial, suggestion as suggestion_mod
 from .part import check as parity_check
 from .part import load_spec
 from .report import estimate_tokens, findings_text, index_text, report
-from .scene import Box, Scene, SnapshotError, load_scene_json
+from .scene import Scene, SnapshotError, load_scene_json
 
 
 def load_any(path) -> Scene:
@@ -569,6 +568,54 @@ def cmd_drc(args) -> int:
     return drc_mod.exit_code(result, args.strict)
 
 
+def cmd_export_native(args) -> int:
+    from . import constraints, zone_fill
+
+    board = pcb_model.load(args.input)
+    catalog, profile, stackup, _selection = drc_mod._manufacturer(
+        Path(args.input), None, args.manufacturer, args.profile, args.stackup, args.dataset
+    )
+    resolver = constraints.ConstraintResolver(
+        args.input, catalog=catalog, profile=profile, stackup=stackup,
+        board_rules=board.rules,
+    )
+    if args.fill:
+        report = zone_fill.fill(board, resolver)
+        zone_fill.apply(board, report)
+    project_rules = {}
+    for kind, key in (
+        ("clearance", "min_clearance"), ("track_width", "min_track_width"),
+        ("via_diameter", "min_via_diameter"), ("via_drill", "min_via_drill"),
+        ("via_ring", "min_via_annular_width"),
+        ("pth_drill", "min_through_hole_diameter"),
+        ("pth_ring", "min_through_hole_annular_width"),
+        ("hole_clearance", "min_hole_clearance"),
+        ("hole_to_hole", "min_hole_to_hole"),
+        ("edge_clearance", "min_copper_edge_clearance"),
+    ):
+        effective = resolver.minimum(kind)
+        if effective is not None:
+            project_rules[key] = effective.value
+    result = pcb_export.write_native(
+        args.input, board, args.output, schematic=args.schematic,
+        project=args.project, title=args.title, project_rules=project_rules,
+    )
+    verification = drc_mod.check(
+        args.output, board_path=args.output,
+        manufacturer_name=args.manufacturer, profile_id=args.profile,
+        stackup_id=args.stackup, dataset_path=args.dataset,
+    )
+    result["verification"] = verification
+    text = json.dumps(result, indent=1) if args.format == "json" else (
+        f"exported {result['footprints']} footprints, {result['pads']} pads, "
+        f"{result['tracks']} tracks and {result['vias']} vias to {result['output']}\n"
+        f"verification {verification['status']}: {verification['summary']['findings']} findings, "
+        f"{verification['summary']['open_nets']} open nets, {verification['summary']['shorts']} shorts"
+    )
+    print(text)
+    return drc_mod.exit_code(verification, strict=True)
+
+
 def cmd_constraints(args) -> int:
     _board, bundle = constraint_bundle.load_context(
         args.input,
@@ -587,7 +634,7 @@ def cmd_constraints(args) -> int:
 
 
 def cmd_fill(args) -> int:
-    from . import constraints, pcb_model, project, zone_fill
+    from . import constraints, pcb_model, zone_fill
 
     source = Path(args.input)
     if source.suffix.lower() == ".json":
@@ -997,6 +1044,20 @@ def build_parser() -> argparse.ArgumentParser:
                      action="store_true",
                      help="treat missing or stale zone-fill evidence as incomplete")
     drc.set_defaults(func=cmd_drc)
+
+    export_native = sub.add_parser("export-native", help="write a native KiCad board from pcb-geometry/1")
+    export_native.add_argument("input", help="pcb-geometry/1 JSON")
+    export_native.add_argument("-o", "--output", required=True, help="output .kicad_pcb")
+    export_native.add_argument("--schematic", help="copy this schematic beside the board")
+    export_native.add_argument("--project", help="write a matching .kicad_pro")
+    export_native.add_argument("--title", default="kicad-scene export")
+    export_native.add_argument("--fill", action="store_true", help="fill zones before export")
+    export_native.add_argument("--format", choices=("text", "json"), default="text")
+    export_native.add_argument("--manufacturer", help="manufacturer catalog")
+    export_native.add_argument("--profile", help="manufacturer fabrication profile id")
+    export_native.add_argument("--stackup", help="manufacturer physical stackup id")
+    export_native.add_argument("--dataset", help="local manufacturer dataset directory or zip")
+    export_native.set_defaults(func=cmd_export_native)
 
     constraints = sub.add_parser("constraints", help="export effective constraints for authoring")
     constraints.add_argument("input", help=".kicad_pcb, .kicad_pro or pcb-geometry/1 JSON")
