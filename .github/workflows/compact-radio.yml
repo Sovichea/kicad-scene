@@ -46,7 +46,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -e '.[routing]' 'shapely>=2,<3'
+      - run: python -m pip install -e '.[routing,dev]'
       - name: Test production routing
         run: |
           python -m pytest -q tests/test_routing_kernel.py tests/test_routing_transaction.py tests/test_routing_planner.py tests/test_routing_constraints.py
