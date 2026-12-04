@@ -232,7 +232,7 @@ No KiCad process was used during the computational workflow. Native KiCad was
 invoked only after the loop for ERC and DRC acceptance. The exported project
 contains project-local native footprints, project-local symbol libraries,
 matching library tables and no missing footprint definitions. The full
-regression suite is 278 passed with 12 subtests.
+regression suite is 283 passed with 12 subtests.
 
 External corpus, measured on the same machine:
 

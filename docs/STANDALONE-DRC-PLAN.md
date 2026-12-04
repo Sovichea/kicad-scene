@@ -107,10 +107,12 @@ and tested, not merely planned.
 | `69d194d` | expanded validation | native matrix, external corpus and independent workflow |
 | `8713f6a` | geometry and connectivity correction | pad angles, drill offsets, zone width connectivity and stale constraints |
 | `d8244a6` | complete native artifacts | full footprints, project symbols, authored workflow and native gates |
+| `fdf9dfe` | targeted performance index | hole-to-copper STRtree and zone connectivity reuse |
+| `ebca6d6` | release documentation | routed radio, native export and benchmark evidence |
 
 ## Measured acceptance
 
-- Full suite: 278 passed, 12 subtests.
+- Full suite: 283 passed, 12 subtests.
 - BRD4270B project DRC: clean, 212 pads, 463 tracks, 80 vias, 0 opens,
   0 shorts.
 - BRD4270B with built-in JLCPCB 4-layer profile: clean.

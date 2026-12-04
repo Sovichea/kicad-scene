@@ -89,6 +89,33 @@ def _native_erc(cli, schematic: Path) -> dict:
         }
 
 
+def _native_result(payload: dict, returncode: int = 0) -> dict:
+    violations = payload.get("violations", [])
+    unconnected = payload.get("unconnected_items", [])
+    unexpected = [
+        item for item in violations
+        if item.get("type") not in ADVISORY_NATIVE
+        or item.get("severity", "error") == "error"
+    ]
+    records = {
+        "returncode": returncode,
+        "violations": len(violations),
+        "unconnected": len(unconnected),
+        "types": sorted({item.get("type", "") for item in violations}),
+        "advisory_types": sorted(ADVISORY_NATIVE),
+        "unexpected": unexpected,
+    }
+    if returncode != 0:
+        records.update(status="failed", reason="native execution returned a nonzero status")
+    elif unconnected:
+        records.update(status="failed", reason="native unconnected items remain")
+    elif unexpected:
+        records.update(status="failed", reason="unexpected native violations")
+    else:
+        records.update(status="pass")
+    return records
+
+
 def _native_acceptance(cli, board: Path) -> dict:
     with tempfile.TemporaryDirectory() as temporary:
         report_path = Path(temporary) / "native.json"
@@ -118,34 +145,9 @@ def _native_acceptance(cli, board: Path) -> dict:
                 "reason": f"native report malformed: {error}",
                 "returncode": run.returncode,
             }
-        if run.returncode != 0:
-            return {
-                "status": "failed",
-                "reason": "native execution returned a nonzero status",
-                "returncode": run.returncode,
-                "stderr": (run.stderr or run.stdout).strip()[:2000],
-            }
-        violations = payload.get("violations", [])
-        unconnected = payload.get("unconnected_items", [])
-        unexpected = [
-            item for item in violations
-            if item.get("type") not in ADVISORY_NATIVE
-            or item.get("severity", "error") == "error"
-        ]
-        records = {
-            "returncode": run.returncode,
-            "violations": len(violations),
-            "unconnected": len(unconnected),
-            "types": sorted({item.get("type", "") for item in violations}),
-            "advisory_types": sorted(ADVISORY_NATIVE),
-            "unexpected": unexpected,
-        }
-        if unconnected:
-            records.update(status="failed", reason="native unconnected items remain")
-        elif unexpected:
-            records.update(status="failed", reason="unexpected native violations")
-        else:
-            records.update(status="pass")
+        records = _native_result(payload, run.returncode)
+        if records["status"] != "pass":
+            records["stderr"] = (run.stderr or run.stdout).strip()[:2000]
         return records
 
 
