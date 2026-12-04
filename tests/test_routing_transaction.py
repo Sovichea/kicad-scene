@@ -257,3 +257,32 @@ def test_nonplated_hole_clearance():
         "a": [201.3, 303], "b": [202, 303], "width_mm": 0.1,
     }]
     assert any(item[0] == "hole_copper" for item in audit(board)["findings"])
+
+
+def test_same_net_via_drill_land_policy(kernel):
+    board = fixture()
+    board["rules"]["smd_drill_clearance_mm"] = 0.08
+    board["vias"] = [{"id": "bad-via", "net": "data", "at": [201,303],
+                      "diameter_mm": 0.5, "drill_mm": 0.25,
+                      "layers": board["layers"]}]
+    assert ["via_smd_drill_clearance", "bad-via", "X0:pad"] in audit(board)["findings"]
+    board["vias"] = []
+    routed, report = route_two_terminal(board, intent(board), kernel)
+    assert report["status"] == "accepted"
+    assert not audit(routed)["findings"]
+
+
+def test_audit_preserves_constraints_after_cross_net_comparison():
+    board = fixture()
+    # STRtree returns the adjacent different-net land; its clearance must
+    # not overwrite the constraint dictionary used by the hole checks.
+    board["pads"][1]["net"] = "other"
+    board["pads"][1]["at"] = [201.75, 303]
+    board["pads"][1]["shape"] = rect([201.45, 302.7, 202.05, 303.3])
+    board["parts"][1]["origin"] = [201.75, 303]
+    board["parts"][1]["envelope"] = rect([201.45, 302.7, 202.05, 303.3])
+    board["parts"][0]["envelope"] = rect([200.7, 302.7, 201.3, 303.3])
+    board["constraints"] = {"clearance_mm": 0.15, "hole_to_hole_mm": 0.45}
+    result = audit(board)
+    assert result["findings"] == []
+    assert result["baseline_pad_findings"] == []

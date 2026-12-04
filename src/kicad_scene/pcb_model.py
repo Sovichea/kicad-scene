@@ -1030,13 +1030,28 @@ def _from_kicad(tree: list, path: Path) -> Board:
                     continue
                 layer_name = str(entry[1])
                 layer_type = str(sexpr.value(entry, "type", ""))
-                layer_thickness = sexpr.floats(entry, "thickness")
+                plies = []
+                current = {}
+                for element in entry[2:]:
+                    if element == "addsublayer":
+                        if current:
+                            plies.append(current)
+                        current = {}
+                    elif isinstance(element, list) and len(element) > 1:
+                        if element[0] in ("thickness", "epsilon_r", "loss_tangent"):
+                            current[element[0]] = _mm(element[1])
+                        elif element[0] == "material":
+                            current["material"] = str(element[1])
+                if current:
+                    plies.append(current)
+                layer_thickness = sum(p.get("thickness", 0.0) for p in plies)
                 layer_material = str(sexpr.value(entry, "material", ""))
                 stackup.append({
                     "name": layer_name,
                     "type": layer_type,
-                    "thickness_mm": _mm(layer_thickness[0]) if layer_thickness else 0.0,
+                    "thickness_mm": layer_thickness,
                     "material": layer_material,
+                    "plies": plies,
                 })
                 if layer_material and not material and "copper" not in layer_type.casefold():
                     material = layer_material

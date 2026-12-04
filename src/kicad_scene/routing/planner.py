@@ -14,7 +14,9 @@ from shapely.geometry import LineString, Point
 from shapely.ops import unary_union
 
 from .geometry import audit, clearance, copper, digest, holes, shape
-from .intent import DEFAULT_COSTS
+from .group import audit_group, group_nets, route_group, validate_group
+from .fanout import plan_fanout
+from .intent import DEFAULT_COSTS, plane_layers
 from .kernel import RoutingKernel, load_kernel
 from .transaction import run
 
@@ -87,6 +89,10 @@ def plane_escape(board: dict, pad: dict, policy: dict) -> bool:
         geometry.buffer(_hole_clearance(board) + 0.012)
         for _identifier, geometry, _kind in holes(board)
     ])
+    from .geometry import smd_drill_policy, smd_lands
+    smd_min = smd_drill_policy(board)
+    smd_obstacles = unary_union([geometry.buffer(smd_min+0.012)
+                                 for _, geometry in smd_lands(board)]) if smd_min is not None else None
     candidates = []
     radius = int(settings.get("escape_radius_tenths", 18))
     step = float(settings.get("escape_step_mm", 0.1))
@@ -100,6 +106,8 @@ def plane_escape(board: dict, pad: dict, policy: dict) -> bool:
         disk = Point(*point).buffer(diameter / 2, quad_segs=32)
         hole = Point(*point).buffer(drill / 2, quad_segs=24)
         if not edge.covers(disk) or disk.intersects(via_obstacles) or hole.intersects(hole_obstacles):
+            continue
+        if smd_obstacles is not None and hole.intersects(smd_obstacles):
             continue
         line = LineString([center, point]).buffer(width / 2, quad_segs=16)
         if not edge.covers(line) or line.intersects(trace_obstacles):
@@ -154,7 +162,7 @@ def build_plane(board: dict, net: str, layer: str, *, guard: float = 0.035) -> N
             return [[round(x, 6), round(y, 6)] for x, y in list(item.coords)[:-1]]
 
         board["regions"].append({
-            "id": f"plane:{net}:{index}",
+            "id": f"plane:{net}:{layer}:{index}",
             "net": net,
             "layer": layer,
             "fill_status": "provisional",
@@ -179,9 +187,27 @@ def _route_pass(base: dict, planes: dict, policy: dict, priority=(),
             "audit": initial,
             "attempts": attempts,
         }
-    for net, layer in planes.items():
+    kernel = kernel or load_kernel()
+    group_reports = []
+    group_specs = policy.get("groups", [])
+    grouped = set()
+    # Critical groups reserve their geometry before ordinary routes or plane escapes.
+    for spec in group_specs:
+        nets = group_nets(spec)
+        board, group_report = route_group(board, spec, kernel,
+                                          policy.get("protected_nets", []),
+                                          policy.get("protected_layers", []))
+        group_reports.append(group_report)
+        grouped.update(nets)
+    fanout_reports=[]
+    for request in policy.get("fanout", []):
+        board, result=plan_fanout(board, request,
+                                 grouped | set(planes) | set(policy.get("protected_nets", [])),
+                                 policy.get("protected_layers", []))
+        fanout_reports.append(result)
+    for net, layers in plane_layers(planes).items():
         pads = [pad for pad in board["pads"] if pad["net"] == net]
-        plated = [pad for pad in pads if pad["plated"] and layer in pad["layers"]]
+        plated = [pad for pad in pads if pad["plated"] and set(layers) <= set(pad["layers"])]
         for pad in pads:
             if "F.Cu" not in pad["layers"] or pad["plated"]:
                 continue
@@ -190,13 +216,13 @@ def _route_pass(base: dict, planes: dict, policy: dict, priority=(),
             if not plane_escape(board, pad, policy):
                 failures.append(pad["id"])
     kernel = kernel or load_kernel()
-    order = [net for net in board["nets"] if net not in planes]
+    order = [net for net in board["nets"] if net not in planes and net not in grouped]
     rank = {net: index for index, net in enumerate(priority)}
     rf_nets = set(policy.get("rf_nets") or [])
     order.sort(key=lambda net: (
         (0, rank[net]) if net in rank else (1 if net in rf_nets else 2, net)
     ))
-    limits = board["outline"]["bounds"]
+    limits = shape(board["outline"]).bounds
     for net in order:
         pads = {pad["id"]: pad for pad in board["pads"] if pad["net"] == net}
         settings = net_policy(policy, net)
@@ -265,11 +291,17 @@ def _route_pass(base: dict, planes: dict, policy: dict, priority=(),
                 "status": "accepted" if ok else "blocked",
                 "reason": report.get("reason"),
             })
-    for net, layer in planes.items():
-        build_plane(board, net, layer)
+    for net, layers in plane_layers(planes).items():
+        for layer in layers:
+            build_plane(board, net, layer)
     final = audit(board)
+    group_reports = [audit_group(board, spec, result)
+                     for spec, result in zip(group_specs, group_reports)]
     complete = (
-        final["joined_links"] == final["required_links"]
+        all(result["status"] == "accepted" for result in group_reports)
+        and all(result["status"] == "accepted" or not request.get("required",True)
+                for request,result in zip(policy.get("fanout",[]),fanout_reports))
+        and final["joined_links"] == final["required_links"]
         and not final["findings"]
         and not final["baseline_pad_findings"]
         and not final["fixed_overlap"]
@@ -279,6 +311,8 @@ def _route_pass(base: dict, planes: dict, policy: dict, priority=(),
         "initial": initial,
         "audit": final,
         "plane_escape_failures": failures,
+        "groups": group_reports,
+        "fanout": fanout_reports,
         "attempts": attempts,
         "provisional_planes": sorted(
             region["id"] for region in board["regions"]
@@ -287,20 +321,54 @@ def _route_pass(base: dict, planes: dict, policy: dict, priority=(),
     }
 
 
-def repair_single_open(base: dict, board: dict, report: dict, planes: dict,
-                       policy: dict, kernel: RoutingKernel | None = None,
-                       budget: int = 8) -> tuple[dict, dict]:
+def repair_open_nets(base: dict, board: dict, report: dict, planes: dict,
+                     policy: dict, kernel: RoutingKernel | None = None,
+                     budget: int = 8) -> tuple[dict, dict]:
+    """Bounded strictly improving repairs, preserving source and group copper."""
+    trials = []
+    protected = set(policy.get("protected_nets", []))
+    for spec in policy.get("groups", []):
+        protected.update(group_nets(spec))
+        if spec.get("reference"):
+            protected.add(spec["reference"]["net"])
+    for _ in range(budget):
+        opens = [net for net, g in report["audit"]["nets"].items()
+                 if g["components"]>1 and net not in planes and net not in protected]
+        improved = False
+        for net in opens:
+            remaining = budget-len(trials)
+            if remaining <= 0:
+                break
+            candidate, result = _repair_open(base,board,report,planes,policy,kernel,
+                                             remaining,net,protected | set(policy.get("rf_nets", [])))
+            attempts = result.pop("repairs", [])
+            # No candidate blockers is itself a bounded unsuccessful attempt.
+            trials.extend(attempts or [{"open_net":net,"status":"no_blocker"}])
+            if result["audit"]["joined_links"]>report["audit"]["joined_links"]:
+                board,report=candidate,result
+                improved=True
+                break
+        if not improved or len(trials)>=budget or report["status"]=="accepted":
+            break
+    return board,{**report,"repairs":trials}
+
+
+def repair_single_open(base, board, report, planes, policy, kernel=None, budget=8):
+    """Compatibility entry point for the old repair helper."""
+    return repair_open_nets(base,board,report,planes,policy,kernel,budget)
+
+
+def _repair_open(base: dict, board: dict, report: dict, planes: dict,
+                 policy: dict, kernel: RoutingKernel | None,
+                 budget: int, net: str, protected: set) -> tuple[dict, dict]:
     audit_report = report["audit"]
-    opens = [net for net, group in audit_report["nets"].items() if group["components"] > 1]
     if (
-        len(opens) != 1
-        or opens[0] in planes
+        net in planes
         or audit_report["findings"]
         or audit_report["baseline_pad_findings"]
         or audit_report["fixed_overlap"]
     ):
         return board, report
-    net = opens[0]
     pads = {pad["id"]: pad for pad in board["pads"]}
     source_ids = {item["id"] for key in ("tracks", "vias") for item in base[key]}
     generated = {
@@ -317,13 +385,13 @@ def repair_single_open(base: dict, board: dict, report: dict, planes: dict,
                 for identifier2, other_net, geometry, _kind, _bridge in current[layer]:
                     if identifier2 not in generated or other_net == net:
                         continue
-                    if other_net in planes:
+                    if other_net in planes or other_net in protected:
                         continue
                     distance = pad_shape.distance(geometry)
                     if distance <= 1.5:
                         distances[other_net] = min(distances.get(other_net, math.inf), distance)
     kernel = kernel or load_kernel()
-    limits = board["outline"]["bounds"]
+    limits = shape(board["outline"]).bounds
     trials = []
 
     def complete_net(candidate: dict, target: str):
@@ -397,15 +465,23 @@ def repair_single_open(base: dict, board: dict, report: dict, planes: dict,
         if candidate is None:
             trials.append({"open_net": net, "blocker": blocker, "status": "blocked"})
             continue
-        for plane_net, layer in planes.items():
-            build_plane(candidate, plane_net, layer)
+        for plane_net, layers in plane_layers(planes).items():
+            for layer in layers:
+                build_plane(candidate, plane_net, layer)
         final = audit(candidate)
         accepted = (
-            final["joined_links"] == final["required_links"]
+            final["joined_links"] > audit_report["joined_links"]
+            and all(final["nets"][n]["components"] <= g["components"]
+                    for n,g in audit_report["nets"].items())
             and not final["findings"]
             and not final["baseline_pad_findings"]
             and not final["fixed_overlap"]
         )
+        refreshed_groups = [audit_group(candidate, spec, group)
+                            for spec, group in zip(policy.get("groups", []), report.get("groups", []))]
+        if any(a["status"]=="accepted" and z["status"]!="accepted"
+               for a,z in zip(report.get("groups", []),refreshed_groups)):
+            accepted=False
         trials.append({
             "open_net": net,
             "blocker": blocker,
@@ -414,8 +490,13 @@ def repair_single_open(base: dict, board: dict, report: dict, planes: dict,
         if accepted:
             return candidate, {
                 **report,
-                "status": "accepted",
+                "status": "accepted" if final["joined_links"] == final["required_links"]
+                    and all(g["status"]=="accepted" for g in refreshed_groups)
+                    and all(f["status"]=="accepted" or not r.get("required",True)
+                            for r,f in zip(policy.get("fanout",[]),report.get("fanout",[])))
+                    else "incomplete",
                 "audit": final,
+                "groups": refreshed_groups,
                 "repairs": trials,
             }
     return board, {**report, "repairs": trials}
@@ -424,17 +505,34 @@ def repair_single_open(base: dict, board: dict, report: dict, planes: dict,
 def route_board(base: dict, policy: dict, kernel: RoutingKernel | None = None,
                 max_passes: int | None = None) -> tuple[dict, dict]:
     """Run bounded board routing under an explicit policy."""
-    planes = {net: value["layer"] if isinstance(value, dict) else value
-              for net, value in (policy.get("planes") or {}).items()}
+    planes = plane_layers(policy.get("planes") or {})
     priority = list(policy.get("priority", []))
+    used_group_nets, group_ids = set(), set()
+    for spec in policy.get("groups", []):
+        validate_group(base, spec, policy.get("protected_nets", []), policy.get("protected_layers", []))
+        nets = group_nets(spec)
+        if spec["id"] in group_ids or nets & (used_group_nets | set(planes)):
+            raise ValueError("duplicate group id or overlapping group/plane nets")
+        group_ids.add(spec["id"])
+        used_group_nets.update(nets)
+    fanout_ids=set();fanout_pads=set()
+    pad_nets={pad["id"]:pad["net"] for pad in base["pads"]}
+    for request in policy.get("fanout",[]):
+        for pad in request["pads"]:
+            if pad not in pad_nets or request["target_layer"] not in net_policy(policy,pad_nets[pad]).get("active_layers",[]):
+                raise ValueError("fanout target must be an active routing layer for its net")
+        if request["id"] in fanout_ids or fanout_pads & set(request["pads"]):
+            raise ValueError("duplicate fanout request or pad")
+        fanout_ids.add(request["id"]);fanout_pads.update(request["pads"])
+    budget = policy.get("repair_budget", 8)
+    if type(budget) is not int or not 0 <= budget <= 32:
+        raise ValueError("repair_budget must be an integer from 0 to 32")
     max_passes = max_passes if max_passes is not None else int(policy.get("max_passes", 4))
     if not isinstance(max_passes, int) or not 1 <= max_passes <= 4:
         raise ValueError("invalid pass budget")
     if not set(priority) <= set(base["nets"]) or len(set(priority)) != len(priority):
         raise ValueError("invalid net priority")
-    if not set(planes) <= set(base["nets"]) or not set(planes.values()) <= set(base["layers"]):
-        raise ValueError("invalid independent planes")
-    if len(set(planes.values())) != len(planes):
+    if not set(planes) <= set(base["nets"]) or not {layer for layers in planes.values() for layer in layers} <= set(base["layers"]):
         raise ValueError("invalid independent planes")
     kernel = kernel or load_kernel()
     best = None
@@ -458,6 +556,7 @@ def route_board(base: dict, policy: dict, kernel: RoutingKernel | None = None,
         })
         score = (
             report["status"] == "accepted",
+            sum(g["status"]=="accepted" for g in report.get("groups",[])),
             -(len(result["findings"]) + len(result["baseline_pad_findings"])
               + len(result["fixed_overlap"])),
             result["joined_links"],
@@ -468,8 +567,8 @@ def route_board(base: dict, policy: dict, kernel: RoutingKernel | None = None,
             break
         order = list(dict.fromkeys([net for net in open_nets if net not in planes] + order))
     _, board, report = best
-    if report["status"] == "incomplete":
-        board, report = repair_single_open(base, board, report, planes, policy, kernel)
+    if report["status"] == "incomplete" and budget:
+        board, report = repair_open_nets(base, board, report, planes, policy, kernel, budget)
     report["passes"] = passes
     report["open_nets"] = {
         net: group["groups"] for net, group in report["audit"]["nets"].items()

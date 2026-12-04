@@ -145,3 +145,60 @@ def test_native_export_rejects_changed_footprint_text(tmp_path):
         pcb_export.write_native(
             source, pcb_model.load(source), tmp_path / "board.kicad_pcb",
         )
+
+
+def test_native_export_stackup_multiple_prepreg_plies(tmp_path):
+    data = board_data()
+    data["layers"] = ["F.Cu", "In1.Cu", "In2.Cu", "B.Cu"]
+    # Empty design isolates physical serialization from electrical acceptance.
+    for key in ("pads","parts","tracks","vias","regions","keepouts"):
+        data[key] = []
+    source = tmp_path / "source.json"
+    source.write_text(json.dumps(data), encoding="utf-8")
+    pp1 = {"kind":"prepreg","material":"FR-4 1080","thickness":.084,"er":3.91}
+    pp2 = dict(pp1, thickness=.0764)
+    core = {"kind":"core","material":"NP-155F FR-4 core","thickness":1.065,"er":4.43}
+    stack = {"id":"JLC04161H-1080A","layers":4,"copper_oz":[1,.5,.5,1],
+             "gaps":[[pp1,pp2],[core],[pp2,pp1]],"calculated_total_mm":1.54716,
+             "nominal_mm":1.6}
+    output = tmp_path / "board.kicad_pcb"
+    report = pcb_export.write_native(source, pcb_model.load(source), output, stackup=stack,
+                                     copper_finish="ENIG")
+    assert report["physical_thickness_mm"] == pytest.approx(1.54716)
+    assert output.read_text().count("addsublayer") == 2
+    assert '(copper_finish "ENIG")' in output.read_text()
+    native = pcb_model.load(output)
+    gap = next(layer for layer in native.stackup if layer["name"] == "dielectric 1")
+    assert gap["thickness_mm"] == pytest.approx(.1604)
+    assert len(gap["plies"]) == 2
+
+
+def test_native_export_packages_nested_sheets_and_rules(tmp_path):
+    src = tmp_path / "source"
+    src.mkdir()
+    root = src / "root.kicad_sch"
+    root.write_text('(kicad_sch (sheet (property "Sheetfile" "child.kicad_sch")))')
+    child = src / "child.kicad_sch"
+    child.write_text('(kicad_sch (lib_symbols (symbol "Device:R" (property "Reference" "R"))))')
+    rules = src / "root.kicad_dru"
+    rules.write_text("(version 1)\n")
+    data = board_data()
+    for key in ("parts","pads","tracks","vias","regions","keepouts"):
+        data[key] = []
+    source = src / "board.json"
+    source.write_text(json.dumps(data))
+    out = tmp_path / "project" / "board.kicad_pcb"
+    report = pcb_export.write_native(source, pcb_model.load(source), out,
+                                     schematic=root, project=out.with_suffix(".kicad_pro"),
+                                     rules_file=rules)
+    assert len(report["schematic_files"]) == 2
+    assert (out.parent / "child.kicad_sch").read_text() == child.read_text()
+    assert (out.parent / "board-Device.kicad_sym").is_file()
+    assert out.with_suffix(".kicad_dru").read_text() == rules.read_text()
+
+
+def test_schematic_tree_missing_sheet_is_not_silently_exported(tmp_path):
+    root = tmp_path / "root.kicad_sch"
+    root.write_text('(kicad_sch (sheet (property "Sheetfile" "missing.kicad_sch")))')
+    with pytest.raises(ValueError, match="missing hierarchical schematic"):
+        pcb_export.schematic_tree(root,tmp_path/"out"/"board.kicad_sch")

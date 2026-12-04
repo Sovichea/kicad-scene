@@ -74,6 +74,7 @@ def validate(b):
     if not ls or len(set(ls))!=len(ls) or not all(isinstance(x,str) and x for x in ls):raise ValueError('invalid layers')
     if len(set(ns))!=len(ns) or not all(isinstance(x,str) and x for x in ns):raise ValueError('invalid nets')
     for k in ('clearance_mm','hole_clearance_mm','edge_clearance_mm'):positive(r[k],True)
+    if 'smd_drill_clearance_mm' in r:positive(r['smd_drill_clearance_mm'],True)
     if not set(r['net_clearance_mm'])<=set(ns):raise ValueError('unknown clearance net')
     for v in r['net_clearance_mm'].values():positive(v,True)
     c=b.get('constraints')
@@ -151,6 +152,16 @@ def copper(b):
 def holes(b):
     return [(p['id'],Point(*p['at']).buffer(p['drill_mm']/2,quad_segs=24),'pad') for p in b['pads'] if p['drill_mm']]+[(v['id'],Point(*v['at']).buffer(v['drill_mm']/2,quad_segs=24),'via') for v in b['vias']]
 
+def smd_drill_policy(b):
+    """Optional physical hole-to-SMD-land rule, independent of electrical net."""
+    return b["rules"].get("smd_drill_clearance_mm")
+
+
+def smd_lands(b):
+    return [(p["id"], shape(p["shape"])) for p in b["pads"]
+            if not p["drill_mm"] and not p["plated"]]
+
+
 def audit(b):
     """Independent physical-contact connectivity; all nets, no attempt-log counts."""
     validate(b);out=copper(b);parent={};bridges={};term=defaultdict(list);findings=[];pad_findings=[];tol=1e-5
@@ -160,9 +171,15 @@ def audit(b):
         return a
     def union(a,z):parent[find(a)]=find(z)
     strict=b['rules'].get('strict_pad_checks',False)
-    edge=shape(b['outline']).buffer(-b['rules']['edge_clearance_mm']);ks=[(k,shape(k['shape'])) for k in b['keepouts']]
-    maxc=max([b['rules']['clearance_mm'],*b['rules']['net_clearance_mm'].values()])
+    c=b.get('constraints') or {}
+    outline=shape(b['outline'])
+    edge_min=max(b['rules']['edge_clearance_mm'],c.get('edge_clearance_mm') or 0)
+    edge=outline.buffer(-edge_min);ks=[(k,shape(k['shape'])) for k in b['keepouts']]
+    maxc=max([b['rules']['clearance_mm'],*b['rules']['net_clearance_mm'].values(),
+              c.get('clearance_mm') or 0,*c.get('net_clearance_mm',{}).values(),
+              *[(v.get('clearance') or 0) for v in c.get('layers',{}).values()]])
     for l,items in out.items():
+        layer_edge=outline.buffer(-max(edge_min,(constraint_layer(b,l) or {}).get('min_edge_clearance') or 0))
         tree=STRtree([o[2] for o in items])
         for i,(id,n,g,kind,bridge) in enumerate(items):
             u=(l,i);find(u)
@@ -170,7 +187,7 @@ def audit(b):
                 if bridge in bridges:union(u,bridges[bridge])
                 else:bridges[bridge]=u
             if kind=='pad' and n is not None:term[id].append(u)
-            if (kind!='pad' or strict) and (not edge.buffer(1e-6).covers(g) or any(l in k['layers'] and g.intersects(s) for k,s in ks)):
+            if (kind!='pad' or strict) and (not layer_edge.buffer(1e-6).covers(g) or any(l in k['layers'] and g.intersects(s) for k,s in ks)):
                 findings.append(['edge_or_keepout',l,id])
             for j in tree.query(g.buffer(maxc+tol)):
                 j=int(j)
@@ -180,11 +197,12 @@ def audit(b):
                     if d<1e-7:union(u,(l,j))
                     continue
                 if n==n2 and n is None and not strict:continue
-                c=clearance(b,n,n2,l)
-                if d<c-tol or d<1e-7:
+                required_clearance=clearance(b,n,n2,l)
+                if d<required_clearance-tol or d<1e-7:
                     rec=['short' if d<1e-7 else 'clearance',l,*sorted([id,id2])]
                     (pad_findings if kind==k2=='pad' else findings).append(rec)
-    hs=holes(b);tree=STRtree([h[1] for h in hs]);hc=b['rules']['hole_clearance_mm']
+    hs=holes(b);tree=STRtree([h[1] for h in hs]);hc=max(b['rules']['hole_clearance_mm'],c.get('hole_clearance_mm') or 0)
+    hh=max(hc,c.get('hole_to_hole_mm') or 0)
     # Non-plated drills have no electrical connection, even if a pad has a net.
     # Check the actual drill envelope against copper on every layer.
     if strict:
@@ -197,10 +215,20 @@ def audit(b):
                     if id2!=id and (g.distance(g2)<hc-tol or g.intersects(g2)):
                         findings.append(['hole_copper',l,id,id2])
     for i,(id,g,k) in enumerate(hs):
-        for j in tree.query(g.buffer(hc+tol)):
+        for j in tree.query(g.buffer(hh+tol)):
             j=int(j)
             if j<=i or (k==hs[j][2]=='pad' and not strict):continue
-            if g.distance(hs[j][1])<hc-tol:findings.append(['hole',*sorted([id,hs[j][0]])])
+            if g.distance(hs[j][1])<hh-tol:findings.append(['hole',*sorted([id,hs[j][0]])])
+    smd_min = smd_drill_policy(b)
+    if smd_min is not None:
+        lands = smd_lands(b)
+        index = STRtree([land[1] for land in lands])
+        for via in b["vias"]:
+            drill = Point(*via["at"]).buffer(via["drill_mm"]/2, quad_segs=32)
+            for j in index.query(drill.buffer(smd_min+tol)):
+                identifier, land = lands[int(j)]
+                if drill.intersects(land) or drill.distance(land) < smd_min-tol:
+                    findings.append(["via_smd_drill_clearance", via["id"], identifier])
     fixed=[]
     for a,z in itertools.combinations(b['parts'],2):
         if shape(a['envelope']).intersection(shape(z['envelope'])).area>1e-6:

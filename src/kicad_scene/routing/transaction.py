@@ -105,15 +105,31 @@ def run(base,i,kernel):
     obstacles=[g.buffer(clearance(b,n,q,l)+vd/2+guard) for l in b['layers'] for _,q,g,_,_ in cu[l] if q!=n]
     obstacles += [g.buffer(b['rules']['hole_clearance_mm']+dr/2+guard) for _,g,_ in holes(b)]+[g.buffer(vd/2+guard) for _,g in ks]
     obstacles += [g.buffer(hc+vd/2+guard) for g in mechanical]
+    from .geometry import smd_drill_policy, smd_lands
+    smd_min = smd_drill_policy(b)
+    if smd_min is not None:
+        obstacles += [g.buffer(smd_min+dr/2+guard) for _,g in smd_lands(b)]
     vm[:]=(~mark(unary_union(obstacles)))&mark(board.buffer(-edge-vd/2-guard))
     if not i['max_vias']:vm[:]=0
     def endpoint(p):
-        x,y=p['at'];ix,iy=round((x-x0)/step),round((y-y0)/step)
-        if not(0<=ix<W and 0<=iy<H):return []
-        # Reject endpoints not actually contacted by their snapped grid point.
-        q=Point(x0+ix*step,y0+iy*step)
-        if not shape(p['shape']).covers(q):return []
-        return [(ix,iy,k) for k,l in enumerate(active) if l in p['layers'] and not masks[k,iy,ix]]
+        def snapped(at,geometry,layers):
+            x,y=at;ix,iy=round((x-x0)/step),round((y-y0)/step)
+            if not(0<=ix<W and 0<=iy<H):return []
+            if not geometry.covers(Point(x0+ix*step,y0+iy*step)):return []
+            return [(ix,iy,k) for k,l in enumerate(active) if l in layers and not masks[k,iy,ix]]
+        # A reserved outward launch is usable only if its real track contacts
+        # the original pad and the real via. No synthetic terminal or alias.
+        via=next((v for v in b['vias'] if v['id']=='fanout:v:'+p['id'] and v['net']==p['net']),None)
+        trace=next((t for t in b['tracks'] if t['id']=='fanout:t:'+p['id'] and t['net']==p['net']),None)
+        if via and trace and trace['layer'] in p['layers']:
+            land=Point(*via['at']).buffer(via['diameter_mm']/2,quad_segs=32)
+            from shapely.geometry import LineString
+            line=LineString([trace['a'],trace['b']]).buffer(trace['width_mm']/2)
+            if line.intersects(shape(p['shape'])) and line.intersects(land):
+                target=via.get('fanout_target_layer')
+                access=snapped(via['at'],land,[target] if target else via['layers'])
+                if access:return access
+        return snapped(p['at'],shape(p['shape']),p['layers'])
     starts,ends=map(endpoint,pads)
     if not starts or not ends:return blocked('no legal endpoint access')
     buf=np.zeros(20000,np.int32);choices=[];occupied={x['id'] for k in ('pads','tracks','vias','regions') for x in b[k]}

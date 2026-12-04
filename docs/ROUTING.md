@@ -212,6 +212,172 @@ before they are presented as final copper.
 - bounded retries, alternative ordering and local rip-up;
 - provisional plane generation.
 
-Not supported: comprehensive autorouting, differential-pair-aware routing,
-length tuning, advanced HDI, blind/buried approval, impedance synthesis or
-electromagnetic qualification.
+Not supported: comprehensive autorouting, automatic multilayer group corridor
+search, unrestricted length tuning, advanced HDI, blind/buried approval, impedance
+synthesis or electromagnetic qualification.
+
+## Ordered signal groups
+
+Add `groups` to a `pcb-route-board/1` intent. Each member identifies a net and
+two physical pad IDs. A group reserves copper before normal net routing;
+all members are emitted together, or none are. Order in the member list
+defines the lateral order (negative to positive offset relative to travel).
+
+```json
+{
+  "id": "ETH_TX",
+  "members": [
+    {"net": "ETH_TX_P", "from": "U1:1:0", "to": "J1:1:0"},
+    {"net": "ETH_TX_N", "from": "U1:2:0", "to": "J1:2:0"}
+  ],
+  "width_mm": 0.15,
+  "gap_mm": 0.15,
+  "max_skew_mm": 0.5,
+  "allowed_layers": ["F.Cu"],
+  "grid_mm": 0.1,
+  "max_cells": 250000
+}
+```
+
+Width and gap are engineer-selected from the actual stackup. The automatic
+single-layer search inflates obstacles for the entire group and uses the
+existing kernel. Explicit sections can supply `points` (centerline
+waypoints) on named layers instead; endpoints are connected to offset paths
+by straight local fanout. Group spacing, skew, connectivity and geometry
+are checked before committing; blocked groups do not fall back silently to
+independent net routing. All pads on grouped nets must ultimately be
+connected (additional branches may be seeded in input). One group per net.
+Optional bounded local length tuning uses an explicit rectangular
+`tuning.region_mm`, `max_amplitude_mm`, `min_leg_mm`, `max_attempts` (1–64)
+and optional `layer`. It inserts 45-degree trapezoid detours on shorter
+members, preserving the requested minimum spacing and independently
+audited connectivity. If no legal correction exists, the whole group
+remains blocked. The caller can also improve explicit centerline waypoints.
+Track spacing is minimum copper spacing, not full coupled-length/maximum
+gap qualification.
+
+For explicit outer-layer transitions, declare, for example:
+
+```json
+{
+  "allowed_layers": ["F.Cu", "B.Cu"],
+  "sections": [
+    {"layer": "F.Cu", "points": [[10,10],[20,10]]},
+    {"layer": "B.Cu", "points": [[20,10],[30,10]]}
+  ],
+  "transitions": {
+    "type": "through", "max_transitions": 1,
+    "diameter_mm": 0.45, "drill_mm": 0.2,
+    "pitch_mm": 0.65, "ground_spacing_mm": 0.65,
+    "taper_mm": 1.5, "return_topology": "GSSG"
+  },
+  "reference": {
+    "net": "GND",
+    "layers": {"F.Cu": "In1.Cu", "B.Cu": "In2.Cu"},
+    "max_uncovered_mm": 1.0
+  }
+}
+```
+
+This is an example of **two actual ground references**, not permission to
+use a power plane as GND. Supply the real stackup, real ground regions and
+justified projection tolerance. Both signal vias use the same dimensions,
+lateral pitch and layer sequence; symmetric GSSG vias and taper geometry are
+generated atomically. Only outer-to-outer full through vias are supported
+(no unused barrel; equal vertical lengths). Reference projection and ground
+return land contact are checked after plane creation, and again after final
+fill if requested. Provisional evidence is not final fill evidence. A
+ground-to-power transition requiring a capacitor, arbitrary inner-layer
+transitions, antipad synthesis and transition impedance modeling are not
+implemented and must not be inferred from a geometric pass.
+
+Set `repair_budget` (0–32, default 8) to bound blocker trials. Repair now
+handles multiple open nets, retaining only strictly improving candidates
+with no connectivity regression or new geometry findings. Source, RF,
+protected and grouped nets are not ripped up. It is still local bounded
+one-blocker recovery, not a global negotiated-congestion solver.
+
+## Physical hole-to-SMD-land clearance
+
+For mechanically drilled vias which must stay out of SMD lands, set
+`rules.smd_drill_clearance_mm` in the pcb-geometry/1 input (for example
+`0.08` for IEC-01). This opt-in policy applies even between same-net copper.
+The branch search and plane escapes avoid the drill envelope; the independent
+routing audit reports violations as `via_smd_drill_clearance`. Existing boards
+without this explicit rule retain the previous behavior. This is a routing
+geometry rule, not general native custom-rule import; keep the corresponding
+native rule and final DRC as separate acceptance gates.
+
+See [engineering audits](ENGINEERING-AUDITS.md) for package and differential
+path checks.
+
+## Dense-package escape planning
+
+An optional board-intent `fanout` list reserves real tracks and through vias
+before ordinary branches, after critical groups. Example request:
+
+```json
+{
+  "id": "U1-service-escape",
+  "pads": ["U1:12:0", "U1:13:0", "U1:14:0"],
+  "layer": "F.Cu",
+  "target_layer": "B.Cu",
+  "width_mm": 0.15,
+  "diameter_mm": 0.45,
+  "drill_mm": 0.20,
+  "start_mm": 0.5,
+  "stagger_mm": 0.25,
+  "step_mm": 0.1,
+  "max_candidates": 16,
+  "required": true
+}
+```
+
+Pad IDs must be from the board. Cardinal outward directions are inferred
+from the part origin and pad location; `directions` may explicitly map
+pad IDs to left/right/up/down. Selected pads on each package side are
+ordered and assigned staggered escape distances. Each launch is audited
+before it is retained; a required failed request rolls back all its
+launches. Branch search uses the real via as an endpoint only after checking
+the launch track contacts both the original pad and via. `target_layer`
+declares the planned exit; the branch uses that layer for reserved via
+access and requires it to be active for the net. Select compatible
+per-net active layers. This is bounded QFP/QFN-style escape planning, not
+automatic BGA row extraction or global channel reservation.
+
+### Independent group geometry recheck
+
+```sh
+kicad-scene group-audit routed.json --intent routing-intent.json --route-report routing-report.json -o group-audit.json
+```
+
+The group recheck reconstructs each path from real track and via records
+identified in the route report, recomputes lengths and spacing, verifies
+signal via pitch/dimensions, GSSG symmetry, layer sequence and mirrored
+entry/exit tangents, and checks final reference fill projection and ground
+via contact. Missing final reference fill is incomplete. Use the regular
+independent DRC and connectivity gate as well. This checks the generated
+group geometry, not arbitrary imported differential pairs (the latter have
+the separate planar pair-audit tool).
+
+### Multiple reference planes on the same net
+
+Use `"planes": {"GND": ["In1.Cu", "In2.Cu"]}` for two dedicated GND
+layers. The previous single-layer string remains supported. Each plane
+is constructed independently with layer-specific IDs and copper cutouts;
+a layer cannot be assigned to two different plane nets. A separate
+power-plane net on an inner layer is not automatically treated as GND.
+
+### Dense endpoint access anchors
+
+The conservative corridor envelope may be blocked at the centroid of a
+closely spaced pad row even if individual traces can escape. For automatic
+single-layer groups, set `"access_points": {"from": [x1,y1], "to": [x2,y2]}`
+to identify two clear trunk centerline anchors in board millimeters. The
+router searches between those anchors using the same inflated corridor
+kernel; each real pad is connected to its respective offset trunk endpoint.
+The escape tracks are included in clearance, spacing, length/skew, path
+connectivity and reference-plane checks. Anchors must lie inside the board,
+be distinct, and may not be combined with explicit sections. This is
+caller-directed endpoint access, not automatic dense-package breakout or
+a guarantee of routing closure. Blocked escapes roll back the entire group.
