@@ -35,7 +35,23 @@ def shape(s):
     return g
 
 def clearance(b,a,z):
-    rules=b['rules'];return max(rules['clearance_mm'],rules['net_clearance_mm'].get(a,0),rules['net_clearance_mm'].get(z,0))
+    rules=b['rules'];base=max(rules['clearance_mm'],rules['net_clearance_mm'].get(a,0),rules['net_clearance_mm'].get(z,0))
+    c=b.get('constraints') or {}
+    return max(base,c.get('clearance_mm',0),c.get('net_clearance_mm',{}).get(a,0),c.get('net_clearance_mm',{}).get(z,0))
+
+def constraint_layer(b,layer):
+    c=b.get('constraints') or {}
+    layers=c.get('layers') or {}
+    if not layers:return None
+    if layer in layers:return layers[layer]
+    names=list(layers)
+    try:i=b['layers'].index(layer)
+    except ValueError:return None
+    if i==0:return layers[names[0]]
+    if i==len(b['layers'])-1:return layers[names[-1]]
+    for name in names:
+        if name not in ('F.Cu','B.Cu',names[0],names[-1]):return layers[name]
+    return layers[names[-1]]
 
 def validate(b):
     if b['schema']!=SCHEMA or b['units']!='mm':raise ValueError('unsupported geometry schema/units')
@@ -45,6 +61,20 @@ def validate(b):
     for k in ('clearance_mm','hole_clearance_mm','edge_clearance_mm'):positive(r[k],True)
     if not set(r['net_clearance_mm'])<=set(ns):raise ValueError('unknown clearance net')
     for v in r['net_clearance_mm'].values():positive(v,True)
+    c=b.get('constraints')
+    if c is not None:
+        if not isinstance(c,dict):raise ValueError('invalid constraints bundle')
+        for layer,values in c.get('layers',{}).items():
+            if layer not in ls or not isinstance(values,dict):raise ValueError('invalid constraint layer')
+            for k in ('min_track_width','clearance','min_edge_clearance'):
+                if values.get(k) is not None:positive(values[k],True)
+        for net,v in c.get('net_clearance_mm',{}).items():
+            if net not in ns:raise ValueError('unknown constrained clearance net')
+            positive(v,True)
+        for k in ('track_width_mm','hole_clearance_mm','edge_clearance_mm'):
+            if c.get(k) is not None:positive(c[k],True)
+        for k in ('via_diameter_mm','via_drill_mm'):
+            if c.get(k) is not None:positive(c[k])
     def unique(rows):
         ids=[x['id'] for x in rows]
         if len(set(ids))!=len(ids) or not all(isinstance(x,str) and x for x in ids):raise ValueError('duplicate/invalid identity')
@@ -62,9 +92,15 @@ def validate(b):
     for t in b['tracks']:
         xy(t['a']);xy(t['b']);positive(t['width_mm'])
         if t['a']==t['b'] or t['layer'] not in ls or t['net'] not in ns:raise ValueError('invalid track')
+        cl=constraint_layer(b,t['layer'])
+        if cl and cl.get('min_track_width') is not None and t['width_mm']<cl['min_track_width']-1e-9:raise ValueError('track below effective minimum width')
     for v in b['vias']:
         xy(v['at']);positive(v['drill_mm']);positive(v['diameter_mm'])
         if v['diameter_mm']<=v['drill_mm'] or v['net'] not in ns or v['layers']!=ls:raise ValueError('only full-stack through vias supported')
+        c=b.get('constraints') or {}
+        if c.get('via_diameter_mm') is not None and v['diameter_mm']<c['via_diameter_mm']-1e-9:raise ValueError('via below effective minimum diameter')
+        if c.get('via_drill_mm') is not None and v['drill_mm']<c['via_drill_mm']-1e-9:raise ValueError('via drill below effective minimum')
+        if c.get('via_ring_mm') is not None and (v['diameter_mm']-v['drill_mm'])/2<c['via_ring_mm']-1e-9:raise ValueError('via annular ring below effective minimum')
     for z in b['regions']:
         shape(z['shape'])
         if z['net'] not in ns or z['layer'] not in ls:raise ValueError('invalid copper region')

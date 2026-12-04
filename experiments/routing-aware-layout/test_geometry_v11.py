@@ -42,6 +42,9 @@ class GeometryTests(unittest.TestCase):
     def test_invalid_number(self):
         b=fixture();b['pads'][0]['drill_mm']=float('nan');
         with self.assertRaises(ValueError):validate(b)
+    def test_resolved_constraints_gate_route(self):
+        b=fixture();b['constraints']={'layers':{'upper':{'min_track_width':.3},'lower':{'min_track_width':.3}},'via_diameter_mm':.6,'via_drill_mm':.25,'via_ring_mm':.1}
+        with self.assertRaises(ValueError):run(b,intent(b),self.kernel)
     def test_layer_specific_keepout(self):
         b=fixture();b['tracks']=[dict(id='t',net='data',layer='lower',a=[204,303],b=[206,303],width_mm=.2)];self.assertFalse(audit(b)['findings']);b['tracks'][0]['layer']='upper';self.assertTrue(audit(b)['findings'])
 if __name__=='__main__':unittest.main()

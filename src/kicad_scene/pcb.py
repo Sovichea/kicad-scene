@@ -646,7 +646,8 @@ def _pad_polygon(shape: str, center: tuple[float, float], width: float, height: 
     return rounded_rect(center[0], center[1], width, height, 0.0, angle)
 
 
-def _arc_points(start: tuple[float, float], mid: tuple[float, float], end: tuple[float, float], steps: int = 24) -> list[tuple[float, float]]:
+def _arc_points(start: tuple[float, float], mid: tuple[float, float], end: tuple[float, float],
+                steps: int | None = None, max_error: float = 0.001) -> list[tuple[float, float]]:
     ax, ay = start
     bx, by = mid
     cx, cy = end
@@ -664,6 +665,12 @@ def _arc_points(start: tuple[float, float], mid: tuple[float, float], end: tuple
     mid_sweep = (mid_angle - start_angle) % two_pi
     if mid_sweep > sweep:
         sweep -= two_pi
+    if steps is None:
+        if radius <= max_error:
+            steps = 8
+        else:
+            chord_step = 2 * math.acos(max(-1.0, min(1.0, 1 - max_error / radius)))
+            steps = max(8, min(4096, int(math.ceil(abs(sweep) / chord_step))))
     return [
         (ux + radius * math.cos(start_angle + sweep * i / steps), uy + radius * math.sin(start_angle + sweep * i / steps))
         for i in range(steps + 1)

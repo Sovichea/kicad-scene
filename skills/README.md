@@ -46,7 +46,7 @@ Start with [kicad-engineering](kicad-engineering/SKILL.md) for a cross-domain ta
 | [mechanical-dfm](mechanical-dfm/SKILL.md) | dfm | 12 |
 | [mechanical-simulation](mechanical-simulation/SKILL.md) | simulation | 10 |
 
-For mechanical work, see the [mechanical engineering source registry](mechanical-sources.md). Use native parametric CAD and populated KiCad STEP assemblies with explicit units, datums and tolerance/assembly checks. Mechanical tools, slicers and solvers are optional and separate from the read-only scene engine.
+For mechanical work, see the [mechanical engineering source registry](mechanical-sources.md). Use native parametric CAD and populated KiCad STEP assemblies with explicit units, datums and tolerance/assembly checks. Mechanical tools, slicers and solvers are optional and separate from the non-destructive scene and verification engines.
 
 ## Validation and limitations
 

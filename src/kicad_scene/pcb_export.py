@@ -1,0 +1,676 @@
+"""Deterministic native KiCad export for the internal PCB authoring model."""
+from __future__ import annotations
+
+import json
+import re
+import shutil
+from hashlib import sha256
+from pathlib import Path
+
+from shapely.geometry import Polygon
+
+from . import pcb_model, zone_fill
+from .geom import rotate
+
+SCHEMA = "kicad-scene-native-export/1"
+LAYER_ORDER = {
+    "F.Cu": (0, "signal"), "B.Cu": (31, "signal"),
+    "In1.Cu": (1, "power"), "In2.Cu": (2, "power"),
+    "In3.Cu": (3, "power"), "In4.Cu": (4, "power"),
+    "In5.Cu": (5, "power"), "In6.Cu": (6, "power"),
+    "In7.Cu": (7, "power"), "In8.Cu": (8, "power"),
+}
+
+
+def _uuid(value: str) -> str:
+    digest = sha256(("kicad-scene:" + value).encode()).hexdigest()
+    return f"{digest[:8]}-{digest[8:12]}-{digest[12:16]}-{digest[16:20]}-{digest[20:32]}"
+
+
+def _num(value: float) -> str:
+    return f"{float(value):.6f}".rstrip("0").rstrip(".")
+
+
+def _points(points) -> str:
+    return " ".join(f"(xy {_num(x)} {_num(y)})" for x, y in points)
+
+
+def _shape_polygon(shape: dict) -> Polygon | None:
+    if shape.get("kind") == "rect":
+        b = shape["bounds"]
+        return Polygon([(b[0], b[1]), (b[2], b[1]), (b[2], b[3]), (b[0], b[3])])
+    if shape.get("kind") == "polygon":
+        return Polygon(shape["outer"], shape.get("holes", []))
+    if shape.get("kind") == "circle":
+        from shapely.geometry import Point
+        return Point(*shape["at"]).buffer(shape["diameter"] / 2, quad_segs=48)
+    return None
+
+
+def _outline(board: pcb_model.Board) -> str:
+    polygons = zone_fill._polygons(board.outline)
+    if not polygons:
+        raise ValueError("board outline is required for native export")
+    polygon = max(polygons, key=lambda item: item.area)
+    x0, y0, x1, y1 = polygon.bounds
+    if abs(polygon.area - (x1 - x0) * (y1 - y0)) < 1e-6:
+        return (f'  (gr_rect (start {_num(x0)} {_num(y0)}) (end {_num(x1)} {_num(y1)})\n'
+                '    (stroke (width 0.05) (type default)) (fill none) (layer "Edge.Cuts"))')
+    return (f'  (gr_poly (pts {_points(list(polygon.exterior.coords)[:-1])})\n'
+            '    (stroke (width 0.05) (type default)) (fill none) (layer "Edge.Cuts"))')
+
+
+def _pad(pad: dict, layers: tuple[str, ...], net_ids: dict[str, int]) -> str:
+    shape = pad.get("shape", {})
+    kind = shape.get("kind")
+    at = pad.get("at", [0, 0])
+    size = (0.0, 0.0)
+    if kind == "rect":
+        b = shape["bounds"]
+        size = (b[2] - b[0], b[3] - b[1])
+        kicad_shape = "rect"
+        body = f'(size {_num(size[0])} {_num(size[1])})'
+    elif kind == "circle":
+        size = (shape["diameter"], shape["diameter"])
+        kicad_shape = "circle"
+        body = f'(size {_num(size[0])} {_num(size[1])})'
+    elif kind == "polygon":
+        polygon = Polygon(shape["outer"], shape.get("holes", []))
+        b = polygon.bounds
+        size = (b[2] - b[0], b[3] - b[1])
+        kicad_shape = "custom"
+        body = (f'(size {_num(size[0])} {_num(size[1])}) '
+                f'(primitives (gr_poly (pts {_points(shape["outer"])}) '
+                '(stroke (width 0) (type default)) (fill solid)))')
+    else:
+        raise ValueError(f"unsupported pad shape {kind!r}")
+    pad_type = "thru_hole" if pad.get("plated") else "np_thru_hole" if pad.get("drill_mm") else "smd"
+    layers_text = " ".join(f'"{layer}"' for layer in pad.get("layers", []))
+    drill = pad.get("drill_mm") or 0
+    drill_text = f" (drill {_num(drill)})" if drill else ""
+    net = pad.get("net")
+    net_text = f' (net {net_ids[net]} "{net}")' if net in net_ids else ""
+    number = str(pad.get("pin", ""))
+    return (f'    (pad "{number}" {pad_type} {kicad_shape} '
+            f'(at {_num(at[0])} {_num(at[1])}) {body}{drill_text} '
+            f'(layers {layers_text}){net_text} (uuid "{_uuid(str(pad.get("id", number)))}"))')
+
+
+_ATOM = r'"(?:\\.|[^"\\])*"|[^\s()]+'
+_ROOT = re.compile(r"(?s)^\s*\((footprint|module)\s+(" + _ATOM + r")")
+
+
+def _unquote(value):
+    value = value.strip()
+    if len(value) >= 2 and value[0] == '"' and value[-1] == '"':
+        return json.loads(value)
+    return value
+
+
+def _quote(value):
+    return json.dumps(str(value))
+
+
+def _node_spans(text, tag):
+    pattern = re.compile(r"\(" + re.escape(tag) + r"(?=[\s)])")
+    for match in pattern.finditer(text):
+        start = match.start()
+        depth = 0
+        quoted = False
+        escaped = False
+        for index in range(start, len(text)):
+            char = text[index]
+            if quoted:
+                if escaped:
+                    escaped = False
+                elif char == "\\":
+                    escaped = True
+                elif char == '"':
+                    quoted = False
+                continue
+            if char == '"':
+                quoted = True
+            elif char == "(":
+                depth += 1
+            elif char == ")":
+                depth -= 1
+                if depth == 0:
+                    yield start, index + 1, text[start:index + 1]
+                    break
+
+
+def _direct_children(text, start):
+    depth = 0
+    quoted = False
+    escaped = False
+    child_start = None
+    for index in range(start, len(text)):
+        char = text[index]
+        if quoted:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                quoted = False
+            continue
+        if char == '"':
+            quoted = True
+        elif char == "(":
+            depth += 1
+            if depth == 2:
+                child_start = index
+        elif char == ")":
+            depth -= 1
+            if depth == 1 and child_start is not None:
+                yield child_start, index + 1
+                child_start = None
+            elif depth == 0:
+                return
+
+
+def _tag(node):
+    match = re.match(r"\(\s*(" + _ATOM + r")", node)
+    return _unquote(match.group(1)) if match else ""
+
+
+def _root_end(text):
+    stripped = text.rstrip()
+    return len(stripped) - 1 if stripped.endswith(")") else len(text)
+
+
+def _replace_footprint_header(text, library_id, layer, x, y, angle, uuid):
+    """Rewrite a library footprint as a placed board footprint.
+
+    Positive KiCad footprint angles run counter-clockwise on screen while the
+    authoring model uses clockwise angles, so the exported angle is negated.
+    """
+    match = _ROOT.match(text)
+    if not match:
+        raise ValueError("footprint definition has no footprint header")
+    root_start = text.index("(", match.start())
+    root_end = _root_end(text)
+    name_end = match.end()
+    skip = []
+    for start, end in _direct_children(text, root_start):
+        node = text[start:end]
+        if _tag(node) in {"at", "uuid", "layer"}:
+            skip.append((start, end))
+    body = text[name_end:root_end]
+    for start, end in reversed(skip):
+        body = body[:start - name_end] + body[end - name_end:]
+    placed_angle = -float(angle) % 360
+    header = (
+        f'(footprint {_quote(library_id)} (layer {_quote(layer)}) '
+        f'(at {_num(x)} {_num(y)} {_num(placed_angle)}) (uuid "{uuid}")'
+    )
+    return text[:root_start] + header + body + ")" + text[root_end + 1:]
+
+
+def _set_property(text, name, value):
+    escaped = re.escape(_quote(name))
+    pattern = rf'(\(property\s+{escaped}\s+)("(?:\\.|[^"\\])*"|[^\s()]+)'
+    changed, count = re.subn(pattern, lambda m: m.group(1) + _quote(value), text, count=1)
+    if count:
+        return changed
+    pattern = rf'(\(fp_text\s+{re.escape(name.lower())}\s+)("(?:\\.|[^"\\])*"|[^\s()]+)'
+    changed, count = re.subn(pattern, lambda m: m.group(1) + _quote(value), text, count=1)
+    if count:
+        return changed
+    layer = "F.SilkS" if name == "Reference" else "F.Fab"
+    match = _ROOT.match(text)
+    if not match:
+        return text
+    return (
+        text[:match.end()]
+        + f' (property {_quote(name)} {_quote(value)} (at 0 0 0) (layer "{layer}"))'
+        + text[match.end():]
+    )
+
+
+def _set_pad_net(node, net, net_id, uuid, placed_angle):
+    children = list(_direct_children(node, 0))
+    header = (node[:children[0][0]] if children else node[:-1]).rstrip()
+    kept = []
+    for start, end in children:
+        token = node[start:end]
+        tag = _tag(token)
+        if tag in {"net", "uuid"}:
+            continue
+        if tag == "at":
+            values = [value for value in token[1:-1].split() if value != "at"]
+            if len(values) >= 2:
+                local_angle = float(values[2]) if len(values) > 2 else 0.0
+                angle = (local_angle + placed_angle) % 360
+                token = f'(at {values[0]} {values[1]} {_num(angle)})'
+        kept.append(token)
+    if net is not None and net in net_id:
+        kept.append(f'(net {net_id[net]} {_quote(net)})')
+    kept.append(f'(uuid "{uuid}")')
+    return header + " " + " ".join(kept) + ")"
+
+
+def _instantiate_footprint(part, pads, net_ids, library_id):
+    text = str(part["footprint_native"])
+    expected = part.get("footprint_sha256")
+    if expected and sha256(text.encode("utf-8")).hexdigest() != expected:
+        raise ValueError(
+            f"footprint definition hash mismatch for {part.get('id')}: "
+            "the board and catalog definitions disagree"
+        )
+    ref = str(part.get("id", ""))
+    origin = part.get("origin", [0, 0])
+    angle = float(part.get("angle", 0.0))
+    layer = "B.Cu" if str(part.get("layer", "F.Cu")) == "B.Cu" else "F.Cu"
+    text = _replace_footprint_header(
+        text, library_id, layer, origin[0], origin[1], angle, _uuid(ref + ":footprint")
+    )
+    text = _set_property(text, "Reference", ref)
+    text = _set_property(text, "Value", str(part.get("value", "")))
+    pin_nets = {}
+    for pad in pads:
+        number = str(pad.get("pin", ""))
+        net = pad.get("net")
+        if number and net:
+            pin_nets[number] = net
+        elif number and number not in pin_nets:
+            pin_nets[number] = None
+    placed_angle = -float(part.get("angle", 0.0)) % 360
+    replacements = []
+    for index, (start, end, node) in enumerate(_node_spans(text, "pad")):
+        number_match = re.match(r"\(\s*pad\s+(" + _ATOM + r")", node)
+        number = _unquote(number_match.group(1)) if number_match else ""
+        net = pin_nets.get(number)
+        node = _set_pad_net(node, net, net_ids,
+                            _uuid(ref + ":pad:" + str(index)), placed_angle)
+        replacements.append((start, end, node))
+    for start, end, node in reversed(replacements):
+        text = text[:start] + node + text[end:]
+    return text
+
+
+def _library_definition(text, name):
+    match = _ROOT.match(text)
+    if not match:
+        raise ValueError("footprint definition has no footprint header")
+    return f"(footprint {_quote(name)}" + text[match.end():].lstrip()
+
+
+_SYMBOL = re.compile(r"\(\s*symbol\s+(" + _ATOM + r")")
+
+
+def _export_symbol_libraries(schematic, project_dir, project_stem):
+    """Write project-local symbol libraries from the schematic's lib_symbols.
+
+    The authored schematic already embeds fully resolved symbol definitions.
+    Extracting them keeps the exported project reproducible and avoids
+    resolving an existing design against a newer installed library.
+    """
+    text = Path(schematic).read_text(encoding="utf-8")
+    block = next((node for _start, _end, node in _node_spans(text, "lib_symbols")), None)
+    if block is None:
+        return {}, []
+    libraries: dict[str, list[tuple[str, str]]] = {}
+    used: dict[tuple[str, str], str] = {}
+    for start, end in _direct_children(block, 0):
+        node = block[start:end]
+        match = _SYMBOL.match(node)
+        if not match:
+            continue
+        identifier = _unquote(match.group(1))
+        library, name = identifier.split(":", 1) if ":" in identifier else ("project", identifier)
+        safe_library = _safe_component(library)
+        safe_name = _safe_component(name)
+        key = (safe_library, safe_name)
+        if key in used and used[key] != identifier:
+            index = 2
+            while (safe_library, f"{safe_name}_{index}") in used:
+                index += 1
+            safe_name = f"{safe_name}_{index}"
+            key = (safe_library, safe_name)
+        used[key] = identifier
+        body = f"(symbol {_quote(safe_name)}" + node[match.end():]
+        libraries.setdefault(safe_library, []).append((safe_name, body))
+    if not libraries:
+        return {}, []
+    paths = {}
+    issues = []
+    for library, symbols in sorted(libraries.items()):
+        path = project_dir / f"{project_stem}-{library}.kicad_sym"
+        content = (
+            "(kicad_symbol_lib (version 20241229) (generator kicad_scene)\n"
+            + "\n".join(body for _name, body in symbols)
+            + "\n)\n"
+        )
+        try:
+            path.write_text(content, encoding="utf-8", newline="\n")
+        except OSError as error:
+            issues.append(f"could not write symbol library {library}: {error}")
+            continue
+        paths[library] = str(path)
+    table_path = project_dir / "sym-lib-table"
+    if paths:
+        entries = [
+            (library, (
+                f'  (lib (name "{library}") (type "KiCad") '
+                f'(uri "${{KIPRJMOD}}/{Path(path).name}") (options "") '
+                f'(descr "kicad-scene exported symbols"))'
+            ))
+            for library, path in sorted(paths.items())
+        ]
+        if table_path.is_file():
+            table_text = table_path.read_text(encoding="utf-8")
+            existing = set(re.findall(r'\(lib\s+\(name\s+"([^"]+)"', table_text))
+            missing = [entry for library, entry in entries if library not in existing]
+            if missing:
+                position = table_text.rfind(")")
+                table_text = (
+                    table_text[:position] + "\n".join(missing) + "\n" + table_text[position:]
+                )
+                table_path.write_text(table_text, encoding="utf-8", newline="\n")
+        else:
+            table_path.write_text(
+                "(sym_lib_table\n" + "\n".join(entry for _library, entry in entries) + "\n)\n",
+                encoding="utf-8", newline="\n",
+            )
+    return paths, issues
+
+
+def _safe_component(value: str) -> str:
+    value = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "_", value).strip(" .")
+    return value or "footprint"
+
+
+def project_rules(resolver) -> dict:
+    """Flatten resolved constraints into KiCad project-rule keys.
+
+    KiCad project rules cannot express object-pair conditions. Store the
+    least restrictive applicable value for those kinds; standalone DRC keeps
+    the conditional resolution and remains authoritative.
+    """
+    result = {}
+    for kind, key in (
+        ("clearance", "min_clearance"), ("track_width", "min_track_width"),
+        ("via_diameter", "min_via_diameter"), ("via_drill", "min_via_drill"),
+        ("via_ring", "min_via_annular_width"),
+        ("pth_drill", "min_through_hole_diameter"),
+        ("pth_ring", "min_through_hole_annular_width"),
+        ("hole_clearance", "min_hole_clearance"),
+        ("hole_to_hole", "min_hole_to_hole"),
+        ("edge_clearance", "min_copper_edge_clearance"),
+    ):
+        conditional = any(rule.get("kind") == kind and rule.get("condition")
+                          for rule in resolver.rules)
+        if conditional:
+            values = [float(rule["min"]) for rule in resolver.rules
+                      if rule.get("kind") == kind
+                      and isinstance(rule.get("min"), (int, float))]
+            if values:
+                result[key] = min(values)
+            continue
+        effective = resolver.minimum(kind)
+        if effective is not None:
+            result[key] = effective.value
+        if kind == "pth_drill":
+            via = resolver.minimum("via_drill")
+            if via is not None:
+                result[key] = min(result[key], via.value)
+    return result
+
+
+def write_native(source, board: pcb_model.Board, output, *, schematic=None,
+                 project=None, title="kicad-scene export",
+                 project_rules=None, allow_missing_footprints=False) -> dict:
+    source = Path(source)
+    output = Path(output)
+    schematic = Path(schematic) if schematic is not None else None
+    project = Path(project) if project is not None else None
+    data = json.loads(source.read_text(encoding="utf-8"))
+    nets = [str(net) for net in data.get("nets", [])]
+    net_ids = {net: index + 1 for index, net in enumerate(nets)}
+    layers = [str(layer) for layer in data.get("layers", board.copper_layers)]
+    layer_lines = []
+    for layer in layers:
+        number, kind = LAYER_ORDER.get(layer, (len(layer_lines) + 1, "signal"))
+        layer_lines.append(f'    ({number} "{layer}" {kind})')
+    layer_lines.append('    (44 "Edge.Cuts" user)')
+    layer_lines.append('    (49 "F.Fab" user)')
+    layer_lines.append('    (50 "F.SilkS" user)')
+    net_lines = ['  (net 0 "")'] + [f'  (net {net_ids[net]} "{net}")' for net in nets]
+
+    pad_by_part = {}
+    for pad in data.get("pads", []):
+        pad_by_part.setdefault(str(pad.get("part", "")), []).append(pad)
+    project_dir = (project.parent if project is not None else output.parent)
+    project_stem = project.stem if project is not None else output.stem
+    library_dirs: dict[str, Path] = {}
+    library_files: dict[tuple[str, str], str] = {}
+    used_ids: dict[str, str] = {}
+    footprints = []
+    missing_footprints = []
+    footprint_inventory = []
+    for part in data.get("parts", []):
+        ref = str(part.get("id", part.get("reference", "")))
+        origin = part.get("origin", [0, 0])
+        angle = float(part.get("angle", 0.0))
+        if part.get("footprint_native"):
+            identifier = str(part.get("footprint") or "project:footprint")
+            library, name = identifier.split(":", 1) if ":" in identifier else ("project", identifier)
+            safe_library = _safe_component(library)
+            safe_name = _safe_component(name)
+            library_id = f"{safe_library}:{safe_name}"
+            if library_id in used_ids and used_ids[library_id] != identifier:
+                index = 2
+                while f"{library_id}_{index}" in used_ids:
+                    index += 1
+                library_id = f"{library_id}_{index}"
+                safe_name = library_id.split(":", 1)[1]
+            used_ids[library_id] = identifier
+            library_dirs.setdefault(safe_library, project_dir / f"{project_stem}-{safe_library}.pretty")
+            footprints.append("  " + _instantiate_footprint(
+                part, pad_by_part.get(ref, []), net_ids, library_id
+            ))
+            key = (safe_library, safe_name)
+            if key not in library_files:
+                library_files[key] = _library_definition(
+                    str(part["footprint_native"]), safe_name
+                )
+            footprint_inventory.append({
+                "reference": ref,
+                "footprint": part.get("footprint"),
+                "library_id": library_id,
+                "normalized_id": library_id != identifier,
+                "sha256": part.get("footprint_sha256"),
+                "source": part.get("footprint_source"),
+                "catalog_id": part.get("catalog_id"),
+            })
+            continue
+        missing_footprints.append(ref)
+        pads = []
+        for pad in pad_by_part.get(ref, []):
+            global_at = pad.get("at", [0, 0])
+            local = rotate((global_at[0] - origin[0], global_at[1] - origin[1]), -angle)
+            local_pad = dict(pad)
+            local_pad["at"] = [round(local[0], 6), round(local[1], 6)]
+            pads.append(_pad(local_pad, board.copper_layers, net_ids))
+        reference_at = part.get("reference_at", [origin[0], origin[1] - 2])
+        ref_local = rotate(
+            (reference_at[0] - origin[0], reference_at[1] - origin[1]), -angle
+        )
+        library = str(part.get("footprint", "kicad-scene:part"))
+        value = str(part.get("value", ""))
+        footprints.append(
+            f'  (footprint "{library}" (layer "F.Cu") (at {_num(origin[0])} {_num(origin[1])} {_num(angle)})\n'
+            f'    (property "Reference" "{ref}" (at {_num(ref_local[0])} {_num(ref_local[1])} 0) (layer "F.SilkS"))\n'
+            f'    (property "Value" "{value}" (at 0 0 0) (layer "F.Fab"))\n'
+            f'    (attr smd)\n' + "\n".join(pads) + "\n  )"
+        )
+
+    tracks = []
+    for track in data.get("tracks", []):
+        net = track.get("net")
+        net_text = f' (net "{net}")' if net in net_ids else ""
+        tracks.append(
+            f'  (segment (start {_num(track["a"][0])} {_num(track["a"][1])}) '
+            f'(end {_num(track["b"][0])} {_num(track["b"][1])}) '
+            f'(width {_num(track["width_mm"])}) (layer "{track["layer"]}"){net_text} '
+            f'(uuid "{_uuid(str(track.get("id", "track")))}"))'
+        )
+    vias = []
+    for via in data.get("vias", []):
+        net = via.get("net")
+        net_text = f' (net "{net}")' if net in net_ids else ""
+        vias.append(
+            f'  (via (at {_num(via["at"][0])} {_num(via["at"][1])}) '
+            f'(size {_num(via["diameter_mm"])}) (drill {_num(via["drill_mm"])}) '
+            f'(layers "F.Cu" "B.Cu"){net_text} (uuid "{_uuid(str(via.get("id", "via")))}"))'
+        )
+    zones = []
+    zone_by_id = {zone.id: zone for zone in board.zones}
+    for entry in data.get("regions", []):
+        zone_id = str(entry.get("id", ""))
+        zone = zone_by_id.get(zone_id)
+        shape = _shape_polygon(entry.get("shape", {}))
+        if shape is None or zone is None:
+            continue
+        net = entry.get("net")
+        net_text = f' (net "{net}")' if net in net_ids else " (net 0)"
+        fills = []
+        for layer in zone.layers:
+            geometry = zone_fill._union([
+                item for item, item_layer in zip(zone.fills, zone.fill_layers) if item_layer == layer
+            ])
+            for item in zone_fill.serialize_geometry(geometry, layer):
+                fills.append(
+                    f'    (filled_polygon (layer "{layer}") '
+                    f'(pts {_points(item["points"])}))'
+                )
+        zones.append(
+            f'  (zone{net_text} (layer "{entry.get("layer", "F.Cu")}") '
+            f'(uuid "{_uuid(zone_id)}") (hatch edge 0.5)\n'
+            f'    (connect_pads yes (clearance {_num(zone.connect_clearance)}))\n'
+            f'    (min_thickness {_num(zone.min_thickness)})\n'
+            f'    (fill yes (thermal_gap {_num(zone.thermal_gap)}) '
+            f'(thermal_bridge_width {_num(zone.thermal_bridge)}))\n'
+            f'    (polygon (pts {_points(list(shape.exterior.coords)[:-1])}))\n'
+            + ("\n".join(fills) + "\n" if fills else "") + "  )"
+        )
+    for entry in data.get("keepouts", []):
+        shape = _shape_polygon(entry.get("shape", {}))
+        if shape is None:
+            continue
+        zones.append(
+            f'  (zone (net 0) (layer "{entry.get("layers", ["F.Cu"])[0]}") '
+            f'(uuid "{_uuid(str(entry.get("id", "keepout")))}") (hatch edge 0.5)\n'
+            '    (keepout (copperpour not_allowed) (tracks not_allowed) '
+            '(vias not_allowed) (pads not_allowed))\n'
+            f'    (polygon (pts {_points(list(shape.exterior.coords)[:-1])}))\n  )'
+        )
+    text = "\n".join([
+        '(kicad_pcb (version 20240108) (generator kicad_scene)',
+        f'  (general (thickness {_num(data.get("thickness_mm", 1.6) or 1.6)}))',
+        '  (paper "A4")',
+        f'  (title_block (title {_quote(title)}) (rev "kicad-scene"))',
+        '  (layers',
+        *layer_lines,
+        '  )',
+        *net_lines,
+        '  (setup (pad_to_mask_clearance 0))',
+        _outline(board),
+        *footprints,
+        *tracks,
+        *vias,
+        *zones,
+        '  (embedded_fonts no)',
+        ')',
+        '',
+    ])
+    if missing_footprints and not allow_missing_footprints:
+        raise ValueError(
+            "missing native footprint definitions for: "
+            + ", ".join(sorted(set(missing_footprints)))
+            + " (pass allow_missing_footprints=True only for a diagnostic "
+              "pad-only export)"
+        )
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(text, encoding="utf-8", newline="\n")
+    table_path = None
+    if library_files:
+        for (library, _name), native in library_files.items():
+            directory = library_dirs[library]
+            directory.mkdir(parents=True, exist_ok=True)
+            (directory / f"{_name}.kicad_mod").write_text(
+                native if native.endswith("\n") else native + "\n",
+                encoding="utf-8", newline="\n",
+            )
+        table_path = project_dir / "fp-lib-table"
+        entries = [
+            (library, (
+                f'  (lib (name "{library}") (type "KiCad") '
+                f'(uri "${{KIPRJMOD}}/{directory.name}") (options "") '
+                f'(descr "kicad-scene exported footprints"))'
+            ))
+            for library, directory in sorted(library_dirs.items())
+        ]
+        if table_path.is_file():
+            table_text = table_path.read_text(encoding="utf-8")
+            existing = set(re.findall(r'\(lib\s+\(name\s+"([^"]+)"', table_text))
+            missing = [entry for library, entry in entries if library not in existing]
+            if missing:
+                position = table_text.rfind(")")
+                table_text = (
+                    table_text[:position] + "\n".join(missing) + "\n" + table_text[position:]
+                )
+                table_path.write_text(table_text, encoding="utf-8", newline="\n")
+        else:
+            table_path.write_text(
+                "(fp_lib_table\n" + "\n".join(entry for _library, entry in entries) + "\n)\n",
+                encoding="utf-8", newline="\n",
+            )
+    symbol_libraries = {}
+    symbol_issues = []
+    if schematic is not None:
+        shutil.copyfile(schematic, output.with_suffix(schematic.suffix))
+        symbol_libraries, symbol_issues = _export_symbol_libraries(
+            schematic, project_dir, project_stem
+        )
+    if project is not None:
+        rules = data.get("rules", {})
+        merged_rules = {
+            "min_clearance": rules.get("clearance_mm", 0.2),
+            "min_track_width": rules.get("track_width_mm", 0.2),
+            "min_through_hole_diameter": rules.get("min_through_hole_diameter", 0.2),
+            "min_hole_clearance": rules.get("hole_clearance_mm", 0.2),
+            "min_copper_edge_clearance": rules.get("edge_clearance_mm", 0.2),
+        }
+        merged_rules.update(project_rules or {})
+        project_data = {
+            "board": {"design_settings": {"rules": merged_rules}},
+            "meta": {"filename": output.with_suffix(".kicad_pro").name, "version": 3},
+            "net_settings": {"classes": [{
+                "name": "Default", "clearance": rules.get("clearance_mm", 0.2),
+                "track_width": rules.get("track_width_mm", 0.2),
+                "via_diameter": 0.6, "via_drill": 0.3,
+            }], "meta": {"version": 5}},
+            "sheets": [],
+        }
+        project.write_text(json.dumps(project_data, indent=2) + "\n", encoding="utf-8")
+    return {
+        "schema": SCHEMA,
+        "output": str(output),
+        "footprints": len(footprints),
+        "pads": sum(len(items) for items in pad_by_part.values()),
+        "tracks": len(tracks),
+        "vias": len(vias),
+        "zones": len(zones),
+        "layers": layers,
+        "project_libraries": {
+            library: str(directory) for library, directory in sorted(library_dirs.items())
+        },
+        "project_library": str(next(iter(library_dirs.values()))) if library_dirs else None,
+        "fp_lib_table": str(table_path) if table_path is not None else None,
+        "missing_footprints": sorted(set(missing_footprints)),
+        "footprint_inventory": footprint_inventory,
+        "symbol_libraries": symbol_libraries,
+        "symbol_issues": symbol_issues,
+    }

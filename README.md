@@ -13,9 +13,11 @@ review engine remains read-only; authoring and rendering are separate modules.
 
 ## Status
 
-Active development on `main`, with a dependency-free review core for Python 3.10–3.13. Validated against public demo projects and samples of the KiCad stock
+Active development on `main`, with a review core for Python 3.10 to 3.13.
+Validated against public demo projects and samples of the KiCad stock
 libraries. See [VALIDATION.md](VALIDATION.md). The package is MIT licensed;
-KiCad is optional for the core commands.
+KiCad is optional for the core commands and standalone verification.
+The added runtime dependency is `shapely>=2,<3` for exact polygon operations.
 
 ## Demo project
 
@@ -45,9 +47,9 @@ python -m build --wheel
 pip install dist/kicad_scene-0.1.0-py3-none-any.whl
 ```
 
-Runtime dependencies: Python 3.10–3.13 and the standard library. KiCad is only
-needed by the native verification command and the validation tools. The
-package includes the measured stroke-font metrics under
+Runtime dependencies: Python 3.10 to 3.13 and Shapely 2. KiCad is only needed
+by the native verification command and the optional differential validation
+tools. The package includes the measured stroke-font metrics under
 `kicad_scene/data/font_metrics.json`.
 
 ## License
@@ -92,7 +94,94 @@ kicad-scene lint schematic.kicad_sch --page-layout custom.kicad_wks
 
 # optional native ERC/DRC and schematic parity, kept separate from internal findings
 kicad-scene verify project.kicad_pro --native --parity
+
+# standalone verification, without KiCad
+kicad-scene netlist project.kicad_pro
+kicad-scene parity project.kicad_pro
+kicad-scene drc project.kicad_pro --strict
+kicad-scene drc project.kicad_pro --manufacturer jlcpcb `
+  --profile fr4-4l-o1-i0.5-standard-color-routed
+kicad-scene drc project.kicad_pro --refill-zones
+kicad-scene constraints project.kicad_pro --profile fr4-4l-o1-i0.5-standard-color-routed -o constraints.json
+
+# fill and serialize zones into a new editable board
+kicad-scene fill project.kicad_pcb -o filled.kicad_pcb `
+  --profile fr4-4l-o1-i0.5-standard-color-routed
+kicad-scene export-native board.json -o project.kicad_pcb `
+  --schematic project.kicad_sch --project project.kicad_pro
+
+kicad-scene verify project.kicad_pro --drc
 ```
+
+See [Standalone DRC](docs/STANDALONE-DRC.md) and
+[Manufacturer profiles](docs/MANUFACTURER-PROFILES.md) for the supported rule
+set, coverage policy and intentional differences from native KiCad.
+
+### End-to-end standalone PCB workflow
+
+The buck-converter demo is the reference workflow. Component selection,
+schematic authoring, placement, routing and the board contract come from the
+catalog and `packages/authoring/`. The verification loop does not launch KiCad.
+The pinned generator can recreate the design from the catalog:
+
+```powershell
+node demo/buck-converter/generate.mjs `
+  https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ `
+  outputs/buck
+```
+
+```powershell
+# 1. verify the authored schematic and board intent
+kicad-scene netlist outputs/buck/buck.kicad_sch -o outputs/buck/netlist.json
+kicad-scene erc outputs/buck/buck.kicad_sch --strict
+kicad-scene parity outputs/buck/buck.kicad_sch --board outputs/buck/board.json --strict
+
+# 2. resolve the same constraints used by final DRC
+kicad-scene constraints outputs/buck/board.json `
+  --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed `
+  -o outputs/buck/constraints.json
+
+# 3. check the authored board
+kicad-scene drc outputs/buck/board.json `
+  --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed --strict
+
+# 4. export a native, editable board and project
+kicad-scene export-native outputs/buck/board.json `
+  -o outputs/buck/buck.kicad_pcb `
+  --schematic outputs/buck/buck.kicad_sch `
+  --project outputs/buck/buck.kicad_pro `
+  --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed
+
+# 5. fill zones, write evidence and verify current copper
+kicad-scene fill outputs/buck/buck.kicad_pcb `
+  -o outputs/buck/buck-filled.kicad_pcb `
+  --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed
+kicad-scene drc outputs/buck/buck-filled.kicad_pcb `
+  --require-current-zones --strict `
+  --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed
+
+# 6. optional independent native acceptance
+kicad-cli pcb drc --severity-all --all-track-errors outputs/buck/buck-filled.kicad_pcb
+```
+
+Authored boards record their native footprint definitions. Export embeds the
+complete footprint, writes project-local footprint and symbol libraries,
+preserves the original `Library:Footprint` identity and rejects a missing
+definition unless `--allow-placeholder-footprints` is explicitly requested for
+a diagnostic export.
+
+The complete acceptance workflow is:
+
+```powershell
+python tools/validate_independent_workflow.py `
+  --author --catalog https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ `
+  --output outputs/workflow --native "C:\Program Files\KiCad\10.0\bin\kicad-cli.exe"
+```
+
+It runs authoring, netlist, ERC, parity, constraints, DRC, native export, fill,
+final parity and final DRC without KiCad, then runs native ERC and DRC as
+separate gates. Native execution failures, missing reports and unexpected
+violations fail the acceptance result.
 
 Schematic and board documents carry the default KiCad drawing-sheet reservation
 for A4, A3 and A2. Page-layout findings use `SCH-PAGE-FRAME` for content outside
@@ -374,7 +463,7 @@ The review engine is not an electrical design authority or a symbol/footprint cr
 ## Deferred
 
 - An MCP wrapper exposing the review and spatial commands as tools.
-- PCB copper connectivity, zone-fill awareness and standalone DRC; additional schematic rules only when a measured gap justifies them.
+- Advanced HDI, flex, castellation, backdrilling and panelization rules; additional schematic rules only when a measured gap justifies them.
 - A repeatable AI-agent benchmark across native, text-review and probe workflows.
 - Broader native-rule association on designs with custom UUIDs.
 
@@ -383,13 +472,18 @@ The review engine is not an electrical design authority or a symbol/footprint cr
 - Standalone `scene-erc-v2` connectivity and ERC are available via `erc`;
   documented exclusions, intentional policy differences and unsupported
   constructs are listed in [docs/STANDALONE-ERC.md](docs/STANDALONE-ERC.md).
-  It does not replace full KiCad ERC or cover PCB copper connectivity.
+  It does not replace full native ERC. PCB copper connectivity and DRC are
+  available through `drc`, `parity` and `fill`.
 - Schematic symbol rotation is not supported by `probe`; symbol translation
   and field rotation are validated against native reloads.
 - `space` is a bounded exhaustive grid search. It evaluates all candidate
   cells before ranking, so a dense board can take a few seconds; the reported
   time is recorded in `BENCHMARK.md`.
-- No zone fill, thermal or return-path analysis.
+- Zone fill, thermal relief, priority, minimum width and island policies are
+  implemented for the documented rigid-PCB scope. Advanced fabrication and
+  return-path analysis are deferred.
+- Geometry within 0.005 mm of a clearance threshold is reported as a near miss,
+  not as a definitive finding. Tessellated arcs carry a 0.001 mm bound.
 - Outline fonts and custom fonts fall back to approximate metrics.
 - Text on arcs and arbitrary angles uses the same glyph metrics but a
   conservative bounding box.

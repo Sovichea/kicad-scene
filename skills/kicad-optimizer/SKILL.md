@@ -5,7 +5,7 @@ description: Control the experimental geometric PCB placement and routing optimi
 
 # kicad-optimizer
 
-Use this skill only when the optional experimental optimizer is actually available. The kicad-scene core remains read-only and dependency-free. Native KiCad files are the source of truth. The optimizer proposes geometry, not electrical, EMC or manufacturing acceptance. Load the relevant engineering specialists to derive the constraints; do not guess electrical limits.
+Use this skill only when the optional experimental optimizer is actually available. kicad-scene review commands are non-destructive; explicit verification and export commands produce separate artifacts. Native KiCad files are the source of truth. The optimizer proposes geometry, not electrical, EMC or manufacturing acceptance. Resolve constraints through the same kicad-scene resolver used by DRC and load the relevant engineering specialists; do not guess electrical limits.
 
 ## Workflow
 

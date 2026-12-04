@@ -9,7 +9,8 @@ here is reproducible from the repository; generated artifacts stay under
 | item | value |
 | --- | --- |
 | OS | Windows |
-| Python | 3.12.10 (runtime); package supports 3.10–3.13; KiCad 10.0.8 bundled Python (oracle) |
+| Python | 3.12.10 (runtime); package supports 3.10 to 3.13; KiCad 10.0.8 bundled Python (oracle) |
+| Shapely | 2.2.0 |
 | KiCad | 10.0.8 |
 | pcbnew | 10.0.8 |
 
@@ -75,12 +76,12 @@ generated demos and focused synthetic schematics.
 | native compared | 27 |
 | native detected | 19 |
 
-The six native false negatives are documented policy differences: unresolved
-label variables, duplicate reference designators, direct bus-to-pin
-connections and one no-connect marker connected only through a remote label.
-Secondary findings caused by a mutation, such as multiple net names after an
-accidental merge, are recorded separately rather than counted as false
-positives.
+The eight native case records, representing six unique policy gaps, are
+documented differences: unresolved label variables, duplicate reference
+designators (exercised on two demos), direct bus-to-pin connections and one
+no-connect marker connected only through a remote label. Secondary findings
+caused by a mutation, such as multiple net names after an accidental merge,
+are recorded separately rather than counted as false positives.
 
 ### Unsupported and excluded corpus
 
@@ -88,6 +89,202 @@ The large `vme-wren` demo is not in the selected acceptance corpus. It uses
 legacy per-sheet symbol-name aliases and custom library references that the
 resolver reports as unsupported, so its result is explicitly incomplete.
 This is a scope limit, not a clean result.
+
+## Standalone PCB verification and DRC
+
+The standalone model, physical connectivity, parity and DRC were measured on
+2026-12-04 with Python 3.12.10, Shapely 2.2.0 and KiCad 10.0.8 on Windows.
+The implementation is in `pcb_model.py`, `pcb_connectivity.py`, `parity.py`,
+`constraints.py`, `manufacturer.py` and `drc.py`. Detailed scope and policy
+differences are in [docs/STANDALONE-DRC.md](docs/STANDALONE-DRC.md), with
+manufacturer data in
+[docs/MANUFACTURER-PROFILES.md](docs/MANUFACTURER-PROFILES.md).
+
+### Parity and physical copper
+
+Every comparison below has zero missing pads, missing connections, merged nets
+or unsupported constructs.
+
+| design | components | pins | nets | partitions | status |
+| --- | ---: | ---: | ---: | --- | --- |
+| BRD4270B | 61 | 204 | 69 | exact | clean |
+| buck converter | 14 | 35 | 8 | exact | clean |
+| compact radio | 56 | 206 | 65 | exact | clean |
+
+Physical connectivity found zero opens and zero shorts on the BRD4270B board,
+the buck board and the radio board. The BRD4270B check used the explicit
+`demo/brd4270b/kicad-scene.json` pin mapping for connector shell pads; no
+engine exception was added.
+
+Demo acceptance with appropriate fabrication profiles:
+
+| design | profile | pads | tracks | vias | nets | connectivity | parity | DRC |
+| --- | --- | ---: | ---: | ---: | ---: | --- | --- | --- |
+| BRD4270B | `fr4-4l-o1-i0.5-standard-color-routed` | 212 | 463 | 80 | 69 | clean | clean | clean |
+| buck converter | `fr4-4l-o1-i0.5-standard-color-routed` | 44 | 41 | 9 | 8 | clean | clean | clean |
+| routed compact radio | `fr4-4l-o1-i0.5-standard-color-routed` | 219 | 331 | 113 | 65 | clean | clean | clean |
+| placement compact radio | `fr4-4l-o1-i0.5-standard-color-routed` | 219 | 0 | 0 | 65 | placement-only | clean | 47 open nets, 4 hole-size |
+
+The routed compact radio is the artifact produced by
+`experiments/routing-aware-layout/route_board.py` from `outputs/radio/board.json`
+and `outputs/radio/intent.json`. It has 154 of 154 required links joined, zero
+shorts, zero opens, zero zone-fill findings and a clean manufacturer-aware DRC.
+Its two inner-layer planes were refilled by the standalone filler and the
+result was serialized and reloaded with current-zone evidence.
+
+The placement-only `outputs/radio/board.json` remains a parity and placement
+artifact. Its 47 opens are the actual state of the unrouted board, and its four
+hole-size findings were traced to thermal via-in-pad pads in the QFN footprint.
+Those pads now use the via drill and annular-ring rules, so the routed artifact
+is clean. This is a geometry classification correction, not a weakened profile.
+
+Native interoperability for the routed radio:
+
+| check | result |
+| --- | --- |
+| native ERC on the exported project | 0 violations |
+| native DRC | 0 unconnected items, 0 errors |
+| native advisory warnings | 135 silk-over-copper, 83 silk-overlap, 2 copper-sliver, 1 silk-edge |
+| native footprint mismatch | 0 |
+| native symbol library mismatch | 0 after exporting project-local symbols |
+
+The 221 native warnings are retained as design and library-silkscreen warnings.
+They are not presented as a clean native result.
+
+### DRC, zone fill and native differential
+
+Project DRC on BRD4270B is clean: 212 pads, 463 tracks, 80 vias, 0 open nets,
+0 shorts and 0 findings. The same board is clean with the built-in JLCPCB
+four-layer profile. The buck converter is clean with that profile at 44 pads,
+41 tracks and 9 vias. The routed compact radio is clean with that profile at
+219 pads, 331 tracks, 113 vias, 0 open nets and 0 shorts.
+
+Threshold and defect injection remains 28 of 28 expected results. The native
+matrix has 15 cases: baseline, track width, via drill, via annular ring,
+clearance, hole-to-hole, hole-to-copper, copper-to-edge, PTH drill, slot,
+keepout, open, short, silkscreen and a conditional manufacturer via rule. The
+baseline plus all 14 injected comparisons agree with native KiCad on the
+normalized finding family.
+
+Geometry correctness fixes found during corpus investigation:
+
+- board pad angles are absolute, not footprint-relative;
+- drill offsets move the copper shape while the pad position remains the hole
+  anchor;
+- oval, rounded and custom pad rotations use the same screen convention as
+  native KiCad;
+- `connect` pads are jumper features, not ordinary unconnected terminals;
+- tessellated arcs carry a documented 0.001 mm inflation bound, and clearance
+  findings within the 0.005 mm geometric error are reported as near misses
+  rather than definitive violations.
+
+Zone filling was compared with stored native fills on BRD4270B. The filler uses
+pad-specific thermal, solid and disconnected connections, zone priority,
+minimum-width opening and island policies.
+
+| layer | stored area mm2 | generated area mm2 | IoU | islands |
+| --- | ---: | ---: | ---: | ---: |
+| F.Cu | 4356.0 | 4356.3 | 0.9998 | 3 |
+| B.Cu | 4615.0 | 4615.2 | 0.9999 | 1 |
+| In1.Cu | 4452.1 | 4452.2 | 0.9999 | 1 |
+| In2.Cu | 4360.7 | 4360.8 | 0.9999 | 2 |
+
+`kicad-scene drc demo/brd4270b/brd4270b.kicad_pro --refill-zones` is clean with
+0 findings. `kicad-scene fill` serializes the result and reloads it with
+matching freshness evidence. Native KiCad loads the serialized BRD4270B board
+with 0 unconnected items and 1 advisory copper-sliver warning from the
+serialization slit.
+
+Minimum-width processing is verified against the full same-net copper network,
+not only against individual pad contact. A narrow neck that would split two
+required pads produces a `ZONE-MIN-WIDTH` finding and the fill is reverted to
+the connected result. Undersized thermal spokes are widened to the zone minimum
+width before the width pass. A 0.05 mm serialization slit produced two native
+copper-sliver warnings; the 0.25 mm deterministic slit produced one and remains
+the selected representation.
+
+The full local JLCPCB archive imported with 115 profiles, 49 stackups,
+0 structural errors and 0 warnings. Coverage inventory reports 16 rule
+families, 3553 rule records, 1678 parsed conditions, 0 unsupported conditions
+and the `assertion` constraint as unsupported. Applying the strict archive
+profile to BRD4270B produces silk warnings because the archive requires a
+0.15 mm silk line and silk-to-mask clearance.
+
+Independent buck workflow on 2026-12-04, starting from the pinned catalog and
+the authored generator:
+
+| step | result |
+| --- | --- |
+| pinned catalog and schematic generation | pass |
+| schematic netlist | pass |
+| standalone ERC | clean |
+| schematic-to-PCB parity | clean |
+| resolved constraints | exported with fingerprint |
+| standalone DRC | clean |
+| native export | 14 footprints, 44 pads, 41 tracks, 9 vias, 1 zone |
+| standalone fill | complete, 10 connections |
+| final parity after serialization | clean |
+| final DRC with current-zone requirement | clean |
+| native ERC on the exported project | 0 violations |
+| native DRC | 0 unconnected; 10 advisory silk warnings; 0 errors |
+
+No KiCad process was used during the computational workflow. Native KiCad was
+invoked only after the loop for ERC and DRC acceptance. The exported project
+contains project-local native footprints, project-local symbol libraries,
+matching library tables and no missing footprint definitions. The full
+regression suite is 290 passed with 12 subtests.
+
+External corpus, measured on the same machine:
+
+| board | layers | pads | tracks | vias | standalone | native | disposition |
+| --- | ---: | ---: | ---: | ---: | --- | --- | --- |
+| microwave | 2 | 8 | 0 | 0 | clean | 24 library warnings | accepted geometry |
+| ecc83-pp_v2 | 2 | 34 | 53 | 0 | clean | clean | accepted |
+| pic_programmer | 2 | 247 | 370 | 6 | clean | clean | accepted |
+| complex_hierarchy | 2 | 165 | 365 | 0 | clean | 5 silk warnings | accepted geometry |
+| StickHub | 2 | 274 | 1293 | 87 | 2 exact clearance findings, 169 bounded near misses | clean | native max-error tolerance difference; strict standalone incomplete |
+| One-Air-Max | 4 | 655 | 1654 | 410 | 458 | 478 | historical, not accepted |
+| tinytapeout-demo | 4 | 753 | 2143 | 405 | 91, open outline | 742 | historical incomplete |
+
+The earlier StickHub short and complex-hierarchy clearance discrepancies were
+caused by the pad rotation and drill-offset defects above, not by a policy
+difference. Complex_hierarchy is now clean. StickHub exposes two exact
+0.14951 mm measurements and 169 bounded measurements within the 0.005 mm
+geometry band. Native KiCad suppresses them with its maximum-error setting.
+Standalone strict verification therefore reports findings and incomplete
+uncertainty instead of claiming a clean result. One-Air-Max and tinytapeout
+remain historical observations from before the fixes and were not revalidated.
+
+```powershell
+python tools/validate_drc_defects.py --output outputs/drc-defects.json
+python tools/validate_drc_native.py demo/brd4270b/brd4270b.kicad_pro `
+  --output outputs/drc-native.json
+python tools/validate_zone_fill.py demo/brd4270b/brd4270b.kicad_pro `
+  --output outputs/zone-fill.json
+python tools/validate_drc_corpus.py `
+  demo/brd4270b/brd4270b.kicad_pro outputs/buck/board.json `
+  --manufacturer jlcpcb `
+  --profile fr4-4l-o1-i0.5-standard-color-routed `
+  --output outputs/drc-corpus.json
+python tools/validate_independent_workflow.py `
+  --author --catalog https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ `
+  --output outputs/workflow --native "C:\Program Files\KiCad\10.0\bin\kicad-cli.exe"
+```
+
+Routed compact radio:
+
+```powershell
+python experiments/routing-aware-layout/route_board.py `
+  outputs/radio/board.json outputs/radio/intent.json `
+  outputs/radio/routed.json outputs/radio/routing-report.json
+kicad-scene fill outputs/radio/routed.json -o outputs/radio/routed-filled.json `
+  --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed
+kicad-scene export-native outputs/radio/routed-filled.json `
+  -o outputs/radio-native/radio.kicad_pcb `
+  --schematic outputs/radio/radio.kicad_sch `
+  --project outputs/radio-native/radio.kicad_pro `
+  --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed
+```
 
 ## Stabilization cycle (S0–S8)
 
@@ -397,8 +594,13 @@ and are documented as a known noise class.
   malformed file) can appear as resolved plus new rather than moved.
 - **Changed-area review compares snapshots.** Rebuild both `scene.json` files
   after an edit; the review does not read the KiCad files directly.
-- **No zone fill or return-path analysis.** Keepout permissions are honoured,
-  but filled copper is not modelled.
+- **Zone fill is supported for the documented rigid-PCB scope.** Thermal,
+  priority, minimum-width and island rules are implemented; advanced HDI,
+  flex and custom-rule assertions remain unsupported.
+- **Geometry near a threshold is approximate.** Tessellated arcs and rounded
+  pads carry a 0.005 mm error bound. Measurements within that band are reported
+  as `near_misses`; strict verification becomes incomplete. Exact measurements
+  below a limit remain findings.
 - **Vertical pin names in library symbols** use the same placement rule as
   horizontal pins; a small number can be offset by a few tenths of a
   millimetre. Schematic pin names and numbers are validated against the SVG

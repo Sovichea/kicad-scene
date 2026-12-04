@@ -44,6 +44,51 @@ Source fingerprints:
 | `tests/fixtures/suggest/suggest.kicad_pcb` | 1,626 | `135cbfcfea7a0240977ecdf1e5c90505c3edb6cf0a7daecb3077a44c9c2a31fb` |
 
 
+## Standalone DRC and zone fill cost
+
+Measured on Windows 11, Python 3.12.10, Shapely 2.2.0 and KiCad 10.0.8.
+`tools/benchmark_standalone_drc.py` records phase timing and peak memory.
+Traced numbers include `tracemalloc` overhead; untraced numbers are the normal
+CLI figures.
+
+| design | pads | tracks | vias | zones | findings |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| BRD4270B | 212 | 463 | 80 | 4 | 0 |
+| buck converter | 44 | 41 | 9 | 1 | 0 |
+
+BRD4270B phases:
+
+| phase | seconds |
+| --- | ---: |
+| parse and canonical model | 0.98 |
+| constraint resolution | 0.001 |
+| physical connectivity | 0.30 |
+| DRC total (including parse) | 3.88 |
+| zone fill | 8.80 |
+| native serialization | 6.14 |
+| peak traced memory | 23.3 MB |
+
+Buck converter phases:
+
+| phase | seconds |
+| --- | ---: |
+| parse and canonical model | 0.026 |
+| constraint resolution | 0.001 |
+| physical connectivity | 0.033 |
+| DRC total | 0.20 |
+| zone fill | 0.030 |
+| native serialization | 0.005 |
+| peak traced memory | 1.4 MB |
+
+Untraced CLI runs: BRD4270B stored-fill DRC is about 2.7 s warm; the buck
+converter DRC is about 0.6 s including process startup. The hole-to-copper
+check now indexes copper with an STRtree instead of testing every hole against
+every copper object. That single targeted change reduced traced BRD DRC from
+about 18 s to 3.9 s without changing findings.
+
+Zone-hole fracturing during serialization and zone fill remain the larger
+phase costs. Peak memory is small enough for repeated local runs.
+
 ## S7 performance decision
 
 The same measurement script was run against baseline `3223263` and the current

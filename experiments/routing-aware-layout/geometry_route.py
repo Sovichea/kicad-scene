@@ -8,7 +8,7 @@ import numpy as np
 from shapely import intersects_xy
 from shapely.geometry import Point,LineString,box
 from shapely.ops import unary_union
-from geometry_model import audit,clearance,copper,digest,holes,positive,shape,validate,xy
+from geometry_model import audit,clearance,copper,constraint_layer,digest,holes,positive,shape,validate,xy
 D=Path(__file__).resolve().parent
 
 def bind(path):
@@ -31,6 +31,17 @@ def prepare(b,i):
     if not set(i['protected_nets'])<=set(b['nets']):raise ValueError('unknown protected net')
     for k in ('width_mm','grid_mm','max_length_mm','via_diameter_mm','via_drill_mm'):positive(i[k])
     if i['via_diameter_mm']<=i['via_drill_mm'] or i['grid_mm']>.25 or type(i['max_vias'])!=int or i['max_vias']<0:raise ValueError('invalid routing dimensions/budget')
+    for layer in active:
+        cl=constraint_layer(b,layer)
+        if cl and cl.get('min_track_width') is not None and i['width_mm']<cl['min_track_width']-1e-9:
+            raise ValueError('route width below effective minimum for '+layer)
+    c=b.get('constraints') or {}
+    if c.get('via_diameter_mm') is not None and i['via_diameter_mm']<c['via_diameter_mm']-1e-9:
+        raise ValueError('route via below effective minimum diameter')
+    if c.get('via_drill_mm') is not None and i['via_drill_mm']<c['via_drill_mm']-1e-9:
+        raise ValueError('route via drill below effective minimum')
+    if c.get('via_ring_mm') is not None and (i['via_diameter_mm']-i['via_drill_mm'])/2<c['via_ring_mm']-1e-9:
+        raise ValueError('route via ring below effective minimum')
     region=i['region_mm'];shape({'kind':'rect','bounds':region})
     if type(i['max_cells'])!=int or not 4<=i['max_cells']<=500000:raise ValueError('invalid search budget')
     costs=i['costs'];w=[positive(x) for x in costs['layer_weights']]
