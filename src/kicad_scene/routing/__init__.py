@@ -5,7 +5,8 @@ from .constraints import StaleRoutingConstraints, apply, from_bundle, validate
 from .geometry import audit, digest
 from .geometry import validate as validate_geometry
 from .intent import normalize_board_intent, normalize_branch_intent
-from .group import route_group, verify_reference
+from .group import audit_group, route_group, verify_reference
+from .fanout import plan_fanout
 from .kernel import RoutingKernel, RoutingUnavailable, kernel_info, load_kernel
 from .planner import build_plane, net_policy, plane_escape, route_board
 from .transaction import evaluate, route_two_terminal, run
@@ -17,6 +18,7 @@ __all__ = [
     "StaleRoutingConstraints",
     "apply",
     "audit",
+    "audit_group",
     "build_plane",
     "digest",
     "evaluate",
@@ -27,6 +29,7 @@ __all__ = [
     "normalize_board_intent",
     "normalize_branch_intent",
     "plane_escape",
+    "plan_fanout",
     "route_board",
     "route_group",
     "verify_reference",

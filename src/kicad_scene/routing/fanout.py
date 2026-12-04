@@ -85,7 +85,7 @@ def plan_fanout(base, request, protected_nets=(), protected_layers=()):
             if _new_id(board,via_id)!=via_id or _new_id(board,track_id)!=track_id:
                 raise ValueError(f"duplicate fanout launch for {identifier}")
             via={"id":via_id,"net":net,"at":at,"diameter_mm":vd,"drill_mm":dr,
-                 "layers":list(board["layers"])}
+                 "layers":list(board["layers"]),"fanout_target_layer":target}
             track={"id":track_id,"net":net,"layer":layer,"a":list(pad["at"]),"b":at,"width_mm":width}
             board["tracks"].append(track);board["vias"].append(via)
             after=audit(board)

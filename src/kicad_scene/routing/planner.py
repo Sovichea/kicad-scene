@@ -14,7 +14,7 @@ from shapely.geometry import LineString, Point
 from shapely.ops import unary_union
 
 from .geometry import audit, clearance, copper, digest, holes, shape
-from .group import group_nets, route_group, validate_group, verify_reference
+from .group import audit_group, group_nets, route_group, validate_group
 from .fanout import plan_fanout
 from .intent import DEFAULT_COSTS
 from .kernel import RoutingKernel, load_kernel
@@ -294,7 +294,7 @@ def _route_pass(base: dict, planes: dict, policy: dict, priority=(),
     for net, layer in planes.items():
         build_plane(board, net, layer)
     final = audit(board)
-    group_reports = [verify_reference(board, spec, result)
+    group_reports = [audit_group(board, spec, result)
                      for spec, result in zip(group_specs, group_reports)]
     complete = (
         all(result["status"] == "accepted" for result in group_reports)
@@ -475,7 +475,7 @@ def _repair_open(base: dict, board: dict, report: dict, planes: dict,
             and not final["baseline_pad_findings"]
             and not final["fixed_overlap"]
         )
-        refreshed_groups = [verify_reference(candidate, spec, group)
+        refreshed_groups = [audit_group(candidate, spec, group)
                             for spec, group in zip(policy.get("groups", []), report.get("groups", []))]
         if any(a["status"]=="accepted" and z["status"]!="accepted"
                for a,z in zip(report.get("groups", []),refreshed_groups)):
@@ -515,7 +515,11 @@ def route_board(base: dict, policy: dict, kernel: RoutingKernel | None = None,
         group_ids.add(spec["id"])
         used_group_nets.update(nets)
     fanout_ids=set();fanout_pads=set()
+    pad_nets={pad["id"]:pad["net"] for pad in base["pads"]}
     for request in policy.get("fanout",[]):
+        for pad in request["pads"]:
+            if pad not in pad_nets or request["target_layer"] not in net_policy(policy,pad_nets[pad]).get("active_layers",[]):
+                raise ValueError("fanout target must be an active routing layer for its net")
         if request["id"] in fanout_ids or fanout_pads & set(request["pads"]):
             raise ValueError("duplicate fanout request or pad")
         fanout_ids.add(request["id"]);fanout_pads.update(request["pads"])

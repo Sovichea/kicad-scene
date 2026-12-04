@@ -27,6 +27,15 @@ is not a manufactured zone until filled and verified.
 
 The native kernel is loaded or built on first use when possible; a slower
 Python fallback is available. Discovery without --probe-routing does not build.
-The router is bounded, not general-purpose, and does not implement
-differential-pair routing, length tuning, impedance or field simulation.
-Use the layout/optimizer specialists only for the relevant task.
+The router is bounded, not general-purpose. Declare critical differential
+pairs and ordered buses using the board intent's groups list; avoid routing
+P/N independently. Groups reserve copper before ordinary nets. Supply
+stackup-derived track width/gap and allowed skew. Automatic shared-corridor
+search is planar; explicitly supplied multilayer centerline sections support
+symmetric outer-layer paired through-vias, GSSG ground returns, and
+reference-plane checks. Ground-to-power transitions are not synthesized.
+Use an explicit tuning region to enable bounded length detours; select
+dense package pads with fanout requests for staggered via escapes.
+Use group-audit after final fill to recheck measured paths, paired via
+symmetry and reference copper. A geometry pass is not impedance or field
+simulation. Use the layout/optimizer specialists only for relevant tasks.

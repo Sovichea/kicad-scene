@@ -340,7 +340,22 @@ ordered and assigned staggered escape distances. Each launch is audited
 before it is retained; a required failed request rolls back all its
 launches. Branch search uses the real via as an endpoint only after checking
 the launch track contacts both the original pad and via. `target_layer`
-declares the planned exit and is reported; the branch's active-layer
-settings still determine allowed routing layers. Select compatible
+declares the planned exit; the branch uses that layer for reserved via
+access and requires it to be active for the net. Select compatible
 per-net active layers. This is bounded QFP/QFN-style escape planning, not
 automatic BGA row extraction or global channel reservation.
+
+### Independent group geometry recheck
+
+```sh
+kicad-scene group-audit routed.json --intent routing-intent.json --route-report routing-report.json -o group-audit.json
+```
+
+The group recheck reconstructs each path from real track and via records
+identified in the route report, recomputes lengths and spacing, verifies
+signal via pitch/dimensions, GSSG symmetry, layer sequence and mirrored
+entry/exit tangents, and checks final reference fill projection and ground
+via contact. Missing final reference fill is incomplete. Use the regular
+independent DRC and connectivity gate as well. This checks the generated
+group geometry, not arbitrary imported differential pairs (the latter have
+the separate planar pair-audit tool).

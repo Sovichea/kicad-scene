@@ -126,7 +126,8 @@ def run(base,i,kernel):
             from shapely.geometry import LineString
             line=LineString([trace['a'],trace['b']]).buffer(trace['width_mm']/2)
             if line.intersects(shape(p['shape'])) and line.intersects(land):
-                access=snapped(via['at'],land,via['layers'])
+                target=via.get('fanout_target_layer')
+                access=snapped(via['at'],land,[target] if target else via['layers'])
                 if access:return access
         return snapped(p['at'],shape(p['shape']),p['layers'])
     starts,ends=map(endpoint,pads)

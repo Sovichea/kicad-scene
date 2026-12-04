@@ -459,3 +459,109 @@ def verify_reference(board,spec,report,*,require_final=False):
                                   "evidence":"provisional" if provisional else "stored/generated"}}
     result["status"]="incomplete" if issues else "accepted"
     return result
+
+
+def audit_group(board,spec,report,*,require_final=False):
+    """Reconstruct each emitted path from real board geometry and via records.
+
+    The report supplies object IDs, not authoritative lengths or dimensions.
+    This is a geometry acceptance gate, separate from an impedance model.
+    """
+    if "tracks" not in report:
+        return report
+    pads=validate_group(board,spec)
+    tracks={t["id"]:t for t in board["tracks"]}
+    vias={v["id"]:v for v in board["vias"]}
+    issues=[];lengths={}
+    rows=report.get("transitions",[])
+    expected=(spec.get("sections") or [])
+    if expected and len(rows)!=len(expected)-1:
+        issues.append("transition count differs from intent")
+    t=spec.get("transitions") or {}
+    tol=1e-5
+    def equal(a,b):
+        return abs(a-b)<=tol
+    for j,row in enumerate(rows):
+        if expected and j<len(expected)-1 and (row["from_layer"],row["to_layer"])!=(expected[j]["layer"],expected[j+1]["layer"]):
+            issues.append("transition layer sequence differs from intent")
+        signal=[vias.get(v) for v in row["signal_vias"]]
+        returns=[vias.get(v) for v in row["return_vias"]]
+        if len(signal)!=2 or len(returns)!=2 or any(v is None for v in signal+returns):
+            issues.append("missing paired signal/return via")
+            continue
+        if any(v["net"]!=m["net"] for v,m in zip(signal,spec["members"])) or any(v["net"]!=spec["reference"]["net"] for v in returns):
+            issues.append("transition via net mismatch")
+        if any(not equal(v["diameter_mm"],t["diameter_mm"]) or not equal(v["drill_mm"],t["drill_mm"])
+               or v["layers"]!=board["layers"] for v in signal+returns):
+            issues.append("transition via geometry mismatch")
+        if not equal(math.dist(signal[0]["at"],signal[1]["at"]),t["pitch_mm"]):
+            issues.append("signal via pitch mismatch")
+        center=_mid([v["at"] for v in signal])
+        axis=_unit(signal[0]["at"],signal[1]["at"])
+        expected_ground=[_add(center,axis,sign*(t["pitch_mm"]/2+t["ground_spacing_mm"])) for sign in (-1,1)]
+        actual_ground=sorted(tuple(v["at"]) for v in returns)
+        if any(math.dist(a,b)>tol for a,b in zip(actual_ground,sorted(tuple(p) for p in expected_ground))):
+            issues.append("GSSG return-via asymmetry")
+        for layer in (row["from_layer"],row["to_layer"]):
+            tangents=[]
+            for via in signal:
+                adjacent=[]
+                for identifier in report["tracks"].get(via["net"],[]):
+                    track=tracks.get(identifier)
+                    if not track or track["layer"]!=layer:
+                        continue
+                    for start,end in ((track["a"],track["b"]),(track["b"],track["a"])):
+                        if math.dist(start,via["at"])<=tol:
+                            adjacent.append(_unit(start,end))
+                if len(adjacent)!=1:
+                    issues.append("transition has missing or multiple entry/exit tracks")
+                    break
+                tangents.append(adjacent[0])
+            if len(tangents)==2:
+                a,b=tangents
+                reflected=[a[i]-2*sum(a[k]*axis[k] for k in range(2))*axis[i] for i in range(2)]
+                if math.dist(reflected,b)>.02:
+                    issues.append("transition entry/exit is not symmetric")
+    for index,member in enumerate(spec["members"]):
+        net=member["net"];edges={};length=0.
+        def node(layer,point):
+            return layer,tuple(round(x,6) for x in point)
+        def connect(a,b):
+            edges.setdefault(a,[]).append(b)
+            edges.setdefault(b,[]).append(a)
+        for identifier in report["tracks"].get(net,[]):
+            track=tracks.get(identifier)
+            if track is None or track["net"]!=net or track["layer"] not in spec["allowed_layers"] or not equal(track["width_mm"],spec["width_mm"]):
+                issues.append(f"{net}: missing or invalid group track {identifier}")
+                continue
+            connect(node(track["layer"],track["a"]),node(track["layer"],track["b"]))
+            length+=math.dist(track["a"],track["b"])
+        for row in rows:
+            if index>=len(row["signal_vias"]):
+                continue
+            via=vias.get(row["signal_vias"][index])
+            if via and via["net"]==net:
+                connect(node(row["from_layer"],via["at"]),node(row["to_layer"],via["at"]))
+        start_layer=expected[0]["layer"] if expected else spec["allowed_layers"][0]
+        end_layer=expected[-1]["layer"] if expected else spec["allowed_layers"][0]
+        start=node(start_layer,pads[member["from"]]["at"])
+        end=node(end_layer,pads[member["to"]]["at"])
+        seen=set();stack=[start]
+        while stack:
+            current=stack.pop()
+            if current in seen:
+                continue
+            seen.add(current);stack.extend(edges.get(current,[]))
+        if end not in seen or set(edges)!=seen or any(len(adj)!=(1 if p in (start,end) else 2) for p,adj in edges.items()):
+            issues.append(f"{net}: emitted geometry is not a single connected terminal path")
+        lengths[net]=length
+    skew=max(lengths.values())-min(lengths.values())
+    if skew>spec["max_skew_mm"]+tol:
+        issues.append("measured group skew exceeds limit")
+    if spec.get("max_length_mm") is not None and max(lengths.values())>spec["max_length_mm"]+tol:
+        issues.append("measured group path length exceeds limit")
+    if not issues and not _spacing_ok(board,spec,report["tracks"]):
+        issues.append("measured group minimum spacing below limit")
+    result={**report,"lengths_mm":lengths,"skew_mm":skew,"group_audit_issues":issues,
+            "status":"blocked" if issues else "accepted"}
+    return verify_reference(board,spec,result,require_final=require_final)

@@ -182,6 +182,26 @@ def cmd_package_check(args) -> int:
     return _audit_output(package_check.audit(args.input, args.procurement), args.output)
 
 
+def cmd_group_audit(args) -> int:
+    from .routing.group import audit_group
+    from .routing.geometry import validate
+    board = json.loads(Path(args.input).read_text(encoding="utf-8"))
+    validate(board)
+    intent = json.loads(Path(args.intent).read_text(encoding="utf-8"))
+    route_report = json.loads(Path(args.route_report).read_text(encoding="utf-8"))
+    reports = {r["id"]:r for r in route_report.get("groups") or []}
+    results = []
+    for spec in intent.get("groups") or []:
+        result = reports.get(spec["id"])
+        if result is None:
+            results.append({"id":spec["id"],"status":"incomplete","reason":"missing group report"})
+        else:
+            results.append(audit_group(board,spec,result,require_final=True))
+    status = ("fail" if any(r["status"]=="blocked" for r in results) else
+              "incomplete" if not results or any(r["status"]!="accepted" for r in results) else "pass")
+    return _audit_output({"schema":"pcb-group-audit/1","status":status,"groups":results},args.output)
+
+
 def cmd_pair_audit(args) -> int:
     from . import pair_audit
     board = json.loads(Path(args.input).read_text(encoding="utf-8"))
@@ -822,8 +842,8 @@ def cmd_route(args) -> int:
                     "serialization": serialization,
                 }
                 if intent.get("groups"):
-                    from .routing.group import verify_reference
-                    report["groups"] = [verify_reference(candidate, spec, result, require_final=True)
+                    from .routing.group import audit_group
+                    report["groups"] = [audit_group(candidate, spec, result, require_final=True)
                                         for spec,result in zip(intent["groups"],report.get("groups",[]))]
                     if any(g["status"]!="accepted" for g in report["groups"]):
                         report["status"] = "incomplete"
@@ -1189,6 +1209,13 @@ def build_parser() -> argparse.ArgumentParser:
     pair_audit.add_argument("--intent", required=True, help="pcb-pair-audit/1 JSON")
     pair_audit.add_argument("-o", "--output")
     pair_audit.set_defaults(func=cmd_pair_audit)
+
+    group_audit = sub.add_parser("group-audit", help="recheck generated group paths and transitions")
+    group_audit.add_argument("input", help="pcb-geometry/1 JSON")
+    group_audit.add_argument("--intent", required=True)
+    group_audit.add_argument("--route-report", required=True)
+    group_audit.add_argument("-o", "--output")
+    group_audit.set_defaults(func=cmd_group_audit)
 
     zoom = sub.add_parser("zoom", help="text view of a region")
     common(zoom)
