@@ -8,7 +8,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from . import erc, netlist as netlist_mod
+from . import drc as drc_mod, erc, netlist as netlist_mod, parity as parity_mod
 from . import library as library_mod
 from . import libfp, libsym, native, pagelayout, pcb, probe as probe_mod, project, review as review_mod, rules, rules_lib, sch, select, spatial, suggestion as suggestion_mod
 from .part import check as parity_check
@@ -526,6 +526,47 @@ def cmd_netlist(args) -> int:
     return 3 if args.strict and result["unsupported"] else 0
 
 
+def cmd_parity(args) -> int:
+    result = parity_mod.check(args.input, board_path=args.board)
+    text = json.dumps(result, indent=1) if args.format == "json" else parity_mod.report_text(result)
+    if args.output:
+        Path(args.output).write_text(text + "\n", encoding="utf-8")
+    else:
+        print(text)
+    return parity_mod.exit_code(result, args.strict)
+
+
+def cmd_drc(args) -> int:
+    overrides = {
+        key: value for key, value in {
+            "clearance": args.clearance,
+            "track_width": args.min_track_width,
+            "via_diameter": args.min_via_diameter,
+            "via_drill": args.min_via_drill,
+            "edge_clearance": args.copper_edge,
+            "hole_clearance": args.hole_clearance,
+            "hole_to_hole": args.hole_to_hole,
+            "pth_drill": args.min_drill,
+            "text_height": args.min_silk_text,
+        }.items() if value is not None
+    }
+    result = drc_mod.check(
+        args.input,
+        board_path=args.board,
+        manufacturer_name=args.manufacturer,
+        profile_id=args.profile,
+        stackup_id=args.stackup,
+        dataset_path=args.dataset,
+        overrides=overrides,
+    )
+    text = json.dumps(result, indent=1) if args.format == "json" else drc_mod.report_text(result)
+    if args.output:
+        Path(args.output).write_text(text + "\n", encoding="utf-8")
+    else:
+        print(text)
+    return drc_mod.exit_code(result, args.strict)
+
+
 def cmd_verify(args) -> int:
     scene = load_any(args.input)
     lint_with_options(scene, options_from(args, args.input))
@@ -570,6 +611,18 @@ def cmd_verify(args) -> int:
     if getattr(args, "erc", False):
         standalone_erc = erc.check(args.input)
         payload["standalone_erc"] = standalone_erc
+    standalone_drc = None
+    if getattr(args, "drc", False):
+        overrides = {"clearance": args.clearance} if getattr(args, "clearance", None) is not None else {}
+        standalone_drc = drc_mod.check(
+            args.input,
+            manufacturer_name=getattr(args, "manufacturer", None),
+            profile_id=getattr(args, "drc_profile", None),
+            stackup_id=getattr(args, "stackup", None),
+            dataset_path=getattr(args, "dataset", None),
+            overrides=overrides,
+        )
+        payload["standalone_drc"] = standalone_drc
     if args.format == "json":
         print(json.dumps(payload, indent=1))
     else:
@@ -590,6 +643,9 @@ def cmd_verify(args) -> int:
         if standalone_erc is not None:
             print()
             print("standalone " + erc.report_text(standalone_erc))
+        if standalone_drc is not None:
+            print()
+            print("standalone " + drc_mod.report_text(standalone_drc))
     if native_report is not None:
         if not native_report.available:
             return 2
@@ -599,6 +655,10 @@ def cmd_verify(args) -> int:
             return 1
     if standalone_erc is not None:
         code = erc.exit_code(standalone_erc, args.strict)
+        if code:
+            return code
+    if standalone_drc is not None:
+        code = drc_mod.exit_code(standalone_drc, args.strict)
         if code:
             return code
     if args.strict and any(finding.severity == "error" for finding in scene.findings):
@@ -779,6 +839,27 @@ def build_parser() -> argparse.ArgumentParser:
     erc.add_argument("--strict", action="store_true", help="fail on incomplete electrical coverage")
     erc.set_defaults(func=cmd_erc)
 
+    drc = sub.add_parser("drc", help="run standalone PCB design rule checks")
+    common(drc)
+    drc.add_argument("--board", help="explicit PCB path or pcb-geometry/1 JSON")
+    drc.add_argument("--manufacturer", help="manufacturer catalog, for example jlcpcb")
+    drc.add_argument("--profile", help="manufacturer fabrication profile id")
+    drc.add_argument("--stackup", help="manufacturer physical stackup id")
+    drc.add_argument("--dataset", help="local manufacturer dataset directory or zip")
+    drc.add_argument("-o", "--output")
+    drc.add_argument("--min-track-width", dest="min_track_width", type=float)
+    drc.add_argument("--min-via-diameter", dest="min_via_diameter", type=float)
+    drc.add_argument("--min-via-drill", dest="min_via_drill", type=float)
+    drc.set_defaults(func=cmd_drc)
+
+    parity = sub.add_parser("parity", help="compare schematic connectivity with PCB pad assignments")
+    parity.add_argument("input", help=".kicad_sch or .kicad_pro")
+    parity.add_argument("--board", help="explicit PCB path or pcb-geometry/1 JSON")
+    parity.add_argument("--format", choices=("text", "json"), default="text")
+    parity.add_argument("-o", "--output")
+    parity.add_argument("--strict", action="store_true")
+    parity.set_defaults(func=cmd_parity)
+
     netlist = sub.add_parser("netlist", help="export the standalone schematic netlist")
     netlist.add_argument("input", help=".kicad_sch or .kicad_pro")
     netlist.add_argument("--format", choices=("json", "text"), default="json")
@@ -789,6 +870,11 @@ def build_parser() -> argparse.ArgumentParser:
     verify = sub.add_parser("verify", help="print parser self-checks")
     common(verify)
     verify.add_argument("--erc", action="store_true", help="also run the standalone schematic ERC")
+    verify.add_argument("--drc", action="store_true", help="also run the standalone PCB DRC")
+    verify.add_argument("--manufacturer", help="manufacturer catalog for --drc")
+    verify.add_argument("--drc-profile", dest="drc_profile", help="manufacturer profile for --drc")
+    verify.add_argument("--stackup", help="manufacturer stackup for --drc")
+    verify.add_argument("--dataset", help="local manufacturer dataset directory or zip")
     verify.add_argument("--native", action="store_true", help="also run kicad-cli ERC/DRC")
     verify.add_argument("--parity", action="store_true", help="request native schematic parity during DRC")
     verify.add_argument("--kicad-cli", dest="kicad_cli")
