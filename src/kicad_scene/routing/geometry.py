@@ -74,6 +74,7 @@ def validate(b):
     if not ls or len(set(ls))!=len(ls) or not all(isinstance(x,str) and x for x in ls):raise ValueError('invalid layers')
     if len(set(ns))!=len(ns) or not all(isinstance(x,str) and x for x in ns):raise ValueError('invalid nets')
     for k in ('clearance_mm','hole_clearance_mm','edge_clearance_mm'):positive(r[k],True)
+    if 'smd_drill_clearance_mm' in r:positive(r['smd_drill_clearance_mm'],True)
     if not set(r['net_clearance_mm'])<=set(ns):raise ValueError('unknown clearance net')
     for v in r['net_clearance_mm'].values():positive(v,True)
     c=b.get('constraints')
@@ -151,6 +152,16 @@ def copper(b):
 def holes(b):
     return [(p['id'],Point(*p['at']).buffer(p['drill_mm']/2,quad_segs=24),'pad') for p in b['pads'] if p['drill_mm']]+[(v['id'],Point(*v['at']).buffer(v['drill_mm']/2,quad_segs=24),'via') for v in b['vias']]
 
+def smd_drill_policy(b):
+    """Optional physical hole-to-SMD-land rule, independent of electrical net."""
+    return b["rules"].get("smd_drill_clearance_mm")
+
+
+def smd_lands(b):
+    return [(p["id"], shape(p["shape"])) for p in b["pads"]
+            if not p["drill_mm"] and not p["plated"]]
+
+
 def audit(b):
     """Independent physical-contact connectivity; all nets, no attempt-log counts."""
     validate(b);out=copper(b);parent={};bridges={};term=defaultdict(list);findings=[];pad_findings=[];tol=1e-5
@@ -201,6 +212,16 @@ def audit(b):
             j=int(j)
             if j<=i or (k==hs[j][2]=='pad' and not strict):continue
             if g.distance(hs[j][1])<hc-tol:findings.append(['hole',*sorted([id,hs[j][0]])])
+    smd_min = smd_drill_policy(b)
+    if smd_min is not None:
+        lands = smd_lands(b)
+        index = STRtree([land[1] for land in lands])
+        for via in b["vias"]:
+            drill = Point(*via["at"]).buffer(via["drill_mm"]/2, quad_segs=32)
+            for j in index.query(drill.buffer(smd_min+tol)):
+                identifier, land = lands[int(j)]
+                if drill.intersects(land) or drill.distance(land) < smd_min-tol:
+                    findings.append(["via_smd_drill_clearance", via["id"], identifier])
     fixed=[]
     for a,z in itertools.combinations(b['parts'],2):
         if shape(a['envelope']).intersection(shape(z['envelope'])).area>1e-6:

@@ -257,3 +257,16 @@ def test_nonplated_hole_clearance():
         "a": [201.3, 303], "b": [202, 303], "width_mm": 0.1,
     }]
     assert any(item[0] == "hole_copper" for item in audit(board)["findings"])
+
+
+def test_same_net_via_drill_land_policy(kernel):
+    board = fixture()
+    board["rules"]["smd_drill_clearance_mm"] = 0.08
+    board["vias"] = [{"id": "bad-via", "net": "data", "at": [201,303],
+                      "diameter_mm": 0.5, "drill_mm": 0.25,
+                      "layers": board["layers"]}]
+    assert ["via_smd_drill_clearance", "bad-via", "X0:pad"] in audit(board)["findings"]
+    board["vias"] = []
+    routed, report = route_two_terminal(board, intent(board), kernel)
+    assert report["status"] == "accepted"
+    assert not audit(routed)["findings"]

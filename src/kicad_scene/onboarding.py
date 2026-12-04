@@ -120,7 +120,7 @@ def capabilities(commands, repo=None, probe_routing=False):
     return {
         "schema": "kicad-scene-capabilities/1", "version": __version__,
         "commands": sorted(commands),
-        "standalone": ["netlist", "erc", "parity", "constraints", "drc", "fill", "export-native"],
+        "standalone": ["netlist", "erc", "parity", "constraints", "drc", "fill", "export-native", "package-check", "pair-audit"],
         "routing": routing,
         "native_kicad": {"status": "discoverable" if native_path else "unavailable",
                          "path": str(native_path) if native_path else None, "execution": "not_tested"},

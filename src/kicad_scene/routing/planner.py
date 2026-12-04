@@ -87,6 +87,10 @@ def plane_escape(board: dict, pad: dict, policy: dict) -> bool:
         geometry.buffer(_hole_clearance(board) + 0.012)
         for _identifier, geometry, _kind in holes(board)
     ])
+    from .geometry import smd_drill_policy, smd_lands
+    smd_min = smd_drill_policy(board)
+    smd_obstacles = unary_union([geometry.buffer(smd_min+0.012)
+                                 for _, geometry in smd_lands(board)]) if smd_min is not None else None
     candidates = []
     radius = int(settings.get("escape_radius_tenths", 18))
     step = float(settings.get("escape_step_mm", 0.1))
@@ -100,6 +104,8 @@ def plane_escape(board: dict, pad: dict, policy: dict) -> bool:
         disk = Point(*point).buffer(diameter / 2, quad_segs=32)
         hole = Point(*point).buffer(drill / 2, quad_segs=24)
         if not edge.covers(disk) or disk.intersects(via_obstacles) or hole.intersects(hole_obstacles):
+            continue
+        if smd_obstacles is not None and hole.intersects(smd_obstacles):
             continue
         line = LineString([center, point]).buffer(width / 2, quad_segs=16)
         if not edge.covers(line) or line.intersects(trace_obstacles):

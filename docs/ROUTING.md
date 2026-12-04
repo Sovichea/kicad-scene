@@ -215,3 +215,17 @@ before they are presented as final copper.
 Not supported: comprehensive autorouting, differential-pair-aware routing,
 length tuning, advanced HDI, blind/buried approval, impedance synthesis or
 electromagnetic qualification.
+
+## Physical hole-to-SMD-land clearance
+
+For mechanically drilled vias which must stay out of SMD lands, set
+`rules.smd_drill_clearance_mm` in the pcb-geometry/1 input (for example
+`0.08` for IEC-01). This opt-in policy applies even between same-net copper.
+The branch search and plane escapes avoid the drill envelope; the independent
+routing audit reports violations as `via_smd_drill_clearance`. Existing boards
+without this explicit rule retain the previous behavior. This is a routing
+geometry rule, not general native custom-rule import; keep the corresponding
+native rule and final DRC as separate acceptance gates.
+
+See [engineering audits](ENGINEERING-AUDITS.md) for package and differential
+path checks.

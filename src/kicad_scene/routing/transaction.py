@@ -105,6 +105,10 @@ def run(base,i,kernel):
     obstacles=[g.buffer(clearance(b,n,q,l)+vd/2+guard) for l in b['layers'] for _,q,g,_,_ in cu[l] if q!=n]
     obstacles += [g.buffer(b['rules']['hole_clearance_mm']+dr/2+guard) for _,g,_ in holes(b)]+[g.buffer(vd/2+guard) for _,g in ks]
     obstacles += [g.buffer(hc+vd/2+guard) for g in mechanical]
+    from .geometry import smd_drill_policy, smd_lands
+    smd_min = smd_drill_policy(b)
+    if smd_min is not None:
+        obstacles += [g.buffer(smd_min+dr/2+guard) for _,g in smd_lands(b)]
     vm[:]=(~mark(unary_union(obstacles)))&mark(board.buffer(-edge-vd/2-guard))
     if not i['max_vias']:vm[:]=0
     def endpoint(p):

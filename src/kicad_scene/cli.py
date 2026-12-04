@@ -168,6 +168,27 @@ def cmd_lib(args) -> int:
     return 0
 
 
+def _audit_output(result, output):
+    text = json.dumps(result, indent=2) + "\n"
+    if output:
+        Path(output).write_text(text, encoding="utf-8")
+    else:
+        print(text, end="")
+    return {"pass": 0, "fail": 1, "incomplete": 3}[result["status"]]
+
+
+def cmd_package_check(args) -> int:
+    from . import package_check
+    return _audit_output(package_check.audit(args.input, args.procurement), args.output)
+
+
+def cmd_pair_audit(args) -> int:
+    from . import pair_audit
+    board = json.loads(Path(args.input).read_text(encoding="utf-8"))
+    intent = json.loads(Path(args.intent).read_text(encoding="utf-8"))
+    return _audit_output(pair_audit.audit(board, intent), args.output)
+
+
 def cmd_part(args) -> int:
     symbol_path, symbol_name = _split_ref(args.symbol)
     footprint_path, footprint_name = _split_ref(args.footprint)
@@ -1146,6 +1167,18 @@ def build_parser() -> argparse.ArgumentParser:
     part.add_argument("--spec", help="pin map JSON")
     part.add_argument("--format", choices=("text", "json"), default="text")
     part.set_defaults(func=cmd_part)
+
+    package_check = sub.add_parser("package-check", help="audit supplier package against native PCB")
+    package_check.add_argument("input", help=".kicad_pcb")
+    package_check.add_argument("--procurement", required=True, help="per-reference supplier CSV")
+    package_check.add_argument("-o", "--output")
+    package_check.set_defaults(func=cmd_package_check)
+
+    pair_audit = sub.add_parser("pair-audit", help="measure explicit planar differential paths")
+    pair_audit.add_argument("input", help="pcb-geometry/1 JSON")
+    pair_audit.add_argument("--intent", required=True, help="pcb-pair-audit/1 JSON")
+    pair_audit.add_argument("-o", "--output")
+    pair_audit.set_defaults(func=cmd_pair_audit)
 
     zoom = sub.add_parser("zoom", help="text view of a region")
     common(zoom)

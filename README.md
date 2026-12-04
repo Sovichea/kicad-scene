@@ -370,6 +370,20 @@ point that matters, edit the KiCad file. After the first run use
 `kicad-scene review before.json after.json` and send only the changed-area
 findings. `diff` remains the raw item-level diff.
 
+## Engineering acceptance audits
+
+Use the supplier-package and differential-path checks to catch engineering
+mismatches that ordinary pin parity and copper clearance do not prove:
+
+```sh
+kicad-scene package-check project.kicad_pcb --procurement procurement.csv -o packages.json
+kicad-scene pair-audit routed.json --intent pair-intent.json -o pairs.json
+```
+
+See [Engineering audits](docs/ENGINEERING-AUDITS.md) for supported scope,
+explicit incomplete states and intent examples. Neither audit is an impedance
+solver or universal package certification.
+
 ## Changed-area review
 
 `review` compares two `scene.json` snapshots and classifies findings as
