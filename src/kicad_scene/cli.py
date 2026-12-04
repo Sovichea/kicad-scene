@@ -582,23 +582,11 @@ def cmd_export_native(args) -> int:
     if args.fill:
         report = zone_fill.fill(board, resolver)
         zone_fill.apply(board, report)
-    project_rules = {}
-    for kind, key in (
-        ("clearance", "min_clearance"), ("track_width", "min_track_width"),
-        ("via_diameter", "min_via_diameter"), ("via_drill", "min_via_drill"),
-        ("via_ring", "min_via_annular_width"),
-        ("pth_drill", "min_through_hole_diameter"),
-        ("pth_ring", "min_through_hole_annular_width"),
-        ("hole_clearance", "min_hole_clearance"),
-        ("hole_to_hole", "min_hole_to_hole"),
-        ("edge_clearance", "min_copper_edge_clearance"),
-    ):
-        effective = resolver.minimum(kind)
-        if effective is not None:
-            project_rules[key] = effective.value
+    project_rules = pcb_export.project_rules(resolver)
     result = pcb_export.write_native(
         args.input, board, args.output, schematic=args.schematic,
         project=args.project, title=args.title, project_rules=project_rules,
+        allow_missing_footprints=args.allow_placeholder_footprints,
     )
     verification = drc_mod.check(
         args.output, board_path=args.output,
@@ -617,7 +605,7 @@ def cmd_export_native(args) -> int:
 
 
 def cmd_constraints(args) -> int:
-    _board, bundle = constraint_bundle.load_context(
+    board, bundle = constraint_bundle.load_context(
         args.input,
         manufacturer_name=args.manufacturer,
         profile_id=args.profile,
@@ -625,6 +613,23 @@ def cmd_constraints(args) -> int:
         dataset_path=args.dataset,
         board_path=args.board,
     )
+    if args.check:
+        saved = json.loads(Path(args.check).read_text(encoding="utf-8"))
+        _board, resolver = constraint_bundle.resolver_context(
+            args.input,
+            manufacturer_name=args.manufacturer,
+            profile_id=args.profile,
+            stackup_id=args.stackup,
+            dataset_path=args.dataset,
+            board_path=args.board,
+        )
+        result = constraint_bundle.freshness(saved, board, resolver)
+        text = json.dumps(result, indent=1, sort_keys=True)
+        if args.output:
+            Path(args.output).write_text(text + "\n", encoding="utf-8")
+        else:
+            print(text)
+        return 0 if result["status"] == "fresh" else 3
     text = json.dumps(bundle, indent=1, sort_keys=True)
     if args.output:
         Path(args.output).write_text(text + "\n", encoding="utf-8")
@@ -1052,6 +1057,11 @@ def build_parser() -> argparse.ArgumentParser:
     export_native.add_argument("--project", help="write a matching .kicad_pro")
     export_native.add_argument("--title", default="kicad-scene export")
     export_native.add_argument("--fill", action="store_true", help="fill zones before export")
+    export_native.add_argument(
+        "--allow-placeholder-footprints", action="store_true",
+        help="diagnostic fallback: write pad-only footprints when native "
+             "definitions are missing",
+    )
     export_native.add_argument("--format", choices=("text", "json"), default="text")
     export_native.add_argument("--manufacturer", help="manufacturer catalog")
     export_native.add_argument("--profile", help="manufacturer fabrication profile id")
@@ -1067,6 +1077,8 @@ def build_parser() -> argparse.ArgumentParser:
     constraints.add_argument("--stackup", help="manufacturer physical stackup id")
     constraints.add_argument("--dataset", help="local manufacturer dataset directory or zip")
     constraints.add_argument("-o", "--output")
+    constraints.add_argument("--check", metavar="BUNDLE",
+                             help="verify a saved bundle against current rules")
     constraints.set_defaults(func=cmd_constraints)
 
     fill = sub.add_parser("fill", help="fill and serialize PCB copper zones")

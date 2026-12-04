@@ -1,7 +1,8 @@
-"""Run the complete standalone workflow on an authored board.
+"""Run the complete standalone design workflow and native acceptance gate.
 
-The computational loop uses only kicad-scene. Native KiCad is invoked after the
-loop as an independent interoperability check.
+The computational loop uses only kicad-scene and the JavaScript authoring
+packages. Native KiCad is invoked only after the loop as an independent
+interoperability check. A native execution failure is a failure, not a pass.
 """
 from __future__ import annotations
 
@@ -14,8 +15,16 @@ import tempfile
 import time
 
 from kicad_scene import (
-    constraint_bundle, drc, erc, native, netlist, parity, pcb_export, zone_fill,
+    constraint_bundle, drc, erc, fill_io, native, netlist, parity, pcb_export,
+    zone_fill,
 )
+
+ADVISORY_NATIVE = {
+    "copper_sliver",
+    "silk_over_copper",
+    "silk_overlap",
+    "silk_edge_clearance",
+}
 
 
 def _run(name, function):
@@ -24,10 +33,129 @@ def _run(name, function):
     return name, result, round(time.perf_counter() - started, 3)
 
 
+def _generate(catalog: str, destination: Path) -> dict:
+    if destination.exists():
+        shutil.rmtree(destination)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    run = subprocess.run(
+        ["node", "demo/buck-converter/generate.mjs", catalog, str(destination)],
+        capture_output=True, text=True, timeout=900,
+    )
+    if run.returncode != 0:
+        raise RuntimeError(
+            "buck generator failed: " + (run.stderr or run.stdout).strip()[:4000]
+        )
+    return {
+        "returncode": run.returncode,
+        "schematic": str(destination / "buck.kicad_sch"),
+        "board": str(destination / "board.json"),
+        "stdout": run.stdout[-2000:],
+    }
+
+
+def _native_erc(cli, schematic: Path) -> dict:
+    with tempfile.TemporaryDirectory() as temporary:
+        report_path = Path(temporary) / "erc.json"
+        try:
+            run = subprocess.run(
+                [str(cli), "sch", "erc", "--format", "json",
+                 "-o", str(report_path), str(schematic)],
+                capture_output=True, text=True, timeout=900,
+            )
+        except (OSError, subprocess.TimeoutExpired) as error:
+            return {"status": "failed", "reason": f"native ERC failed: {error}"}
+        if not report_path.is_file():
+            return {
+                "status": "failed",
+                "reason": "native ERC report missing",
+                "returncode": run.returncode,
+            }
+        try:
+            payload = json.loads(report_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            return {"status": "failed", "reason": f"native ERC report malformed: {error}"}
+        violations = [
+            item for sheet in payload.get("sheets", [])
+            for item in sheet.get("violations", [])
+        ]
+        errors = [item for item in violations if item.get("severity") == "error"]
+        return {
+            "status": "pass" if not errors else "failed",
+            "returncode": run.returncode,
+            "violations": len(violations),
+            "errors": len(errors),
+            "types": sorted({item.get("type", "") for item in violations}),
+            "reason": None if not errors else "native ERC errors remain",
+        }
+
+
+def _native_acceptance(cli, board: Path) -> dict:
+    with tempfile.TemporaryDirectory() as temporary:
+        report_path = Path(temporary) / "native.json"
+        try:
+            run = subprocess.run(
+                [str(cli), "pcb", "drc", "--format", "json", "--severity-all",
+                 "--all-track-errors", "-o", str(report_path), str(board)],
+                capture_output=True, text=True, timeout=900,
+            )
+        except (OSError, subprocess.TimeoutExpired) as error:
+            return {
+                "status": "failed",
+                "reason": f"native execution failed: {error}",
+            }
+        if not report_path.is_file():
+            return {
+                "status": "failed",
+                "reason": "native report missing",
+                "returncode": run.returncode,
+                "stderr": (run.stderr or run.stdout).strip()[:2000],
+            }
+        try:
+            payload = json.loads(report_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            return {
+                "status": "failed",
+                "reason": f"native report malformed: {error}",
+                "returncode": run.returncode,
+            }
+        if run.returncode != 0:
+            return {
+                "status": "failed",
+                "reason": "native execution returned a nonzero status",
+                "returncode": run.returncode,
+                "stderr": (run.stderr or run.stdout).strip()[:2000],
+            }
+        violations = payload.get("violations", [])
+        unconnected = payload.get("unconnected_items", [])
+        unexpected = [
+            item for item in violations
+            if item.get("type") not in ADVISORY_NATIVE
+            or item.get("severity", "error") == "error"
+        ]
+        records = {
+            "returncode": run.returncode,
+            "violations": len(violations),
+            "unconnected": len(unconnected),
+            "types": sorted({item.get("type", "") for item in violations}),
+            "advisory_types": sorted(ADVISORY_NATIVE),
+            "unexpected": unexpected,
+        }
+        if unconnected:
+            records.update(status="failed", reason="native unconnected items remain")
+        elif unexpected:
+            records.update(status="failed", reason="unexpected native violations")
+        else:
+            records.update(status="pass")
+        return records
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--schematic", type=Path, required=True)
-    parser.add_argument("--board", type=Path, required=True)
+    parser.add_argument("--author", action="store_true",
+                        help="run the pinned buck generator before verification")
+    parser.add_argument("--catalog", help="catalog URL or local package directory")
+    parser.add_argument("--schematic", type=Path)
+    parser.add_argument("--board", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--profile", default="fr4-4l-o1-i0.5-standard-color-routed")
     parser.add_argument("--manufacturer", default="jlcpcb")
@@ -45,6 +173,18 @@ def main():
         reports[label] = result
         return result
 
+    if args.author:
+        if not args.catalog:
+            parser.error("--author requires --catalog")
+        design = output / "design"
+        generated = step("author", lambda: _generate(args.catalog, design))
+        if generated is None:
+            raise SystemExit(2)
+        args.schematic = Path(generated["schematic"])
+        args.board = Path(generated["board"])
+    if not args.schematic or not args.board:
+        parser.error("provide --schematic and --board, or use --author with --catalog")
+
     step("netlist", lambda: netlist.build(args.schematic))
     step("erc", lambda: erc.check(args.schematic))
     step("parity", lambda: parity.check(args.schematic, board_path=args.board))
@@ -58,84 +198,65 @@ def main():
     export_board, export_resolver = constraint_bundle.resolver_context(
         args.board, manufacturer_name=args.manufacturer, profile_id=args.profile
     )
-    export_rules = {}
-    for kind, key in (
-        ("clearance", "min_clearance"), ("track_width", "min_track_width"),
-        ("via_diameter", "min_via_diameter"), ("via_drill", "min_via_drill"),
-        ("via_ring", "min_via_annular_width"),
-        ("pth_drill", "min_through_hole_diameter"),
-        ("pth_ring", "min_through_hole_annular_width"),
-        ("hole_clearance", "min_hole_clearance"),
-        ("hole_to_hole", "min_hole_to_hole"),
-        ("edge_clearance", "min_copper_edge_clearance"),
-    ):
-        effective = export_resolver.minimum(kind)
-        if effective is not None:
-            export_rules[key] = effective.value
-    step("export_native", lambda: pcb_export.write_native(
+    exported_result = step("export_native", lambda: pcb_export.write_native(
         args.board, export_board, exported,
         schematic=args.schematic, project=output / "workflow.kicad_pro",
         title="kicad-scene independent workflow",
-        project_rules=export_rules,
+        project_rules=pcb_export.project_rules(export_resolver),
     ))
+    if exported_result["missing_footprints"]:
+        raise RuntimeError(
+            "native export is missing footprint definitions: "
+            + ", ".join(exported_result["missing_footprints"])
+        )
     filled = output / "workflow-filled.kicad_pcb"
     def compute_fill():
         fill_board, resolver = constraint_bundle.resolver_context(
             exported, manufacturer_name=args.manufacturer, profile_id=args.profile
         )
-        return zone_fill.fill(fill_board, resolver).to_dict()
+        report = zone_fill.fill(fill_board, resolver)
+        serialization = fill_io.serialize_native(
+            exported, fill_board, report, filled, force=True,
+        )
+        return {"fill": report.to_dict(), "serialization": serialization}
     step("fill", compute_fill)
-    # Serialize the fill with the standalone fill command so evidence is written.
-    fill_run = subprocess.run(
-        ["kicad-scene", "fill", str(exported), "-o", str(filled),
-         "--manufacturer", args.manufacturer, "--profile", args.profile,
-         "--force", "--format", "json"],
-        capture_output=True, text=True, timeout=900,
-    )
-    steps.append({"step": "serialize_fill", "seconds": None})
-    reports["serialize_fill"] = {"returncode": fill_run.returncode,
-                                 "stdout": fill_run.stdout[-2000:],
-                                 "stderr": fill_run.stderr[-2000:]}
     project_copy = output / "workflow-filled.kicad_pro"
     shutil.copyfile(output / "workflow.kicad_pro", project_copy)
+    step("final_parity", lambda: parity.check(args.schematic, board_path=filled))
     step("final_drc", lambda: drc.check(
         filled, board_path=filled, require_current_zones=True,
         manufacturer_name=args.manufacturer, profile_id=args.profile,
     ))
     cli = native.discover(args.native)
-    if cli is not None:
-        with tempfile.TemporaryDirectory() as temporary:
-            native_report = Path(temporary) / "native.json"
-            native_run = subprocess.run(
-                [str(cli), "pcb", "drc", "--format", "json", "--severity-all",
-                 "--all-track-errors", "-o", str(native_report), str(filled)],
-                capture_output=True, text=True, timeout=900,
-            )
-            if native_report.is_file():
-                payload = json.loads(native_report.read_text(encoding="utf-8"))
-                reports["native_drc"] = {
-                    "returncode": native_run.returncode,
-                    "violations": len(payload.get("violations", [])),
-                    "unconnected": len(payload.get("unconnected_items", [])),
-                    "types": sorted({item.get("type", "") for item in payload.get("violations", [])}),
-                }
-            else:
-                reports["native_drc"] = {
-                    "returncode": native_run.returncode,
-                    "error": (native_run.stderr or native_run.stdout).strip()[:2000],
-                }
-        steps.append({"step": "native_drc", "seconds": None})
+    if args.native and cli is None:
+        reports["native_erc"] = {"status": "failed", "reason": "requested native tool unavailable"}
+        reports["native_drc"] = {"status": "failed", "reason": "requested native tool unavailable"}
+    elif cli is not None:
+        native_schematic = output / "workflow.kicad_sch"
+        reports["native_erc"] = step(
+            "native_erc", lambda: _native_erc(cli, native_schematic)
+        )
+        reports["native_drc"] = step("native_drc", lambda: _native_acceptance(cli, filled))
+    else:
+        reports["native_erc"] = {"status": "not_run", "reason": "native tool not requested"}
+        reports["native_drc"] = {"status": "not_run", "reason": "native tool not requested"}
     final = reports.get("final_drc", {})
+    final_parity = reports.get("final_parity", {})
     erc_report = reports.get("erc", {})
     parity_report = reports.get("parity", {})
+    native_erc = reports.get("native_erc", {})
     native_report = reports.get("native_drc", {})
+    native_ok = (
+        native_erc.get("status") in ("pass", "not_run")
+        and native_report.get("status") in (None, "pass", "not_run")
+    )
     passed = (
         erc_report.get("status") == "clean"
         and parity_report.get("status") == "clean"
+        and final_parity.get("status") == "clean"
         and final.get("status") == "clean"
-        and (not native_report or native_report.get("unconnected", 0) == 0)
-        and fill_run.returncode == 0
-    )
+        and native_ok
+    ) and reports.get("fill", {}).get("fill", {}).get("status") in (None, "complete")
     payload = {
         "schema": "kicad-scene-independent-workflow/1",
         "schematic": str(args.schematic),
@@ -145,6 +266,7 @@ def main():
         "steps": steps,
         "reports": reports,
         "native_required_during_loop": False,
+        "native_advisory_types": sorted(ADVISORY_NATIVE),
     }
     text = json.dumps(payload, indent=2)
     print(text)

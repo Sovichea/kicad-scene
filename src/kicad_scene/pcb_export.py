@@ -4,6 +4,7 @@ from __future__ import annotations
 from hashlib import sha256
 import json
 from pathlib import Path
+import re
 import shutil
 
 from shapely.geometry import Polygon
@@ -95,9 +96,329 @@ def _pad(pad: dict, layers: tuple[str, ...], net_ids: dict[str, int]) -> str:
             f'(layers {layers_text}){net_text} (uuid "{_uuid(str(pad.get("id", number)))}"))')
 
 
+_ATOM = r'"(?:\\.|[^"\\])*"|[^\s()]+'
+_ROOT = re.compile(r"(?s)^\s*\((footprint|module)\s+(" + _ATOM + r")")
+
+
+def _unquote(value):
+    value = value.strip()
+    if len(value) >= 2 and value[0] == '"' and value[-1] == '"':
+        return json.loads(value)
+    return value
+
+
+def _quote(value):
+    return json.dumps(str(value))
+
+
+def _node_spans(text, tag):
+    pattern = re.compile(r"\(" + re.escape(tag) + r"(?=[\s)])")
+    for match in pattern.finditer(text):
+        start = match.start()
+        depth = 0
+        quoted = False
+        escaped = False
+        for index in range(start, len(text)):
+            char = text[index]
+            if quoted:
+                if escaped:
+                    escaped = False
+                elif char == "\\":
+                    escaped = True
+                elif char == '"':
+                    quoted = False
+                continue
+            if char == '"':
+                quoted = True
+            elif char == "(":
+                depth += 1
+            elif char == ")":
+                depth -= 1
+                if depth == 0:
+                    yield start, index + 1, text[start:index + 1]
+                    break
+
+
+def _direct_children(text, start):
+    depth = 0
+    quoted = False
+    escaped = False
+    child_start = None
+    for index in range(start, len(text)):
+        char = text[index]
+        if quoted:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                quoted = False
+            continue
+        if char == '"':
+            quoted = True
+        elif char == "(":
+            depth += 1
+            if depth == 2:
+                child_start = index
+        elif char == ")":
+            depth -= 1
+            if depth == 1 and child_start is not None:
+                yield child_start, index + 1
+                child_start = None
+            elif depth == 0:
+                return
+
+
+def _tag(node):
+    match = re.match(r"\(\s*(" + _ATOM + r")", node)
+    return _unquote(match.group(1)) if match else ""
+
+
+def _root_end(text):
+    stripped = text.rstrip()
+    return len(stripped) - 1 if stripped.endswith(")") else len(text)
+
+
+def _replace_footprint_header(text, library_id, layer, x, y, angle, uuid):
+    """Rewrite a library footprint as a placed board footprint.
+
+    Positive KiCad footprint angles run counter-clockwise on screen while the
+    authoring model uses clockwise angles, so the exported angle is negated.
+    """
+    match = _ROOT.match(text)
+    if not match:
+        raise ValueError("footprint definition has no footprint header")
+    root_start = text.index("(", match.start())
+    root_end = _root_end(text)
+    name_end = match.end()
+    skip = []
+    for start, end in _direct_children(text, root_start):
+        node = text[start:end]
+        if _tag(node) in {"at", "uuid", "layer"}:
+            skip.append((start, end))
+    body = text[name_end:root_end]
+    for start, end in reversed(skip):
+        body = body[:start - name_end] + body[end - name_end:]
+    placed_angle = -float(angle) % 360
+    header = (
+        f'(footprint {_quote(library_id)} (layer {_quote(layer)}) '
+        f'(at {_num(x)} {_num(y)} {_num(placed_angle)}) (uuid "{uuid}")'
+    )
+    return text[:root_start] + header + body + ")" + text[root_end + 1:]
+
+
+def _set_property(text, name, value):
+    escaped = re.escape(_quote(name))
+    pattern = rf'(\(property\s+{escaped}\s+)("(?:\\.|[^"\\])*"|[^\s()]+)'
+    changed, count = re.subn(pattern, lambda m: m.group(1) + _quote(value), text, count=1)
+    if count:
+        return changed
+    pattern = rf'(\(fp_text\s+{re.escape(name.lower())}\s+)("(?:\\.|[^"\\])*"|[^\s()]+)'
+    changed, count = re.subn(pattern, lambda m: m.group(1) + _quote(value), text, count=1)
+    if count:
+        return changed
+    layer = "F.SilkS" if name == "Reference" else "F.Fab"
+    match = _ROOT.match(text)
+    if not match:
+        return text
+    return (
+        text[:match.end()]
+        + f' (property {_quote(name)} {_quote(value)} (at 0 0 0) (layer "{layer}"))'
+        + text[match.end():]
+    )
+
+
+def _set_pad_net(node, net, net_id, uuid, placed_angle):
+    children = list(_direct_children(node, 0))
+    header = (node[:children[0][0]] if children else node[:-1]).rstrip()
+    kept = []
+    for start, end in children:
+        token = node[start:end]
+        tag = _tag(token)
+        if tag in {"net", "uuid"}:
+            continue
+        if tag == "at":
+            values = [value for value in token[1:-1].split() if value != "at"]
+            if len(values) >= 2:
+                local_angle = float(values[2]) if len(values) > 2 else 0.0
+                angle = (local_angle + placed_angle) % 360
+                token = f'(at {values[0]} {values[1]} {_num(angle)})'
+        kept.append(token)
+    if net is not None and net in net_id:
+        kept.append(f'(net {net_id[net]} {_quote(net)})')
+    kept.append(f'(uuid "{uuid}")')
+    return header + " " + " ".join(kept) + ")"
+
+
+def _instantiate_footprint(part, pads, net_ids, library_id):
+    text = str(part["footprint_native"])
+    expected = part.get("footprint_sha256")
+    if expected and sha256(text.encode("utf-8")).hexdigest() != expected:
+        raise ValueError(
+            f"footprint definition hash mismatch for {part.get('id')}: "
+            "the board and catalog definitions disagree"
+        )
+    ref = str(part.get("id", ""))
+    origin = part.get("origin", [0, 0])
+    angle = float(part.get("angle", 0.0))
+    layer = "B.Cu" if str(part.get("layer", "F.Cu")) == "B.Cu" else "F.Cu"
+    text = _replace_footprint_header(
+        text, library_id, layer, origin[0], origin[1], angle, _uuid(ref + ":footprint")
+    )
+    text = _set_property(text, "Reference", ref)
+    text = _set_property(text, "Value", str(part.get("value", "")))
+    pin_nets = {}
+    for pad in pads:
+        number = str(pad.get("pin", ""))
+        net = pad.get("net")
+        if number and net:
+            pin_nets[number] = net
+        elif number and number not in pin_nets:
+            pin_nets[number] = None
+    placed_angle = -float(part.get("angle", 0.0)) % 360
+    replacements = []
+    for index, (start, end, node) in enumerate(_node_spans(text, "pad")):
+        number_match = re.match(r"\(\s*pad\s+(" + _ATOM + r")", node)
+        number = _unquote(number_match.group(1)) if number_match else ""
+        net = pin_nets.get(number)
+        node = _set_pad_net(node, net, net_ids,
+                            _uuid(ref + ":pad:" + str(index)), placed_angle)
+        replacements.append((start, end, node))
+    for start, end, node in reversed(replacements):
+        text = text[:start] + node + text[end:]
+    return text
+
+
+def _library_definition(text, name):
+    match = _ROOT.match(text)
+    if not match:
+        raise ValueError("footprint definition has no footprint header")
+    return f"(footprint {_quote(name)}" + text[match.end():].lstrip()
+
+
+_SYMBOL = re.compile(r"\(\s*symbol\s+(" + _ATOM + r")")
+
+
+def _export_symbol_libraries(schematic, project_dir, project_stem):
+    """Write project-local symbol libraries from the schematic's lib_symbols.
+
+    The authored schematic already embeds fully resolved symbol definitions.
+    Extracting them keeps the exported project reproducible and avoids
+    resolving an existing design against a newer installed library.
+    """
+    text = Path(schematic).read_text(encoding="utf-8")
+    block = next((node for _start, _end, node in _node_spans(text, "lib_symbols")), None)
+    if block is None:
+        return {}, []
+    libraries: dict[str, list[tuple[str, str]]] = {}
+    used: dict[tuple[str, str], str] = {}
+    for start, end in _direct_children(block, 0):
+        node = block[start:end]
+        match = _SYMBOL.match(node)
+        if not match:
+            continue
+        identifier = _unquote(match.group(1))
+        library, name = identifier.split(":", 1) if ":" in identifier else ("project", identifier)
+        safe_library = _safe_component(library)
+        safe_name = _safe_component(name)
+        key = (safe_library, safe_name)
+        if key in used and used[key] != identifier:
+            index = 2
+            while (safe_library, f"{safe_name}_{index}") in used:
+                index += 1
+            safe_name = f"{safe_name}_{index}"
+            key = (safe_library, safe_name)
+        used[key] = identifier
+        body = f"(symbol {_quote(safe_name)}" + node[match.end():]
+        libraries.setdefault(safe_library, []).append((safe_name, body))
+    if not libraries:
+        return {}, []
+    paths = {}
+    issues = []
+    for library, symbols in sorted(libraries.items()):
+        path = project_dir / f"{project_stem}-{library}.kicad_sym"
+        content = (
+            "(kicad_symbol_lib (version 20241229) (generator kicad_scene)\n"
+            + "\n".join(body for _name, body in symbols)
+            + "\n)\n"
+        )
+        try:
+            path.write_text(content, encoding="utf-8", newline="\n")
+        except OSError as error:
+            issues.append(f"could not write symbol library {library}: {error}")
+            continue
+        paths[library] = str(path)
+    table_path = project_dir / "sym-lib-table"
+    if paths:
+        entries = [
+            (library, f'  (lib (name "{library}") (type "KiCad") '
+                      f'(uri "${{KIPRJMOD}}/{Path(path).name}") (options "") '
+                      f'(descr "kicad-scene exported symbols"))')
+            for library, path in sorted(paths.items())
+        ]
+        if table_path.is_file():
+            table_text = table_path.read_text(encoding="utf-8")
+            existing = set(re.findall(r'\(lib\s+\(name\s+"([^"]+)"', table_text))
+            missing = [entry for library, entry in entries if library not in existing]
+            if missing:
+                position = table_text.rfind(")")
+                table_text = (
+                    table_text[:position] + "\n".join(missing) + "\n" + table_text[position:]
+                )
+                table_path.write_text(table_text, encoding="utf-8", newline="\n")
+        else:
+            table_path.write_text(
+                "(sym_lib_table\n" + "\n".join(entry for _library, entry in entries) + "\n)\n",
+                encoding="utf-8", newline="\n",
+            )
+    return paths, issues
+
+
+def _safe_component(value: str) -> str:
+    value = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "_", value).strip(" .")
+    return value or "footprint"
+
+
+def project_rules(resolver) -> dict:
+    """Flatten resolved constraints into KiCad project-rule keys.
+
+    KiCad project rules cannot express object-pair conditions. Store the
+    least restrictive applicable value for those kinds; standalone DRC keeps
+    the conditional resolution and remains authoritative.
+    """
+    result = {}
+    for kind, key in (
+        ("clearance", "min_clearance"), ("track_width", "min_track_width"),
+        ("via_diameter", "min_via_diameter"), ("via_drill", "min_via_drill"),
+        ("via_ring", "min_via_annular_width"),
+        ("pth_drill", "min_through_hole_diameter"),
+        ("pth_ring", "min_through_hole_annular_width"),
+        ("hole_clearance", "min_hole_clearance"),
+        ("hole_to_hole", "min_hole_to_hole"),
+        ("edge_clearance", "min_copper_edge_clearance"),
+    ):
+        conditional = any(rule.get("kind") == kind and rule.get("condition")
+                          for rule in resolver.rules)
+        if conditional:
+            values = [float(rule["min"]) for rule in resolver.rules
+                      if rule.get("kind") == kind
+                      and isinstance(rule.get("min"), (int, float))]
+            if values:
+                result[key] = min(values)
+            continue
+        effective = resolver.minimum(kind)
+        if effective is not None:
+            result[key] = effective.value
+        if kind == "pth_drill":
+            via = resolver.minimum("via_drill")
+            if via is not None:
+                result[key] = min(result[key], via.value)
+    return result
+
+
 def write_native(source, board: pcb_model.Board, output, *, schematic=None,
                  project=None, title="kicad-scene export",
-                 project_rules=None) -> dict:
+                 project_rules=None, allow_missing_footprints=False) -> dict:
     source = Path(source)
     output = Path(output)
     schematic = Path(schematic) if schematic is not None else None
@@ -118,11 +439,51 @@ def write_native(source, board: pcb_model.Board, output, *, schematic=None,
     pad_by_part = {}
     for pad in data.get("pads", []):
         pad_by_part.setdefault(str(pad.get("part", "")), []).append(pad)
+    project_dir = (project.parent if project is not None else output.parent)
+    project_stem = project.stem if project is not None else output.stem
+    library_dirs: dict[str, Path] = {}
+    library_files: dict[tuple[str, str], str] = {}
+    used_ids: dict[str, str] = {}
     footprints = []
+    missing_footprints = []
+    footprint_inventory = []
     for part in data.get("parts", []):
         ref = str(part.get("id", part.get("reference", "")))
         origin = part.get("origin", [0, 0])
         angle = float(part.get("angle", 0.0))
+        if part.get("footprint_native"):
+            identifier = str(part.get("footprint") or "project:footprint")
+            library, name = identifier.split(":", 1) if ":" in identifier else ("project", identifier)
+            safe_library = _safe_component(library)
+            safe_name = _safe_component(name)
+            library_id = f"{safe_library}:{safe_name}"
+            if library_id in used_ids and used_ids[library_id] != identifier:
+                index = 2
+                while f"{library_id}_{index}" in used_ids:
+                    index += 1
+                library_id = f"{library_id}_{index}"
+                safe_name = library_id.split(":", 1)[1]
+            used_ids[library_id] = identifier
+            library_dirs.setdefault(safe_library, project_dir / f"{project_stem}-{safe_library}.pretty")
+            footprints.append("  " + _instantiate_footprint(
+                part, pad_by_part.get(ref, []), net_ids, library_id
+            ))
+            key = (safe_library, safe_name)
+            if key not in library_files:
+                library_files[key] = _library_definition(
+                    str(part["footprint_native"]), safe_name
+                )
+            footprint_inventory.append({
+                "reference": ref,
+                "footprint": part.get("footprint"),
+                "library_id": library_id,
+                "normalized_id": library_id != identifier,
+                "sha256": part.get("footprint_sha256"),
+                "source": part.get("footprint_source"),
+                "catalog_id": part.get("catalog_id"),
+            })
+            continue
+        missing_footprints.append(ref)
         pads = []
         for pad in pad_by_part.get(ref, []):
             global_at = pad.get("at", [0, 0])
@@ -222,10 +583,53 @@ def write_native(source, board: pcb_model.Board, output, *, schematic=None,
         ')',
         '',
     ])
+    if missing_footprints and not allow_missing_footprints:
+        raise ValueError(
+            "missing native footprint definitions for: "
+            + ", ".join(sorted(set(missing_footprints)))
+            + " (pass allow_missing_footprints=True only for a diagnostic "
+              "pad-only export)"
+        )
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(text, encoding="utf-8", newline="\n")
+    table_path = None
+    if library_files:
+        for (library, _name), native in library_files.items():
+            directory = library_dirs[library]
+            directory.mkdir(parents=True, exist_ok=True)
+            (directory / f"{_name}.kicad_mod").write_text(
+                native if native.endswith("\n") else native + "\n",
+                encoding="utf-8", newline="\n",
+            )
+        table_path = project_dir / "fp-lib-table"
+        entries = [
+            (library, f'  (lib (name "{library}") (type "KiCad") '
+                      f'(uri "${{KIPRJMOD}}/{directory.name}") (options "") '
+                      f'(descr "kicad-scene exported footprints"))')
+            for library, directory in sorted(library_dirs.items())
+        ]
+        if table_path.is_file():
+            table_text = table_path.read_text(encoding="utf-8")
+            existing = set(re.findall(r'\(lib\s+\(name\s+"([^"]+)"', table_text))
+            missing = [entry for library, entry in entries if library not in existing]
+            if missing:
+                position = table_text.rfind(")")
+                table_text = (
+                    table_text[:position] + "\n".join(missing) + "\n" + table_text[position:]
+                )
+                table_path.write_text(table_text, encoding="utf-8", newline="\n")
+        else:
+            table_path.write_text(
+                "(fp_lib_table\n" + "\n".join(entry for _library, entry in entries) + "\n)\n",
+                encoding="utf-8", newline="\n",
+            )
+    symbol_libraries = {}
+    symbol_issues = []
     if schematic is not None:
         shutil.copyfile(schematic, output.with_suffix(schematic.suffix))
+        symbol_libraries, symbol_issues = _export_symbol_libraries(
+            schematic, project_dir, project_stem
+        )
     if project is not None:
         rules = data.get("rules", {})
         merged_rules = {
@@ -256,4 +660,13 @@ def write_native(source, board: pcb_model.Board, output, *, schematic=None,
         "vias": len(vias),
         "zones": len(zones),
         "layers": layers,
+        "project_libraries": {
+            library: str(directory) for library, directory in sorted(library_dirs.items())
+        },
+        "project_library": str(next(iter(library_dirs.values()))) if library_dirs else None,
+        "fp_lib_table": str(table_path) if table_path is not None else None,
+        "missing_footprints": sorted(set(missing_footprints)),
+        "footprint_inventory": footprint_inventory,
+        "symbol_libraries": symbol_libraries,
+        "symbol_issues": symbol_issues,
     }
