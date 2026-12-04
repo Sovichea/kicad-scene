@@ -6,7 +6,7 @@ value keeps the rule, source and condition that produced it.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 import fnmatch
 import json
 from pathlib import Path

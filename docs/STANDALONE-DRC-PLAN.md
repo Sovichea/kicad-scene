@@ -74,7 +74,7 @@ behavior is implemented and tested, not merely planned.
 
 ## Measured acceptance
 
-- Full suite after milestone 3 direct-fill work: 246 passed, 12 subtests.
+- Full suite after milestone 3 direct-fill work: 247 passed, 12 subtests.
 - BRD4270B project DRC: clean, 212 pads, 463 tracks, 80 vias, 0 opens,
   0 shorts.
 - BRD4270B with built-in JLCPCB 4-layer profile: clean.

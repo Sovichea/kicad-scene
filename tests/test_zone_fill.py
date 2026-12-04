@@ -2,7 +2,7 @@
 import json
 
 from kicad_scene import constraints, pcb_model, zone_fill
-from test_drc import RULES, board_data
+from test_drc import board_data
 
 
 def zone_board(tmp_path, *, keepout=False):

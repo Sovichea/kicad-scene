@@ -11,7 +11,6 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass, field
 from hashlib import sha256
-import math
 
 from shapely.geometry import GeometryCollection, MultiPolygon, Polygon
 from shapely.strtree import STRtree

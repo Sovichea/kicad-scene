@@ -16,7 +16,6 @@ from typing import Iterable
 
 from shapely import make_valid
 from shapely.geometry import (
-    GeometryCollection,
     LineString,
     MultiPolygon,
     Point,
@@ -410,7 +409,7 @@ def _silk_item(node, part, origin, angle, layer, index) -> SilkItem | None:
         if len(at) < 2:
             return None
         local_angle = float(at[2]) if len(at) > 2 else 0.0
-        anchor = _to_global((at[0], at[1]), origin, angle) if node[0] == "fp_text" else (_mm(at[0]), _mm(at[1]))
+        anchor = pcb._to_global((at[0], at[1]), origin, angle) if node[0] == "fp_text" else (_mm(at[0]), _mm(at[1]))
         effects = pcb._effects(sexpr.child(node, "effects"))
         geometry = _text_geometry(anchor, text, local_angle, effects["size"], statuses)
         return SilkItem(

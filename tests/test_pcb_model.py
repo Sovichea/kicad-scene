@@ -42,6 +42,26 @@ def test_outer_layer_pair_expands_only_outer_layers():
     assert pcb_model._copper_layers(["In1.Cu"], layers) == ("In1.Cu",)
 
 
+def test_silkscreen_text_is_parsed_with_rotated_footprint_origin(tmp_path):
+    path = tmp_path / "text.kicad_pcb"
+    path.write_text("""
+(kicad_pcb (version 20240108) (generator pcbnew)
+  (layers (0 "F.Cu" signal) (31 "B.Cu" signal) (37 "F.SilkS" user))
+  (net 0 "") (net 1 "A")
+  (footprint "Test" (layer "F.Cu") (at 10 20 90)
+    (fp_text reference "U1" (at 1 0 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
+    (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (net 1 "A"))
+  )
+  (gr_text "board" (at 5 5 0) (layer "F.SilkS") (effects (font (size 1.2 1.2) (thickness 0.15))))
+)
+""", encoding="utf-8")
+    board = pcb_model.load(path)
+    texts = [item for item in board.silk if item.kind == "text"]
+    assert len(texts) == 2
+    assert {item.text for item in texts} == {"U1", "board"}
+    assert [item for item in board.unsupported if "outline" not in item] == []
+
+
 def test_vias_are_layer_aware_and_have_hole_geometry():
     board = pcb_model.load(ROOT / "demo/brd4270b/brd4270b.kicad_pcb")
     assert all(len(via.layers) == 4 for via in board.vias)

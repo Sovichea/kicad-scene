@@ -7,8 +7,7 @@ local directory or zip into a normalized catalog.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-import fnmatch
+from dataclasses import dataclass
 import json
 from pathlib import Path
 import re
