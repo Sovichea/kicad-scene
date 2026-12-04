@@ -711,6 +711,9 @@ def cmd_route(args) -> int:
         return 2
     if args.audit:
         from .routing import audit
+        if output.resolve() == source.resolve():
+            print("route audit output must not overwrite the input", file=sys.stderr)
+            return 2
         try:
             raw = json.loads(source.read_text(encoding="utf-8"))
             result = audit(raw)
@@ -731,8 +734,14 @@ def cmd_route(args) -> int:
     if intent_path is None:
         print("route requires --intent unless --audit is used", file=sys.stderr)
         return 2
-    if output.resolve() in (source.resolve(), intent_path.resolve()):
+    protected = {source.resolve(), output.resolve()}
+    if intent_path is not None:
+        protected.add(intent_path.resolve())
+    if output.resolve() in (source.resolve(), intent_path.resolve() if intent_path else None):
         print("route output must not overwrite the input or intent", file=sys.stderr)
+        return 2
+    if args.report and Path(args.report).resolve() in protected:
+        print("route report must not overwrite another artifact", file=sys.stderr)
         return 2
     try:
         raw = json.loads(source.read_text(encoding="utf-8"))
