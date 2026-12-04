@@ -124,6 +124,11 @@ and tested, not merely planned.
 | `fdf9dfe` | targeted performance index | hole-to-copper STRtree and zone connectivity reuse |
 | `ebca6d6` | release documentation | routed radio, native export and benchmark evidence |
 | `662b064` | strict acceptance policy | native report validation and explicit geometry uncertainty |
+| `65b0339` | production routing extraction | routing package, kernel packaging, CLI and regression tests |
+| `ae017e8` | demo promotion | Uno-compatible and sensor-filter canonical demos with wrappers |
+| `efc08ab` | routing CI | cross-platform kernel, transaction and installed-package checks |
+| `31b50a7` | routing documentation | installation, intent, API, limitations and promotion policy |
+| `3f431f7` | routing safety | reject output and report paths that alias inputs |
 
 ## Measured acceptance
 
