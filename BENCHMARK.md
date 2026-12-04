@@ -47,8 +47,8 @@ Source fingerprints:
 ## Standalone DRC and zone fill cost
 
 Measured on Windows 11, Python 3.12.10, Shapely 2.2.0 and KiCad 10.0.8.
-	ools/benchmark_standalone_drc.py records phase timing and peak memory.
-Traced numbers include 	racemalloc overhead; untraced numbers are the normal
+`tools/benchmark_standalone_drc.py` records phase timing and peak memory.
+Traced numbers include `tracemalloc` overhead; untraced numbers are the normal
 CLI figures.
 
 | design | pads | tracks | vias | zones | findings |
@@ -60,33 +60,34 @@ BRD4270B phases:
 
 | phase | seconds |
 | --- | ---: |
-| parse and canonical model | 1.24 |
+| parse and canonical model | 0.98 |
 | constraint resolution | 0.001 |
-| physical connectivity | 0.31 |
-| DRC total (including parse) | 12.61 |
-| zone fill | 8.50 |
-| native serialization | 5.04 |
+| physical connectivity | 0.30 |
+| DRC total (including parse) | 3.88 |
+| zone fill | 8.80 |
+| native serialization | 6.14 |
 | peak traced memory | 23.3 MB |
 
 Buck converter phases:
 
 | phase | seconds |
 | --- | ---: |
-| parse and canonical model | 0.03 |
-| constraint resolution | 0.0003 |
-| physical connectivity | 0.03 |
-| DRC total | 0.39 |
-| zone fill | 0.05 |
-| native serialization | 0.003 |
+| parse and canonical model | 0.026 |
+| constraint resolution | 0.001 |
+| physical connectivity | 0.033 |
+| DRC total | 0.20 |
+| zone fill | 0.030 |
+| native serialization | 0.005 |
 | peak traced memory | 1.4 MB |
 
-Untraced CLI runs: BRD4270B stored-fill DRC about 5.4 s warm and 19 s on a cold
-first run; --refill-zones about 9.4 s. The buck converter DRC is about 1.4 s
-including process startup. The pic_programmer external board takes about 14 s.
+Untraced CLI runs: BRD4270B stored-fill DRC is about 2.7 s warm; the buck
+converter DRC is about 0.6 s including process startup. The hole-to-copper
+check now indexes copper with an STRtree instead of testing every hole against
+every copper object. That single targeted change reduced traced BRD DRC from
+about 18 s to 3.9 s without changing findings.
 
-The BRD4270B cost is dominated by exact clearance and hole-to-copper distance
-queries, plus zone-hole fracturing during serialization. The connection graph
-itself is 0.3 s. Peak memory is small enough for repeated local runs.
+Zone-hole fracturing during serialization and zone fill remain the larger
+phase costs. Peak memory is small enough for repeated local runs.
 
 ## S7 performance decision
 

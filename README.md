@@ -122,9 +122,16 @@ set, coverage policy and intentional differences from native KiCad.
 The buck-converter demo is the reference workflow. Component selection,
 schematic authoring, placement, routing and the board contract come from the
 catalog and `packages/authoring/`. The verification loop does not launch KiCad.
+The pinned generator can recreate the design from the catalog:
 
 ```powershell
-# 1. author the schematic and pcb-geometry/1 board, then verify intent
+node demo/buck-converter/generate.mjs `
+  https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ `
+  outputs/buck
+```
+
+```powershell
+# 1. verify the authored schematic and board intent
 kicad-scene netlist outputs/buck/buck.kicad_sch -o outputs/buck/netlist.json
 kicad-scene erc outputs/buck/buck.kicad_sch --strict
 kicad-scene parity outputs/buck/buck.kicad_sch --board outputs/buck/board.json --strict
@@ -157,10 +164,24 @@ kicad-scene drc outputs/buck/buck-filled.kicad_pcb `
 kicad-cli pcb drc --severity-all --all-track-errors outputs/buck/buck-filled.kicad_pcb
 ```
 
-The exported footprints are pad-only generated placeholders. Native KiCad opens
-them and reports zero unconnected items, but reports library-footprint mismatch
-warnings until project libraries are assigned. That warning is an
-interoperability limitation, not a hidden electrical finding.
+Authored boards record their native footprint definitions. Export embeds the
+complete footprint, writes project-local footprint and symbol libraries,
+preserves the original `Library:Footprint` identity and rejects a missing
+definition unless `--allow-placeholder-footprints` is explicitly requested for
+a diagnostic export.
+
+The complete acceptance workflow is:
+
+```powershell
+python tools/validate_independent_workflow.py `
+  --author --catalog https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ `
+  --output outputs/workflow --native "C:\Program Files\KiCad\10.0\bin\kicad-cli.exe"
+```
+
+It runs authoring, netlist, ERC, parity, constraints, DRC, native export, fill,
+final parity and final DRC without KiCad, then runs native ERC and DRC as
+separate gates. Native execution failures, missing reports and unexpected
+violations fail the acceptance result.
 
 Schematic and board documents carry the default KiCad drawing-sheet reservation
 for A4, A3 and A2. Page-layout findings use `SCH-PAGE-FRAME` for content outside
@@ -442,7 +463,7 @@ The review engine is not an electrical design authority or a symbol/footprint cr
 ## Deferred
 
 - An MCP wrapper exposing the review and spatial commands as tools.
-- PCB copper connectivity, zone-fill awareness and standalone DRC; additional schematic rules only when a measured gap justifies them.
+- Advanced HDI, flex, castellation, backdrilling and panelization rules; additional schematic rules only when a measured gap justifies them.
 - A repeatable AI-agent benchmark across native, text-review and probe workflows.
 - Broader native-rule association on designs with custom UUIDs.
 
@@ -451,13 +472,18 @@ The review engine is not an electrical design authority or a symbol/footprint cr
 - Standalone `scene-erc-v2` connectivity and ERC are available via `erc`;
   documented exclusions, intentional policy differences and unsupported
   constructs are listed in [docs/STANDALONE-ERC.md](docs/STANDALONE-ERC.md).
-  It does not replace full KiCad ERC or cover PCB copper connectivity.
+  It does not replace full native ERC. PCB copper connectivity and DRC are
+  available through `drc`, `parity` and `fill`.
 - Schematic symbol rotation is not supported by `probe`; symbol translation
   and field rotation are validated against native reloads.
 - `space` is a bounded exhaustive grid search. It evaluates all candidate
   cells before ranking, so a dense board can take a few seconds; the reported
   time is recorded in `BENCHMARK.md`.
-- No zone fill, thermal or return-path analysis.
+- Zone fill, thermal relief, priority, minimum width and island policies are
+  implemented for the documented rigid-PCB scope. Advanced fabrication and
+  return-path analysis are deferred.
+- Geometry within 0.005 mm of a clearance threshold is reported as a near miss,
+  not as a definitive finding. Tessellated arcs carry a 0.001 mm bound.
 - Outline fonts and custom fonts fall back to approximate metrics.
 - Text on arcs and arbitrary angles uses the same glyph metrics but a
   conservative bounding box.

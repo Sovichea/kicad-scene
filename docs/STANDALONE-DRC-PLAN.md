@@ -1,10 +1,12 @@
 # Standalone PCB verification plan
 
 Status: standalone DRC, thermal/priority zone filling, serialization, freshness,
-manufacturer precedence, shared authoring constraints and independent workflow
-acceptance are implemented. Remaining work is limited to documented external
-corpus differences and native footprint-library placeholders. A checked item
-means the behavior is implemented and tested, not merely planned.
+manufacturer precedence, shared authoring constraints, complete native footprint
+and symbol export and the authored independent workflow are implemented. The
+earlier StickHub short and complex-hierarchy clearance discrepancies were
+resolved as geometry bugs. Remaining work is limited to explicitly documented
+advanced fabrication scope. A checked item means the behavior is implemented
+and tested, not merely planned.
 
 ## Baseline
 
@@ -70,6 +72,10 @@ means the behavior is implemented and tested, not merely planned.
 - [x] Native DRC differential matrix across supported families
 - [x] External KiCad corpus with recorded discrepancies
 - [x] Complete independent buck workflow with native acceptance
+- [x] Complete footprint and symbol preservation during native export
+- [x] Routed compact-radio acceptance with through-hole and thermal via rules
+- [x] Pad rotation, drill-offset and custom-anchor geometry correction
+- [x] Stale constraint-bundle fingerprint detection
 - [x] Phase timing and peak-memory measurement
 
 ## Deferred or explicit unsupported scope
@@ -99,29 +105,37 @@ means the behavior is implemented and tested, not merely planned.
 | `b07db45` | native PCB export | internal board to editable KiCad project |
 | `f255ef0` | zone fill regression coverage | thermal, priority, width, serialization and freshness |
 | `69d194d` | expanded validation | native matrix, external corpus and independent workflow |
+| `8713f6a` | geometry and connectivity correction | pad angles, drill offsets, zone width connectivity and stale constraints |
+| `d8244a6` | complete native artifacts | full footprints, project symbols, authored workflow and native gates |
 
 ## Measured acceptance
 
-- Full suite: 265 passed, 12 subtests.
+- Full suite: 278 passed, 12 subtests.
 - BRD4270B project DRC: clean, 212 pads, 463 tracks, 80 vias, 0 opens,
   0 shorts.
 - BRD4270B with built-in JLCPCB 4-layer profile: clean.
 - Buck converter with built-in JLCPCB profile: clean.
-- Compact radio: parity clean, placement-only board with 47 open nets and 4
-  profile-relative hole-size findings, reported without weakening rules.
+- Routed compact radio: 219 pads, 331 tracks, 113 vias, 0 opens, 0 shorts,
+  clean manufacturer-aware DRC, zone fill clean, parity clean.
+- Placement compact radio: 47 opens and 4 hole-size findings, retained only as
+  a placement artifact.
 - DRC threshold and defect injection: 28 of 28 cases as expected.
 - Native DRC matrix: 15 of 15 cases agree on normalized family.
 - Zone fill: generated fill matches stored native fill at IoU 0.9998 to 0.9999;
-  refilled BRD4270B DRC is clean.
+  refilled BRD4270B DRC is clean. Minimum-width and island splits are checked
+  against the full same-net copper network.
 - Native serialization: BRD4270B loads with 0 unconnected items and one
   advisory copper-sliver warning.
 - Manufacturer archive: 115 profiles, 49 stackups, 16 rule families, 3553 rule
-  records, 1678 supported conditions, 0 unsupported conditions.
-- Independent buck workflow: netlist, ERC, parity, constraints, DRC, export and
-  fill pass without KiCad; native DRC has 0 unconnected items and 14 generated
-  footprint-library warnings.
-- External corpus: microwave, ecc83 and pic_programmer accepted; complex
-  hierarchy and StickHub record conservative clearance differences; One-Air-Max
-  broadly agrees; tinytapeout reports an open outline and is incomplete.
+  records, 1678 supported conditions, 0 unsupported conditions. The archive
+  contains no assertion records; a future assertion would be reported as an
+  unsupported constraint rather than counted as evaluated.
+- Complete authored buck workflow: native ERC 0 violations, native DRC 0
+  unconnected and only advisory silk warnings, final parity and DRC clean.
+- Native export: complete footprints and project-local symbol libraries;
+  original footprint identities preserved; no pad-only fallback for authored
+  boards.
+- External corpus: microwave, ecc83, pic_programmer, complex_hierarchy and
+  StickHub all standalone-clean and consistent with native supported checks.
 - Parity: 61 components and 69 nets on BRD4270B, 14 and 8 on buck, 56 and 65
-  on compact radio, all clean.
+  on routed compact radio, all clean.

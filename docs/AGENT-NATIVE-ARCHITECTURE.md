@@ -1,6 +1,6 @@
 # Agent-native electronic design architecture
 
-Status: active mainline development. Schematic authoring and the published V1 compressed catalog are implemented. The shared scene renderer and PCB composition primitives pass the standalone buck-converter geometry benchmark. Standalone netlist, ERC, connectivity, parity, thermal zone fill, DRC, native export and shared authoring constraints pass on the bundled demos, with native KiCad used as an optional differential oracle. Native KiCad accepts the exported buck workflow with zero unconnected items. Full library-footprint export and general routing remain unfinished.
+Status: active mainline development. Schematic authoring and the published V1 compressed catalog are implemented. The shared scene renderer and PCB composition primitives pass the standalone buck-converter geometry benchmark. Standalone netlist, ERC, connectivity, parity, thermal zone fill, DRC, complete native footprint and symbol export, and shared authoring constraints pass on the bundled demos, with native KiCad used as an optional differential oracle. Native KiCad accepts the authored buck workflow with zero unconnected items and a clean ERC. Routed compact-radio geometry is also accepted by standalone DRC; general-purpose autorouting remains experimental.
 
 ## Goal and ownership
 

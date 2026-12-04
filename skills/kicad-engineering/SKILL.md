@@ -7,6 +7,15 @@ description: Design, inspect, modify and verify KiCad schematics, PCB layouts, s
 
 Use native KiCad files as the authority. kicad-scene review commands are non-destructive; explicit netlist, erc, parity, drc, fill, constraints and export-native commands provide standalone checks and generated artifacts. It is not an electrical, signal-integrity, thermal or electromagnetic solver. Never claim that passing ERC/DRC proves circuit function, signal integrity, thermal safety, EMC compliance or manufacturing readiness.
 
+## Standalone capability map
+
+- `netlist`, `erc`, `parity`, `drc`, `fill` and `export-native` run without KiCad.
+- `constraints` writes the same resolved rules used by DRC; add `--check bundle.json` and treat exit code 3 as stale.
+- `export-native` preserves recorded native footprints and schematic symbols, writes project-local libraries and tables, and fails when a definition is missing. Do not request `--allow-placeholder-footprints` for production work.
+- `fill` enforces thermal, priority, minimum width, island and connectivity rules; `--require-current-zones` rejects missing or stale evidence.
+- The reproducible end-to-end gate is `tools/validate_independent_workflow.py --author --catalog <catalog> --output <dir> --native <kicad-cli>`. Native execution errors, missing reports and unexpected native violations fail it.
+- Native advisory silkscreen and copper-sliver warnings are reported separately. Do not turn them into a clean claim.
+
 ## Workflow
 
 1. Establish requirements and obtain exact device datasheets, package land patterns, hardware design guides, interface specifications, reference designs and fabricator stackup/rules. Record missing evidence rather than inventing specifications.

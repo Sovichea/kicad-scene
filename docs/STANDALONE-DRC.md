@@ -78,6 +78,7 @@ kicad-scene export-native board.json -o project.kicad_pcb `
 # resolved constraints for placement and routing candidates
 kicad-scene constraints project.kicad_pro --manufacturer jlcpcb `
   --profile fr4-4l-o1-i0.5-standard-color-routed -o constraints.json
+kicad-scene constraints project.kicad_pro --check constraints.json
 ```
 
 Exit codes follow the existing contracts:
@@ -150,6 +151,14 @@ rules. The JavaScript `Board` accepts the same bundle and rejects tracks, vias
 and placements below the resolved limits. The routing experiment adapter uses
 the same bundle, so a route valid under a standard profile can be rejected
 under a stricter profile before final DRC.
+
+Each bundle carries a deterministic fingerprint over the board rules, net
+classes, manufacturer profile, dataset version, stackup and resolved rule list.
+`kicad-scene constraints ... --check bundle.json` returns exit code 3 when the
+saved bundle is stale. Authored `pcb-geometry/1` boards may record the
+fingerprint; final DRC reports `constraints_freshness: stale` and marks the
+analysis incomplete if the current project or manufacturer configuration no
+longer matches.
 
 ## Supported rules
 
@@ -243,8 +252,13 @@ Explicit limitations:
   behavior is not guaranteed to match exactly.
 - Polygon holes are serialized with deterministic narrow slits. Native KiCad
   may report one advisory copper-sliver warning on a complex board.
-- Minimum width uses a geometric opening. Connectivity is checked and the
-  original fill is retained if opening would disconnect a pad.
+- Minimum width uses a geometric opening. Connectivity is checked across the
+  full same-net copper network. If the opening would split required pads, a
+  `ZONE-MIN-WIDTH` finding is emitted and the connected fill is retained. The
+  zone is not reported as clean while that conflict remains.
+- Undersized thermal spokes are widened to the zone minimum width before the
+  width pass. Island removal is likewise reverted if it would split connected
+  pads.
 
 Measured against stored native fills on BRD4270B, intersection-over-union is
 0.9998 on F.Cu, 0.9999 on B.Cu, 0.9999 on In1.Cu and 0.9999 on In2.Cu. The
@@ -257,17 +271,32 @@ copper-sliver warning from the serialization slit.
 `kicad-scene export-native` writes a native `.kicad_pcb` from a
 `pcb-geometry/1` board. It exports pads, tracks, vias, zone outlines and
 generated fills, keepouts, outline, net table and optional schematic and
-project files. Footprints are pad-only generated placeholders, not recovered
-library footprints. Native KiCad opens the result and reports no unconnected
-items; library-footprint mismatch warnings are expected until the generated
-placeholders are replaced or linked to project libraries.
+project files.
 
-The buck-converter independent workflow uses the authored schematic and board,
-runs netlist, ERC, parity, constraint export, DRC, native export, standalone
-fill and final DRC without KiCad. Native KiCad DRC is then run once as an
-external interoperability gate. The final filled board loads with zero
-unconnected items; its only native findings are 14 library-footprint mismatch
-warnings from the generated placeholders.
+When the authored board records a native footprint definition, the exporter
+embeds that full definition: pads, drills, slots, mask and paste layers, custom
+primitives, graphics, courtyards, local zones, 3D model references and
+properties. It rewrites only placement, reference/value text, pad angles, net
+assignments and UUIDs. A hash check rejects a board whose embedded definition
+no longer matches the recorded catalog hash. Project-local `.pretty` libraries
+and an `fp-lib-table` are generated per source library, and the original
+`Library:Footprint` identity is preserved.
+
+Schematic `lib_symbols` are extracted into project-local `.kicad_sym` files
+with a matching `sym-lib-table`. This makes native ERC resolve the same symbol
+definitions that were authored instead of comparing against a newer installed
+library.
+
+If a native definition is missing, export fails by default. The
+`--allow-placeholder-footprints` flag is an explicit diagnostic fallback and
+the report lists every missing reference.
+
+The complete buck workflow starts from the pinned catalog and authored
+generator, runs netlist, ERC, parity, constraint export, DRC, native export,
+standalone fill, final parity and final DRC without KiCad. Native KiCad ERC and
+DRC are then run as separate gates. The final board loads with zero unconnected
+items, native ERC is clean, and native DRC reports only advisory silkscreen
+warnings.
 
 ## Intentional policy differences
 
@@ -290,11 +319,14 @@ Measured against KiCad 10.0.8 on the BRD4270B demo:
   observed KiCad DRC behavior.
 - Silkscreen and copper text use measured stroke-font ink boxes. Text findings
   remain bounded because mirroring and complex justification are simplified.
-- The external corpus found two unresolved conservative differences. Complex
-  hierarchy has five pad-track gaps at 0.17 mm that native KiCad does not flag.
-  StickHub has 90 apparent pad-track clearances below 0.15 mm that native KiCad
-  does not flag. Connectivity and shorts agree after copper-text exclusion. These
-  boards are reported as observed limitations, not accepted as clean.
+- The earlier external-corpus differences were traced to board pad angles and
+  drill offsets being interpreted as footprint-relative or as hole-only moves.
+  After correction, complex_hierarchy and StickHub are clean in standalone DRC
+  and agree with native KiCad on supported checks. Their native silk warnings
+  remain separate.
+- Clearance measurements within the documented 0.005 mm geometry error are
+  reported as `near_misses` rather than definitive findings. A measurement
+  outside that band is still a finding.
 - Custom mask apertures, arbitrary HDI stackups, blind and buried via approval,
   backdrilling, castellations, edge plating, press-fit, panelization, complex
   flex coverlays and the full KiCad custom-rule expression language are out of
@@ -313,6 +345,9 @@ python tools/validate_drc_corpus.py `
   --manufacturer jlcpcb `
   --profile fr4-4l-o1-i0.5-standard-color-routed `
   --output outputs/drc-corpus.json
+python tools/validate_independent_workflow.py `
+  --author --catalog https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ `
+  --output outputs/workflow --native "C:\Program Files\KiCad\10.0\bin\kicad-cli.exe"
 ```
 
 Measured on Windows, Python 3.12.10, Shapely 2.2.0 and KiCad 10.0.8:
@@ -323,12 +358,13 @@ Measured on Windows, Python 3.12.10, Shapely 2.2.0 and KiCad 10.0.8:
 | BRD4270B with `--refill-zones` | clean, 0 findings, IoU 0.9998 to 0.9999 |
 | BRD4270B with built-in JLCPCB 4-layer profile | clean |
 | buck converter with JLCPCB profile | clean, 44 pads, 41 tracks, 9 vias |
-| compact radio with JLCPCB profile | placement-only, 47 open nets and 4 hole-size findings |
+| routed compact radio with JLCPCB profile | clean, 219 pads, 331 tracks, 113 vias, 0 opens, 0 shorts |
+| placement compact radio | 47 open nets and 4 hole-size findings, retained as placement artifact |
 | DRC threshold and defect cases | 28 of 28 detected as expected |
 | native DRC matrix | 15 of 15 cases agree on normalized family |
 | generated fill against stored fill | IoU 0.9998 to 0.9999 |
 | selected corpus (BRD4270B and buck) | 2 boards, 0 findings, pass |
-| independent buck workflow | pass; native DRC 0 unconnected, 14 library warnings |
+| complete authored buck workflow | pass; native ERC 0, native DRC 0 unconnected, 10 advisory silk warnings |
 
 Parity results:
 
@@ -336,7 +372,7 @@ Parity results:
 | --- | ---: | ---: | ---: | --- |
 | BRD4270B | 61 | 204 | 69 | clean |
 | buck converter | 14 | 35 | 8 | clean |
-| compact radio | 56 | 206 | 65 | clean |
+| routed compact radio | 56 | 206 | 65 | clean |
 
 Native DRC matrix cases: baseline, track width, via drill, via annular ring,
 clearance, hole-to-hole, hole-to-copper, copper-to-edge, PTH drill, slot,
@@ -349,13 +385,15 @@ External corpus, 2026-12-04:
 | microwave | 2 | 8 | 0 | 0 | clean | 24 library warnings | accepted geometry |
 | ecc83-pp_v2 | 2 | 34 | 53 | 0 | clean | clean | accepted |
 | pic_programmer | 2 | 247 | 370 | 6 | clean | clean | accepted |
-| complex_hierarchy | 2 | 165 | 365 | 0 | 5 clearance | 5 silk warnings | observed difference |
-| StickHub | 2 | 274 | 1293 | 87 | 90 clearance plus 1 short | clean | observed difference |
-| One-Air-Max | 4 | 655 | 1654 | 410 | 458 | 478 | broad agreement, not accepted |
-| tinytapeout-demo | 4 | 753 | 2143 | 405 | 91 plus open outline | 742 | incomplete |
+| complex_hierarchy | 2 | 165 | 365 | 0 | clean | 5 silk warnings | accepted geometry |
+| StickHub | 2 | 274 | 1293 | 87 | clean | clean | accepted geometry |
+| One-Air-Max | 4 | 655 | 1654 | 410 | 458 | 478 | historical, not revalidated |
+| tinytapeout-demo | 4 | 753 | 2143 | 405 | 91 plus open outline | 742 | historical, incomplete |
 
-The StickHub short is caused by conservative pad-track geometry and is recorded
-as an unresolved discrepancy. The board is not presented as clean.
+The StickHub short and complex-hierarchy clearance differences were caused by
+the pad-angle and drill-offset defects described above. Both boards are now
+clean in standalone DRC. One-Air-Max and tinytapeout remain historical
+observations and are not presented as accepted.
 
 Runtime with `tracemalloc` enabled: BRD4270B model 1.24 s, constraints 0.001 s,
 connectivity 0.31 s, DRC 12.6 s, zone fill 8.5 s, native serialization 5.0 s,

@@ -92,9 +92,12 @@ kicad-scene manufacturer --dataset C:\path\to\jlcpcb-kicad `
 
 The inventory reports each rule family, imported rule count, profiles using it,
 supported and unsupported records, supported conditions and unsupported
-condition examples. The supplied archive currently has 16 families and 3553
-rule records. All 1678 conditions parse with the supported subset. The
-`assertion` constraint remains unsupported and is reported explicitly.
+condition examples. The supplied archive currently has 16 families, 3553 rule
+records and 1678 conditions. All conditions parse with the supported subset and
+all 3553 records are evaluated. The archive contains no `assertion` records.
+`assertion` remains an explicitly unsupported constraint kind: if one appears
+in a future dataset it is counted as unsupported and marks verification
+incomplete instead of being reported as evaluated.
 
 ## Rule precedence
 
@@ -148,8 +151,13 @@ and marks coverage incomplete.
 `blind_via`, `buried_via`, `track`, `pad`, `through_hole` and `npth`. For
 example, the imported four-layer standard profile disallows microvias, so a
 microvia in the design produces `DRC-DISALLOW`. Other assertion strings are
-reported as unsupported and mark coverage incomplete. `assertion` rules are
-retained but not evaluated.
+reported as unsupported and mark coverage incomplete.
+
+Successful condition parsing is not the same as rule evaluation. The coverage
+totals distinguish parsed conditions, supported records, unsupported conditions
+and unsupported constraints. A profile with an unsupported constraint can
+still import structurally, but its verification is incomplete. Strict mode
+therefore fails rather than presenting the profile as fully covered.
 
 ## Stackups
 
