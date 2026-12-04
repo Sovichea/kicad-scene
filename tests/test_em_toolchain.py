@@ -30,7 +30,7 @@ def test_doctor_is_json_safe():
 def test_skill_manifest_and_install_round_trip(tmp_path):
     destination = tmp_path / "skills"
     manifest = em_toolchain.skill_manifest()
-    assert manifest["skill_count"] == 20
+    assert manifest["skill_count"] == 21
     result = em_toolchain.skills_install(destination)
     assert result["status"] == "installed"
     assert (destination / "kicad-optimizer" / "SKILL.md").is_file()

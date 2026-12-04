@@ -5,11 +5,11 @@ description: Design, inspect, modify and verify KiCad schematics, PCB layouts, s
 
 # KiCad engineering
 
-Use native KiCad files as the authority. kicad-scene review commands are non-destructive; explicit netlist, erc, parity, drc, fill, constraints and export-native commands provide standalone checks and generated artifacts. It is not an electrical, signal-integrity, thermal or electromagnetic solver. Never claim that passing ERC/DRC proves circuit function, signal integrity, thermal safety, EMC compliance or manufacturing readiness.
+Start with [kicad-scene](../kicad-scene/SKILL.md) or `kicad-scene guide start`. Existing native files are the authority for imported projects; authored intent and frozen component definitions are authoritative during new design. kicad-scene review commands are non-destructive; explicit netlist, erc, parity, drc, fill, constraints and export-native commands provide standalone checks and generated artifacts. It is not an electrical, signal-integrity, thermal or electromagnetic solver. Never claim that passing ERC/DRC proves circuit function, signal integrity, thermal safety, EMC compliance or manufacturing readiness.
 
 ## Standalone capability map
 
-- `netlist`, `erc`, `parity`, `drc`, `fill` and `export-native` run without KiCad.
+- `netlist`, `erc`, `parity`, `drc`, `route`, `fill` and `export-native` run without KiCad.
 - `constraints` writes the same resolved rules used by DRC; add `--check bundle.json` and treat exit code 3 as stale.
 - `export-native` preserves recorded native footprints and schematic symbols, writes project-local libraries and tables, and fails when a definition is missing. Do not request `--allow-placeholder-footprints` for production work.
 - `fill` enforces thermal, priority, minimum width, island and connectivity rules; `--require-current-zones` rejects missing or stale evidence.
@@ -19,12 +19,12 @@ Use native KiCad files as the authority. kicad-scene review commands are non-des
 ## Workflow
 
 1. Establish requirements and obtain exact device datasheets, package land patterns, hardware design guides, interface specifications, reference designs and fabricator stackup/rules. Record missing evidence rather than inventing specifications.
-2. Discover available Python, kicad-scene and KiCad CLI/authoring capabilities. Run installed tools' help/version commands; do not assume a setup manager exists. Reuse compatible tools; obtain permission for system-wide installation. Core scene review works without KiCad; native verification needs KiCad. Author with the installed KiCad native writer; check `kicad-cli version` before creating or converting files, run the native upgrade command for generated schematics or symbol libraries, and verify the resulting format. Use a separate working copy when the project is open or locked, and after a format-only conversion reopen the project and confirm that exported connectivity is unchanged.
+2. Discover installed tools with `kicad-scene capabilities --format json` and command help. Use the compatible checkout's JavaScript authoring APIs and standalone Python engines. Obtain permission for system-wide installation. Native KiCad is an optional independent verification or explicit format-conversion tool, not required for supported standalone authoring. Use a separate working copy when the project is open or locked, and after a format-only conversion reopen the project and confirm that exported connectivity is unchanged.
 3. Resolve the intended project; record baseline scene and native findings before edits. Read the index/findings and targeted zoom rather than dumping full scene JSON. Read raw native objects where required to understand actual connectivity, stackup, fills or settings.
 4. For PCB work, read [design intent, stackup and placement](references/pcb/foundation.md) first. Classify nets and current loops before placement. Select applicable references below; multiple classes may apply to the same net.
 5. Establish fixed mechanical positions, reference layers, power domains, keepouts, interface budgets and critical topology. Place functional clusters by actual pins and return paths, not footprint centers. Route critical nets first. Evaluate candidate locations with nearest/distance/space and supported probe operations where useful. Check documented command arguments and limitations; don't assume a hypothetical move preserves connectivity.
-6. Apply targeted native edits or use appropriate KiCad authoring APIs. Preserve unrelated objects and constraints. Refill zones and rebuild the scene after actual edits.
-7. Compare baseline and final scenes with review, inspect relevant geometry and use suggest only for supported geometric defects. Independently run applicable native ERC/DRC including unconnected and schematic-parity findings. Review electrical design, SI/PI/EMC, mechanical and assembly requirements separately. Use selective render/STEP inspection if geometric or physical uncertainty remains.
+6. Apply supported scoped edits or use kicad-scene authoring and routing APIs. Preserve unrelated objects and constraints. Refill zones and rebuild the scene after actual edits.
+7. Compare baseline and final scenes with review, inspect relevant geometry and use suggest only for supported geometric defects. Run standalone ERC, parity, DRC and current-zone checks; independently run native checks when available or required and record their separate status. Review electrical design, SI/PI/EMC, mechanical and assembly requirements separately. Use selective render/STEP inspection if geometric or physical uncertainty remains.
 8. Report changes, design intent, sources, constraints, observed findings, calculations/simulations, pending checks and limitations. Never silently waive a requirement, change manufacturing rules to clear DRC, or fix unrelated baseline defects without scope justification.
 
 ## Electromechanical workflow
@@ -51,7 +51,7 @@ A geometric proxy (distance, loop area, route length) is not a measurement of im
 
 This skill coordinates a suite of 19 independently discoverable specialist skills. Load only those applicable to the actual task, then read their linked references on demand. When all skills are installed side by side, use the following local paths; if a specialist is unavailable, use the compact references above and obtain authoritative device guidance.
 
-- [kicad-optimizer](../kicad-optimizer/SKILL.md): Control the optional experimental optimizer using explicit intent and audited candidate negotiation.
+- [kicad-optimizer](../kicad-optimizer/SKILL.md): Use bounded production routing and supported experimental optimizer operations with explicit intent and audited candidate negotiation.
 - [kicad-schematic](../kicad-schematic/SKILL.md): Design electronic circuit architecture and native KiCad schematics; use for requirements, power tree, component selection, interfaces, symbols, netlists, ERC and schematic-to-PCB parity.
 - [kicad-library](../kicad-library/SKILL.md): Create, inspect and validate KiCad symbols, footprints and project libraries; use for pin maps, package land patterns, pad numbering, paste, mask, courtyard and 3D fit.
 - [kicad-layout](../kicad-layout/SKILL.md): Plan and review PCB stackup, component placement, copper routing, reference planes, fanout, vias and autorouting; use for actual KiCad board geometry and physical placement changes.

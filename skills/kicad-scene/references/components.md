@@ -1,0 +1,27 @@
+# Component selection and catalog discovery
+
+Use the exact MPN, datasheet, electrical pin functions and package land
+pattern. A matching library name is not proof of electrical compatibility.
+
+The public pinned KiCad 10.0.8 catalog is
+https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ .
+Access is optional and must be verified; local catalog roots also work.
+
+To compile a local library:
+```sh
+kicad-scene library build --symbols /path/to/symbols --footprints /path/to/footprints --output outputs/catalog --source-version local-pinned
+kicad-scene library verify outputs/catalog
+```
+Use the compatible checkout's packages/authoring/catalog-node.mjs
+openCatalogSource and catalog-search.mjs createSearch APIs (read its README).
+Search the metadata index with small paginated queries, shortlist IDs, then
+retrieve selected symbol/footprint objects and check hashes and pin-pad
+mapping. The catalog pair operation checks numbered pad parity, not device
+suitability. Do not dump the full index or geometry into context. Preserve
+source/version/hash, local overrides and complete native definitions.
+
+For custom components, use the exact datasheet and package drawing, create
+project-local native definitions and compile/verify them. Check multi-unit
+pins, electrical types, mechanical and thermal pads, mask/paste and package
+orientation. Respect upstream licenses and project-local library attribution.
+Read the [library specialist](../../kicad-library/SKILL.md) for domain guidance.

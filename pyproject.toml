@@ -33,11 +33,13 @@ dev = ["pytest>=8", "build>=1.2", "brotli>=1.1"]
 # explicit capability marker and keeps the documented install command stable.
 routing = ["numpy>=1.26,<3"]
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.setuptools]
+packages = ["kicad_scene", "kicad_scene.routing", "kicad_scene_skills"]
+package-dir = {"" = "src", "kicad_scene_skills" = "skills"}
 
 [tool.setuptools.package-data]
 kicad_scene = ["data/*.json", "routing/*.cpp"]
+kicad_scene_skills = ["*.md", "*/*.md", "*/references/*.md", "*/references/*/*.md", "*/references/*/*/*.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -19,7 +19,7 @@ Keep the Python package `kicad_scene` and CLI backward compatible while extracti
 | Native | Existing `native.py` verification and experimental native exporter | Native import/export adapters and headless verification; core remains independently usable |
 | Verification | `pcb_model.py`, `pcb_connectivity.py`, `parity.py`, `constraints.py`, `manufacturer.py`, `zone_fill.py`, `fill_io.py`, `drc.py`, `constraint_bundle.py`, `authoring_constraints.py`, `pcb_export.py`; standalone netlist, physical copper, zone fill, DRC, shared authoring constraints and native export | Canonical geometry and versioned rule data; KiCad is an optional differential oracle, never a runtime requirement |
 | Viewer | `packages/renderer/`, library and scene SVG previews | Consume versioned data; pure TypeScript/ES module, no runtime dependencies, does not own geometry or electrical decisions |
-| Skills | `skills/`, current 20-skill experiment suite | Discover actual capabilities and supply intent; distinguish demonstrated from planned |
+| Skills | `skills/`, 21-skill suite, master entry point and installed workflow guides | Discover actual capabilities and supply intent; distinguish demonstrated from planned |
 
 Shared schema evolution belongs under `schemas/`. Existing `kicad-scene/2` snapshots and experimental `pcb-geometry/1` are not silently changed. The first library-object contract is an authoring-oriented projection with original native definitions; its geometry includes all symbol units/styles and pad options, rather than pretending the existing first-unit review projection is lossless. The browser renderer consumes library-object/1 directly without changing the preservation layer. Future adapters can render `kicad-scene/2` views and complete design scenes.
 
@@ -30,6 +30,10 @@ Shared schema evolution belongs under `schemas/`. Existing `kicad-scene/2` snaps
 - No pre-rendered SVG collection: retrieve only visible or selected component records and render them on demand with the small browser module. The host UI owns virtualization, fetch concurrency and caching. See [renderer](../packages/renderer/README.md).
 - The static HTTP interface is a directed tree of manifest, category indexes, per-library indexes and individual object JSON. An agent retrieves lists, decides which objects are relevant, then requests full records. The browser uses the same resources; no server-side search service.
 - Local paths and alternate catalog roots remain supported. Generated data is ignored by Git under `outputs/`.
+
+## Agent onboarding
+
+Use the master skill and installed discovery command before selecting specialist references. See [Agent onboarding](AGENT-ONBOARDING.md). The skill tree is shipped in the wheel; JavaScript authoring still requires a compatible checkout. Discoverability and deterministic smoke tests do not establish model efficiency.
 
 ## Development stages and gates
 

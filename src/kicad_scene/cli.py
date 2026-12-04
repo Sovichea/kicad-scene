@@ -1385,6 +1385,8 @@ def build_parser() -> argparse.ArgumentParser:
     layout.set_defaults(func=cmd_layout)
 
     library_mod.add_parser(sub)
+    from . import onboarding
+    onboarding.add_parsers(sub)
 
     return parser
 

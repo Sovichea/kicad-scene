@@ -1,0 +1,55 @@
+---
+name: kicad-scene
+description: Use kicad-scene for agent-native electronic design, catalog discovery, schematic composition, PCB placement, bounded routing, manufacturer-aware verification, zone filling and native export. Start here for a new or existing PCB project.
+---
+
+# kicad-scene
+
+Start with `kicad-scene capabilities --format json` and the applicable
+`kicad-scene guide <topic>`. Discover actual installed commands with
+`<command> --help`. If using an older release without discovery, read its
+README and command help instead. Do not assume the Python wheel contains
+JavaScript authoring modules: use a compatible checkout and Node for authoring.
+Native KiCad is optional for supported standalone computation.
+
+## Choose the task
+
+| Task | Guide | Specialist |
+| --- | --- | --- |
+| New design, placement | [design](references/design.md) | [schematic](../kicad-schematic/SKILL.md), [layout](../kicad-layout/SKILL.md) |
+| Existing design or scoped review | [modify](references/modify.md) | [engineering](../kicad-engineering/SKILL.md) |
+| Component selection | [components](references/components.md) | [library](../kicad-library/SKILL.md) |
+| Routing and repair | [routing](references/routing.md) | [layout](../kicad-layout/SKILL.md), [optimizer](../kicad-optimizer/SKILL.md) |
+| ERC, DRC, parity, constraints | [verification](references/verification.md) | [manufacturing](../kicad-manufacturing/SKILL.md) |
+| Zone filling and native delivery | [delivery](references/delivery.md) | [manufacturing](../kicad-manufacturing/SKILL.md) |
+
+Load relevant electrical specialists only when the task needs them: [power](../kicad-power/SKILL.md),
+[analog](../kicad-analog/SKILL.md), [RF](../kicad-rf/SKILL.md),
+[SI](../kicad-si/SKILL.md), [PI](../kicad-pi/SKILL.md),
+[EMC](../kicad-emc/SKILL.md), [thermal](../kicad-thermal/SKILL.md),
+[simulation](../kicad-simulation/SKILL.md). The engineering coordinator links
+mechanical specialties. Do not load every reference or all catalog geometry.
+
+## Work in a bounded feedback loop
+
+1. Identify the project, exact component definitions, requirements, baseline
+   and accepted scope. Preserve the original design; obtain user approval for
+   changes to requirements, protected geometry or manufacturing options.
+2. Retrieve compact findings, netlist subsets, selected objects and local
+   geometry. Save full JSON on disk, not in model context. Use build/index,
+   lint, zoom, nearest, distance, space and review as appropriate.
+3. Express intent explicitly: net/pin identities, positions, constraints,
+   allowed layers, route budgets and fixed objects. Use the deterministic
+   authoring and routing interfaces rather than inventing geometry from names.
+4. Evaluate a candidate on a separate artifact. Compare against the immutable
+   baseline and check electrical connectivity as well as visual geometry.
+5. Accept only when required checks completed within declared scope. Revise
+   or report blocked/incomplete; do not silently weaken a rule or use
+   `--no-verify`, `--allow-partial` or placeholder footprints as production shortcuts.
+6. Export complete native files, verify the final serialized artifact, and
+   record remaining engineering checks. A clean ERC/DRC is not proof of
+   electrical function, SI/PI, thermal, EMC or fabrication acceptance.
+
+Stop when the requested design task is complete or a bounded search is
+exhausted. Report the actual evidence, unresolved items and artifact paths.
+Do not invent a capability, numerical limit, simulation, or native test result.

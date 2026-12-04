@@ -88,6 +88,8 @@ jobs:
           assert any(name.endswith("kicad_scene/data/font_metrics.json") for name in names), names
           assert any("licenses/LICENSE" in name for name in names), names
           assert any(name.endswith("kicad_scene/routing/corridor.cpp") for name in names), names
+          assert any(name.endswith("kicad_scene_skills/kicad-scene/SKILL.md") for name in names), names
+          assert any(name.endswith("kicad_scene_skills/kicad-scene/references/design.md") for name in names), names
           print(f"{wheel}: {len(names)} packaged files")
           PY
       - name: Install into a clean environment
@@ -103,6 +105,10 @@ jobs:
           wheel-venv/bin/python -m kicad_scene lint demo/brd4270b/brd4270b.kicad_pro --no-fail
           wheel-venv/bin/python -m kicad_scene nearest demo/brd4270b/brd4270b.kicad_pcb --ref C12 --layer F.Cu --limit 5
           cd "$RUNNER_TEMP"
+          "$GITHUB_WORKSPACE/wheel-venv/bin/python" -m kicad_scene capabilities --format json
+          "$GITHUB_WORKSPACE/wheel-venv/bin/python" -m kicad_scene guide start
+          "$GITHUB_WORKSPACE/wheel-venv/bin/python" -m kicad_scene skills export --destination "$RUNNER_TEMP/exported-agent-skills"
+          test -f "$RUNNER_TEMP/exported-agent-skills/kicad-scene/SKILL.md"
           "$GITHUB_WORKSPACE/wheel-venv/bin/python" -m kicad_scene route "$GITHUB_WORKSPACE/tests/fixtures/routing/generic_fixture.json" --intent "$GITHUB_WORKSPACE/tests/fixtures/routing/generic_intent.json" -o routed.json --report report.json --format json --no-verify
           "$GITHUB_WORKSPACE/wheel-venv/bin/python" -c "import json,pathlib; d=json.loads(pathlib.Path('report.json').read_text()); assert d['status']=='accepted'"
           cd "$GITHUB_WORKSPACE"

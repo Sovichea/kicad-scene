@@ -40,7 +40,7 @@ index) and an authoring-token estimate.
 
 ```powershell
 pip install .
-pip install ".[routing]"   # adds NumPy and the bounded routing capability
+pip install ".[routing]"   # explicit routing capability marker
 kicad-scene --help
 ```
 
@@ -49,7 +49,6 @@ Or install a built wheel without KiCad:
 ```powershell
 python -m build --wheel
 pip install dist/kicad_scene-0.1.0-py3-none-any.whl
-pip install numpy   # only for routing
 ```
 
 Runtime dependencies: Python 3.10 to 3.13, Shapely 2 and NumPy. NumPy is
@@ -60,6 +59,24 @@ fallback keeps routing usable otherwise. KiCad is only needed by the native
 verification command and the optional differential validation tools. The
 package includes the measured stroke-font metrics under
 `kicad_scene/data/font_metrics.json`.
+
+## AI-agent onboarding
+
+Start with [the master skill](skills/kicad-scene/SKILL.md) or the installed CLI:
+
+```sh
+kicad-scene capabilities --format json
+kicad-scene guide start
+kicad-scene guide design
+kicad-scene skills export --destination /path/to/client/skills
+```
+
+The wheel includes the skill suite and workflow recipes. Export refuses to
+replace differing files; client activation is separate. JavaScript authoring
+requires a compatible checkout and Node. See [Agent onboarding](docs/AGENT-ONBOARDING.md)
+for installation, project instructions, discovery limitations and the held-out
+agent evaluation protocol. Use `--repo PATH` for checkout discovery and
+`--probe-routing` only when a native kernel probe/build is desired.
 
 ## License
 

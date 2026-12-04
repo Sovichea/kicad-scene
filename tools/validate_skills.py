@@ -6,6 +6,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / "skills"
 EXPECTED = {
+    "kicad-scene": 0,
     "kicad-engineering": 0,
     "kicad-optimizer": 6,
     "kicad-schematic": 16,
@@ -46,7 +47,7 @@ def main():
             desc = re.search(r"^description: (.+)$", m.group(1), re.M)
             if not desc or not 1 <= len(desc.group(1)) <= 1024:
                 errors.append(f"invalid description: {skill}")
-        if name != "kicad-engineering":
+        if name not in {"kicad-engineering", "kicad-scene"}:
             refs = sorted((directory / "references").glob("*/*.md"))
             topics = [p for p in refs if p.name != "index.md"]
             indexes += len(refs) - len(topics)
