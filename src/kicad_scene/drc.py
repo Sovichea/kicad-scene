@@ -81,9 +81,11 @@ def _context(obj, resolver, layer=None, other=None) -> dict:
         else:
             layers = []
         if kind is None:
-            if hasattr(item, "pad_type"):
+            if isinstance(item, pcb_model.Pad) or hasattr(item, "pad_type"):
                 kind = "pad"
-            elif hasattr(item, "layer"):
+            elif isinstance(item, pcb_model.Via):
+                kind = "via"
+            elif isinstance(item, pcb_model.Track) or hasattr(item, "layer"):
                 kind = "track"
             else:
                 kind = "object"
@@ -580,7 +582,12 @@ def _check_disallow(board, resolver, builder):
             item_layers = list(getattr(item, "layers", ())) or [getattr(item, "layer", "")]
             item_kind = getattr(item, "kind", None)
             if item_kind is None:
-                item_kind = "pad" if isinstance(item, pcb_model.Pad) else "track"
+                if isinstance(item, pcb_model.Pad):
+                    item_kind = "pad"
+                elif isinstance(item, pcb_model.Via):
+                    item_kind = "via"
+                else:
+                    item_kind = "track"
             layer = item_layers[0] if item_layers else None
             if not resolver.applies(rule, layer, _context(item, resolver, layer)):
                 continue
