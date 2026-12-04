@@ -128,7 +128,7 @@ constraint and is used.
 | `DRC-VIA-DIAMETER` | `via_diameter` | `via_diameter` | error |
 | `DRC-VIA-DRILL` | `via_drill` | `drill_out_of_range` | error |
 | `DRC-VIA-ANNULAR` | `via_ring` | `annular_width` | error |
-| `DRC-HOLE-SIZE` | `pth_drill`, `npth_drill`, `slot` | `drill_out_of_range` | error |
+| `DRC-HOLE-SIZE` | `pth_drill`, `npth_drill`, `slot`, `npth_slot` | `drill_out_of_range` | error |
 | `DRC-PTH-ANNULAR` | `pth_ring` | `annular_width` | error |
 | `DRC-HOLE-HOLE` | `hole_to_hole` | `hole_to_hole` | warning |
 | `DRC-HOLE-COPPER` | `hole_clearance` | `hole_clearance` | error |

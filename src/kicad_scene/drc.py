@@ -723,10 +723,17 @@ def _required_coverage(board, resolver, builder):
         ])
     plated = any(pad.plated and pad.drill_mm > 0 for pad in board.pads)
     npth = any(pad.pad_type == "np_thru_hole" and pad.drill_mm > 0 for pad in board.pads)
+    plated_slots = any(pad.plated and pad.drill_mm > 0 and _is_slot(pad) for pad in board.pads)
+    npth_slots = any(pad.pad_type == "np_thru_hole" and pad.drill_mm > 0 and _is_slot(pad)
+                     for pad in board.pads)
     if plated:
         requirements.extend([("pth_drill", "plated hole size"), ("pth_ring", "plated annular ring")])
     if npth:
         requirements.append(("npth_drill", "non-plated hole size"))
+    if plated_slots:
+        requirements.append(("slot", "plated slot width"))
+    if npth_slots:
+        requirements.append(("npth_slot", "non-plated slot width"))
     if board.holes:
         requirements.extend([("hole_to_hole", "hole-to-hole spacing"), ("hole_clearance", "hole clearance")])
     if board.outline is not None and board.copper_objects():
