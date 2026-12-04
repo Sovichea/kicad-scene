@@ -356,17 +356,16 @@ def _check_holes(board, resolver, builder):
     holes = board.holes
     via_ids = {via.id for via in board.vias}
     pad_by_id = {pad.id: pad for pad in board.pads}
+    via_by_id = {via.id: via for via in board.vias}
     for index, hole in enumerate(holes):
-        owner = pad_by_id.get(hole.id)
-        owner_net = owner.net if owner is not None else None
+        owner = pad_by_id.get(hole.id) or via_by_id.get(hole.id)
         for other in holes[index + 1:]:
-            other_owner = pad_by_id.get(other.id)
-            other_net = other_owner.net if other_owner is not None else None
+            other_owner = pad_by_id.get(other.id) or via_by_id.get(other.id)
             context = {}
             for prefix, candidate, candidate_owner in (("A", hole, owner), ("B", other, other_owner)):
                 net = candidate_owner.net if candidate_owner is not None else None
                 context[f"{prefix}.Type"] = "Via" if candidate.id in via_ids else ("Pad" if candidate_owner is not None else "Hole")
-                context[f"{prefix}.Pad_Type"] = _pad_type(candidate_owner.pad_type) if candidate_owner is not None else ""
+                context[f"{prefix}.Pad_Type"] = _pad_type(getattr(candidate_owner, "pad_type", "")) if candidate_owner is not None else ""
                 context[f"{prefix}.Net"] = net or ""
                 context[f"{prefix}.NetClass"] = resolver.netclass_for(net)[0] if net else "Default"
                 context[f"{prefix}.Layer"] = ""
@@ -381,7 +380,7 @@ def _check_holes(board, resolver, builder):
                             measured=spacing, required=effective.value, constraint=effective)
     # Hole-to-copper excludes the owning pad/via and same-net copper.
     owner_pads = pad_by_id
-    owner_vias = {via.id: via for via in board.vias}
+    owner_vias = via_by_id
     for hole in holes:
         owner = owner_pads.get(hole.id) or owner_vias.get(hole.id)
         owner_net = getattr(owner, "net", None) if owner is not None else None
@@ -556,13 +555,28 @@ def _check_disallow(board, resolver, builder):
     builder.check("disallow")
     for rule in disallow:
         assertion = str(rule.get("assertion", "")).strip().lower()
+        through = len(board.copper_layers)
         if assertion == "micro_via":
-            items = [via for via in board.vias if len(via.layers) == 2
-                     and ("F.Cu" in via.layers or "B.Cu" in via.layers)]
-        elif assertion in ("blind_via", "buried_via", "via"):
-            items = [via for via in board.vias if len(via.layers) < len(board.copper_layers)]
-            if assertion == "via":
-                items = list(board.vias)
+            items = [
+                via for via in board.vias
+                if through > 2 and len(via.layers) == 2
+                and ("F.Cu" in via.layers or "B.Cu" in via.layers)
+            ]
+        elif assertion == "blind_via":
+            items = [
+                via for via in board.vias
+                if len(via.layers) < through
+                and ("F.Cu" in via.layers or "B.Cu" in via.layers)
+                and not (len(via.layers) == 2 and through > 2)
+            ]
+        elif assertion == "buried_via":
+            items = [
+                via for via in board.vias
+                if len(via.layers) < through
+                and "F.Cu" not in via.layers and "B.Cu" not in via.layers
+            ]
+        elif assertion == "via":
+            items = list(board.vias)
         elif assertion == "track":
             items = list(board.tracks)
         elif assertion == "pad":

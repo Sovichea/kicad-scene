@@ -243,6 +243,14 @@ def test_manufacturer_disallow_rule_reports_microvias(tmp_path):
     assert "DRC-DISALLOW" in rules(report)
     assert "custom disallow" not in " ".join(report["coverage"]["unsupported"])
 
+    through_path = tmp_path / "through.json"
+    through_path.write_text(json.dumps(board_data()), encoding="utf-8")
+    (tmp_path / "through.kicad_pro").write_text(json.dumps(project), encoding="utf-8")
+    (tmp_path / "through.kicad_dru").write_text(
+        '(version 1)\n(rule "no microvia" (constraint disallow micro_via))\n', encoding="utf-8"
+    )
+    assert "DRC-DISALLOW" not in rules(drc.check(through_path))
+
 
 def test_conditional_via_rule_receives_via_context(tmp_path):
     path = write_board(tmp_path)
