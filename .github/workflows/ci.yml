@@ -38,6 +38,33 @@ jobs:
           python -m kicad_scene lint demo/brd4270b/brd4270b.kicad_pro --no-fail
           python -m kicad_scene nearest demo/brd4270b/brd4270b.kicad_pcb --ref C12 --layer F.Cu --limit 5
 
+  routing:
+    name: routing (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - name: Install routing capability
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[routing]"
+      - name: Kernel capability
+        run: python -c "from kicad_scene.routing import kernel_info; print(kernel_info())"
+      - name: Routing regressions
+        run: python -m pytest -q tests/test_routing_kernel.py tests/test_routing_transaction.py tests/test_routing_planner.py tests/test_routing_constraints.py tests/test_routing_cli.py
+      - name: Route fixture
+        run: |
+          python -m kicad_scene route tests/fixtures/routing/generic_fixture.json --intent tests/fixtures/routing/generic_intent.json -o "${{ runner.temp }}/routed.json" --report "${{ runner.temp }}/report.json" --format json --no-verify
+          python -c "import json, pathlib; p=pathlib.Path(r'${{ runner.temp }}/report.json'); d=json.loads(p.read_text()); assert d['status']=='accepted'"
+
   wheel:
     name: wheel install without KiCad
     runs-on: ubuntu-latest
@@ -60,19 +87,25 @@ jobs:
           names = zipfile.ZipFile(wheel).namelist()
           assert any(name.endswith("kicad_scene/data/font_metrics.json") for name in names), names
           assert any("licenses/LICENSE" in name for name in names), names
+          assert any(name.endswith("kicad_scene/routing/corridor.cpp") for name in names), names
           print(f"{wheel}: {len(names)} packaged files")
           PY
       - name: Install into a clean environment
         run: |
           python -m venv wheel-venv
           wheel-venv/bin/python -m pip install --upgrade pip
-          wheel-venv/bin/python -m pip install dist/*.whl
+          wheel-venv/bin/python -m pip install dist/*.whl numpy
           wheel-venv/bin/python -c "import importlib.util; assert importlib.util.find_spec('pcbnew') is None"
+          wheel-venv/bin/python -c "from kicad_scene.routing import kernel_info; print(kernel_info())"
       - name: Smoke test the wheel
         run: |
           wheel-venv/bin/python -m kicad_scene --help
           wheel-venv/bin/python -m kicad_scene lint demo/brd4270b/brd4270b.kicad_pro --no-fail
           wheel-venv/bin/python -m kicad_scene nearest demo/brd4270b/brd4270b.kicad_pcb --ref C12 --layer F.Cu --limit 5
+          cd "$RUNNER_TEMP"
+          "$GITHUB_WORKSPACE/wheel-venv/bin/python" -m kicad_scene route "$GITHUB_WORKSPACE/tests/fixtures/routing/generic_fixture.json" --intent "$GITHUB_WORKSPACE/tests/fixtures/routing/generic_intent.json" -o routed.json --report report.json --format json --no-verify
+          "$GITHUB_WORKSPACE/wheel-venv/bin/python" -c "import json,pathlib; d=json.loads(pathlib.Path('report.json').read_text()); assert d['status']=='accepted'"
+          cd "$GITHUB_WORKSPACE"
           wheel-venv/bin/python - <<'PY'
           from importlib import resources
 
