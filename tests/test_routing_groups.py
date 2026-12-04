@@ -187,3 +187,49 @@ def test_dense_group_explicit_access_anchors():
     spec["access_points"]["to"]=[21,5]
     with pytest.raises(ValueError,match="invalid group access anchors"):
         route_group(board,spec,load_kernel(prefer="python"))
+
+
+def spec_with_auxiliary():
+    board,spec=fixture()
+    board['parts'].append({'id':'P2','origin':[2,3.5],'fixed':True,'envelope':rect([1.85,3.35,2.15,3.65])})
+    board['pads'].append({'id':'P2:pad','part':'P2','pin':'1','at':[2,3.5],'net':'P','shape':rect([1.875,3.375,2.125,3.625]),'layers':['F.Cu'],'drill_mm':0,'plated':False})
+    spec['sections']=[{'layer':'F.Cu','points':[[4,5],[16,5]]}]
+    spec['escape_width_mm']=.12
+    spec['members'][0]['escapes']={'from':[[3,4.75]],'to':[]}
+    spec['members'][0]['auxiliary']=[{'from':'P2:pad','to':'P0:pad','layer':'F.Cu','width_mm':.12,'max_length_mm':1.5}]
+    spec['require_all_terminals']=True
+    return board,spec
+
+
+def test_group_explicit_escape_and_auxiliary():
+    board,spec=spec_with_auxiliary()
+    candidate,report=route_group(board,spec)
+    assert report['status']=='accepted',report
+    assert report['escape_tracks'] and len(report['auxiliary'])==1
+    assert report['skew_mm']==0
+    assert audit(candidate)['joined_links']==3
+    assert not audit(candidate)['findings']
+    assert audit_group(candidate,spec,report)['status']=='accepted'
+    broken=copy.deepcopy(candidate)
+    identifier=report['auxiliary'][0]['tracks'][0]
+    broken['tracks']=[t for t in broken['tracks'] if t['id']!=identifier]
+    assert audit_group(broken,spec,report)['status']=='blocked'
+    falsified=copy.deepcopy(report);falsified['escape_tracks']=[]
+    assert audit_group(candidate,spec,falsified)['status']=='blocked'
+
+
+def test_auxiliary_failure_rolls_back_entire_group():
+    board,spec=spec_with_auxiliary()
+    spec['members'][0]['auxiliary'][0]['max_length_mm']=1
+    candidate,report=route_group(board,spec)
+    assert report['status']=='blocked' and candidate==board
+    spec['members'][0]['auxiliary']=[]
+    candidate,report=route_group(board,spec)
+    assert report['status']=='blocked' and candidate==board
+
+
+def test_escape_width_respects_profile():
+    board,spec=spec_with_auxiliary()
+    board['constraints']={'track_width_mm':.15}
+    with pytest.raises(ValueError,match='escape width below'):
+        route_group(board,spec)

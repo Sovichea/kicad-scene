@@ -381,3 +381,52 @@ connectivity and reference-plane checks. Anchors must lie inside the board,
 be distinct, and may not be combined with explicit sections. This is
 caller-directed endpoint access, not automatic dense-package breakout or
 a guarantee of routing closure. Blocked escapes roll back the entire group.
+
+### Explicit escapes and auxiliary terminals
+
+For a dense connector or IC, a member may declare `escapes.from` and
+`escapes.to` as ordered intermediate board-mm waypoints between its actual
+pad center and its offset trunk endpoint (or vice versa). Both directions
+are ordered in the direction of routing. An optional group-level
+`escape_width_mm` applies only to these endpoint connections, including
+implicit endpoint connections when a width is specified. The actual trunk
+retains `width_mm`. Both widths must meet the active manufacturing
+constraints; choose them from the real electrical design, not to evade
+clearance. Length tuning does not alter explicit escape segments.
+
+A member may additionally specify `auxiliary`, an ordered list of local
+same-net physical pad-to-pad branches. Each branch has `from`, `to`,
+`layer`, `max_length_mm`, optional intermediate `points` and optional
+`width_mm` (default escape width). The to-pad must already be connected
+to the trunk or an earlier accepted branch. These branches are included
+in group spacing, independent copper connectivity and reference checks,
+but not trunk skew. Stub limits must be explicitly selected by the
+engineer; geometric length is not electrical delay. A failed branch
+rolls back the entire group. Set `require_all_terminals: true` to reject
+any remaining disconnected pads on group nets. No implicit routing of
+auxiliary branches or inner-layer vias is performed.
+
+```json
+{
+  "escape_width_mm": 0.15,
+  "require_all_terminals": true,
+  "members": [
+    {
+      "net": "DP",
+      "from": "J1:1:0",
+      "to": "U1:1:0",
+      "escapes": {"from": [[12, 10], [13, 11]], "to": []},
+      "auxiliary": [
+        {"from": "J1:3:2", "to": "J1:1:0", "layer": "F.Cu",
+         "points": [[11, 9], [12, 9]], "max_length_mm": 3}
+      ]
+    }
+  ]
+}
+```
+
+This is an excerpt of a group intent, not a complete one-member routing
+request. Use a complete group of at least two distinct nets and actual
+pad IDs. Group audit rechecks branch geometry against the declared
+waypoints, track inventory, measured width and stub length. Final
+reference copper and native verification are still separate gates.

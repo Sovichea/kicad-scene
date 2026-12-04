@@ -44,3 +44,11 @@ If an inflated group corridor is blocked at a dense pad row, choose two
 clear trunk centerline access_points outside the row; the generated real
 pad-to-trunk escapes must still pass the group and copper audits. Do not
 relax pair spacing or silently route group members independently.
+
+Use member escapes for explicit pad-to-trunk waypoints; escape_width_mm
+may specify a justified manufacturing-compliant local neckdown without
+changing trunk width. For duplicated connector pins, ESD and termination
+pads use explicit same-net auxiliary pad-to-pad branches with stub length
+limits, and require_all_terminals when the group must close every pad.
+Branch failure rolls back the group; do not count branches as part of
+the main-path skew. Check the final filled reference and native DRC.

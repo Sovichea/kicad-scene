@@ -87,6 +87,42 @@ def validate_group(board, spec, protected_nets=(), protected_layers=()):
         outline = shape(board["outline"])
         if any(not outline.covers(Point(*access[k])) for k in ("from", "to")) or math.dist(access["from"],access["to"])<1e-6:
             raise ValueError("invalid group access anchors")
+    if type(spec.get("require_all_terminals",False)) is not bool:
+        raise ValueError("require_all_terminals must be boolean")
+    escape_width = positive(spec.get("escape_width_mm", width))
+    for layer in layers:
+        minimum = max(constraints.get("track_width_mm") or 0,
+                      (constraint_layer(board,layer) or {}).get("min_track_width") or 0)
+        if escape_width < minimum-1e-9:
+            raise ValueError("escape width below effective layer minimum")
+    for member in members:
+        escapes = member.get("escapes", {})
+        if not isinstance(escapes,dict) or not set(escapes)<= {"from","to"}:
+            raise ValueError("invalid group escape keys")
+        for points in escapes.values():
+            if not isinstance(points,list) or len(points)>32:
+                raise ValueError("invalid escape waypoint budget")
+            for point in points:
+                xy(point)
+        auxiliary = member.get("auxiliary", [])
+        if not isinstance(auxiliary,list) or len(auxiliary)>16:
+            raise ValueError("invalid auxiliary branch budget")
+        for branch in auxiliary:
+            a,b = pads.get(branch["from"]),pads.get(branch["to"])
+            layer = branch["layer"]
+            if a is None or b is None or a is b or a["net"]!=member["net"] or b["net"]!=member["net"] or layer not in layers or layer not in a["layers"] or layer not in b["layers"]:
+                raise ValueError("invalid auxiliary pad or layer")
+            bw=positive(branch.get("width_mm",escape_width))
+            minimum=max(constraints.get("track_width_mm") or 0,
+                        (constraint_layer(board,layer) or {}).get("min_track_width") or 0)
+            if bw<minimum-1e-9:
+                raise ValueError("auxiliary width below effective layer minimum")
+            positive(branch["max_length_mm"])
+            points=branch.get("points",[])
+            if not isinstance(points,list) or len(points)>32:
+                raise ValueError("invalid auxiliary waypoint budget")
+            for point in points:
+                xy(point)
     ref = spec.get("reference")
     if ref is not None:
         if ref["net"] not in board["nets"] or ref["net"] in nets:
@@ -256,7 +292,7 @@ def _spacing_ok(board,spec,tracks):
         for m in list(tracks)[i+1:]:
             for layer in spec["allowed_layers"]:
                 def member_geometry(net):
-                    return unary_union([LineString([by_id[t]["a"],by_id[t]["b"]]).buffer(width/2)
+                    return unary_union([LineString([by_id[t]["a"],by_id[t]["b"]]).buffer(by_id[t]["width_mm"]/2)
                                         for t in tracks[net] if by_id[t]["layer"]==layer])
                 a,b=member_geometry(n),member_geometry(m)
                 if not a.is_empty and not b.is_empty and a.distance(b)<gap-1e-5:
@@ -264,7 +300,7 @@ def _spacing_ok(board,spec,tracks):
     return True
 
 
-def _tune(board,spec,tracks,lengths):
+def _tune(board,spec,tracks,lengths,escape_ids=()):
     """Insert bounded 45-degree local detours in an explicitly authorized region."""
     options=spec.get("tuning")
     if not options:
@@ -290,7 +326,7 @@ def _tune(board,spec,tracks,lengths):
         if amplitude<1e-5:
             break
         existing=audit(board)
-        eligible=[t for t in board["tracks"] if t["id"] in tracks[net]
+        eligible=[t for t in board["tracks"] if t["id"] in tracks[net] and t["id"] not in escape_ids
                   and (reference is None or t["layer"]==reference)]
         eligible.sort(key=lambda t:(-math.dist(t["a"],t["b"]),t["id"]))
         accepted=False
@@ -369,6 +405,7 @@ def route_group(base,spec,kernel=None,protected_nets=(),protected_layers=()):
         pitch=width+gap
         lengths={}
         tracks={}
+        escape_ids=[]
         transition_rows=[]
         for index,m in enumerate(spec["members"]):
             n=m["net"]; rank=index-(len(spec["members"])-1)/2
@@ -379,16 +416,31 @@ def route_group(base,spec,kernel=None,protected_nets=(),protected_layers=()):
                              transition_pitch if j else None,
                              transition_pitch if j<len(sections)-1 else None,
                              t.get("taper_mm",0) if t else 0)
-                if j==0:
+                ew=spec.get("escape_width_mm",width)
+                escapes=m.get("escapes",{})
+                # Keep the old compact path for implicit equal-width escapes.
+                # Explicit paths keep the width change at the trunk anchor.
+                start_escape = j==0 and ("from" in escapes or ew!=width)
+                end_escape = j==len(sections)-1 and ("to" in escapes or ew!=width)
+                first=compact([pads[m["from"]]["at"],*escapes.get("from",[]),path[0]]) if start_escape else []
+                last=compact([path[-1],*escapes.get("to",[]),pads[m["to"]]["at"]]) if end_escape else []
+                if j==0 and not start_escape:
                     path=compact([pads[m["from"]]["at"],*path])
-                if j==len(sections)-1:
+                if j==len(sections)-1 and not end_escape:
                     path=compact([*path,pads[m["to"]]["at"]])
-                if not LineString(path).is_simple:
+                full=compact([*first,*path,*last])
+                if not LineString(full).is_simple:
                     return _blocked(base,spec,"member path self-intersects")
                 start=len(board["tracks"])
-                _emit(board,n,section["layer"],path,width,f"group:{spec['id']}:{index}:{j}")
+                for side,points,tw in (("from",first,ew),("trunk",path,width),("to",last,ew)):
+                    if len(points)<2:
+                        continue
+                    position=len(board["tracks"])
+                    _emit(board,n,section["layer"],points,tw,f"group:{spec['id']}:{index}:{j}:{side}")
+                    if side!="trunk":
+                        escape_ids.extend(x["id"] for x in board["tracks"][position:])
                 member_tracks.extend(x["id"] for x in board["tracks"][start:])
-                total+=LineString(path).length
+                total+=LineString(full).length
                 if j<len(sections)-1:
                     at=path[-1]
                     via_id=_via(board,n,at,t,f"group:{spec['id']}:via:{index}:{j}")
@@ -406,7 +458,7 @@ def route_group(base,spec,kernel=None,protected_nets=(),protected_layers=()):
                 for sign in (-1,1):
                     row["return_vias"].append(_via(board,spec["reference"]["net"],_add(center,normal,sign*distance),t,
                                                    f"group:{spec['id']}:return:{j}:{sign}"))
-        board,tracks,lengths,tuning=_tune(board,spec,tracks,lengths)
+        board,tracks,lengths,tuning=_tune(board,spec,tracks,lengths,escape_ids)
         skew=max(lengths.values())-min(lengths.values())
         if skew>spec["max_skew_mm"]+1e-6:
             return _blocked(base,spec,f"group skew {skew:.6f} mm exceeds limit")
@@ -422,8 +474,33 @@ def route_group(base,spec,kernel=None,protected_nets=(),protected_layers=()):
                 return _blocked(base,spec,"group terminal connectivity failed")
         if any(after["nets"][n]!=before["nets"][n] for n in base["nets"] if n not in group_nets(spec) and n!=(spec.get("reference") or {}).get("net")):
             return _blocked(base,spec,"unrelated connectivity changed")
+        auxiliary=[]
+        for index,m in enumerate(spec["members"]):
+            for k,branch in enumerate(m.get("auxiliary",[])):
+                n=m["net"]
+                # Attach only to a terminal already connected to the trunk.
+                if not any({m["from"],branch["to"]}<=set(g) for g in after["nets"][n]["groups"]):
+                    return _blocked(base,spec,"auxiliary attachment not connected to trunk")
+                points=compact([pads[branch["from"]]["at"],*branch.get("points",[]),pads[branch["to"]]["at"]])
+                if len(points)<2 or not LineString(points).is_simple or LineString(points).length>branch["max_length_mm"]+1e-6:
+                    return _blocked(base,spec,"auxiliary path invalid or exceeds length limit")
+                pos=len(board["tracks"])
+                _emit(board,n,branch["layer"],points,branch.get("width_mm",spec.get("escape_width_mm",width)),f"group:{spec['id']}:{index}:aux:{k}")
+                ids=[x["id"] for x in board["tracks"][pos:]]
+                candidate_audit=audit(board)
+                if (candidate_audit["findings"]!=after["findings"] or candidate_audit["baseline_pad_findings"]!=after["baseline_pad_findings"] or candidate_audit["fixed_overlap"]!=after["fixed_overlap"] or any(candidate_audit["nets"][q]!=after["nets"][q] for q in base["nets"] if q!=n) or not any({m["from"],branch["from"],branch["to"]}<=set(g) for g in candidate_audit["nets"][n]["groups"])):
+                    return _blocked(base,spec,"auxiliary geometry or connectivity rejected")
+                after=candidate_audit
+                auxiliary.append({"net":n,"index":k,"tracks":ids,"length_mm":LineString(points).length})
+        all_tracks={n:list(ids) for n,ids in tracks.items()}
+        for branch in auxiliary:
+            all_tracks[branch["net"]].extend(branch["tracks"])
+        if not _spacing_ok(board,spec,all_tracks):
+            return _blocked(base,spec,"auxiliary spacing below requested gap")
+        if spec.get("require_all_terminals",False) and any(after["nets"][n]["components"]>1 for n in group_nets(spec)):
+            return _blocked(base,spec,"unconnected group terminals remain")
         report={"id":spec["id"],"status":"accepted","lengths_mm":lengths,"skew_mm":skew,
-                "tracks":tracks,"transitions":transition_rows,"tuning":tuning,"candidate_digest":digest(board),
+                "tracks":tracks,"escape_tracks":escape_ids,"auxiliary":auxiliary,"transitions":transition_rows,"tuning":tuning,"candidate_digest":digest(board),
                 "scope":"group geometry only; outer-to-outer through vias have equal vertical lengths and no unused barrel; no impedance or SI claim"}
         return board,report
     except ValueError as error:
@@ -450,7 +527,10 @@ def verify_reference(board,spec,report,*,require_final=False):
             issues.append(f"missing reference copper for {layer}")
     tracks={x["id"]:x for x in board["tracks"]}
     vias={x["id"]:x for x in board["vias"]}
-    for n,ids in report["tracks"].items():
+    all_tracks={n:list(ids) for n,ids in report["tracks"].items()}
+    for branch in report.get("auxiliary",[]):
+        all_tracks[branch["net"]].extend(branch["tracks"])
+    for n,ids in all_tracks.items():
         uncovered=0.
         for identifier in ids:
             if identifier not in tracks:
@@ -541,6 +621,37 @@ def audit_group(board,spec,report,*,require_final=False):
                 reflected=[a[i]-2*sum(a[k]*axis[k] for k in range(2))*axis[i] for i in range(2)]
                 if math.dist(reflected,b)>.02:
                     issues.append("transition entry/exit is not symmetric")
+    escape_ids=set(report.get("escape_tracks",[]))
+    actual_escape_ids={t["id"] for t in board["tracks"]
+                       if t["id"].startswith(f"group:{spec['id']}:")
+                       and t["id"].split(":")[-2] in ("from","to")}
+    if escape_ids!=actual_escape_ids:
+        issues.append("escape track inventory differs from geometry")
+    all_tracks={n:list(ids) for n,ids in report["tracks"].items()}
+    declared={(m["net"],k):(m,b) for m in spec["members"] for k,b in enumerate(m.get("auxiliary",[]))}
+    seen_branches=set()
+    for row in report.get("auxiliary",[]):
+        key=(row["net"],row["index"])
+        if key not in declared or key in seen_branches:
+            issues.append("unexpected or duplicate auxiliary branch")
+            continue
+        seen_branches.add(key)
+        member,branch=declared[key]
+        points=compact([pads[branch["from"]]["at"],*branch.get("points",[]),pads[branch["to"]]["at"]])
+        expected_segments=list(zip(points,points[1:]))
+        records=[tracks.get(i) for i in row["tracks"]]
+        bw=branch.get("width_mm",spec.get("escape_width_mm",spec["width_mm"]))
+        if len(records)!=len(expected_segments) or any(t is None or t["net"]!=key[0] or t["layer"]!=branch["layer"] or not equal(t["width_mm"],bw) or t["a"]!=a or t["b"]!=b for t,(a,b) in zip(records,expected_segments)):
+            issues.append("auxiliary branch geometry differs from intent")
+        elif sum(math.dist(t["a"],t["b"]) for t in records)>branch["max_length_mm"]+tol:
+            issues.append("measured auxiliary branch exceeds length limit")
+        all_tracks[key[0]].extend(row["tracks"])
+    if seen_branches!=set(declared):
+        issues.append("missing declared auxiliary branch")
+    listed=[identifier for ids in all_tracks.values() for identifier in ids]
+    generated={t["id"] for t in board["tracks"] if t["id"].startswith(f"group:{spec['id']}:")}
+    if len(listed)!=len(set(listed)) or not generated<=set(listed):
+        issues.append("duplicate or omitted generated group tracks")
     for index,member in enumerate(spec["members"]):
         net=member["net"];edges={};length=0.
         def node(layer,point):
@@ -550,7 +661,7 @@ def audit_group(board,spec,report,*,require_final=False):
             edges.setdefault(b,[]).append(a)
         for identifier in report["tracks"].get(net,[]):
             track=tracks.get(identifier)
-            if track is None or track["net"]!=net or track["layer"] not in spec["allowed_layers"] or not equal(track["width_mm"],spec["width_mm"]):
+            if track is None or track["net"]!=net or track["layer"] not in spec["allowed_layers"] or not equal(track["width_mm"],spec.get("escape_width_mm",spec["width_mm"]) if identifier in escape_ids else spec["width_mm"]):
                 issues.append(f"{net}: missing or invalid group track {identifier}")
                 continue
             connect(node(track["layer"],track["a"]),node(track["layer"],track["b"]))
@@ -579,8 +690,15 @@ def audit_group(board,spec,report,*,require_final=False):
         issues.append("measured group skew exceeds limit")
     if spec.get("max_length_mm") is not None and max(lengths.values())>spec["max_length_mm"]+tol:
         issues.append("measured group path length exceeds limit")
-    if not issues and not _spacing_ok(board,spec,report["tracks"]):
+    if not issues and not _spacing_ok(board,spec,all_tracks):
         issues.append("measured group minimum spacing below limit")
+    if not issues and (declared or spec.get("require_all_terminals",False)):
+        physical=audit(board)
+        for member,branch in declared.values():
+            if not any({member["from"],branch["from"],branch["to"]}<=set(g) for g in physical["nets"][member["net"]]["groups"]):
+                issues.append("auxiliary branch is not connected to trunk")
+        if spec.get("require_all_terminals",False) and any(physical["nets"][n]["components"]>1 for n in group_nets(spec)):
+            issues.append("unconnected group terminals remain")
     result={**report,"lengths_mm":lengths,"skew_mm":skew,"group_audit_issues":issues,
             "status":"blocked" if issues else "accepted"}
     return verify_reference(board,spec,result,require_final=require_final)
