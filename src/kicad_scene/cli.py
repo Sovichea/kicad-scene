@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -672,6 +673,11 @@ def cmd_fill(args) -> int:
         serialization = fill_io.serialize_native(
             board_file, board, report, output, force=args.force
         )
+    if project_path is not None and project_path.is_file():
+        project_output = output.with_suffix(".kicad_pro")
+        if project_output.resolve() != project_path.resolve():
+            shutil.copyfile(project_path, project_output)
+            serialization["project"] = str(project_output)
     check_input = project_path or board_file
     verification = drc_mod.check(
         check_input,
