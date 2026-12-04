@@ -74,6 +74,8 @@ def normalize_board_intent(board: dict, intent: dict, bundle: dict,
             "protected_layers": list(intent.get("protected_layers") or []),
             "max_passes": int(intent.get("max_passes", 4)),
             "plane_escape": dict(intent.get("plane_escape") or {}),
+            "groups": list(intent.get("groups") or []),
+            "repair_budget": intent.get("repair_budget", 8),
         }
     else:
         raise ValueError(

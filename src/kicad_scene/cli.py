@@ -709,6 +709,7 @@ def _compact_route_report(report: dict) -> dict:
         "attempts": report.get("attempts"),
         "provisional_planes": report.get("provisional_planes"),
         "repairs": report.get("repairs"),
+        "groups": report.get("groups"),
         "fill": report.get("fill"),
         "verification": report.get("verification"),
         "kernel": report.get("kernel"),
@@ -819,6 +820,13 @@ def cmd_route(args) -> int:
                     "findings": [finding.to_dict() for finding in fill_report.findings],
                     "serialization": serialization,
                 }
+                if intent.get("groups"):
+                    from .routing.group import verify_reference
+                    report["groups"] = [verify_reference(candidate, spec, result, require_final=True)
+                                        for spec,result in zip(intent["groups"],report.get("groups",[]))]
+                    if any(g["status"]!="accepted" for g in report["groups"]):
+                        report["status"] = "incomplete"
+                        report["reason"] = "group reference check failed after final fill"
                 if fill_report.findings and report.get("status") == "accepted":
                     report["status"] = "incomplete"
                     report["reason"] = "zone fill reported unresolved findings"

@@ -212,9 +212,85 @@ before they are presented as final copper.
 - bounded retries, alternative ordering and local rip-up;
 - provisional plane generation.
 
-Not supported: comprehensive autorouting, differential-pair-aware routing,
-length tuning, advanced HDI, blind/buried approval, impedance synthesis or
-electromagnetic qualification.
+Not supported: comprehensive autorouting, automatic multilayer group corridor
+search, automated length tuning, advanced HDI, blind/buried approval, impedance
+synthesis or electromagnetic qualification.
+
+## Ordered signal groups
+
+Add `groups` to a `pcb-route-board/1` intent. Each member identifies a net and
+two physical pad IDs. A group reserves copper before normal net routing;
+all members are emitted together, or none are. Order in the member list
+defines the lateral order (negative to positive offset relative to travel).
+
+```json
+{
+  "id": "ETH_TX",
+  "members": [
+    {"net": "ETH_TX_P", "from": "U1:1:0", "to": "J1:1:0"},
+    {"net": "ETH_TX_N", "from": "U1:2:0", "to": "J1:2:0"}
+  ],
+  "width_mm": 0.15,
+  "gap_mm": 0.15,
+  "max_skew_mm": 0.5,
+  "allowed_layers": ["F.Cu"],
+  "grid_mm": 0.1,
+  "max_cells": 250000
+}
+```
+
+Width and gap are engineer-selected from the actual stackup. The automatic
+single-layer search inflates obstacles for the entire group and uses the
+existing kernel. Explicit sections can supply `points` (centerline
+waypoints) on named layers instead; endpoints are connected to offset paths
+by straight local fanout. Group spacing, skew, connectivity and geometry
+are checked before committing; blocked groups do not fall back silently to
+independent net routing. All pads on grouped nets must ultimately be
+connected (additional branches may be seeded in input). One group per net.
+The current implementation rejects skew rather than automatically tuning it;
+the caller may supply improved waypoints. Track spacing is minimum copper
+spacing, not full coupled-length/maximum gap qualification.
+
+For explicit outer-layer transitions, declare, for example:
+
+```json
+{
+  "allowed_layers": ["F.Cu", "B.Cu"],
+  "sections": [
+    {"layer": "F.Cu", "points": [[10,10],[20,10]]},
+    {"layer": "B.Cu", "points": [[20,10],[30,10]]}
+  ],
+  "transitions": {
+    "type": "through", "max_transitions": 1,
+    "diameter_mm": 0.45, "drill_mm": 0.2,
+    "pitch_mm": 0.65, "ground_spacing_mm": 0.65,
+    "taper_mm": 1.5, "return_topology": "GSSG"
+  },
+  "reference": {
+    "net": "GND",
+    "layers": {"F.Cu": "In1.Cu", "B.Cu": "In2.Cu"},
+    "max_uncovered_mm": 1.0
+  }
+}
+```
+
+This is an example of **two actual ground references**, not permission to
+use a power plane as GND. Supply the real stackup, real ground regions and
+justified projection tolerance. Both signal vias use the same dimensions,
+lateral pitch and layer sequence; symmetric GSSG vias and taper geometry are
+generated atomically. Only outer-to-outer full through vias are supported
+(no unused barrel; equal vertical lengths). Reference projection and ground
+return land contact are checked after plane creation, and again after final
+fill if requested. Provisional evidence is not final fill evidence. A
+ground-to-power transition requiring a capacitor, arbitrary inner-layer
+transitions, antipad synthesis and transition impedance modeling are not
+implemented and must not be inferred from a geometric pass.
+
+Set `repair_budget` (0–32, default 8) to bound blocker trials. Repair now
+handles multiple open nets, retaining only strictly improving candidates
+with no connectivity regression or new geometry findings. Source, RF,
+protected and grouped nets are not ripped up. It is still local bounded
+one-blocker recovery, not a global negotiated-congestion solver.
 
 ## Physical hole-to-SMD-land clearance
 

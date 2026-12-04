@@ -172,7 +172,10 @@ def audit(b):
     def union(a,z):parent[find(a)]=find(z)
     strict=b['rules'].get('strict_pad_checks',False)
     edge=shape(b['outline']).buffer(-b['rules']['edge_clearance_mm']);ks=[(k,shape(k['shape'])) for k in b['keepouts']]
-    maxc=max([b['rules']['clearance_mm'],*b['rules']['net_clearance_mm'].values()])
+    c=b.get('constraints') or {}
+    maxc=max([b['rules']['clearance_mm'],*b['rules']['net_clearance_mm'].values(),
+              c.get('clearance_mm') or 0,*c.get('net_clearance_mm',{}).values(),
+              *[(v.get('clearance') or 0) for v in c.get('layers',{}).values()]])
     for l,items in out.items():
         tree=STRtree([o[2] for o in items])
         for i,(id,n,g,kind,bridge) in enumerate(items):
