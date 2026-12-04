@@ -222,6 +222,9 @@ class Symbol:
     unit_count: int
     power_mode: str | None
     on_board: bool = True
+    dnp: bool = False
+    in_bom: bool = True
+    properties: dict[str, str] = field(default_factory=dict)
     pins: list[Pin] = field(default_factory=list)
     all_pin_numbers: tuple[str, ...] = ()
     jumper_groups: tuple[tuple[str, ...], ...] = ()
@@ -615,9 +618,16 @@ class Resolver:
             self.unsupported_at(scope, f"instance pin absent from symbol definition: {reference}")
         power = self.power_mode(lib)
         on_board = str(sexpr.value(node, "on_board", "yes")).lower() not in ("no", "false", "0")
+        dnp = str(sexpr.value(node, "dnp", "no")).lower() in ("yes", "true", "1")
+        in_bom = str(sexpr.value(node, "in_bom", "yes")).lower() not in ("no", "false", "0")
+        properties = {
+            str(entry[1]): str(entry[2])
+            for entry in sexpr.child_all(node, "property")
+            if len(entry) > 2
+        }
         symbol = Symbol(scope, symbol_id, lib_id, reference, unit, prop(node, "Value"),
                         prop(node, "Footprint"), point(*values[:2]), angle, mirror,
-                        unit_count, power, on_board,
+                        unit_count, power, on_board, dnp, in_bom, properties,
                         all_pin_numbers=tuple(sorted(all_numbers)),
                         jumper_groups=self.jumper_groups(lib))
         seen_numbers: set[str] = set()

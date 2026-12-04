@@ -8,7 +8,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from . import erc
+from . import erc, netlist as netlist_mod
 from . import library as library_mod
 from . import libfp, libsym, native, pagelayout, pcb, probe as probe_mod, project, review as review_mod, rules, rules_lib, sch, select, spatial, suggestion as suggestion_mod
 from .part import check as parity_check
@@ -507,6 +507,25 @@ def cmd_erc(args) -> int:
     return erc.exit_code(result, args.strict)
 
 
+def cmd_netlist(args) -> int:
+    result = netlist_mod.build(args.input)
+    if args.format == "text":
+        text = (
+            f"netlist {result['project']}: {result['sheets']} sheets, "
+            f"{len(result['components'])} components, {len(result['nets'])} nets, "
+            f"{sum(len(net['pins']) for net in result['nets'])} pins"
+        )
+        if result["unsupported"]:
+            text += f", {len(result['unsupported'])} unsupported"
+    else:
+        text = json.dumps(result, indent=1)
+    if args.output:
+        Path(args.output).write_text(text + ("\n" if not text.endswith("\n") else ""), encoding="utf-8")
+    else:
+        print(text)
+    return 3 if args.strict and result["unsupported"] else 0
+
+
 def cmd_verify(args) -> int:
     scene = load_any(args.input)
     lint_with_options(scene, options_from(args, args.input))
@@ -759,6 +778,13 @@ def build_parser() -> argparse.ArgumentParser:
     erc.add_argument("--format", choices=("text", "json"), default="text")
     erc.add_argument("--strict", action="store_true", help="fail on incomplete electrical coverage")
     erc.set_defaults(func=cmd_erc)
+
+    netlist = sub.add_parser("netlist", help="export the standalone schematic netlist")
+    netlist.add_argument("input", help=".kicad_sch or .kicad_pro")
+    netlist.add_argument("--format", choices=("json", "text"), default="json")
+    netlist.add_argument("-o", "--output")
+    netlist.add_argument("--strict", action="store_true")
+    netlist.set_defaults(func=cmd_netlist)
 
     verify = sub.add_parser("verify", help="print parser self-checks")
     common(verify)
