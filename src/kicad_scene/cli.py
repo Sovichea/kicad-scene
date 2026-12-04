@@ -8,6 +8,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+from . import erc
 from . import library as library_mod
 from . import libfp, libsym, native, pagelayout, pcb, probe as probe_mod, project, review as review_mod, rules, rules_lib, sch, select, spatial, suggestion as suggestion_mod
 from .part import check as parity_check
@@ -498,8 +499,6 @@ def cmd_suggest(args) -> int:
 
 
 def cmd_erc(args) -> int:
-    from . import erc
-
     try:
         result = erc.check(args.input)
     except OSError as exc:
@@ -548,6 +547,10 @@ def cmd_verify(args) -> int:
             timeout=args.native_timeout,
         )
         payload["native"] = native_report.to_dict()
+    standalone_erc = None
+    if getattr(args, "erc", False):
+        standalone_erc = erc.check(args.input)
+        payload["standalone_erc"] = standalone_erc
     if args.format == "json":
         print(json.dumps(payload, indent=1))
     else:
@@ -565,6 +568,9 @@ def cmd_verify(args) -> int:
         if native_report is not None:
             print()
             print(native.report_text(native_report))
+        if standalone_erc is not None:
+            print()
+            print("standalone " + erc.report_text(standalone_erc))
     if native_report is not None:
         if not native_report.available:
             return 2
@@ -572,6 +578,10 @@ def cmd_verify(args) -> int:
             return 2
         if args.strict and native_report.findings:
             return 1
+    if standalone_erc is not None:
+        code = erc.exit_code(standalone_erc, args.strict)
+        if code:
+            return code
     if args.strict and any(finding.severity == "error" for finding in scene.findings):
         return 1
     return 0
@@ -752,6 +762,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     verify = sub.add_parser("verify", help="print parser self-checks")
     common(verify)
+    verify.add_argument("--erc", action="store_true", help="also run the standalone schematic ERC")
     verify.add_argument("--native", action="store_true", help="also run kicad-cli ERC/DRC")
     verify.add_argument("--parity", action="store_true", help="request native schematic parity during DRC")
     verify.add_argument("--kicad-cli", dest="kicad_cli")
