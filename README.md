@@ -17,7 +17,8 @@ Active development on `main`, with a review core for Python 3.10 to 3.13.
 Validated against public demo projects and samples of the KiCad stock
 libraries. See [VALIDATION.md](VALIDATION.md). The package is MIT licensed;
 KiCad is optional for the core commands and standalone verification.
-The added runtime dependency is `shapely>=2,<3` for exact polygon operations.
+Runtime dependencies are `shapely>=2,<3` for exact polygon operations and
+`numpy>=1.26,<3`, which Shapely 2 also requires and routing uses.
 
 ## Demo project
 
@@ -32,6 +33,8 @@ index) and an authoring-token estimate.
 
 - [24 V to 3.3 V / 2 A buck converter](demo/buck-converter/README.md): shared schematic and PCB intent, verified geometry and SVG outputs.
 - [Compact 915 MHz breadboard radio](demo/brd4270b/compact/README.md): catalog-backed redesign with underside headers and bounded multi-terminal routing; acceptance measured separately.
+- [Uno-compatible hierarchy](demo/uno-compatible/README.md): multi-sheet schematic authoring with native symbol preservation; not a fabrication-qualified design.
+- [Sensor filter](demo/sensor-filter/README.md): small introductory schematic authoring and verification fixture.
 
 ## Install
 
