@@ -697,11 +697,15 @@ def _compact_route_report(report: dict) -> dict:
 
 def cmd_route(args) -> int:
     from . import constraint_bundle, fill_io, pcb_model, zone_fill
-    from .routing import (
-        RoutingUnavailable, apply, digest, evaluate, kernel_info, load_kernel,
-        normalize_board_intent, normalize_branch_intent, route_board,
-        verify_candidate,
-    )
+    try:
+        from .routing import (
+            RoutingUnavailable, apply, digest, evaluate, kernel_info,
+            load_kernel, normalize_board_intent, normalize_branch_intent,
+            route_board, verify_candidate,
+        )
+    except ImportError as error:
+        print(f"route: routing capability unavailable: {error}", file=sys.stderr)
+        return 2
 
     source = Path(args.input)
     intent_path = Path(args.intent) if args.intent else None

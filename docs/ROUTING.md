@@ -7,8 +7,8 @@ same constraint bundle used by DRC.
 
 ## Installation
 
-Core review, ERC, DRC, zone filling and native export only require Shapely.
-Routing adds NumPy and a small native kernel:
+Core review, ERC, DRC, zone filling and native export require Shapely and
+NumPy. Routing uses the same NumPy runtime plus a small native kernel:
 
 ```bash
 pip install "kicad-scene[routing]"
@@ -20,9 +20,11 @@ For a source checkout:
 pip install -e ".[routing]"
 ```
 
-If NumPy is absent, `kicad-scene route` and the `kicad_scene.routing` package
-return an explicit capability diagnostic. Unrelated CLI commands continue to
-work.
+The `[routing]` extra is an explicit capability marker; NumPy is already
+required by Shapely 2. The native kernel is the optional build artifact. If no
+compiler is available, the Python fallback is used. A broken NumPy installation
+prevents core geometry operations as well as routing; `kernel_info()` reports
+the capability state so the failure is explicit rather than silently accepted.
 
 ## Kernel packaging
 

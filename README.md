@@ -49,12 +49,14 @@ pip install dist/kicad_scene-0.1.0-py3-none-any.whl
 pip install numpy   # only for routing
 ```
 
-Runtime dependencies: Python 3.10 to 3.13, Shapely 2 and optional NumPy for
-routing. The C++ routing kernel is built from packaged source on first use when
-a compiler is available; a pure-Python fallback keeps routing usable otherwise.
-KiCad is only needed by the native verification command and the optional
-differential validation tools. The package includes the measured stroke-font
-metrics under `kicad_scene/data/font_metrics.json`.
+Runtime dependencies: Python 3.10 to 3.13, Shapely 2 and NumPy. NumPy is
+already required by Shapely 2 and is also used by routing. The `[routing]` extra
+is retained as an explicit capability marker. The C++ routing kernel is built
+from packaged source on first use when a compiler is available; a pure-Python
+fallback keeps routing usable otherwise. KiCad is only needed by the native
+verification command and the optional differential validation tools. The
+package includes the measured stroke-font metrics under
+`kicad_scene/data/font_metrics.json`.
 
 ## License
 
