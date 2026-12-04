@@ -1,6 +1,6 @@
 # Native schematic authoring primitives
 
-A dependency-light authoring layer outside the read-only scene engine. An agent supplies the composition; the layer handles library pin geometry, coordinate transforms, validation, native serialization and previews. See the complete working example in experiments/uno-synthesis/compose.mjs.
+A dependency-light authoring layer outside the read-only scene engine. An agent supplies the composition; the layer handles library pin geometry, coordinate transforms, validation, native serialization and previews. See the complete working example in demo/uno-compatible/compose.mjs.
 
 | Operation | Purpose |
 |---|---|

@@ -1,0 +1,35 @@
+"""Supported bounded routing capabilities."""
+from __future__ import annotations
+
+from .constraints import StaleRoutingConstraints, apply, from_bundle, validate
+from .geometry import audit, digest
+from .geometry import validate as validate_geometry
+from .intent import normalize_board_intent, normalize_branch_intent
+from .kernel import RoutingKernel, RoutingUnavailable, kernel_info, load_kernel
+from .planner import build_plane, net_policy, plane_escape, route_board
+from .transaction import evaluate, route_two_terminal, run
+from .verify import verify_candidate
+
+__all__ = [
+    "RoutingKernel",
+    "RoutingUnavailable",
+    "StaleRoutingConstraints",
+    "apply",
+    "audit",
+    "build_plane",
+    "digest",
+    "evaluate",
+    "from_bundle",
+    "kernel_info",
+    "load_kernel",
+    "net_policy",
+    "normalize_board_intent",
+    "normalize_branch_intent",
+    "plane_escape",
+    "route_board",
+    "route_two_terminal",
+    "run",
+    "validate",
+    "validate_geometry",
+    "verify_candidate",
+]

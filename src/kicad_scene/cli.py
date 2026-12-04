@@ -6,6 +6,7 @@ import argparse
 import json
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 from . import (
@@ -662,6 +663,192 @@ def cmd_constraints(args) -> int:
     return 0
 
 
+def _compact_route_report(report: dict) -> dict:
+    audit = report.get("audit") or {}
+    return {
+        "schema": report.get("schema"),
+        "status": report.get("status"),
+        "reason": report.get("reason"),
+        "net": report.get("net"),
+        "terminals": report.get("terminals"),
+        "baseline_digest": report.get("baseline_digest"),
+        "candidate_digest": report.get("candidate_digest"),
+        "constraints_fingerprint": report.get("constraints_fingerprint"),
+        "required_links": audit.get("required_links"),
+        "completed_links": audit.get("joined_links"),
+        "open_nets": report.get("open_nets"),
+        "findings": len(audit.get("findings", [])),
+        "tracks": report.get("tracks"),
+        "vias": report.get("vias"),
+        "path_length_mm": report.get("path_length_mm"),
+        "cost": report.get("cost"),
+        "feasible_candidates": report.get("feasible_candidates"),
+        "passes": report.get("passes"),
+        "attempts": report.get("attempts"),
+        "provisional_planes": report.get("provisional_planes"),
+        "repairs": report.get("repairs"),
+        "fill": report.get("fill"),
+        "verification": report.get("verification"),
+        "kernel": report.get("kernel"),
+        "output": report.get("output"),
+        "unsupported": report.get("unsupported", []),
+    }
+
+
+def cmd_route(args) -> int:
+    from . import constraint_bundle, fill_io, pcb_model, zone_fill
+    try:
+        from .routing import (
+            RoutingUnavailable, apply, digest, evaluate, kernel_info,
+            load_kernel, normalize_board_intent, normalize_branch_intent,
+            route_board, verify_candidate,
+        )
+    except ImportError as error:
+        print(f"route: routing capability unavailable: {error}", file=sys.stderr)
+        return 2
+
+    source = Path(args.input)
+    intent_path = Path(args.intent) if args.intent else None
+    output = Path(args.output)
+    if source.suffix.lower() != ".json":
+        print("route currently requires a pcb-geometry/1 JSON input", file=sys.stderr)
+        return 2
+    if args.audit:
+        from .routing import audit
+        if output.resolve() == source.resolve():
+            print("route audit output must not overwrite the input", file=sys.stderr)
+            return 2
+        try:
+            raw = json.loads(source.read_text(encoding="utf-8"))
+            result = audit(raw)
+        except (ValueError, OSError, json.JSONDecodeError) as error:
+            print(f"route: {error}", file=sys.stderr)
+            return 2
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n",
+                          encoding="utf-8")
+        print(json.dumps({
+            "status": "clean" if not result["findings"] else "violations",
+            "joined_links": result["joined_links"],
+            "required_links": result["required_links"],
+            "findings": len(result["findings"]),
+            "output": str(output),
+        }, indent=1))
+        return 0 if not result["findings"] else 1
+    if intent_path is None:
+        print("route requires --intent unless --audit is used", file=sys.stderr)
+        return 2
+    protected = {source.resolve(), output.resolve()}
+    if intent_path is not None:
+        protected.add(intent_path.resolve())
+    if output.resolve() in (source.resolve(), intent_path.resolve() if intent_path else None):
+        print("route output must not overwrite the input or intent", file=sys.stderr)
+        return 2
+    if args.report and Path(args.report).resolve() in protected:
+        print("route report must not overwrite another artifact", file=sys.stderr)
+        return 2
+    try:
+        raw = json.loads(source.read_text(encoding="utf-8"))
+        intent = json.loads(intent_path.read_text(encoding="utf-8"))
+        _board, bundle = constraint_bundle.load_context(
+            source,
+            manufacturer_name=args.manufacturer,
+            profile_id=args.profile,
+            stackup_id=args.stackup,
+            dataset_path=args.dataset,
+        )
+        constrained = apply(raw, bundle)
+        if intent.get("baseline_digest") in (None, digest(raw)):
+            intent["baseline_digest"] = digest(constrained)
+        kernel = load_kernel(args.kernel, prefer=args.kernel_backend)
+        if intent.get("schema") == "pcb-route-board/1" or "rfNets" in intent:
+            policy = normalize_board_intent(constrained, intent, bundle, constrained["constraints"])
+            candidate, report = route_board(constrained, policy, kernel)
+        else:
+            branch = normalize_branch_intent(constrained, intent, bundle, constrained["constraints"])
+            candidate, report = evaluate(constrained, branch, kernel)
+        report["kernel"] = kernel_info(kernel)
+    except (ValueError, RoutingUnavailable, OSError, json.JSONDecodeError) as error:
+        print(f"route: {error}", file=sys.stderr)
+        return 2
+    if args.fill:
+        try:
+            with tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                pre = root / "pre.json"
+                pre.write_text(json.dumps(candidate), encoding="utf-8")
+                fill_board = pcb_model.load(pre)
+                _fill_source, resolver = constraint_bundle.resolver_context(
+                    source,
+                    manufacturer_name=args.manufacturer,
+                    profile_id=args.profile,
+                    stackup_id=args.stackup,
+                    dataset_path=args.dataset,
+                )
+                fill_report = zone_fill.fill(fill_board, resolver)
+                filled = root / "filled.json"
+                serialization = fill_io.serialize_internal(
+                    pre, fill_board, fill_report, filled, force=True,
+                )
+                candidate = json.loads(filled.read_text(encoding="utf-8"))
+                report["candidate_digest"] = digest(candidate)
+                report["fill"] = {
+                    "status": fill_report.status,
+                    "findings": [finding.to_dict() for finding in fill_report.findings],
+                    "serialization": serialization,
+                }
+                if fill_report.findings and report.get("status") == "accepted":
+                    report["status"] = "incomplete"
+                    report["reason"] = "zone fill reported unresolved findings"
+        except Exception as error:
+            report["status"] = "incomplete"
+            report["reason"] = f"zone filling failed: {error}"
+    verification = None
+    if not args.no_verify:
+        try:
+            verification = verify_candidate(
+                candidate, raw,
+                manufacturer=args.manufacturer, profile=args.profile,
+                stackup=args.stackup, dataset=args.dataset,
+            )
+        except Exception as error:  # execution failure must not look accepted
+            verification = {
+                "status": "failed",
+                "reason": f"authoritative verification failed: {error}",
+            }
+        report["verification"] = verification
+    accepted = (
+        report.get("status") == "accepted"
+        and verification is not None
+        and verification.get("status") == "accepted"
+    )
+    if report.get("status") == "accepted" and verification is None:
+        accepted = True
+    if report.get("status") == "blocked":
+        report["status"] = "incomplete"
+    write_output = accepted or args.allow_partial
+    if write_output:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(candidate, separators=(",", ":")) + "\n", encoding="utf-8")
+        report["output"] = str(output)
+    compact = _compact_route_report(report)
+    text = json.dumps(compact, indent=1, sort_keys=True) if args.format == "json" else (
+        f"routing {report.get('status')}: {compact.get('completed_links') or 0} of "
+        f"{compact.get('required_links') or 0} links, "
+        f"{len(compact.get('open_nets') or {})} open nets, "
+        f"{compact.get('tracks') or 0} tracks, {compact.get('vias') or 0} vias"
+    )
+    if args.report:
+        Path(args.report).write_text(json.dumps(compact, indent=1, sort_keys=True) + "\n",
+                                     encoding="utf-8")
+    print(text)
+    if accepted:
+        return 0
+    if verification is not None and verification.get("status") in ("rejected", "failed"):
+        return 1
+    return 3
+
+
 def cmd_fill(args) -> int:
     from . import constraints, pcb_model, zone_fill
 
@@ -1109,6 +1296,29 @@ def build_parser() -> argparse.ArgumentParser:
     constraints.add_argument("--check", metavar="BUNDLE",
                              help="verify a saved bundle against current rules")
     constraints.set_defaults(func=cmd_constraints)
+
+    route = sub.add_parser("route", help="evaluate bounded board or branch routing")
+    route.add_argument("input", help="pcb-geometry/1 JSON board")
+    route.add_argument("--intent", help="routing intent JSON; not used with --audit")
+    route.add_argument("--audit", action="store_true",
+                       help="write the independent routing geometry audit")
+    route.add_argument("-o", "--output", required=True, help="routed board JSON")
+    route.add_argument("--report", help="compact routing report JSON")
+    route.add_argument("--manufacturer", help="manufacturer catalog")
+    route.add_argument("--profile", help="manufacturer fabrication profile id")
+    route.add_argument("--stackup", help="manufacturer physical stackup id")
+    route.add_argument("--dataset", help="local manufacturer dataset directory or zip")
+    route.add_argument("--fill", action="store_true",
+                       help="fill provisional planes with the production zone filler")
+    route.add_argument("--allow-partial", action="store_true",
+                       help="write an incomplete candidate for inspection")
+    route.add_argument("--no-verify", action="store_true",
+                       help="skip authoritative DRC candidate acceptance")
+    route.add_argument("--kernel", help="explicit routing kernel shared library")
+    route.add_argument("--kernel-backend", choices=("auto", "native", "python"),
+                       default="auto")
+    route.add_argument("--format", choices=("text", "json"), default="text")
+    route.set_defaults(func=cmd_route)
 
     fill = sub.add_parser("fill", help="fill and serialize PCB copper zones")
     fill.add_argument("input", help=".kicad_pcb, .kicad_pro or pcb-geometry/1 JSON")

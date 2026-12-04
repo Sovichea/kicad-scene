@@ -116,7 +116,7 @@ def build(board: pcb_model.Board, resolver: constraints.ConstraintResolver) -> d
     compatibility = manufacturer.board_compatibility(
         resolver.profile, resolver.stackup, board, resolver.board_rules
     ) if resolver.profile else None
-    return {
+    result = {
         "schema": SCHEMA,
         "fingerprint": fingerprint(board, resolver),
         "manufacturer": resolver.catalog.get("manufacturer") if resolver.catalog else None,
@@ -147,6 +147,42 @@ def build(board: pcb_model.Board, resolver: constraints.ConstraintResolver) -> d
         "unsupported": sorted(set(resolver.unsupported) | set(resolver.warnings)),
         "provenance": "ConstraintResolver effective values with source, layer and condition",
     }
+    result["routing"] = {
+        "schema": "kicad-scene-routing-constraints/1",
+        "fingerprint": result["fingerprint"],
+        "layers": compact_layers,
+        "nets": compact_nets,
+        "via": result["authoring"]["via"],
+        "track_width_mm": (
+            result["authoring"]["layers"].get("F.Cu", {}).get("min_track_width")
+        ),
+        "clearance_mm": max(
+            (value.get("clearance") for value in compact_layers.values()
+             if value.get("clearance") is not None), default=0.0,
+        ),
+        "edge_clearance_mm": (
+            result["rules"]["edge_clearance"]["value"]
+            if result["rules"]["edge_clearance"] else None
+        ),
+        "hole_clearance_mm": (
+            result["rules"]["hole_clearance"]["value"]
+            if result["rules"]["hole_clearance"] else None
+        ),
+        "hole_to_hole_mm": (
+            result["rules"]["hole_to_hole"]["value"]
+            if result["rules"]["hole_to_hole"] else None
+        ),
+        "conditional": any(
+            str(rule.get("condition", "")) for rule in resolver.rules
+            if str(rule.get("kind", "")) in {
+                "clearance", "track_width", "via_diameter", "via_drill",
+                "via_ring", "hole_clearance", "hole_to_hole", "edge_clearance",
+            }
+        ),
+        "unsupported": list(result["unsupported"]),
+        "provenance": "ConstraintResolver effective values; final DRC remains authoritative",
+    }
+    return result
 
 
 def resolver_context(input_path, *, manufacturer_name=None, profile_id=None,

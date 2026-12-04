@@ -22,5 +22,8 @@ if(mode==='render'){
    const r=renderScene(scene,{layers,showFields:name==='top'});await write(name+'.svg',r.svg);await write(name+'-warnings.json',r.warnings);
  }
 }else{
- await write('board.json',a.board.model);await write('intent.json',{parts:a.parts,rfNets:a.rfNets,routePriority:a.routePriority,planes:{GND:'In1.Cu',VMCU:'In2.Cu'},header:a.header});await write('schematic.svg',a.schematic);await write('radio.kicad_sch',a.nativeSchematic);await write('schematic-report.json',a.schematicReport);await write('placement.svg',a.preview.svg);
+ const planes={GND:'In1.Cu',VMCU:'In2.Cu'};
+ const nets=Object.fromEntries(a.rfNets.map(net=>[net,{active_layers:['F.Cu'],max_vias:0}]));
+ const routingIntent={schema:'pcb-route-board/1',planes,defaults:{active_layers:['F.Cu','B.Cu','In2.Cu'],width_mm:.12,grid_mm:.05,max_length_mm:90,via_diameter_mm:.5,via_drill_mm:.2,max_vias:4,max_cells:500000,margins_mm:[3,9,100],costs:{layer_weights:[1,1,1.65],via:28,secondary_via_extra:12,bend:5,extra_turn:3}},nets,priority:a.routePriority,rf_nets:a.rfNets,protected_nets:[],protected_layers:[],max_passes:4,plane_escape:{diameter_mm:.5,drill_mm:.2,width_mm:.12,layer:'F.Cu'}};
+ await write('board.json',a.board.model);await write('intent.json',{parts:a.parts,rfNets:a.rfNets,routePriority:a.routePriority,planes,header:a.header});await write('routing-intent.json',routingIntent);await write('schematic.svg',a.schematic);await write('radio.kicad_sch',a.nativeSchematic);await write('schematic-report.json',a.schematicReport);await write('placement.svg',a.preview.svg);
 }

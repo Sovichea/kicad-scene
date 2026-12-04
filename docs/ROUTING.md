@@ -1,0 +1,217 @@
+# Bounded production routing
+
+The routing engine is a deterministic, bounded branch router for
+`pcb-geometry/1` boards. It is not a general-purpose autorouter. Engineering
+policy stays in explicit routing intent; manufacturing limits come from the
+same constraint bundle used by DRC.
+
+## Installation
+
+Core review, ERC, DRC, zone filling and native export require Shapely and
+NumPy. Routing uses the same NumPy runtime plus a small native kernel:
+
+```bash
+pip install "kicad-scene[routing]"
+```
+
+For a source checkout:
+
+```bash
+pip install -e ".[routing]"
+```
+
+The `[routing]` extra is an explicit capability marker; NumPy is already
+required by Shapely 2. The native kernel is the optional build artifact. If no
+compiler is available, the Python fallback is used. A broken NumPy installation
+prevents core geometry operations as well as routing; `kernel_info()` reports
+the capability state so the failure is explicit rather than silently accepted.
+
+## Kernel packaging
+
+The compiled kernel is `src/kicad_scene/routing/corridor.cpp`. Loading tries,
+in order:
+
+1. an explicit `--kernel` path or `KICAD_SCENE_ROUTING_KERNEL`;
+2. a packaged native library under `kicad_scene/routing/_native/`;
+3. a source build in a user cache, using `c++`, `g++` or `clang++`;
+4. an equivalent pure-Python search.
+
+Windows source builds use `g++` or `clang++` with static runtime linkage.
+Linux and macOS use the system C++ compiler. No native binary is downloaded at
+runtime. Set `KICAD_SCENE_DISABLE_ROUTING_BUILD=1` to force the Python fallback,
+or `KICAD_SCENE_ROUTING_CACHE` to change the cache directory.
+
+The Python fallback is useful for small fixtures and machines without a
+compiler. It is materially slower on large boards. `kernel_info()` reports the
+selected backend, path, diagnostics and whether the fallback is active.
+
+## Constraints
+
+Routing never invents manufacturing limits. The CLI resolves the project,
+manufacturer, profile and stackup through `constraint_bundle`, applies the
+effective layer and net values, and records the bundle fingerprint on the
+board. Stale board, bundle or intent fingerprints are rejected. Conditional
+rules that cannot be represented by a compact search value use a conservative
+effective value and remain subject to authoritative DRC acceptance.
+
+## Board intent
+
+```json
+{
+  "schema": "pcb-route-board/1",
+  "planes": {"GND": "In1.Cu"},
+  "defaults": {
+    "active_layers": ["F.Cu", "B.Cu"],
+    "width_mm": 0.2,
+    "grid_mm": 0.1,
+    "max_length_mm": 100,
+    "via_diameter_mm": 0.6,
+    "via_drill_mm": 0.3,
+    "max_vias": 4,
+    "max_cells": 500000,
+    "costs": {
+      "layer_weights": [1, 1],
+      "via": 28,
+      "secondary_via_extra": 12,
+      "bend": 5,
+      "extra_turn": 3
+    }
+  },
+  "nets": {
+    "RF_N": {"active_layers": ["F.Cu"], "max_vias": 0},
+    "PAVDD": {"width_mm": 0.5}
+  },
+  "priority": ["RF_P", "RF_N", "RESET"],
+  "protected_nets": [],
+  "protected_layers": [],
+  "rf_nets": ["RF_P", "RF_N", "HF_I", "HF_O"],
+  "max_passes": 4
+}
+```
+
+`planes` are provisional routing obstacles and become production zone fills only
+after `--fill` or a separate `fill` operation. `baseline_digest` and
+`constraints_fingerprint` are optional in a hand-written intent; the CLI fills
+them from the loaded board and bundle. A mismatched fingerprint is rejected.
+
+Older research intents with only `rfNets`, `planes` and `routePriority` are
+rejected. The compact-radio generator now writes a separate explicit
+`routing-intent.json`. Design-specific widths, layers, via limits and costs
+remain in that demo configuration, not in the routing engine.
+
+## Branch intent
+
+```json
+{
+  "schema": "pcb-route-branch/1",
+  "baseline_digest": "<board sha256>",
+  "net": "data",
+  "terminals": ["X0:pad", "X1:pad"],
+  "active_layers": ["F.Cu", "B.Cu"],
+  "protected_layers": [],
+  "protected_nets": ["GND"],
+  "width_mm": 0.2,
+  "grid_mm": 0.1,
+  "max_length_mm": 100,
+  "via_diameter_mm": 0.6,
+  "via_drill_mm": 0.3,
+  "max_vias": 4,
+  "max_cells": 500000,
+  "region_mm": [0, 0, 50, 30],
+  "costs": {
+    "layer_weights": [1, 1],
+    "via": 30,
+    "secondary_via_extra": 12,
+    "bend": 5,
+    "extra_turn": 3
+  }
+}
+```
+
+## CLI
+
+Whole-board routing:
+
+```bash
+kicad-scene route board.json \
+  --intent board-intent.json \
+  --manufacturer jlcpcb \
+  --profile fr4-4l-o1-i0.5-standard-color-routed \
+  --fill \
+  -o routed.json \
+  --report routing-report.json \
+  --format json
+```
+
+Single transaction:
+
+```bash
+kicad-scene route board.json \
+  --intent branch-intent.json \
+  -o candidate.json \
+  --report branch-report.json \
+  --format json
+```
+
+Independent geometry audit:
+
+```bash
+kicad-scene route board.json --audit -o audit.json
+```
+
+The output board is not written unless the candidate is accepted, or
+`--allow-partial` is passed for inspection. The input is never overwritten.
+`--no-verify` skips authoritative DRC and is intended only for diagnostics.
+
+Exit codes:
+
+| code | meaning |
+| ---: | --- |
+| 0 | accepted route and clean authoritative verification |
+| 1 | candidate rejected by verification or findings remain |
+| 2 | invalid input, configuration or missing routing capability |
+| 3 | partial, blocked or incomplete result |
+
+## Python API
+
+```python
+from kicad_scene import constraint_bundle
+from kicad_scene.routing import (
+    apply, load_kernel, normalize_board_intent, route_board, verify_candidate,
+)
+
+board, bundle = constraint_bundle.load_context(
+    "board.json", manufacturer_name="jlcpcb",
+    profile_id="fr4-4l-o1-i0.5-standard-color-routed",
+)
+constrained = apply(board, bundle)
+policy = normalize_board_intent(constrained, intent, bundle, constrained["constraints"])
+routed, report = route_board(constrained, policy, load_kernel())
+verification = verify_candidate(routed, board)
+```
+
+`route_two_terminal` and `evaluate` provide the branch transaction API.
+`kernel_info()` reports whether the compiled or Python kernel is active.
+
+## Acceptance semantics
+
+A transaction is not successful merely because a path was found. Inference
+uses the fast routing audit; accepted candidates are then checked by the
+production DRC engine. Unconnected nets, shorts, new findings and incomplete
+rule coverage prevent acceptance. Provisional planes must be filled or verified
+before they are presented as final copper.
+
+## Supported scope
+
+- two-terminal and multi-terminal branch transactions;
+- protected nets and layers;
+- explicit active-layer selection;
+- track width, clearance, via geometry, hole clearance and edge clearance;
+- maximum via count, path length and search cells;
+- baseline fingerprints and deterministic candidate selection;
+- bounded retries, alternative ordering and local rip-up;
+- provisional plane generation.
+
+Not supported: comprehensive autorouting, differential-pair-aware routing,
+length tuning, advanced HDI, blind/buried approval, impedance synthesis or
+electromagnetic qualification.

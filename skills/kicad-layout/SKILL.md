@@ -13,6 +13,8 @@ Use native KiCad design files as the authority. kicad-scene review commands are 
 
 For routed work, resolve constraints first, keep the bundle fingerprint with the authored board, and reject a stale bundle before placement or routing. Verify that candidate track widths, via diameter/drill/ring and clearance match final DRC. Use `fill` with the same manufacturer profile and `--require-current-zones` for the final artifact. Export complete native footprints and symbols; native library mismatch warnings indicate an export defect, not an acceptable placeholder.
 
+Bounded routing is available through `kicad-scene route` and the `kicad_scene.routing` Python API. Put engineering policy in explicit routing intent, use `--fill` for final plane geometry, and require authoritative DRC acceptance; `--no-verify` and `--allow-partial` are diagnostic only. The router is not a general autorouter. See [docs/ROUTING.md](../../docs/ROUTING.md).
+
 ## Evidence discipline
 
 Treat these reference topics as qualitative engineering practice, not a substitute for an exact component datasheet, interface revision, fabricator process, operating conditions or applicable standard. Record numerical limits with scope, source, units, tolerance and acceptance method. Do not invent limits, claim nonexistent solver/pattern results, or waive rules to clear DRC. Report unresolved requirements as pending. A clean ERC/DRC is not proof of function, SI/PI, EMC, thermal or safety compliance.

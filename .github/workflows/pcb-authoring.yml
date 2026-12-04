@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install 'shapely>=2,<3' numpy
+      - run: python -m pip install -e '.[routing]'
       - run: node --test packages/authoring/pcb.test.mjs packages/renderer/tests/scene.test.mjs
       - name: Rebuild renderer source
         working-directory: packages/renderer
@@ -28,7 +28,7 @@ jobs:
           node demo/buck-converter/generate.mjs https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ outputs/buck
       - name: Independent geometry gate
         run: |
-          python experiments/routing-aware-layout/geometry_route.py audit outputs/buck/board.json -o outputs/buck/audit.json
+          kicad-scene route outputs/buck/board.json --audit -o outputs/buck/audit.json
           python demo/buck-converter/check.py outputs/buck/audit.json
       - uses: actions/upload-artifact@v4
         if: always()

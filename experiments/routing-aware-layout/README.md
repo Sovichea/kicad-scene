@@ -1,6 +1,14 @@
-# Generic PCB geometry and bounded routing
+# Historical bounded routing research
 
-This directory retains the reusable `pcb-geometry/1` model and independent auditor, the C++ corridor kernel, bounded two-terminal routing transactions, a standalone fixture and regression tests, and a narrow template-backed native exporter. Use the public buck-converter benchmark for end-to-end authoring and SVG rendering. No automatic whole-board router, native zone fill or fabrication qualification is implied.
+The reusable routing capabilities from this directory have been promoted to
+`src/kicad_scene/routing/` and are documented in
+[docs/ROUTING.md](../../docs/ROUTING.md). This directory remains as historical
+research evidence: the original C++ kernel, fixture, tests and template-backed
+native exporter are preserved for reproducibility.
+
+New work must use the production package, not these scripts. The production
+router is still bounded; no general autorouter, fabrication approval or
+universal zone fill is implied.
 
 ```sh
 python -m pip install -r requirements-experiment.txt
