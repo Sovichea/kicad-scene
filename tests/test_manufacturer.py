@@ -115,6 +115,28 @@ def test_manufacturer_cli_lists_and_writes_catalog(tmp_path, capsys):
     assert "4 layers" in capsys.readouterr().out
 
 
+def test_manufacturer_coverage_inventory_counts_families():
+    catalog = manufacturer.builtin_catalog()
+    coverage = manufacturer.coverage_inventory(catalog)
+    assert coverage["schema"] == "kicad-scene-manufacturer-coverage/1"
+    assert coverage["profiles"] == 4
+    assert coverage["totals"]["rule_records"] > 0
+    families = {row["family"] for row in coverage["families"]}
+    assert "clearance" in families and "hole_to_hole" in families
+    assert coverage["totals"]["unsupported_conditions"] == 0
+
+
+def test_manufacturer_coverage_cli(tmp_path, capsys):
+    from kicad_scene.cli import main
+
+    output = tmp_path / "coverage.json"
+    assert main(["manufacturer", "--coverage", "--coverage-only",
+                 "--format", "json", "-o", str(output)]) == 0
+    coverage = json.loads(output.read_text(encoding="utf-8"))
+    assert coverage["totals"]["families"] > 0
+    capsys.readouterr()
+
+
 def test_builtin_profiles_have_provenance_and_supported_rules():
     catalog = manufacturer.builtin_catalog()
     for profile in catalog["profiles"].values():
