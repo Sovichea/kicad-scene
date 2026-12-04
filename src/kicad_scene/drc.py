@@ -33,6 +33,7 @@ SEVERITY_KEY = {
     "DRC-CLEARANCE": "clearance",
     "DRC-COPPER-EDGE": "copper_edge_clearance",
     "DRC-KEEPOUT": "items_not_allowed",
+    "DRC-DISALLOW": "items_not_allowed",
     "DRC-SILK-WIDTH": "silk_overlap",
     "DRC-SILK-TEXT": "text_height",
     "DRC-SILK-PAD": "silk_over_copper",
@@ -505,6 +506,53 @@ def _check_keepouts(board, builder):
                             details={"keepout": zone.id, "kind": kind})
 
 
+def _check_disallow(board, resolver, builder):
+    disallow = [rule for rule in resolver.rules if str(rule.get("kind")) == "disallow"]
+    if not disallow:
+        return
+    builder.check("disallow")
+    for rule in disallow:
+        assertion = str(rule.get("assertion", "")).strip().lower()
+        if assertion == "micro_via":
+            items = [via for via in board.vias if len(via.layers) == 2
+                     and ("F.Cu" in via.layers or "B.Cu" in via.layers)]
+        elif assertion in ("blind_via", "buried_via", "via"):
+            items = [via for via in board.vias if len(via.layers) < len(board.copper_layers)]
+            if assertion == "via":
+                items = list(board.vias)
+        elif assertion == "track":
+            items = list(board.tracks)
+        elif assertion == "pad":
+            items = list(board.pads)
+        elif assertion in ("through_hole", "pth"):
+            items = [pad for pad in board.pads if pad.plated]
+        elif assertion in ("npth", "np_thru_hole"):
+            items = [pad for pad in board.pads if pad.pad_type == "np_thru_hole"]
+        elif assertion:
+            builder.unsupported_add(f"manufacturer disallow {assertion!r} is not evaluated")
+            continue
+        else:
+            builder.unsupported_add("manufacturer disallow rule has no item type")
+            continue
+        name = str(rule.get("name", "disallow"))
+        for item in items:
+            item_layers = list(getattr(item, "layers", ())) or [getattr(item, "layer", "")]
+            item_kind = getattr(item, "kind", None)
+            if item_kind is None:
+                item_kind = "pad" if isinstance(item, pcb_model.Pad) else "track"
+            layer = item_layers[0] if item_layers else None
+            if not resolver.applies(rule, layer, _context(item, resolver, layer)):
+                continue
+            builder.add(
+                "DRC-DISALLOW", "error",
+                f"manufacturer rule {name} disallows this {item_kind}",
+                [{"id": item.id, "kind": item_kind, "net": item.net,
+                  "layers": item_layers}],
+                measured=1, required=0,
+                details={"rule": name, "assertion": assertion},
+            )
+
+
 def _check_silk(board, resolver, builder):
     if not board.silk:
         return
@@ -677,6 +725,7 @@ def check(input_path, *, board_path=None, manufacturer_name=None, profile_id=Non
     _check_clearance(board, resolver, builder)
     _check_edges(board, resolver, builder)
     _check_keepouts(board, builder)
+    _check_disallow(board, resolver, builder)
     _check_silk(board, resolver, builder)
     _check_mask(board, resolver, builder)
     _check_zones(board, builder)
@@ -685,7 +734,6 @@ def check(input_path, *, board_path=None, manufacturer_name=None, profile_id=Non
     # be silently treated as clean coverage.
     unsupported_kinds = {
         "assertion": "custom rule assertion",
-        "disallow": "custom disallow rule",
     }
     for rule in resolver.rules:
         if str(rule.get("kind")) in unsupported_kinds:

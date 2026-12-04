@@ -71,6 +71,10 @@ The normalized catalog schema is `kicad-scene-manufacturer/1` and contains:
 Import is deterministic for a given source tree. Running it twice produces the
 same object. Zip extraction uses a temporary directory and cleans it up.
 
+The supplied archive was measured locally on 2026-12-04: 115 profiles,
+49 stackups, 0 structural errors and 0 warnings. The four-layer standard
+profile parsed 33 conditional rules.
+
 Structural validation checks profile identity, layer counts, positive
 dimensions, via drill versus diameter, stackup gap and copper counts, and
 arithmetic stackup thickness. It does not prove current order availability or
@@ -99,8 +103,12 @@ parser never evaluates code. A condition outside the supported grammar returns
 `None`, and the rule is not applied. The DRC reports the unsupported condition
 and marks coverage incomplete.
 
-`assertion` and `disallow` rules are retained in the catalog but are not
-evaluated by the standalone DRC. Their presence marks coverage incomplete.
+`disallow` rules are evaluated for the item types `via`, `micro_via`,
+`blind_via`, `buried_via`, `track`, `pad`, `through_hole` and `npth`. For
+example, the imported four-layer standard profile disallows microvias, so a
+microvia in the design produces `DRC-DISALLOW`. Other assertion strings are
+reported as unsupported and mark coverage incomplete. `assertion` rules are
+retained but not evaluated.
 
 ## Stackups
 

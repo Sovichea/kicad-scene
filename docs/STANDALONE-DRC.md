@@ -126,6 +126,7 @@ constraint and is used.
 | `DRC-HOLE-COPPER` | `hole_clearance` | `hole_clearance` | error |
 | `DRC-COPPER-EDGE` | `edge_clearance` | `copper_edge_clearance` | error |
 | `DRC-KEEPOUT` | keepout restrictions | `items_not_allowed` | error |
+| `DRC-DISALLOW` | manufacturer disallow rule | `items_not_allowed` | error |
 | `DRC-SILK-WIDTH` | `line_width` | `silk_overlap` | error |
 | `DRC-SILK-TEXT` | `text_height`, `text_thickness` | `text_height` | error |
 | `DRC-SILK-PAD` | `silk_clearance` | `silk_over_copper` | warning |

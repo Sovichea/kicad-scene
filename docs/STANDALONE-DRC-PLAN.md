@@ -71,7 +71,7 @@ milestone 3.
 
 ## Measured acceptance
 
-- Full suite after milestone 2: 242 passed, 12 subtests.
+- Full suite after milestone 2: 243 passed, 12 subtests.
 - BRD4270B project DRC: clean, 212 pads, 463 tracks, 80 vias, 0 opens,
   0 shorts.
 - BRD4270B with built-in JLCPCB 4-layer profile: clean.

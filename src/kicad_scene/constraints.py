@@ -276,6 +276,9 @@ class ConstraintResolver:
                 candidates.append({"name": f"project {key}", "kind": kind, "min": float(self.board_rules[key]), "max": None, "source": "project board rules"})
         return candidates
 
+    def applies(self, rule: dict, layer: str | None = None, context: dict | None = None) -> bool:
+        return self._rule_applicable(rule, layer, context or {})
+
     def _rule_applicable(self, rule: dict, layer: str | None, context: dict) -> bool:
         rule_layer = str(rule.get("layer", ""))
         if rule_layer and layer:

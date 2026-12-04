@@ -222,6 +222,27 @@ def test_drc_cli_exit_codes_and_json(tmp_path, capsys):
     assert main(["drc", str(path), "--strict"]) == 3
 
 
+def test_manufacturer_disallow_rule_reports_microvias(tmp_path):
+    data = board_data()
+    data["layers"] = ["F.Cu", "In1.Cu", "In2.Cu", "B.Cu"]
+    data["vias"][0]["layers"] = ["F.Cu", "In1.Cu"]
+    path = tmp_path / "board.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    project = {"board": {"design_settings": {"rules": {
+        "min_clearance": 0.2, "min_track_width": 0.2, "min_via_diameter": 0.5,
+        "min_via_drill": 0.25, "min_via_annular_width": 0.1,
+        "min_hole_to_hole": 0.25, "min_through_hole_diameter": 0.25,
+        "min_copper_edge_clearance": 0.3, "min_hole_clearance": 0.25,
+    }}}}
+    (tmp_path / "board.kicad_pro").write_text(json.dumps(project), encoding="utf-8")
+    (tmp_path / "board.kicad_dru").write_text(
+        '(rule "no microvia" (constraint disallow micro_via))\n', encoding="utf-8"
+    )
+    report = drc.check(path)
+    assert "DRC-DISALLOW" in rules(report)
+    assert "custom disallow" not in " ".join(report["coverage"]["unsupported"])
+
+
 def test_internal_model_parses_pad_size_and_keepouts(tmp_path):
     data = board_data()
     data["keepouts"] = [{"id": "ko", "layers": ["F.Cu"],

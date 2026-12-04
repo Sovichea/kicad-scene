@@ -148,7 +148,14 @@ Native differential on BRD4270B:
 
 The tool is `tools/validate_drc_native.py`. It copies the board and project to
 a temporary directory before each mutation. The full suite after this milestone
-was 242 passed and 12 subtests.
+was 243 passed and 12 subtests.
+
+The full local JLCPCB archive imported with 115 profiles, 49 stackups,
+0 structural errors and 0 warnings. The four-layer standard profile parsed
+33 conditional rules. Applying that strict profile to BRD4270B produced 226
+silkscreen warnings because the archive requires a 0.15 mm silk line and
+silk-to-mask clearance; the project and built-in conservative profile do not
+add those stricter checks. The archive is not redistributed in this repository.
 
 ```powershell
 python tools/validate_drc_defects.py --output outputs/drc-defects.json
