@@ -31,15 +31,32 @@ function padShape(p,at,angle){
  return rectangle(bounds(corners([-w/2,-h/2,w/2,h/2]).map(q=>move(q,at,a))));
 }
 export class Board{
- constructor({title,outline,layers=['F.Cu','In1.Cu','In2.Cu','B.Cu'],nets,rules,catalogId,packageId}){
+ constructor({title,outline,layers=['F.Cu','In1.Cu','In2.Cu','B.Cu'],nets,rules,catalogId,packageId,constraints=null,keepouts=[]}){
   if(!Array.isArray(nets)||new Set(nets).size!==nets.length||nets.some(n=>typeof n!=='string'||!n))throw Error('invalid nets');
   if(!Array.isArray(layers)||new Set(layers).size!==layers.length||layers[0]!=='F.Cu'||layers.at(-1)!=='B.Cu'||layers.some(l=>typeof l!=='string'||!l.endsWith('.Cu')))throw Error('invalid layer stack');
-  this.title=title;this.objects=new Map();this.model={schema:'pcb-geometry/1',units:'mm',source_revision:packageId,catalog_id:catalogId,outline:rectangle(outline),layers:[...layers],nets:[...nets],rules,parts:[],pads:[],tracks:[],vias:[],regions:[],keepouts:[]};
+  this.title=title;this.objects=new Map();this.constraints=constraints;
+  this.model={schema:'pcb-geometry/1',units:'mm',source_revision:packageId,catalog_id:catalogId,outline:rectangle(outline),layers:[...layers],nets:[...nets],rules,parts:[],pads:[],tracks:[],vias:[],regions:[],keepouts:[...keepouts]};
+ }
+ constraintFor(layer){
+  if(!this.constraints)return null;
+  const a=this.constraints.authoring||{},c=a.layers?.[layer];
+  if(c)return c;
+  if(layer==='F.Cu'||layer==='B.Cu')return a.layers?.['F.Cu']||null;
+  return a.layers?.[Object.keys(a.layers).find(k=>k!=='F.Cu'&&k!=='B.Cu')]||null;
+ }
+ _checkBox(box,label){
+  if(!this.constraints)return;
+  const b=this.model.outline.bounds;
+  if(box[0]<b[0]||box[1]<b[1]||box[2]>b[2]||box[3]>b[3])throw Error('outside board outline '+label);
+  for(const k of this.model.keepouts){
+   const kb=k.shape?.bounds;if(!kb)continue;if(box[0]<kb[2]&&box[2]>kb[0]&&box[1]<kb[3]&&box[3]>kb[1])throw Error('keepout overlap '+label+' '+k.id);
+  }
  }
  place(part,object,at,angle=0,{fixed=false,referenceAt=null}={}){
   at=point(at);if(![0,90,180,270].includes(angle)||this.objects.has(part.ref))throw Error('invalid or duplicate placement '+part.ref);
   if(object.schema!=='kicad-scene-library-object/1'||object.kind!=='footprint'||object.id!==part.footprint)throw Error('footprint identity mismatch '+part.ref);
   const env=rectangle(bounds(corners(courtyard(object).bounds).map(p=>move(p,at,angle))));
+  this._checkBox(env.bounds,'placement '+part.ref);
   const pnums=new Set(object.geometry.pads.filter(p=>p.number&&p.type!=='np_thru_hole'&&copperLayers(p.layers,this.model.layers).length).map(p=>p.number));
   if(Object.keys(part.pins).some(n=>!pnums.has(n))||[...pnums].some(n=>!(n in part.pins)))throw Error('pin/pad number mismatch '+part.ref);
   const pads=[];
@@ -58,8 +75,8 @@ export class Board{
   this.model.parts.push(record);this.model.pads.push(...pads);this.objects.set(part.ref,object);return this;
  }
  pad(ref,pin){const p=this.model.pads.filter(p=>p.part===ref&&p.pin===String(pin)&&p.layers.includes('F.Cu'));if(p.length!==1)throw Error('ambiguous/missing physical pad '+ref+'.'+pin);return p[0].at.slice()}
- track(net,layer,width,...points){if(!this.model.nets.includes(net)||!this.model.layers.includes(layer)||points.length<2)throw Error('invalid track');pos(width);const ps=points.map(point);for(let i=1;i<ps.length;i++){if(ps[i].every((x,j)=>x===ps[i-1][j]))continue;this.model.tracks.push({id:'t'+this.model.tracks.length,net,layer,a:ps[i-1],b:ps[i],width_mm:width})}return this}
- via(net,at,diameter=.6,drill=.3){if(!this.model.nets.includes(net)||pos(diameter)<=pos(drill))throw Error('invalid via');this.model.vias.push({id:'v'+this.model.vias.length,net,at:point(at),diameter_mm:diameter,drill_mm:drill,layers:[...this.model.layers]});return this}
+ track(net,layer,width,...points){if(!this.model.nets.includes(net)||!this.model.layers.includes(layer)||points.length<2)throw Error('invalid track');pos(width);const c=this.constraintFor(layer);if(c?.min_track_width!=null&&width<c.min_track_width-1e-9)throw Error(`track width ${width} below ${c.min_track_width} on ${layer}`);const ps=points.map(point);for(let i=1;i<ps.length;i++){if(ps[i].every((x,j)=>x===ps[i-1][j]))continue;this.model.tracks.push({id:'t'+this.model.tracks.length,net,layer,a:ps[i-1],b:ps[i],width_mm:width})}return this}
+ via(net,at,diameter=.6,drill=.3){if(!this.model.nets.includes(net)||pos(diameter)<=pos(drill))throw Error('invalid via');const c=this.constraints?.authoring?.via;if(c?.min_diameter!=null&&diameter<c.min_diameter-1e-9)throw Error(`via diameter ${diameter} below ${c.min_diameter}`);if(c?.min_drill!=null&&drill<c.min_drill-1e-9)throw Error(`via drill ${drill} below ${c.min_drill}`);if(c?.min_ring!=null&&(diameter-drill)/2<c.min_ring-1e-9)throw Error(`via annular ring ${(diameter-drill)/2} below ${c.min_ring}`);this.model.vias.push({id:'v'+this.model.vias.length,net,at:point(at),diameter_mm:diameter,drill_mm:drill,layers:[...this.model.layers]});return this}
  region(net,layer,outer,holes=[]){if(!this.model.nets.includes(net)||!this.model.layers.includes(layer))throw Error('invalid region');const rings=[outer,...holes].map(r=>{if(r.length<3)throw Error('invalid ring');return r.map(point)});this.model.regions.push({id:'z'+this.model.regions.length,net,layer,shape:{kind:'polygon',outer:rings[0],holes:rings.slice(1)}});return this}
 }
 // Adapt the audited model to scene/2. Pads are conservative copper envelopes.
