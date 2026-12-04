@@ -76,12 +76,12 @@ generated demos and focused synthetic schematics.
 | native compared | 27 |
 | native detected | 19 |
 
-The six native false negatives are documented policy differences: unresolved
-label variables, duplicate reference designators, direct bus-to-pin
-connections and one no-connect marker connected only through a remote label.
-Secondary findings caused by a mutation, such as multiple net names after an
-accidental merge, are recorded separately rather than counted as false
-positives.
+The eight native case records, representing six unique policy gaps, are
+documented differences: unresolved label variables, duplicate reference
+designators (exercised on two demos), direct bus-to-pin connections and one
+no-connect marker connected only through a remote label. Secondary findings
+caused by a mutation, such as multiple net names after an accidental merge,
+are recorded separately rather than counted as false positives.
 
 ### Unsupported and excluded corpus
 
@@ -116,69 +116,92 @@ the buck board and the radio board. The BRD4270B check used the explicit
 `demo/brd4270b/kicad-scene.json` pin mapping for connector shell pads; no
 engine exception was added.
 
-### DRC and native differential
+### DRC, zone fill and native differential
 
-Project DRC on the BRD4270B demo is clean: 212 pads, 463 tracks, 80 vias,
-0 open nets, 0 shorts and 0 findings. The same board is clean with the
-built-in conservative JLCPCB four-layer profile. The buck converter is clean
-with that profile at 44 pads, 41 tracks and 9 vias. Runtime was about 19 s for
-BRD4270B and 1.4 s for the buck converter.
+Project DRC on BRD4270B is clean: 212 pads, 463 tracks, 80 vias, 0 open nets,
+0 shorts and 0 findings. The same board is clean with the built-in JLCPCB
+four-layer profile. The buck converter is clean with that profile at 44 pads,
+41 tracks and 9 vias. The compact radio is clean for parity and connectivity
+but remains unrouted, so its DRC reports the physical opens rather than being
+presented as a routed acceptance board.
 
-Threshold and defect injection:
+Threshold and defect injection remains 28 of 28 expected results. The native
+matrix now has 14 cases: baseline, track width, via drill, via annular ring,
+clearance, hole-to-hole, hole-to-copper, copper-to-edge, PTH drill, slot,
+keepout, open, short, silkscreen and a conditional manufacturer via rule. All
+14 normalized comparisons agree with native KiCad.
 
-| result | value |
-| --- | ---: |
-| cases | 28 |
-| expected detections | 28 |
-| false negatives | 0 |
-| false positives | 0 |
+Zone filling was compared with stored native fills on BRD4270B. The filler uses
+pad-specific thermal, solid and disconnected connections, zone priority,
+minimum-width opening and island policies.
 
-The tool is `tools/validate_drc_defects.py`. It covers below, at and above the
-limit for track width, clearance, via diameter, via drill, via annular ring,
-hole size, hole spacing and edge clearance, plus keepout, open and short cases.
-
-Native differential on BRD4270B:
-
-| case | standalone | native KiCad |
-| --- | --- | --- |
-| baseline | 0 findings | 0 findings |
-| narrowed track | `track_width` | `track_width` |
-| reduced via drill | `drill_out_of_range` | `drill_out_of_range` |
-| reduced via annular ring | `annular_width` | `annular_width` |
-
-The tool is `tools/validate_drc_native.py`. It copies the board and project to
-a temporary directory before each mutation.
-
-Zone filling was compared with the stored native fills on BRD4270B. The filler
-uses solid same-net connections, subtracts foreign copper, holes, keepouts and
-edge clearance, and removes islands without same-net copper.
-
-| layer | stored area mm² | generated area mm² | IoU | islands |
+| layer | stored area mm2 | generated area mm2 | IoU | islands |
 | --- | ---: | ---: | ---: | ---: |
-| F.Cu | 4356.0 | 4420.2 | 0.9854 | 1 |
-| B.Cu | 4615.0 | 4629.8 | 0.9968 | 1 |
-| In1.Cu | 4452.1 | 4528.3 | 0.9832 | 1 |
-| In2.Cu | 4360.7 | 4475.1 | 0.9744 | 1 |
+| F.Cu | 4356.0 | 4356.3 | 0.9998 | 3 |
+| B.Cu | 4615.0 | 4615.2 | 0.9999 | 1 |
+| In1.Cu | 4452.1 | 4452.2 | 0.9999 | 1 |
+| In2.Cu | 4360.7 | 4360.8 | 0.9999 | 2 |
 
-`kicad-scene drc demo/brd4270b/brd4270b.kicad_pro --refill-zones` is clean
-with 0 findings. Thermal spokes, zone priority and minimum-thickness erosion
-are explicit limitations; stored fills remain the default DRC input.
-
-The selected corpus tool runs the routed BRD4270B and buck boards with the
-built-in four-layer profile and returns pass with 0 findings. The full suite
-after this milestone was 248 passed and 12 subtests.
+`kicad-scene drc demo/brd4270b/brd4270b.kicad_pro --refill-zones` is clean with
+0 findings. `kicad-scene fill` serializes the result and reloads it with
+matching freshness evidence. Native KiCad loads the serialized BRD4270B board
+with 0 unconnected items and 1 advisory copper-sliver warning from the
+serialization slit.
 
 The full local JLCPCB archive imported with 115 profiles, 49 stackups,
-0 structural errors and 0 warnings. The four-layer standard profile parsed
-33 conditional rules. Applying that strict profile to BRD4270B produced 226
-silkscreen warnings because the archive requires a 0.15 mm silk line and
-silk-to-mask clearance; the project and built-in conservative profile do not
-add those stricter checks. The archive is not redistributed in this repository.
+0 structural errors and 0 warnings. Coverage inventory reports 16 rule
+families, 3553 rule records, 1678 parsed conditions, 0 unsupported conditions
+and the `assertion` constraint as unsupported. Applying the strict archive
+profile to BRD4270B produces silk warnings because the archive requires a
+0.15 mm silk line and silk-to-mask clearance.
+
+Independent buck workflow on 2026-12-04:
+
+| step | result |
+| --- | --- |
+| schematic netlist | pass |
+| standalone ERC | clean |
+| schematic-to-PCB parity | clean |
+| resolved constraints | exported |
+| standalone DRC | clean |
+| native export | 14 footprints, 44 pads, 41 tracks, 9 vias, 1 zone |
+| standalone fill | complete, 10 connections |
+| final DRC with current-zone requirement | clean |
+| native DRC | 0 unconnected; 14 generated footprint-library warnings |
+
+No KiCad process was used during the computational workflow. Native KiCad was
+invoked once after the loop for interoperability acceptance. The full
+regression suite is 265 passed with 12 subtests.
+
+External corpus, measured on the same machine:
+
+| board | layers | pads | tracks | vias | standalone | native | disposition |
+| --- | ---: | ---: | ---: | ---: | --- | --- | --- |
+| microwave | 2 | 8 | 0 | 0 | clean | 24 library warnings | accepted geometry |
+| ecc83-pp_v2 | 2 | 34 | 53 | 0 | clean | clean | accepted |
+| pic_programmer | 2 | 247 | 370 | 6 | clean | clean | accepted |
+| complex_hierarchy | 2 | 165 | 365 | 0 | 5 clearance | 5 silk | observed difference |
+| StickHub | 2 | 274 | 1293 | 87 | 90 clearance, 1 short | clean | observed difference |
+| One-Air-Max | 4 | 655 | 1654 | 410 | 458 | 478 | broad agreement, not accepted |
+| tinytapeout-demo | 4 | 753 | 2143 | 405 | 91, open outline | 742 | incomplete |
+
+The StickHub short is caused by conservative pad-track geometry and remains an
+unresolved discrepancy. These boards are not reported as clean.
 
 ```powershell
 python tools/validate_drc_defects.py --output outputs/drc-defects.json
 python tools/validate_drc_native.py demo/brd4270b/brd4270b.kicad_pro `
   --output outputs/drc-native.json
+python tools/validate_zone_fill.py demo/brd4270b/brd4270b.kicad_pro `
+  --output outputs/zone-fill.json
+python tools/validate_drc_corpus.py `
+  demo/brd4270b/brd4270b.kicad_pro outputs/buck/board.json `
+  --manufacturer jlcpcb `
+  --profile fr4-4l-o1-i0.5-standard-color-routed `
+  --output outputs/drc-corpus.json
+python tools/validate_independent_workflow.py `
+  --schematic outputs/buck/buck.kicad_sch --board outputs/buck/board.json `
+  --output outputs/workflow --native "C:\Program Files\KiCad\10.0\bin\kicad-cli.exe"
 ```
 
 ## Stabilization cycle (S0–S8)

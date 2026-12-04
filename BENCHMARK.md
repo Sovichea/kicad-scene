@@ -44,28 +44,49 @@ Source fingerprints:
 | `tests/fixtures/suggest/suggest.kicad_pcb` | 1,626 | `135cbfcfea7a0240977ecdf1e5c90505c3edb6cf0a7daecb3077a44c9c2a31fb` |
 
 
-## Standalone DRC cost
+## Standalone DRC and zone fill cost
 
-Measured on the same Windows machine with Python 3.12.10, Shapely 2.2.0 and
-KiCad 10.0.8. The DRC uses an STRtree broad phase and exact Shapely distance
-for candidate pairs. Cold CLI time includes import, board parsing, physical
-connectivity and all enabled checks.
+Measured on Windows 11, Python 3.12.10, Shapely 2.2.0 and KiCad 10.0.8.
+	ools/benchmark_standalone_drc.py records phase timing and peak memory.
+Traced numbers include 	racemalloc overhead; untraced numbers are the normal
+CLI figures.
 
-| design | pads | tracks | vias | findings | time |
+| design | pads | tracks | vias | zones | findings |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| BRD4270B project rules | 212 | 463 | 80 | 0 | 5.4 s warm |
-| BRD4270B with built-in JLCPCB 4-layer profile | 212 | 463 | 80 | 0 | 5.4 s warm |
-| BRD4270B with `--refill-zones` | 212 | 463 | 80 | 0 | 9.4 s warm |
-| buck converter with built-in JLCPCB profile | 44 | 41 | 9 | 0 | 1.4 s |
-| buck converter parity only | 44 | 41 | 9 | 0 | 1.2 s |
-| BRD4270B zone fill and stored comparison | | | | | 1.0 s |
+| BRD4270B | 212 | 463 | 80 | 4 | 0 |
+| buck converter | 44 | 41 | 9 | 1 | 0 |
 
-The BRD4270B cost is dominated by exact hole-to-copper and clearance distance
-queries over a fully routed four-layer board. The connection graph itself is
-not the bottleneck. The first cold run in a fresh Python process took about
-19 s; later warm runs took about 5.4 s. This is acceptable for review and release gates; a future
-optimization can cache per-layer prepared geometries and restrict hole queries
-to a spatial index.
+BRD4270B phases:
+
+| phase | seconds |
+| --- | ---: |
+| parse and canonical model | 1.24 |
+| constraint resolution | 0.001 |
+| physical connectivity | 0.31 |
+| DRC total (including parse) | 12.61 |
+| zone fill | 8.50 |
+| native serialization | 5.04 |
+| peak traced memory | 23.3 MB |
+
+Buck converter phases:
+
+| phase | seconds |
+| --- | ---: |
+| parse and canonical model | 0.03 |
+| constraint resolution | 0.0003 |
+| physical connectivity | 0.03 |
+| DRC total | 0.39 |
+| zone fill | 0.05 |
+| native serialization | 0.003 |
+| peak traced memory | 1.4 MB |
+
+Untraced CLI runs: BRD4270B stored-fill DRC about 5.4 s warm and 19 s on a cold
+first run; --refill-zones about 9.4 s. The buck converter DRC is about 1.4 s
+including process startup. The pic_programmer external board takes about 14 s.
+
+The BRD4270B cost is dominated by exact clearance and hole-to-copper distance
+queries, plus zone-hole fracturing during serialization. The connection graph
+itself is 0.3 s. Peak memory is small enough for repeated local runs.
 
 ## S7 performance decision
 

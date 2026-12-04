@@ -102,12 +102,65 @@ kicad-scene drc project.kicad_pro --strict
 kicad-scene drc project.kicad_pro --manufacturer jlcpcb `
   --profile fr4-4l-o1-i0.5-standard-color-routed
 kicad-scene drc project.kicad_pro --refill-zones
+kicad-scene constraints project.kicad_pro --profile fr4-4l-o1-i0.5-standard-color-routed -o constraints.json
+
+# fill and serialize zones into a new editable board
+kicad-scene fill project.kicad_pcb -o filled.kicad_pcb `
+  --profile fr4-4l-o1-i0.5-standard-color-routed
+kicad-scene export-native board.json -o project.kicad_pcb `
+  --schematic project.kicad_sch --project project.kicad_pro
+
 kicad-scene verify project.kicad_pro --drc
 ```
 
 See [Standalone DRC](docs/STANDALONE-DRC.md) and
 [Manufacturer profiles](docs/MANUFACTURER-PROFILES.md) for the supported rule
 set, coverage policy and intentional differences from native KiCad.
+
+### End-to-end standalone PCB workflow
+
+The buck-converter demo is the reference workflow. Component selection,
+schematic authoring, placement, routing and the board contract come from the
+catalog and `packages/authoring/`. The verification loop does not launch KiCad.
+
+```powershell
+# 1. author the schematic and pcb-geometry/1 board, then verify intent
+kicad-scene netlist outputs/buck/buck.kicad_sch -o outputs/buck/netlist.json
+kicad-scene erc outputs/buck/buck.kicad_sch --strict
+kicad-scene parity outputs/buck/buck.kicad_sch --board outputs/buck/board.json --strict
+
+# 2. resolve the same constraints used by final DRC
+kicad-scene constraints outputs/buck/board.json `
+  --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed `
+  -o outputs/buck/constraints.json
+
+# 3. check the authored board
+kicad-scene drc outputs/buck/board.json `
+  --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed --strict
+
+# 4. export a native, editable board and project
+kicad-scene export-native outputs/buck/board.json `
+  -o outputs/buck/buck.kicad_pcb `
+  --schematic outputs/buck/buck.kicad_sch `
+  --project outputs/buck/buck.kicad_pro `
+  --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed
+
+# 5. fill zones, write evidence and verify current copper
+kicad-scene fill outputs/buck/buck.kicad_pcb `
+  -o outputs/buck/buck-filled.kicad_pcb `
+  --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed
+kicad-scene drc outputs/buck/buck-filled.kicad_pcb `
+  --require-current-zones --strict `
+  --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed
+
+# 6. optional independent native acceptance
+kicad-cli pcb drc --severity-all --all-track-errors outputs/buck/buck-filled.kicad_pcb
+```
+
+The exported footprints are pad-only generated placeholders. Native KiCad opens
+them and reports zero unconnected items, but reports library-footprint mismatch
+warnings until project libraries are assigned. That warning is an
+interoperability limitation, not a hidden electrical finding.
 
 Schematic and board documents carry the default KiCad drawing-sheet reservation
 for A4, A3 and A2. Page-layout findings use `SCH-PAGE-FRAME` for content outside

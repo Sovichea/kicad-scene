@@ -16,11 +16,17 @@ exact polygon validity, distance and union operations.
 | `src/kicad_scene/manufacturer.py` | manufacturer catalog, profiles, stackups and rule import |
 | `src/kicad_scene/constraints.py` | effective constraint resolver with provenance |
 | `src/kicad_scene/drc.py` | standalone DRC checks and stable findings |
-| `src/kicad_scene/zone_fill.py` | deterministic in-memory rigid-PCB zone filling |
+| `src/kicad_scene/zone_fill.py` | thermal, priority-aware rigid-PCB zone filling and fill verification |
+| `src/kicad_scene/fill_io.py` | native and internal fill serialization plus freshness evidence |
+| `src/kicad_scene/pcb_export.py` | deterministic native `.kicad_pcb` export from `pcb-geometry/1` |
+| `src/kicad_scene/constraint_bundle.py` | compact resolved constraints for authoring and routing |
+| `src/kicad_scene/authoring_constraints.py` | candidate track and via evaluation with final rules |
 | `tools/validate_drc_defects.py` | deterministic threshold and defect injection |
-| `tools/validate_drc_native.py` | native KiCad DRC differential and numeric defects |
+| `tools/validate_drc_native.py` | native KiCad DRC differential across supported rule families |
 | `tools/validate_zone_fill.py` | compare generated fills with stored native fills |
-| `tools/validate_drc_corpus.py` | run a selected board corpus and aggregate coverage |
+| `tools/validate_drc_corpus.py` | run a selected board corpus with optional native comparison |
+| `tools/validate_independent_workflow.py` | end-to-end standalone authoring, fill and native acceptance |
+| `tools/benchmark_standalone_drc.py` | phase timing and peak-memory measurement |
 
 Coordinates are millimetres rounded to 1 nm. Arcs, circles, rounded pads and
 stroked graphics are bounded polygon approximations and carry an explicit
@@ -58,7 +64,20 @@ kicad-scene verify project.kicad_pro --drc --manufacturer jlcpcb
 
 # fill zone outlines in memory before DRC
 kicad-scene drc project.kicad_pro --refill-zones
+kicad-scene drc project.kicad_pro --require-current-zones --strict
 kicad-scene verify project.kicad_pro --drc --refill-zones
+
+# serialize generated fills into a new editable native board
+kicad-scene fill project.kicad_pcb -o filled.kicad_pcb `
+  --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed
+
+# export an internal authoring board as a native KiCad project
+kicad-scene export-native board.json -o project.kicad_pcb `
+  --schematic project.kicad_sch --project project.kicad_pro
+
+# resolved constraints for placement and routing candidates
+kicad-scene constraints project.kicad_pro --manufacturer jlcpcb `
+  --profile fr4-4l-o1-i0.5-standard-color-routed -o constraints.json
 ```
 
 Exit codes follow the existing contracts:
@@ -113,9 +132,24 @@ floors therefore cannot be weakened by a project or CLI value. Every effective
 value and every finding carries the source, rule name, layer, condition,
 dataset version and the full candidate provenance.
 
+Within a manufacturer profile, specific conditional or layer rules form a
+higher tier than global rules. The strongest minimum in the most specific
+applicable tier wins, so a via-to-via rule can replace a general hole-to-hole
+floor. Project and manufacturer policies are then combined, with the stronger
+minimum or tighter maximum winning. Manufacturer floors cannot be weakened by
+project or CLI values.
+
 Netclass track width, via diameter and via drill are routing defaults in KiCad,
 not DRC constraints. They are deliberately not used as minimums. Clearance is a
 constraint and is used.
+
+The same resolver produces `kicad-scene-constraint-bundle/1` for authoring.
+`authoring_constraints.check_track` and `check_via` evaluate candidate geometry
+against the final track, clearance, via, annular-ring, hole, edge and keepout
+rules. The JavaScript `Board` accepts the same bundle and rejects tracks, vias
+and placements below the resolved limits. The routing experiment adapter uses
+the same bundle, so a route valid under a standard profile can be rejected
+under a stricter profile before final DRC.
 
 ## Supported rules
 
@@ -165,42 +199,75 @@ checks not run and every unsupported item.
 
 Stored zone fill polygons are the default fabrication geometry. The engine
 checks them for connectivity, clearance, edge distance and keepout
-intersections. If a zone has no stored fill, DRC reports incomplete and asks
-for a refill. If a stored fill exists, `zone fill freshness validation` is
-listed under `coverage.not_run`; stale fills are not silently accepted as
-verified.
+intersections. A stored fill without matching evidence is reported as
+freshness `unknown`; it is not presented as proven current. Missing fills make
+DRC incomplete. `--require-current-zones` turns unknown or stale evidence into
+incomplete verification, while `--refill-zones` generates and verifies current
+copper immediately.
 
-`--refill-zones` runs `zone_fill.py` before connectivity and DRC. The filler:
+`zone_fill.py` now handles:
 
-- clips each zone outline to the board outline inset by edge clearance
-- subtracts foreign copper with the effective clearance
-- subtracts plated and non-plated holes with hole clearance
-- subtracts copper-pour keepouts
-- subtracts overlapping foreign zone outlines conservatively
-- connects same-net copper solidly
-- removes islands that do not reach same-net copper
+- solid, thermal and explicitly disconnected pad connections
+- pad-level and footprint-level zone-connection overrides
+- thermal gap, spoke width and four cardinal spokes, clipped by foreign copper,
+  holes, keepouts and the board boundary
+- THT-thermal mode, zone-level connection mode and connection clearance
+- overlapping zone priority and deterministic equal-priority ordering
+- minimum copper width with connectivity preservation checks
+- island removal modes: always remove, never remove and area threshold
+- fill verification for validity, containment, clearance, keepouts, thermal
+  contact, solid contact, priority, minimum width and required connectivity
 
-Generated fills carry status `generated`, are reported in `zone_fill` with the
-per-zone stored/generated area and intersection-over-union, and are used for
-connectivity and clearance checks. The algorithm is `solid-clearance/1`.
+A thermal pad receives a clearance ring and actual geometric spokes. If no
+spoke reaches same-net fill, `ZONE-THERMAL` is reported for that pad. It is not
+silently replaced with a solid connection.
+
+Generated fills carry status `generated`, per-pad connection records, findings,
+priority order, a deterministic fingerprint and stored/generated area
+comparison. The fingerprint covers zone definitions, board outline, cutouts,
+pads, tracks, vias, holes, keepouts, effective rules, manufacturer profile,
+stackup and filler algorithm. Evidence is written beside serialized boards as
+`<board>.kicad-scene-fill.json`.
+
+`kicad-scene fill` writes a new board and sidecar, reloads the result, checks
+freshness, connectivity and DRC, and never overwrites the source unless the
+output path is the same and `--force` is used. Native `.kicad_pcb` files are
+patched textually so unrelated syntax remains unchanged. Internal
+`pcb-geometry/1` regions retain their outline and gain generated `fills`.
 
 Explicit limitations:
 
-- Thermal spokes are not generated. Same-net pads and vias are connected
-  solidly. The result is closer to native fill than an empty zone, but it is
-  not a thermal-relief reproduction.
-- Zone minimum thickness and zone priority ordering are not applied. Overlapping
-  foreign zones are filled conservatively and reported.
-- Islands are removed only when same-net copper exists to define connectivity.
-  A zone with no same-net copper retains its islands.
-- Native `.kicad_pcb` serialization is not changed. Refilling is in memory.
+- Thermal spokes are fixed to four cardinal directions. Automated spoke
+  minimization and non-cardinal spoke selection are not implemented.
+- Zone priority is deterministic by priority then zone ID. Native equal-priority
+  behavior is not guaranteed to match exactly.
+- Polygon holes are serialized with deterministic narrow slits. Native KiCad
+  may report one advisory copper-sliver warning on a complex board.
+- Minimum width uses a geometric opening. Connectivity is checked and the
+  original fill is retained if opening would disconnect a pad.
 
-Measured against the stored native fills on BRD4270B, intersection-over-union
-was 0.985 on F.Cu, 0.997 on B.Cu, 0.983 on In1.Cu and 0.974 on In2.Cu. The
-refilled board passed the same DRC with zero findings.
+Measured against stored native fills on BRD4270B, intersection-over-union is
+0.9998 on F.Cu, 0.9999 on B.Cu, 0.9999 on In1.Cu and 0.9999 on In2.Cu. The
+refilled BRD4270B board is clean in standalone DRC. Native KiCad loads the
+serialized board, reports zero unconnected items, and reports one advisory
+copper-sliver warning from the serialization slit.
 
-Milestone 3 in [STANDALONE-DRC-PLAN.md](STANDALONE-DRC-PLAN.md) records the
-remaining thermal and priority work.
+## Native export
+
+`kicad-scene export-native` writes a native `.kicad_pcb` from a
+`pcb-geometry/1` board. It exports pads, tracks, vias, zone outlines and
+generated fills, keepouts, outline, net table and optional schematic and
+project files. Footprints are pad-only generated placeholders, not recovered
+library footprints. Native KiCad opens the result and reports no unconnected
+items; library-footprint mismatch warnings are expected until the generated
+placeholders are replaced or linked to project libraries.
+
+The buck-converter independent workflow uses the authored schematic and board,
+runs netlist, ERC, parity, constraint export, DRC, native export, standalone
+fill and final DRC without KiCad. Native KiCad DRC is then run once as an
+external interoperability gate. The final filled board loads with zero
+unconnected items; its only native findings are 14 library-footprint mismatch
+warnings from the generated placeholders.
 
 ## Intentional policy differences
 
@@ -215,11 +282,19 @@ Measured against KiCad 10.0.8 on the BRD4270B demo:
 - KiCad does not apply clearance rules to pads with no assigned net. The
   standalone check skips unassigned copper pairs rather than inventing a net.
   Unassigned pads remain visible in the model.
-- For pad-to-zone pairs, KiCad uses the zone pad-connection clearance. The
-  standalone check does the same, and manufacturer floors can still tighten
-  it.
-- Silkscreen text is modelled as a conservative bounding box. Silk-to-pad
-  findings are warnings because the box is larger than the drawn strokes.
+- KiCad trusts stored zone fill geometry for pad-to-zone clearance. Stored
+  fills are therefore not re-judged against the current zone connection
+  clearance. Generated fills are verified before serialization.
+- Copper text and decorative copper graphics are treated as fabrication copper
+  for clearance and fill but are excluded from electrical connectivity, matching
+  observed KiCad DRC behavior.
+- Silkscreen and copper text use measured stroke-font ink boxes. Text findings
+  remain bounded because mirroring and complex justification are simplified.
+- The external corpus found two unresolved conservative differences. Complex
+  hierarchy has five pad-track gaps at 0.17 mm that native KiCad does not flag.
+  StickHub has 90 apparent pad-track clearances below 0.15 mm that native KiCad
+  does not flag. Connectivity and shorts agree after copper-text exclusion. These
+  boards are reported as observed limitations, not accepted as clean.
 - Custom mask apertures, arbitrary HDI stackups, blind and buried via approval,
   backdrilling, castellations, edge plating, press-fit, panelization, complex
   flex coverlays and the full KiCad custom-rule expression language are out of
@@ -240,22 +315,19 @@ python tools/validate_drc_corpus.py `
   --output outputs/drc-corpus.json
 ```
 
-Measured on Windows, Python 3.12.10, KiCad 10.0.8:
+Measured on Windows, Python 3.12.10, Shapely 2.2.0 and KiCad 10.0.8:
 
 | check | result |
 | --- | --- |
 | BRD4270B project DRC | clean, 212 pads, 463 tracks, 80 vias, 0 opens, 0 shorts |
-| BRD4270B with `--refill-zones` | clean, 0 findings, IoU 0.974 to 0.997 |
+| BRD4270B with `--refill-zones` | clean, 0 findings, IoU 0.9998 to 0.9999 |
 | BRD4270B with built-in JLCPCB 4-layer profile | clean |
 | buck converter with JLCPCB profile | clean, 44 pads, 41 tracks, 9 vias |
 | DRC threshold and defect cases | 28 of 28 detected as expected |
-| native baseline differential | 0 native and 0 standalone findings |
-| native injected track width | both report `track_width` |
-| native injected via drill | both report `drill_out_of_range` |
-| native injected via annular ring | both report `annular_width` |
-| refilled BRD4270B | clean, 0 findings |
-| generated fill against stored fill | IoU 0.974 to 0.997 |
+| native DRC matrix | 14 of 14 cases agree on normalized family |
+| generated fill against stored fill | IoU 0.9998 to 0.9999 |
 | selected corpus (BRD4270B and buck) | 2 boards, 0 findings, pass |
+| independent buck workflow | pass; native DRC 0 unconnected, 14 library warnings |
 
 Parity results:
 
@@ -265,7 +337,28 @@ Parity results:
 | buck converter | 14 | 35 | 8 | clean |
 | compact radio | 56 | 206 | 65 | clean |
 
-Runtime on this machine was about 5.4 s for the full BRD4270B DRC with stored
-fills on a warm run, about 19 s on the first cold run, about 9.4 s with
-`--refill-zones`, and about 1.4 s for the buck converter. Zone filling and
-comparison alone took about 1.0 s on BRD4270B.
+Native DRC matrix cases: baseline, track width, via drill, via annular ring,
+clearance, hole-to-hole, hole-to-copper, copper-to-edge, PTH drill, slot,
+keepout, open, short, silkscreen and conditional manufacturer via rule.
+
+External corpus, 2026-12-04:
+
+| board | layers | pads | tracks | vias | standalone | native | status |
+| --- | ---: | ---: | ---: | ---: | --- | --- | --- |
+| microwave | 2 | 8 | 0 | 0 | clean | 24 library warnings | accepted geometry |
+| ecc83-pp_v2 | 2 | 34 | 53 | 0 | clean | clean | accepted |
+| pic_programmer | 2 | 247 | 370 | 6 | clean | clean | accepted |
+| complex_hierarchy | 2 | 165 | 365 | 0 | 5 clearance | 5 silk warnings | observed difference |
+| StickHub | 2 | 274 | 1293 | 87 | 90 clearance plus 1 short | clean | observed difference |
+| One-Air-Max | 4 | 655 | 1654 | 410 | 458 | 478 | broad agreement, not accepted |
+| tinytapeout-demo | 4 | 753 | 2143 | 405 | 91 plus open outline | 742 | incomplete |
+
+The StickHub short is caused by conservative pad-track geometry and is recorded
+as an unresolved discrepancy. The board is not presented as clean.
+
+Runtime with `tracemalloc` enabled: BRD4270B model 1.24 s, constraints 0.001 s,
+connectivity 0.31 s, DRC 12.6 s, zone fill 8.5 s, native serialization 5.0 s,
+peak 23.3 MB. Buck converter model 0.03 s, connectivity 0.03 s, DRC 0.39 s,
+zone fill 0.05 s, serialization 0.003 s, peak 1.4 MB. Without tracing, stored
+fill DRC is about 5.4 s warm and 19 s cold; the difference is measurement
+overhead and cache state.

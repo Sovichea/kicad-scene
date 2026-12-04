@@ -80,6 +80,47 @@ dimensions, via drill versus diameter, stackup gap and copper counts, and
 arithmetic stackup thickness. It does not prove current order availability or
 manufacturing acceptance.
 
+## Coverage inventory
+
+Structural validation is separate from rule coverage. Inspect the evaluated
+families before treating an imported profile as fully supported:
+
+```powershell
+kicad-scene manufacturer --dataset C:\path\to\jlcpcb-kicad `
+  --coverage --coverage-only --format json -o coverage.json
+```
+
+The inventory reports each rule family, imported rule count, profiles using it,
+supported and unsupported records, supported conditions and unsupported
+condition examples. The supplied archive currently has 16 families and 3553
+rule records. All 1678 conditions parse with the supported subset. The
+`assertion` constraint remains unsupported and is reported explicitly.
+
+## Rule precedence
+
+Manufacturer rules are resolved inside the manufacturer policy first. A rule
+with a condition or a layer is more specific than a global rule. The strongest
+minimum in the most specific applicable tier wins, so a specific via-to-via rule
+can replace a general hole-to-hole floor. Project and manufacturer policies are
+combined afterwards: the stricter minimum wins and the tighter maximum wins.
+Manufacturer floors cannot be weakened by project or CLI values.
+
+## Board compatibility
+
+Selecting a profile and stackup is not enough. The DRC compares the selected
+fabrication profile with actual board metadata:
+
+- copper layer count
+- outer and inner copper weight from the board stackup
+- board material
+- nominal board thickness
+- through, blind and buried via usage
+- physical stackup layer count and outer copper weight
+
+Missing board metadata is reported as unknown coverage, not as a pass. A layer
+count or clear material mismatch is an error. For FR4 profiles, common FR4
+prepreg names such as `7628 rc58%` are treated as compatible.
+
 ## Conditional rule subset
 
 The importer parses KiCad `.kicad_dru` rules with these constraints:

@@ -5,7 +5,7 @@ description: Design, inspect, modify and verify KiCad schematics, PCB layouts, s
 
 # KiCad engineering
 
-Use native KiCad files as the authority. kicad-scene is a read-only geometric inspection and prediction tool, not an electrical or electromagnetic solver. Never claim that passing ERC/DRC proves circuit function, signal integrity, thermal safety, EMC compliance or manufacturing readiness.
+Use native KiCad files as the authority. kicad-scene review commands are non-destructive; explicit netlist, erc, parity, drc, fill, constraints and export-native commands provide standalone checks and generated artifacts. It is not an electrical, signal-integrity, thermal or electromagnetic solver. Never claim that passing ERC/DRC proves circuit function, signal integrity, thermal safety, EMC compliance or manufacturing readiness.
 
 ## Workflow
 

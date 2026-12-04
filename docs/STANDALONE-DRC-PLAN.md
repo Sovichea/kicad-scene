@@ -1,9 +1,10 @@
 # Standalone PCB verification plan
 
-Status: milestones 1 and 2 are complete. Milestone 3 implements direct/solid
-zone filling with island removal and native-fill comparison; thermal spokes,
-zone priority and minimum-thickness erosion remain. A checked item means the
-behavior is implemented and tested, not merely planned.
+Status: standalone DRC, thermal/priority zone filling, serialization, freshness,
+manufacturer precedence, shared authoring constraints and independent workflow
+acceptance are implemented. Remaining work is limited to documented external
+corpus differences and native footprint-library placeholders. A checked item
+means the behavior is implemented and tested, not merely planned.
 
 ## Baseline
 
@@ -41,16 +42,35 @@ behavior is implemented and tested, not merely planned.
 - [x] Threshold tests below, at and above each supported limit
 - [x] Native DRC differential tool and documented policy differences
 
-## Milestone 3: zone filling
+## Milestone 3: zone filling and serialization
 
 - [x] Fill existing zone outlines for the documented rigid-PCB scope
 - [x] Board/cutout clipping, keepouts and foreign-net clearance
-- [ ] Thermal and direct connections (direct/solid is implemented; thermal
-  spokes are documented as unsupported)
-- [x] Island removal policy
+- [x] Thermal and direct connections, pad and zone overrides and disconnected pads
+- [x] Thermal gap, spoke width and four-spoke geometry with obstacle checks
+- [x] Island removal policies: always, never and area threshold
+- [x] Zone priority ordering with deterministic equal-priority handling
+- [x] Minimum copper width with connectivity preservation
 - [x] Stored-fill provenance and stale/incomplete reporting
-- [x] Native fill comparison on representative fixtures
-- [ ] Zone priority ordering and minimum-thickness erosion
+- [x] Fingerprint evidence for generated fills
+- [x] Native `.kicad_pcb` and internal `pcb-geometry/1` serialization
+- [x] Native fill comparison on representative fixtures and external boards
+- [x] Fill verification for validity, containment, clearance, keepouts, priority
+  and connections
+
+## Milestone 4: production workflow
+
+- [x] Manufacturer-specific precedence and policy coverage inventory
+- [x] Board, profile and stackup compatibility checks
+- [x] Fabrication findings remain visible when project severity is ignored
+- [x] Shared constraint bundle for authoring and routing
+- [x] Candidate evaluation with measured values and provenance
+- [x] JavaScript authoring track, via and placement gates
+- [x] Routing experiment constraint adapter
+- [x] Native DRC differential matrix across supported families
+- [x] External KiCad corpus with recorded discrepancies
+- [x] Complete independent buck workflow with native acceptance
+- [x] Phase timing and peak-memory measurement
 
 ## Deferred or explicit unsupported scope
 
@@ -71,17 +91,35 @@ behavior is implemented and tested, not merely planned.
 | `8416ddc` | manufacturer profiles and constraint resolver | built-in JLCPCB profiles and deterministic archive import |
 | `9fe7caf` | standalone DRC | supported rule checks, coverage policy and CLI |
 | `73066ea` | direct-connect zone fill | stored fill IoU 0.974 to 0.997; refilled BRD clean |
+| `7f71a1f` | thermal and serialized zone fill | thermal, priority, width, islands, evidence and native output |
+| `cb03bc1` | manufacturer precedence and compatibility | coverage inventory and board stackup checks |
+| `024547a` | shared authoring constraints | bundle and candidate evaluation |
+| `983b71d` | authoring and routing gates | JavaScript and experiment integration |
+| `df91484` | geometry and copper-text alignment | oval pads, local clearance and native parity fixes |
+| `b07db45` | native PCB export | internal board to editable KiCad project |
+| `f255ef0` | zone fill regression coverage | thermal, priority, width, serialization and freshness |
+| `69d194d` | expanded validation | native matrix, external corpus and independent workflow |
 
 ## Measured acceptance
 
-- Full suite after milestone 3 direct-fill work: 248 passed, 12 subtests.
+- Full suite: 265 passed, 12 subtests.
 - BRD4270B project DRC: clean, 212 pads, 463 tracks, 80 vias, 0 opens,
   0 shorts.
 - BRD4270B with built-in JLCPCB 4-layer profile: clean.
 - Buck converter with built-in JLCPCB profile: clean.
 - DRC threshold and defect injection: 28 of 28 cases as expected.
-- Native differential: baseline and three numeric defects agree on category.
-- Zone fill: generated fill matches stored native fill at IoU 0.974 to 0.997;
+- Native DRC matrix: 14 of 14 cases agree on normalized family.
+- Zone fill: generated fill matches stored native fill at IoU 0.9998 to 0.9999;
   refilled BRD4270B DRC is clean.
+- Native serialization: BRD4270B loads with 0 unconnected items and one
+  advisory copper-sliver warning.
+- Manufacturer archive: 115 profiles, 49 stackups, 16 rule families, 3553 rule
+  records, 1678 supported conditions, 0 unsupported conditions.
+- Independent buck workflow: netlist, ERC, parity, constraints, DRC, export and
+  fill pass without KiCad; native DRC has 0 unconnected items and 14 generated
+  footprint-library warnings.
+- External corpus: microwave, ecc83 and pic_programmer accepted; complex
+  hierarchy and StickHub record conservative clearance differences; One-Air-Max
+  broadly agrees; tinytapeout reports an open outline and is incomplete.
 - Parity: 61 components and 69 nets on BRD4270B, 14 and 8 on buck, 56 and 65
   on compact radio, all clean.
