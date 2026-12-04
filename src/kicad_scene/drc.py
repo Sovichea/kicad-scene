@@ -207,9 +207,15 @@ def _zone_connect_clearance(board, first, second) -> float | None:
 
 def _effective_clearance(board, resolver, first, second, layer, builder):
     context = _context(first, resolver, layer, second)
+    local = [item.local_clearance for item in (first, second)
+             if getattr(item, "local_clearance", None) is not None]
+    project_clearance = max(local) if local else None
+    zone_clearance = _zone_connect_clearance(board, first, second)
+    if zone_clearance is not None:
+        project_clearance = max(project_clearance or 0.0, zone_clearance)
     effective = resolver.clearance(
         first.net, second.net, layer, context,
-        project_clearance=_zone_connect_clearance(board, first, second),
+        project_clearance=project_clearance,
     )
     if effective is None:
         builder.unsupported_add(f"no clearance constraint for {layer}")
@@ -475,6 +481,15 @@ def _check_clearance(board, resolver, builder):
                 # Manufacturer pad-spacing rules still apply inside footprints.
                 if first.kind == second.kind == "pad" and first.part == second.part:
                     continue
+                # KiCad trusts stored zone geometry for pad-to-zone clearance.
+                # Generated fills have already been checked by zone_fill.verify.
+                if first.kind == "pad" or second.kind == "pad":
+                    zone_obj = first if first.kind == "zone" else second if second.kind == "zone" else None
+                    if zone_obj is not None:
+                        zone_id = zone_obj.id.rsplit(":fill:", 1)[0]
+                        zone = next((item for item in board.zones if item.id == zone_id), None)
+                        if zone is None or zone.status != "generated":
+                            continue
                 distance = first.geometry.distance(second.geometry)
                 if distance <= TOL:
                     continue
@@ -498,7 +513,7 @@ def _check_edges(board, resolver, builder):
         return
     boundary = board.outline.boundary
     for obj in board.copper_objects():
-        if obj.geometry is None:
+        if obj.geometry is None or obj.kind == "copper_graphic":
             continue
         if not board.outline.buffer(TOL).covers(obj.geometry):
             effective = resolver.minimum("edge_clearance", layer=obj.layers[0] if obj.layers else None,

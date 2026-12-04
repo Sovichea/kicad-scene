@@ -223,6 +223,33 @@ def test_drc_cli_exit_codes_and_json(tmp_path, capsys):
     assert main(["drc", str(path), "--strict"]) == 3
 
 
+def test_project_severity_cannot_hide_fabrication_violation(tmp_path):
+    project = {
+        "board": {"design_settings": {
+            "rules": {"min_clearance": 0.05, "min_track_width": 0.05,
+                      "min_via_diameter": 0.5, "min_via_drill": 0.25,
+                      "min_via_annular_width": 0.1, "min_hole_to_hole": 0.25,
+                      "min_through_hole_diameter": 0.25,
+                      "min_copper_edge_clearance": 0.3, "min_hole_clearance": 0.25},
+            "rule_severities": {"clearance": "ignore"},
+        }},
+        "net_settings": {"classes": [{"name": "Default", "clearance": 0.05}]},
+    }
+    (tmp_path / "board.kicad_pro").write_text(json.dumps(project), encoding="utf-8")
+    data = board_data()
+    data["pads"][2]["at"] = [10, 2.39]
+    data["pads"][2]["shape"] = {"kind": "rect", "bounds": [9.8, 2.19, 10.2, 2.59]}
+    path = tmp_path / "board.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    catalog = manufacturer.builtin_catalog()
+    profile, _ = manufacturer.select_profile(catalog, "fr4-4l-o1-i0.5-standard-color-routed")
+    report = drc.check(path, manufacturer_name="jlcpcb", profile_id=profile["id"])
+    fabrication = [item for item in report["findings"] if item["category"] == "fabrication"]
+    assert fabrication
+    assert any(item.get("suppressed_by_project_severity") for item in fabrication)
+    assert any(item["rule"] == "DRC-CLEARANCE" for item in fabrication)
+
+
 def test_manufacturer_disallow_rule_reports_microvias(tmp_path):
     data = board_data()
     data["layers"] = ["F.Cu", "In1.Cu", "In2.Cu", "B.Cu"]

@@ -188,6 +188,7 @@ class Pad:
     zone_connect: int = -1
     thermal_gap: float | None = None
     thermal_bridge_width: float | None = None
+    local_clearance: float | None = None
 
     @property
     def terminal(self) -> bool:
@@ -256,6 +257,7 @@ class CopperObject:
     status: str = "exact"
     pad_type: str = ""
     size: tuple[float, float] = (0.0, 0.0)
+    local_clearance: float | None = None
 
 
 @dataclass(slots=True)
@@ -427,15 +429,19 @@ def _graphic_geometry(node, origin, angle, statuses) -> BaseGeometry | None:
     return _union(parts)
 
 
-def _text_geometry(anchor, text, angle, size, statuses) -> BaseGeometry | None:
+def _text_geometry(anchor, text, angle, size, statuses, *, thickness=None,
+                   horizontal="center", vertical="center") -> BaseGeometry | None:
     if size <= 0:
         return None
-    width = max(size * 1.0 * max(1, len(text)), size)
-    height = size * 1.5
-    from shapely.affinity import rotate as affinity_rotate, translate as affinity_translate
-    geometry = shapely_box(-width / 2, -height / 2, width / 2, height / 2)
-    statuses.append("silkscreen text uses an approximate bounding geometry")
-    return affinity_translate(affinity_rotate(geometry, angle, origin=(0, 0)), anchor[0], anchor[1])
+    from . import font
+    layout = font.layout_text(
+        text, anchor, size, angle, horizontal=horizontal, vertical=vertical,
+        thickness=thickness, multiline=False,
+    )
+    box = layout.box
+    geometry = shapely_box(box.x0, box.y0, box.x1, box.y1)
+    statuses.append("text uses a measured glyph ink box")
+    return _safe(geometry)
 
 
 def _silk_item(node, part, origin, angle, layer, index) -> SilkItem | None:
@@ -455,7 +461,11 @@ def _silk_item(node, part, origin, angle, layer, index) -> SilkItem | None:
         local_angle = float(at[2]) if len(at) > 2 else 0.0
         anchor = pcb._to_global((at[0], at[1]), origin, angle) if node[0] == "fp_text" else (_mm(at[0]), _mm(at[1]))
         effects = pcb._effects(sexpr.child(node, "effects"))
-        geometry = _text_geometry(anchor, text, local_angle, effects["size"], statuses)
+        geometry = _text_geometry(
+            anchor, text, local_angle, effects["size"], statuses,
+            thickness=effects.get("thickness"), horizontal=effects.get("horizontal", "center"),
+            vertical=effects.get("vertical", "center"),
+        )
         return SilkItem(
             f"{part or 'board'}:silk:{sexpr.value(node, 'uuid', index)}", layer, "text",
             geometry, 0.0, text, effects["size"], effects["thickness"], part,
@@ -537,6 +547,7 @@ def _pad_from_kicad(node, part, origin, angle, layers, nets, statuses, unsupport
     thermal_bridge = _node_optional_mm(
         node, "thermal_bridge_width", defaults.get("thermal_bridge_width")
     )
+    local_clearance = _node_optional_mm(node, "clearance", defaults.get("clearance"))
     return Pad(
         id=f"{part}:{number}:{sexpr.value(node, 'uuid', '')}",
         part=part,
@@ -561,6 +572,7 @@ def _pad_from_kicad(node, part, origin, angle, layers, nets, statuses, unsupport
         zone_connect=zone_connect,
         thermal_gap=thermal_gap,
         thermal_bridge_width=thermal_bridge,
+        local_clearance=local_clearance,
     )
 
 
@@ -605,12 +617,17 @@ def _from_pcb_geometry(data: dict, path: Path) -> Board:
                 _mm(entry["thermal_bridge_width"])
                 if entry.get("thermal_bridge_width") is not None else None
             ),
+            local_clearance=(
+                _mm(entry["clearance_mm"])
+                if entry.get("clearance_mm") is not None else None
+            ),
         ))
         pad = pads[-1]
         if pad.geometry is not None and pad.pad_type != "np_thru_hole":
             copper.append(CopperObject(pad.id, "pad", pad.net, pad.layers, pad.geometry,
                                         part=pad.part, pad=pad.number, status=pad.status,
-                                        pad_type=pad.pad_type, size=pad.size))
+                                        pad_type=pad.pad_type, size=pad.size,
+                                        local_clearance=pad.local_clearance))
         if pad.drill_geometry is not None:
             holes.append(Hole(pad.id, pad.drill_geometry, pad.plated, pad.at, pad.drill_mm, False))
     tracks = []
@@ -776,6 +793,7 @@ def _from_kicad(tree: list, path: Path) -> Board:
                     "zone_connect": _node_int(node, "zone_connect", -1),
                     "thermal_gap": _node_optional_mm(node, "thermal_gap"),
                     "thermal_bridge_width": _node_optional_mm(node, "thermal_bridge_width"),
+                    "clearance": _node_optional_mm(node, "clearance"),
                 }
                 groups = []
                 tie_node = sexpr.child(node, "net_tie_pad_groups")
@@ -816,7 +834,8 @@ def _from_kicad(tree: list, path: Path) -> Board:
                             if pad.geometry is not None and pad.pad_type != "np_thru_hole":
                                 copper.append(CopperObject(pad.id, "pad", pad.net, pad.layers, pad.geometry,
                                                             part=pad.part, pad=pad.number, status=pad.status,
-                                                            pad_type=pad.pad_type, size=pad.size))
+                                                            pad_type=pad.pad_type, size=pad.size,
+                                                            local_clearance=pad.local_clearance))
                             if pad.drill_geometry is not None:
                                 holes.append(Hole(pad.id, pad.drill_geometry, pad.plated, pad.at,
                                                   pad.drill_mm, pad.drill_mm > 0 and pad.shape in ("oval", "custom")))

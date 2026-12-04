@@ -126,6 +126,10 @@ def analyze(board: Board) -> ConnectivityResult:
         if not obj.layers:
             unsupported.append(f"copper object {obj.id} has no copper layer")
             continue
+        # Copper text and decorative graphics are fabrication copper for
+        # clearance and fill, but they are not electrical connectivity items.
+        if obj.kind == "copper_graphic":
+            continue
         for layer in obj.layers:
             node = graph.add((obj.id, layer))
             object_nodes[obj.id].append(node)

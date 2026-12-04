@@ -62,6 +62,25 @@ def test_silkscreen_text_is_parsed_with_rotated_footprint_origin(tmp_path):
     assert [item for item in board.unsupported if "outline" not in item] == []
 
 
+def test_oval_pads_do_not_collapse(tmp_path):
+    path = tmp_path / "oval.kicad_pcb"
+    path.write_text("""
+(kicad_pcb (version 20240108) (generator pcbnew)
+  (layers (0 "F.Cu" signal) (31 "B.Cu" signal))
+  (net 0 "") (net 1 "A")
+  (footprint "Test" (layer "F.Cu") (at 5 5)
+    (property "Reference" "U1" (at 0 0 0))
+    (pad "1" thru_hole oval (at 0 0 0) (size 1.905 2) (drill 1.1) (layers "*.Cu" "*.Mask") (net 1 "A")))
+)
+""", encoding="utf-8")
+    board = pcb_model.load(path)
+    pad = next(pad for pad in board.pads if pad.number == "1")
+    assert pad.geometry is not None
+    assert pad.geometry.area > 1.0
+    assert pad.status == "bounded"
+    assert board.approximations
+
+
 def test_vias_are_layer_aware_and_have_hole_geometry():
     board = pcb_model.load(ROOT / "demo/brd4270b/brd4270b.kicad_pcb")
     assert all(len(via.layers) == 4 for via in board.vias)
