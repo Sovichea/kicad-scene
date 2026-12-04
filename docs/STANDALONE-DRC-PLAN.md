@@ -70,7 +70,7 @@ behavior is implemented and tested, not merely planned.
 | `ce1e588` | schematic-to-PCB parity | clean parity on BRD4270B, buck and radio |
 | `8416ddc` | manufacturer profiles and constraint resolver | built-in JLCPCB profiles and deterministic archive import |
 | `9fe7caf` | standalone DRC | supported rule checks, coverage policy and CLI |
-| pending | direct-connect zone fill | stored fill IoU 0.974 to 0.997; refilled BRD clean |
+| `73066ea` | direct-connect zone fill | stored fill IoU 0.974 to 0.997; refilled BRD clean |
 
 ## Measured acceptance
 

@@ -100,10 +100,9 @@ def _zone_obstacles(board, zone, layer, resolver, unsupported):
             continue
         if item.net == zone.net:
             continue
+        clearance = _clearance(resolver, zone, item.net, layer, unsupported)
         if item.kind == "pad" and zone.connect_clearance > 0:
-            clearance = zone.connect_clearance
-        else:
-            clearance = _clearance(resolver, zone, item.net, layer, unsupported)
+            clearance = max(clearance, zone.connect_clearance)
         obstacles.append(item.geometry.buffer(clearance + GUARD))
     for hole in board.holes:
         owner = pad_by_id.get(hole.id) or via_by_id.get(hole.id)

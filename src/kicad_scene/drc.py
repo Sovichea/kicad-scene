@@ -631,6 +631,9 @@ def _check_mask(board, resolver, builder):
                     continue
                 if pad.net is not None and pad.net == other.net:
                     continue
+                if (pad.part == other.part
+                        and board.rules.get("allow_soldermask_bridges_in_footprints")):
+                    continue
                 distance = openings[pad.id].distance(openings[other.id])
                 if distance < bridge.value - TOL:
                     builder.add("DRC-MASK-WEB", "error",

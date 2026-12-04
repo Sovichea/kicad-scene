@@ -231,17 +231,22 @@ class ConstraintResolver:
         elif kind == "via_diameter":
             if isinstance(self.board_rules.get("min_via_diameter"), (int, float)):
                 candidates.append({"name": "project min_via_diameter", "kind": kind, "min": float(self.board_rules["min_via_diameter"]), "max": None, "source": "project board rules"})
-        elif kind in ("hole_size", "via_drill", "pth_drill", "npth_drill"):
-            key = {
-                "via_drill": "min_via_drill",
-                "pth_drill": "min_through_hole_diameter",
-                "npth_drill": "min_through_hole_diameter",
-                "hole_size": "min_through_hole_diameter",
+        elif kind in ("hole_size", "via_drill", "pth_drill", "npth_drill", "slot", "npth_slot"):
+            keys = {
+                "via_drill": ("min_via_drill", "min_through_hole_diameter"),
+                "pth_drill": ("min_through_hole_diameter",),
+                "npth_drill": ("min_through_hole_diameter",),
+                "hole_size": ("min_through_hole_diameter",),
+                "slot": ("min_through_hole_diameter",),
+                "npth_slot": ("min_through_hole_diameter",),
             }[kind]
-            if isinstance(self.board_rules.get(key), (int, float)):
-                candidates.append({"name": f"project {key}", "kind": kind, "min": float(self.board_rules[key]), "max": None, "source": "project board rules"})
+            for key in keys:
+                if isinstance(self.board_rules.get(key), (int, float)):
+                    candidates.append({"name": f"project {key}", "kind": kind, "min": float(self.board_rules[key]), "max": None, "source": "project board rules"})
+                    break
         elif kind in ("annular_width", "via_ring", "pth_ring"):
-            keys = ("min_via_annular_width", "min_through_hole_annular_width") if kind == "pth_ring" else ("min_via_annular_width",)
+            keys = (("min_via_annular_width", "min_through_hole_annular_width")
+                    if kind in ("via_ring", "pth_ring") else ("min_via_annular_width",))
             for key in keys:
                 if isinstance(self.board_rules.get(key), (int, float)):
                     candidates.append({"name": f"project {key}", "kind": kind, "min": float(self.board_rules[key]), "max": None, "source": "project board rules"})
