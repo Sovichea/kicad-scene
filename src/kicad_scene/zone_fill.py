@@ -66,7 +66,12 @@ def _union(values):
     return unary_union(values) if values else None
 
 
-def _context(zone, item_kind, item_net, resolver, layer):
+def _pad_type(value):
+    return {"smd": "SMD", "thru_hole": "Through-hole",
+            "np_thru_hole": "NPTH, mechanical"}.get(value, "")
+
+
+def _context(zone, item_kind, item_net, resolver, layer, pad_type=""):
     kind = {"pad": "Pad", "track": "Track", "via": "Via",
             "zone": "Zone", "hole": "Hole"}.get(item_kind, "Graphic")
     return {
@@ -75,12 +80,12 @@ def _context(zone, item_kind, item_net, resolver, layer):
         "A.Pad_Type": "",
         "B.Type": kind, "B.Net": item_net or "", "B.Layer": layer,
         "B.NetClass": resolver.netclass_for(item_net)[0] if item_net else "Default",
-        "B.Pad_Type": "SMD" if item_kind == "pad" else "",
+        "B.Pad_Type": pad_type,
     }
 
 
-def _clearance(resolver, zone, other_net, layer, unsupported, item_kind="copper"):
-    context = _context(zone, item_kind, other_net, resolver, layer)
+def _clearance(resolver, zone, other_net, layer, unsupported, item_kind="copper", pad_type=""):
+    context = _context(zone, item_kind, other_net, resolver, layer, pad_type)
     effective = resolver.clearance(zone.net, other_net, layer, context)
     if effective is None:
         effective = resolver.minimum("clearance", layer=layer, net=zone.net, context=context)
@@ -114,7 +119,10 @@ def _zone_obstacles(board, zone, layer, resolver, unsupported):
             continue
         if item.net == zone.net:
             continue
-        clearance = _clearance(resolver, zone, item.net, layer, unsupported, item.kind)
+        clearance = _clearance(
+            resolver, zone, item.net, layer, unsupported, item.kind,
+            _pad_type(getattr(item, "pad_type", "")) if item.kind == "pad" else "",
+        )
         if item.kind == "pad" and zone.connect_clearance > 0:
             clearance = max(clearance, zone.connect_clearance)
         obstacles.append(item.geometry.buffer(clearance + GUARD))

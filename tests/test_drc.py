@@ -130,6 +130,7 @@ def test_holes_edge_clearance_and_keepout(tmp_path):
     assert "DRC-KEEPOUT" in found
     hole = next(item for item in report["findings"] if item["rule"] == "DRC-HOLE-HOLE")
     assert hole["severity"] == "warning"
+    assert len({item["id"] for item in report["findings"]}) == len(report["findings"])
 
 
 def test_clearance_finds_close_pads_and_reports_provenance(tmp_path):

@@ -81,6 +81,9 @@ def test_import_from_zip_and_select_stackup(tmp_path):
             if path.is_file():
                 handle.write(path, "jlcpcb-kicad/" + path.relative_to(source).as_posix())
     catalog = manufacturer.load_catalog("jlcpcb", archive)
+    directory_catalog = manufacturer.load_catalog("jlcpcb", source)
+    assert catalog["profiles"] == directory_catalog["profiles"]
+    assert catalog["stackups"] == directory_catalog["stackups"]
     profile, stackup = manufacturer.select_profile(catalog, "test-2l", stackup_id="test-2l-1.6")
     assert profile["id"] == "test-2l"
     assert stackup["id"] == "test-2l-1.6"
@@ -119,7 +122,8 @@ def test_builtin_profiles_have_provenance_and_supported_rules():
         assert profile["source"].startswith("https://")
         assert profile["validation_status"] == "conservative_builtin"
         assert profile["rules"]
-        assert all(rule["source"] is None or "manufacturer" in rule["source"] or not rule["source"]
+        assert all(rule["source"] == "manufacturer profile" for rule in profile["rules"])
+        assert all(rule["dataset_version"] == profile["dataset_version"]
                    for rule in profile["rules"])
     result = manufacturer.filter_profiles(catalog, layers=4)
     assert len(result) == 1

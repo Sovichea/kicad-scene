@@ -118,8 +118,8 @@ class _Builder:
         self.not_run = set()
 
     def add(self, rule, severity, message, objects, *, measured=None, required=None,
-            constraint=None, geometry_status="exact", details=None):
-        keys = [obj.get("id", "") for obj in objects]
+            constraint=None, geometry_status="exact", details=None, id_keys=None):
+        keys = list(id_keys) if id_keys is not None else [obj.get("id", "") for obj in objects]
         record = {
             "id": _finding_id(rule, keys),
             "rule": rule,
@@ -355,9 +355,12 @@ def _check_holes(board, resolver, builder):
             other_net = other_owner.net if other_owner is not None else None
             context = {}
             for prefix, candidate, candidate_owner in (("A", hole, owner), ("B", other, other_owner)):
+                net = candidate_owner.net if candidate_owner is not None else None
                 context[f"{prefix}.Type"] = "Via" if candidate.id in via_ids else ("Pad" if candidate_owner is not None else "Hole")
                 context[f"{prefix}.Pad_Type"] = _pad_type(candidate_owner.pad_type) if candidate_owner is not None else ""
-                context[f"{prefix}.Net"] = candidate_owner.net if candidate_owner is not None else ""
+                context[f"{prefix}.Net"] = net or ""
+                context[f"{prefix}.NetClass"] = resolver.netclass_for(net)[0] if net else "Default"
+                context[f"{prefix}.Layer"] = ""
                 context[f"{prefix}.Hole_Size_X"] = candidate.diameter
                 context[f"{prefix}.Hole_Size_Y"] = candidate.diameter
             spacing = hole.geometry.distance(other.geometry) if hole.geometry is not None and other.geometry is not None else 0.0
@@ -383,11 +386,40 @@ def _check_holes(board, resolver, builder):
                 continue
             if obj.geometry is None:
                 continue
+            if owner is not None and not (set(getattr(owner, "layers", ())) & set(obj.layers)):
+                continue
             spacing = hole.geometry.distance(obj.geometry)
-            context = {"A.Type": "Via" if hole.id in owner_vias else ("Pad" if owner is not None else "Hole"),
-                       "B.Type": COPPER_KIND.get(obj.kind, obj.kind)}
-            effective = resolver.minimum("hole_clearance", net=owner_net, other_net=obj.net,
-                                         context=context)
+            a_type = "Via" if hole.id in owner_vias else ("Pad" if owner is not None else "Hole")
+            a_pad_type = _pad_type(getattr(owner, "pad_type", "")) if owner is not None else ""
+            b_pad_type = _pad_type(obj.pad_type) if obj.kind == "pad" else ""
+            if obj.kind == "pad":
+                b_hole_x, b_hole_y = obj.size
+            elif obj.kind == "via":
+                b_hole_x = b_hole_y = 0.0
+            else:
+                b_hole_x = b_hole_y = 0.0
+            context = {
+                "A.Type": a_type, "A.Layer": "", "A.Net": owner_net or "",
+                "A.NetClass": resolver.netclass_for(owner_net)[0] if owner_net else "Default",
+                "A.Pad_Type": a_pad_type,
+                "A.Hole_Size_X": hole.diameter, "A.Hole_Size_Y": hole.diameter,
+                "B.Type": COPPER_KIND.get(obj.kind, obj.kind), "B.Layer": "",
+                "B.Net": obj.net or "",
+                "B.NetClass": resolver.netclass_for(obj.net)[0] if obj.net else "Default",
+                "B.Pad_Type": b_pad_type,
+                "B.Hole_Size_X": b_hole_x, "B.Hole_Size_Y": b_hole_y,
+            }
+            effective = None
+            for layer in obj.layers or (None,):
+                layer_context = dict(context)
+                layer_context["A.Layer"] = layer or ""
+                layer_context["B.Layer"] = layer or ""
+                candidate = resolver.minimum(
+                    "hole_clearance", layer=layer, net=owner_net, other_net=obj.net,
+                    context=layer_context,
+                )
+                if candidate is not None and (effective is None or candidate.value > effective.value):
+                    effective = candidate
             if effective is None:
                 continue
             if spacing < effective.value - TOL and (worst is None or spacing < worst[0]):
@@ -448,6 +480,7 @@ def _check_clearance(board, resolver, builder):
                         [_object_record(first), _object_record(second)],
                         measured=distance, required=effective.value, constraint=effective,
                         geometry_status="exact" if first.status == second.status == "exact" else "bounded",
+                        id_keys=[first.id, second.id, layer],
                     )
 
 
@@ -503,7 +536,8 @@ def _check_keepouts(board, builder):
                 builder.add("DRC-KEEPOUT", "error",
                             f"copper {obj.kind} enters keepout {zone.name or zone.id}",
                             [_object_record(obj)], measured=0.0, required=0.0,
-                            details={"keepout": zone.id, "kind": kind})
+                            details={"keepout": zone.id, "kind": kind},
+                            id_keys=[obj.id, zone.id])
 
 
 def _check_disallow(board, resolver, builder):
@@ -577,14 +611,14 @@ def _check_silk(board, resolver, builder):
                             f"silkscreen text height {item.size:.3f} mm is below {height.value:.3f} mm",
                             [{"id": item.id, "kind": "silk", "layer": item.layer, "reference": item.part}],
                             measured=item.size, required=height.value, constraint=height,
-                            geometry_status=item.status)
+                            geometry_status=item.status, id_keys=[item.id, "height"])
             thickness = resolver.minimum("text_thickness", layer=item.layer, context=context)
             if thickness is not None and item.thickness < thickness.value - TOL:
                 builder.add("DRC-SILK-TEXT", "error",
                             f"silkscreen text stroke {item.thickness:.3f} mm is below {thickness.value:.3f} mm",
                             [{"id": item.id, "kind": "silk", "layer": item.layer, "reference": item.part}],
                             measured=item.thickness, required=thickness.value, constraint=thickness,
-                            geometry_status=item.status)
+                            geometry_status=item.status, id_keys=[item.id, "thickness"])
         if item.geometry is None or tree is None:
             continue
         clearance = resolver.minimum("silk_clearance", layer=item.layer,
@@ -783,7 +817,7 @@ def check(input_path, *, board_path=None, manufacturer_name=None, profile_id=Non
         "status": status,
         "source": str(board_file),
         "project": str(project_path) if project_path is not None else None,
-        "manufacturer": profile.get("id") if profile else None,
+        "manufacturer": catalog.get("manufacturer") if catalog else None,
         "profile": profile.get("id") if profile else None,
         "stackup": stackup.get("id") if stackup else None,
         "dataset_version": profile.get("dataset_version") if profile else None,

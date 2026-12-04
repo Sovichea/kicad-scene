@@ -38,14 +38,15 @@ kicad-scene parity project.kicad_pro --format json
 kicad-scene drc project.kicad_pro
 kicad-scene drc board.kicad_pcb --strict
 
-# a selected manufacturer profile and stackup
+# a selected manufacturer profile
 kicad-scene drc project.kicad_pro `
   --manufacturer jlcpcb `
+  --profile fr4-4l-o1-i0.5-standard-color-routed
+
+# full local JLCPCB archive import, including a physical stackup
+kicad-scene drc project.kicad_pro --dataset C:\path\to\jlcpcb-kicad `
   --profile fr4-4l-o1-i0.5-standard-color-routed `
   --stackup JLC04161H-7628
-
-# full local JLCPCB archive import
-kicad-scene drc project.kicad_pro --dataset C:\path\to\jlcpcb-kicad
 
 # list or normalize a manufacturer catalog
 kicad-scene manufacturer
@@ -190,6 +191,8 @@ Explicit limitations:
   not a thermal-relief reproduction.
 - Zone minimum thickness and zone priority ordering are not applied. Overlapping
   foreign zones are filled conservatively and reported.
+- Islands are removed only when same-net copper exists to define connectivity.
+  A zone with no same-net copper retains its islands.
 - Native `.kicad_pcb` serialization is not changed. Refilling is in memory.
 
 Measured against the stored native fills on BRD4270B, intersection-over-union
@@ -242,6 +245,7 @@ Measured on Windows, Python 3.12.10, KiCad 10.0.8:
 | check | result |
 | --- | --- |
 | BRD4270B project DRC | clean, 212 pads, 463 tracks, 80 vias, 0 opens, 0 shorts |
+| BRD4270B with `--refill-zones` | clean, 0 findings, IoU 0.974 to 0.997 |
 | BRD4270B with built-in JLCPCB 4-layer profile | clean |
 | buck converter with JLCPCB profile | clean, 44 pads, 41 tracks, 9 vias |
 | DRC threshold and defect cases | 28 of 28 detected as expected |
@@ -261,6 +265,7 @@ Parity results:
 | buck converter | 14 | 35 | 8 | clean |
 | compact radio | 56 | 206 | 65 | clean |
 
-Runtime on this machine was about 19 s for the full BRD4270B DRC with stored
-fills, about 9 s with `--refill-zones`, and about 1.4 s for the buck converter.
-Zone filling and comparison alone took about 1.0 s on BRD4270B.
+Runtime on this machine was about 5.4 s for the full BRD4270B DRC with stored
+fills on a warm run, about 19 s on the first cold run, about 9.4 s with
+`--refill-zones`, and about 1.4 s for the buck converter. Zone filling and
+comparison alone took about 1.0 s on BRD4270B.

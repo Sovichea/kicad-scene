@@ -234,6 +234,9 @@ def _builtin_profiles():
             Rule("via to via spacing", "hole_to_hole", via_spacing, None,
                  "A.Type == 'Via' && B.Type == 'Via'").to_dict(),
         ]
+        for rule in profile["rules"]:
+            rule["source"] = "manufacturer profile"
+            rule["dataset_version"] = profile["dataset_version"]
         profiles[pid] = profile
     return profiles
 
@@ -284,7 +287,11 @@ def import_dataset(source: Path) -> dict:
             profile["dataset_version"] = DATASET_VERSION
             profile["validation_status"] = "imported_structurally_validated"
             path = dru_by_id.get(pid)
-            rules, issues = parse_dru(path, str(path)) if path is not None else ([], [f"{pid}: no .kicad_dru file"])
+            if path is not None:
+                source_name = path.relative_to(root).as_posix()
+                rules, issues = parse_dru(path, source_name)
+            else:
+                rules, issues = [], [f"{pid}: no .kicad_dru file"]
             profile["rules"] = [rule.to_dict() for rule in rules]
             unsupported.extend(issues)
             profiles[pid] = profile
