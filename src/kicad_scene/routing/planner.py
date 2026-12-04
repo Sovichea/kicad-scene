@@ -16,7 +16,7 @@ from shapely.ops import unary_union
 from .geometry import audit, clearance, copper, digest, holes, shape
 from .group import audit_group, group_nets, route_group, validate_group
 from .fanout import plan_fanout
-from .intent import DEFAULT_COSTS
+from .intent import DEFAULT_COSTS, plane_layers
 from .kernel import RoutingKernel, load_kernel
 from .transaction import run
 
@@ -162,7 +162,7 @@ def build_plane(board: dict, net: str, layer: str, *, guard: float = 0.035) -> N
             return [[round(x, 6), round(y, 6)] for x, y in list(item.coords)[:-1]]
 
         board["regions"].append({
-            "id": f"plane:{net}:{index}",
+            "id": f"plane:{net}:{layer}:{index}",
             "net": net,
             "layer": layer,
             "fill_status": "provisional",
@@ -205,9 +205,9 @@ def _route_pass(base: dict, planes: dict, policy: dict, priority=(),
                                  grouped | set(planes) | set(policy.get("protected_nets", [])),
                                  policy.get("protected_layers", []))
         fanout_reports.append(result)
-    for net, layer in planes.items():
+    for net, layers in plane_layers(planes).items():
         pads = [pad for pad in board["pads"] if pad["net"] == net]
-        plated = [pad for pad in pads if pad["plated"] and layer in pad["layers"]]
+        plated = [pad for pad in pads if pad["plated"] and set(layers) <= set(pad["layers"])]
         for pad in pads:
             if "F.Cu" not in pad["layers"] or pad["plated"]:
                 continue
@@ -291,8 +291,9 @@ def _route_pass(base: dict, planes: dict, policy: dict, priority=(),
                 "status": "accepted" if ok else "blocked",
                 "reason": report.get("reason"),
             })
-    for net, layer in planes.items():
-        build_plane(board, net, layer)
+    for net, layers in plane_layers(planes).items():
+        for layer in layers:
+            build_plane(board, net, layer)
     final = audit(board)
     group_reports = [audit_group(board, spec, result)
                      for spec, result in zip(group_specs, group_reports)]
@@ -464,8 +465,9 @@ def _repair_open(base: dict, board: dict, report: dict, planes: dict,
         if candidate is None:
             trials.append({"open_net": net, "blocker": blocker, "status": "blocked"})
             continue
-        for plane_net, layer in planes.items():
-            build_plane(candidate, plane_net, layer)
+        for plane_net, layers in plane_layers(planes).items():
+            for layer in layers:
+                build_plane(candidate, plane_net, layer)
         final = audit(candidate)
         accepted = (
             final["joined_links"] > audit_report["joined_links"]
@@ -503,8 +505,7 @@ def _repair_open(base: dict, board: dict, report: dict, planes: dict,
 def route_board(base: dict, policy: dict, kernel: RoutingKernel | None = None,
                 max_passes: int | None = None) -> tuple[dict, dict]:
     """Run bounded board routing under an explicit policy."""
-    planes = {net: value["layer"] if isinstance(value, dict) else value
-              for net, value in (policy.get("planes") or {}).items()}
+    planes = plane_layers(policy.get("planes") or {})
     priority = list(policy.get("priority", []))
     used_group_nets, group_ids = set(), set()
     for spec in policy.get("groups", []):
@@ -531,9 +532,7 @@ def route_board(base: dict, policy: dict, kernel: RoutingKernel | None = None,
         raise ValueError("invalid pass budget")
     if not set(priority) <= set(base["nets"]) or len(set(priority)) != len(priority):
         raise ValueError("invalid net priority")
-    if not set(planes) <= set(base["nets"]) or not set(planes.values()) <= set(base["layers"]):
-        raise ValueError("invalid independent planes")
-    if len(set(planes.values())) != len(planes):
+    if not set(planes) <= set(base["nets"]) or not {layer for layers in planes.values() for layer in layers} <= set(base["layers"]):
         raise ValueError("invalid independent planes")
     kernel = kernel or load_kernel()
     best = None

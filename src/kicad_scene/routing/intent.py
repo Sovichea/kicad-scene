@@ -57,6 +57,24 @@ def _validate_layer_width(net: str, settings: dict, constraints: dict) -> None:
         raise ValueError(f"routing via annular ring for {net} is below the effective minimum")
 
 
+def plane_layers(planes):
+    """Normalize one or more dedicated plane layers per net."""
+    result = {}
+    used = set()
+    for net, value in planes.items():
+        if isinstance(value, dict):
+            value = value.get("layers", value.get("layer"))
+        if isinstance(value, str):
+            value = [value]
+        if not isinstance(value,(list,tuple)) or not value or not all(isinstance(x,str) for x in value):
+            raise ValueError("invalid independent plane layer selection")
+        if len(set(value))!=len(value) or used & set(value):
+            raise ValueError("plane layers must be uniquely assigned")
+        result[net] = tuple(value)
+        used.update(value)
+    return result
+
+
 def normalize_board_intent(board: dict, intent: dict, bundle: dict,
                            constraints: dict) -> dict:
     if intent.get("schema") == "pcb-route-board/1":
@@ -94,11 +112,13 @@ def normalize_board_intent(board: dict, intent: dict, bundle: dict,
     if intent_fingerprint is not None and intent_fingerprint != expected:
         raise ValueError("routing intent constraints fingerprint is stale")
     policy["constraints_fingerprint"] = expected
+    physical_planes = plane_layers(policy["planes"])
+    occupied_layers = {layer for layers in physical_planes.values() for layer in layers}
     defaults = _merge_defaults(_constraint_defaults(constraints), policy["defaults"] or {})
     if defaults["active_layers"] is None:
         defaults["active_layers"] = [
             layer for layer in board["layers"]
-            if layer not in set(policy["planes"].values())
+            if layer not in occupied_layers
         ] or [board["layers"][0], board["layers"][-1]]
     policy["defaults"] = defaults
     nets = {}
@@ -113,7 +133,7 @@ def normalize_board_intent(board: dict, intent: dict, bundle: dict,
         raise ValueError("routing priority contains an unknown net")
     if not set(policy["planes"]) <= set(board["nets"]):
         raise ValueError("routing planes contain an unknown net")
-    if not set(policy["planes"].values()) <= set(board["layers"]):
+    if not occupied_layers <= set(board["layers"]):
         raise ValueError("routing plane layer is unknown")
     if not set(policy["protected_nets"]) <= set(board["nets"]):
         raise ValueError("protected net is unknown")

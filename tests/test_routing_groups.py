@@ -75,7 +75,7 @@ def test_group_tuning_is_bounded_and_transactional():
     candidate,report=route_group(board,spec)
     assert report["status"]=="blocked"
     assert candidate==board
-    spec["tuning"]={"region_mm":[3,5.2,10.5,9],"max_amplitude_mm":1.5,
+    spec["tuning"]={"region_mm":[3,5.1,10.5,9],"max_amplitude_mm":1.5,
                     "min_leg_mm":.3,"max_attempts":4,"layer":"F.Cu"}
     candidate,report=route_group(board,spec)
     assert report["status"]=="accepted",report
@@ -93,6 +93,7 @@ def test_group_symmetric_vias_and_reference_gate():
     # Two real ground-reference layers; cut antipads using the production builder.
     build_plane(candidate,"GND","In1.Cu")
     build_plane(candidate,"GND","In2.Cu")
+    assert not audit(candidate)["findings"]
     result=audit_group(candidate,spec,report)
     assert result["status"]=="accepted",result
     assert result["reference"]["evidence"]=="provisional"
@@ -107,7 +108,9 @@ def test_fanout_launches_are_real_and_staggered():
     board,spec=fixture()
     # Reuse one QFP-like origin for two adjacent pads.
     board["parts"][0]["origin"]=[3,5]
-    board["parts"][2]["origin"]=[3,5]
+    board["parts"][0]["envelope"]=rect([1.85,4.6,3.1,5.4])
+    board["parts"]=[p for p in board["parts"] if p["id"]!="N0"]
+    next(p for p in board["pads"] if p["id"]=="N0:pad")["part"]="P0"
     request={"id":"escape","pads":["P0:pad","N0:pad"],"layer":"F.Cu","target_layer":"B.Cu",
              "width_mm":.15,"diameter_mm":.45,"drill_mm":.2,"start_mm":.55,
              "stagger_mm":.6,"required":True}
@@ -151,3 +154,14 @@ def test_multi_open_recovery_iterates_with_budget(monkeypatch):
     assert calls==["A","B"]
     assert result["status"]=="accepted"
     assert len(result["repairs"])==2
+
+
+def test_group_board_policy_two_ground_planes():
+    from kicad_scene.routing.planner import route_board
+    board,spec=fixture(multilayer=True)
+    request={"groups":[spec],"planes":{"GND":["In1.Cu","In2.Cu"]},
+             "max_passes":1,"repair_budget":0}
+    candidate,result=route_board(board,request,load_kernel(prefer="python"))
+    assert result["status"]=="accepted",result
+    assert {r["layer"] for r in candidate["regions"]}=={"In1.Cu","In2.Cu"}
+    assert len({r["id"] for r in candidate["regions"]})==len(candidate["regions"])

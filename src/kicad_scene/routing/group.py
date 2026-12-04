@@ -478,6 +478,8 @@ def audit_group(board,spec,report,*,require_final=False):
     if expected and len(rows)!=len(expected)-1:
         issues.append("transition count differs from intent")
     t=spec.get("transitions") or {}
+    if rows and (not t or not spec.get("reference") or len(spec["members"])!=2):
+        return {**report,"status":"blocked","group_audit_issues":["unexpected transitions"]}
     tol=1e-5
     def equal(a,b):
         return abs(a-b)<=tol
@@ -497,6 +499,9 @@ def audit_group(board,spec,report,*,require_final=False):
         if not equal(math.dist(signal[0]["at"],signal[1]["at"]),t["pitch_mm"]):
             issues.append("signal via pitch mismatch")
         center=_mid([v["at"] for v in signal])
+        if math.dist(signal[0]["at"],signal[1]["at"])<tol:
+            issues.append("coincident signal vias")
+            continue
         axis=_unit(signal[0]["at"],signal[1]["at"])
         expected_ground=[_add(center,axis,sign*(t["pitch_mm"]/2+t["ground_spacing_mm"])) for sign in (-1,1)]
         actual_ground=sorted(tuple(v["at"]) for v in returns)

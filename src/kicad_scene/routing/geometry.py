@@ -201,7 +201,8 @@ def audit(b):
                 if d<c-tol or d<1e-7:
                     rec=['short' if d<1e-7 else 'clearance',l,*sorted([id,id2])]
                     (pad_findings if kind==k2=='pad' else findings).append(rec)
-    hs=holes(b);tree=STRtree([h[1] for h in hs]);hc=max(b['rules']['hole_clearance_mm'],c.get('hole_clearance_mm') or 0,c.get('hole_to_hole_mm') or 0)
+    hs=holes(b);tree=STRtree([h[1] for h in hs]);hc=max(b['rules']['hole_clearance_mm'],c.get('hole_clearance_mm') or 0)
+    hh=max(hc,c.get('hole_to_hole_mm') or 0)
     # Non-plated drills have no electrical connection, even if a pad has a net.
     # Check the actual drill envelope against copper on every layer.
     if strict:
@@ -214,10 +215,10 @@ def audit(b):
                     if id2!=id and (g.distance(g2)<hc-tol or g.intersects(g2)):
                         findings.append(['hole_copper',l,id,id2])
     for i,(id,g,k) in enumerate(hs):
-        for j in tree.query(g.buffer(hc+tol)):
+        for j in tree.query(g.buffer(hh+tol)):
             j=int(j)
             if j<=i or (k==hs[j][2]=='pad' and not strict):continue
-            if g.distance(hs[j][1])<hc-tol:findings.append(['hole',*sorted([id,hs[j][0]])])
+            if g.distance(hs[j][1])<hh-tol:findings.append(['hole',*sorted([id,hs[j][0]])])
     smd_min = smd_drill_policy(b)
     if smd_min is not None:
         lands = smd_lands(b)

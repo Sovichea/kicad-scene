@@ -359,3 +359,11 @@ via contact. Missing final reference fill is incomplete. Use the regular
 independent DRC and connectivity gate as well. This checks the generated
 group geometry, not arbitrary imported differential pairs (the latter have
 the separate planar pair-audit tool).
+
+### Multiple reference planes on the same net
+
+Use `"planes": {"GND": ["In1.Cu", "In2.Cu"]}` for two dedicated GND
+layers. The previous single-layer string remains supported. Each plane
+is constructed independently with layer-specific IDs and copper cutouts;
+a layer cannot be assigned to two different plane nets. A separate
+power-plane net on an inner layer is not automatically treated as GND.
