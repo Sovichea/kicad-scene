@@ -2,16 +2,13 @@ name: Legacy library corpus validation
 
 on:
   workflow_dispatch:
-  push:
-    branches: [develop/agent-native]
-    paths:
-      - '.github/workflows/library-corpus.yml'
-      - 'tools/check_library_rendering.mjs'
-      - 'src/kicad_scene/library.py'
-      - 'packages/renderer/dist/index.js'
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   corpus:

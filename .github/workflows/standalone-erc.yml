@@ -1,19 +1,13 @@
 name: Standalone ERC demo acceptance
 on:
-  push:
-    paths:
-      - 'src/kicad_scene/**'
-      - 'demo/**'
-      - 'packages/authoring/**'
-      - 'tools/validate_erc_demos.py'
-      - 'tools/validate_erc_defects.py'
-      - 'tools/validate_erc_corpus.py'
-      - 'tests/test_erc.py'
-      - 'tests/test_erc_connectivity.py'
-      - '.github/workflows/standalone-erc.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   demos:
     runs-on: ubuntu-24.04

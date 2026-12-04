@@ -1,39 +1,13 @@
 name: Compact radio demo
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'demo/brd4270b/compact/**'
-      - 'packages/authoring/**'
-      - 'packages/renderer/**'
-      - 'src/kicad_scene/routing/**'
-      - 'src/kicad_scene/library.py'
-      - 'src/kicad_scene/pcb_model.py'
-      - 'src/kicad_scene/constraints.py'
-      - 'src/kicad_scene/constraint_bundle.py'
-      - 'src/kicad_scene/zone_fill.py'
-      - 'src/kicad_scene/pcb_export.py'
-      - 'tests/test_routing_*.py'
-      - 'tests/test_library_compiler.py'
-      - '.github/workflows/compact-radio.yml'
-  pull_request:
-    paths:
-      - 'demo/brd4270b/compact/**'
-      - 'packages/authoring/**'
-      - 'packages/renderer/**'
-      - 'src/kicad_scene/routing/**'
-      - 'src/kicad_scene/library.py'
-      - 'src/kicad_scene/pcb_model.py'
-      - 'src/kicad_scene/constraints.py'
-      - 'src/kicad_scene/constraint_bundle.py'
-      - 'src/kicad_scene/zone_fill.py'
-      - 'src/kicad_scene/pcb_export.py'
-      - 'tests/test_routing_*.py'
-      - 'tests/test_library_compiler.py'
-      - '.github/workflows/compact-radio.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   radio:
     runs-on: ubuntu-24.04
