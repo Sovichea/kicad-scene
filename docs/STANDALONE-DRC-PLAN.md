@@ -1,8 +1,9 @@
 # Standalone PCB verification plan
 
-Status: active. This document records the standalone DRC milestone scope and
-the implementation checkpoints. It is intentionally a living checklist; a
-checked item means the behavior is implemented and tested, not planned.
+Status: implementation complete for milestones 1 and 2. This document records
+the standalone DRC milestone scope and checkpoints. A checked item means the
+behavior is implemented and tested, not merely planned. Zone refilling remains
+milestone 3.
 
 ## Baseline
 
@@ -17,28 +18,28 @@ checked item means the behavior is implemented and tested, not planned.
 
 ## Milestone 1: standalone netlist, parity and physical copper
 
-- [ ] Stable JSON schematic netlist with physical pins, aliases, scope,
+- [x] Stable JSON schematic netlist with physical pins, aliases, scope,
   footprint assignment and excluded/DNP state
-- [ ] Canonical PCB model for KiCad `.kicad_pcb` and `pcb-geometry/1`
-- [ ] Layer-aware copper objects: pads, tracks, arcs, vias, zones, net ties
-- [ ] Physical copper contact graph using exact shape distance, not bounding
+- [x] Canonical PCB model for KiCad `.kicad_pcb` and `pcb-geometry/1`
+- [x] Layer-aware copper objects: pads, tracks, arcs, vias, zones, net ties
+- [x] Physical copper contact graph using exact shape distance, not bounding
   boxes alone
-- [ ] Opens and shorts reported separately from logical net assignments
-- [ ] Schematic-to-PCB parity using normalized physical pin partitions
-- [ ] Deterministic CLI output and exit codes
-- [ ] Defect injection for removed copper, shorts, opens and parity errors
+- [x] Opens and shorts reported separately from logical net assignments
+- [x] Schematic-to-PCB parity using normalized physical pin partitions
+- [x] Deterministic CLI output and exit codes
+- [x] Defect injection for removed copper, shorts, opens and parity errors
 
 ## Milestone 2: manufacturer-aware DRC
 
-- [ ] Versioned manufacturer profile schema
-- [ ] Deterministic JLCPCB import workflow for the supplied dataset
-- [ ] Built-in conservative JLCPCB profiles with provenance
-- [ ] Stackup compatibility validation
-- [ ] Unified project and manufacturer constraint resolver
-- [ ] Rule provenance on every finding
-- [ ] Track, clearance, via, drill, annular-ring, hole-spacing and edge rules
-- [ ] Threshold tests below, at and above each supported limit
-- [ ] Native DRC differential tool and documented policy differences
+- [x] Versioned manufacturer profile schema
+- [x] Deterministic JLCPCB import workflow for the supplied dataset
+- [x] Built-in conservative JLCPCB profiles with provenance
+- [x] Stackup compatibility validation
+- [x] Unified project and manufacturer constraint resolver
+- [x] Rule provenance on every finding
+- [x] Track, clearance, via, drill, annular-ring, hole-spacing and edge rules
+- [x] Threshold tests below, at and above each supported limit
+- [x] Native DRC differential tool and documented policy differences
 
 ## Milestone 3: zone filling
 
@@ -61,4 +62,21 @@ checked item means the behavior is implemented and tested, not planned.
 
 | commit | checkpoint | result |
 | --- | --- | --- |
-| pending | record plan and baseline | baseline suite and ERC acceptance captured |
+| `3a67972` | record plan and baseline | baseline suite and ERC acceptance captured |
+| `0882522` | standalone schematic netlist | netlist command and regressions |
+| `762cdea` | canonical PCB geometry and connectivity | physical opens and shorts on internal and native boards |
+| `ce1e588` | schematic-to-PCB parity | clean parity on BRD4270B, buck and radio |
+| `8416ddc` | manufacturer profiles and constraint resolver | built-in JLCPCB profiles and deterministic archive import |
+| `9fe7caf` | standalone DRC | supported rule checks, coverage policy and CLI |
+
+## Measured acceptance
+
+- Full suite after milestone 2: 242 passed, 12 subtests.
+- BRD4270B project DRC: clean, 212 pads, 463 tracks, 80 vias, 0 opens,
+  0 shorts.
+- BRD4270B with built-in JLCPCB 4-layer profile: clean.
+- Buck converter with built-in JLCPCB profile: clean.
+- DRC threshold and defect injection: 28 of 28 cases as expected.
+- Native differential: baseline and three numeric defects agree on category.
+- Parity: 61 components and 69 nets on BRD4270B, 14 and 8 on buck, 56 and 65
+  on compact radio, all clean.

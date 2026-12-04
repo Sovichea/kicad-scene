@@ -23,7 +23,8 @@ Preserve the following principles throughout implementation:
 
 - KiCad files remain the single source of truth.
 - The core engine remains read-only with respect to KiCad design files.
-- Maintain the dependency-free Python runtime.
+- Keep the Python runtime dependency set small and justified. Shapely is the
+  only runtime dependency added for canonical PCB geometry.
 - KiCad installation remains optional for core functionality.
 - Do not duplicate KiCad's complete ERC or DRC engine.
 - Use deterministic geometry rather than LLM reasoning wherever possible.

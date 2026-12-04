@@ -1,6 +1,6 @@
 # Agent-native electronic design architecture
 
-Status: active mainline development. Schematic authoring and the published V1 compressed catalog are implemented. The shared scene renderer and PCB composition primitives pass the standalone buck-converter geometry benchmark. Native KiCad acceptance passes for the Uno hierarchy and passive sensor fixture. Full native PCB acceptance and general routing remain unfinished.
+Status: active mainline development. Schematic authoring and the published V1 compressed catalog are implemented. The shared scene renderer and PCB composition primitives pass the standalone buck-converter geometry benchmark. Standalone PCB connectivity, parity and DRC pass on the bundled demos, with native KiCad used as an optional differential oracle. Native KiCad acceptance passes for the Uno hierarchy and passive sensor fixture. Full native PCB acceptance and general routing remain unfinished.
 
 ## Goal and ownership
 
@@ -17,6 +17,7 @@ Keep the Python package `kicad_scene` and CLI backward compatible while extracti
 | Schematic | `packages/authoring/`, explicit topology-first primitives, page-layout reservation, catalog adapter and scoped native edit transactions (PoC) | Shared design, library and drawing-sheet contracts; no routing-layout dependency |
 | Layout | `packages/authoring/pcb.mjs` and generic geometry/routing contracts | Shared geometry and intent contracts; optional numerical dependencies isolated |
 | Native | Existing `native.py` verification and experimental native exporter | Native import/export adapters and headless verification; core remains independently usable |
+| Verification | `pcb_model.py`, `pcb_connectivity.py`, `parity.py`, `constraints.py`, `manufacturer.py`, `drc.py`; standalone netlist, physical copper and DRC | Canonical geometry and versioned rule data; KiCad is an optional differential oracle, never a runtime requirement |
 | Viewer | `packages/renderer/`, library and scene SVG previews | Consume versioned data; pure TypeScript/ES module, no runtime dependencies, does not own geometry or electrical decisions |
 | Skills | `skills/`, current 20-skill experiment suite | Discover actual capabilities and supply intent; distinguish demonstrated from planned |
 

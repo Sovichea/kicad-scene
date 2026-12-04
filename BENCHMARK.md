@@ -44,6 +44,26 @@ Source fingerprints:
 | `tests/fixtures/suggest/suggest.kicad_pcb` | 1,626 | `135cbfcfea7a0240977ecdf1e5c90505c3edb6cf0a7daecb3077a44c9c2a31fb` |
 
 
+## Standalone DRC cost
+
+Measured on the same Windows machine with Python 3.12.10, Shapely 2.2.0 and
+KiCad 10.0.8. The DRC uses an STRtree broad phase and exact Shapely distance
+for candidate pairs. Cold CLI time includes import, board parsing, physical
+connectivity and all enabled checks.
+
+| design | pads | tracks | vias | findings | time |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| BRD4270B project rules | 212 | 463 | 80 | 0 | 19 s |
+| BRD4270B with built-in JLCPCB 4-layer profile | 212 | 463 | 80 | 0 | 19 s |
+| buck converter with built-in JLCPCB profile | 44 | 41 | 9 | 0 | 1.4 s |
+| buck converter parity only | 44 | 41 | 9 | 0 | 1.2 s |
+
+The BRD4270B cost is dominated by exact hole-to-copper and clearance distance
+queries over a fully routed four-layer board. The connection graph itself is
+not the bottleneck. This is acceptable for review and release gates; a future
+optimization can cache per-layer prepared geometries and restrict hole queries
+to a spatial index.
+
 ## S7 performance decision
 
 The same measurement script was run against baseline `3223263` and the current

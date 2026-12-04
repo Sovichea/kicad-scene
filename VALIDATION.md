@@ -9,7 +9,8 @@ here is reproducible from the repository; generated artifacts stay under
 | item | value |
 | --- | --- |
 | OS | Windows |
-| Python | 3.12.10 (runtime); package supports 3.10–3.13; KiCad 10.0.8 bundled Python (oracle) |
+| Python | 3.12.10 (runtime); package supports 3.10 to 3.13; KiCad 10.0.8 bundled Python (oracle) |
+| Shapely | 2.2.0 |
 | KiCad | 10.0.8 |
 | pcbnew | 10.0.8 |
 
@@ -88,6 +89,72 @@ The large `vme-wren` demo is not in the selected acceptance corpus. It uses
 legacy per-sheet symbol-name aliases and custom library references that the
 resolver reports as unsupported, so its result is explicitly incomplete.
 This is a scope limit, not a clean result.
+
+## Standalone PCB verification and DRC
+
+The standalone model, physical connectivity, parity and DRC were measured on
+2026-12-04 with Python 3.12.10, Shapely 2.2.0 and KiCad 10.0.8 on Windows.
+The implementation is in `pcb_model.py`, `pcb_connectivity.py`, `parity.py`,
+`constraints.py`, `manufacturer.py` and `drc.py`. Detailed scope and policy
+differences are in [docs/STANDALONE-DRC.md](docs/STANDALONE-DRC.md), with
+manufacturer data in
+[docs/MANUFACTURER-PROFILES.md](docs/MANUFACTURER-PROFILES.md).
+
+### Parity and physical copper
+
+Every comparison below has zero missing pads, missing connections, merged nets
+or unsupported constructs.
+
+| design | components | pins | nets | partitions | status |
+| --- | ---: | ---: | ---: | --- | --- |
+| BRD4270B | 61 | 204 | 69 | exact | clean |
+| buck converter | 14 | 35 | 8 | exact | clean |
+| compact radio | 56 | 206 | 65 | exact | clean |
+
+Physical connectivity found zero opens and zero shorts on the BRD4270B board,
+the buck board and the radio board. The BRD4270B check used the explicit
+`demo/brd4270b/kicad-scene.json` pin mapping for connector shell pads; no
+engine exception was added.
+
+### DRC and native differential
+
+Project DRC on the BRD4270B demo is clean: 212 pads, 463 tracks, 80 vias,
+0 open nets, 0 shorts and 0 findings. The same board is clean with the
+built-in conservative JLCPCB four-layer profile. The buck converter is clean
+with that profile at 44 pads, 41 tracks and 9 vias. Runtime was about 19 s for
+BRD4270B and 1.4 s for the buck converter.
+
+Threshold and defect injection:
+
+| result | value |
+| --- | ---: |
+| cases | 28 |
+| expected detections | 28 |
+| false negatives | 0 |
+| false positives | 0 |
+
+The tool is `tools/validate_drc_defects.py`. It covers below, at and above the
+limit for track width, clearance, via diameter, via drill, via annular ring,
+hole size, hole spacing and edge clearance, plus keepout, open and short cases.
+
+Native differential on BRD4270B:
+
+| case | standalone | native KiCad |
+| --- | --- | --- |
+| baseline | 0 findings | 0 findings |
+| narrowed track | `track_width` | `track_width` |
+| reduced via drill | `drill_out_of_range` | `drill_out_of_range` |
+| reduced via annular ring | `annular_width` | `annular_width` |
+
+The tool is `tools/validate_drc_native.py`. It copies the board and project to
+a temporary directory before each mutation. The full suite after this milestone
+was 242 passed and 12 subtests.
+
+```powershell
+python tools/validate_drc_defects.py --output outputs/drc-defects.json
+python tools/validate_drc_native.py demo/brd4270b/brd4270b.kicad_pro `
+  --output outputs/drc-native.json
+```
 
 ## Stabilization cycle (S0–S8)
 

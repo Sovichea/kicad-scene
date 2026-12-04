@@ -13,9 +13,11 @@ review engine remains read-only; authoring and rendering are separate modules.
 
 ## Status
 
-Active development on `main`, with a dependency-free review core for Python 3.10–3.13. Validated against public demo projects and samples of the KiCad stock
+Active development on `main`, with a review core for Python 3.10 to 3.13.
+Validated against public demo projects and samples of the KiCad stock
 libraries. See [VALIDATION.md](VALIDATION.md). The package is MIT licensed;
-KiCad is optional for the core commands.
+KiCad is optional for the core commands and standalone verification.
+The added runtime dependency is `shapely>=2,<3` for exact polygon operations.
 
 ## Demo project
 
@@ -45,9 +47,9 @@ python -m build --wheel
 pip install dist/kicad_scene-0.1.0-py3-none-any.whl
 ```
 
-Runtime dependencies: Python 3.10–3.13 and the standard library. KiCad is only
-needed by the native verification command and the validation tools. The
-package includes the measured stroke-font metrics under
+Runtime dependencies: Python 3.10 to 3.13 and Shapely 2. KiCad is only needed
+by the native verification command and the optional differential validation
+tools. The package includes the measured stroke-font metrics under
 `kicad_scene/data/font_metrics.json`.
 
 ## License
@@ -92,7 +94,19 @@ kicad-scene lint schematic.kicad_sch --page-layout custom.kicad_wks
 
 # optional native ERC/DRC and schematic parity, kept separate from internal findings
 kicad-scene verify project.kicad_pro --native --parity
+
+# standalone verification, without KiCad
+kicad-scene netlist project.kicad_pro
+kicad-scene parity project.kicad_pro
+kicad-scene drc project.kicad_pro --strict
+kicad-scene drc project.kicad_pro --manufacturer jlcpcb `
+  --profile fr4-4l-o1-i0.5-standard-color-routed
+kicad-scene verify project.kicad_pro --drc
 ```
+
+See [Standalone DRC](docs/STANDALONE-DRC.md) and
+[Manufacturer profiles](docs/MANUFACTURER-PROFILES.md) for the supported rule
+set, coverage policy and intentional differences from native KiCad.
 
 Schematic and board documents carry the default KiCad drawing-sheet reservation
 for A4, A3 and A2. Page-layout findings use `SCH-PAGE-FRAME` for content outside
