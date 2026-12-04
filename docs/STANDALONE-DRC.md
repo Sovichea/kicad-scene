@@ -16,8 +16,10 @@ exact polygon validity, distance and union operations.
 | `src/kicad_scene/manufacturer.py` | manufacturer catalog, profiles, stackups and rule import |
 | `src/kicad_scene/constraints.py` | effective constraint resolver with provenance |
 | `src/kicad_scene/drc.py` | standalone DRC checks and stable findings |
+| `src/kicad_scene/zone_fill.py` | deterministic in-memory rigid-PCB zone filling |
 | `tools/validate_drc_defects.py` | deterministic threshold and defect injection |
 | `tools/validate_drc_native.py` | native KiCad DRC differential and numeric defects |
+| `tools/validate_zone_fill.py` | compare generated fills with stored native fills |
 
 Coordinates are millimetres rounded to 1 nm. Arcs, circles, rounded pads and
 stroked graphics are bounded polygon approximations and carry an explicit
@@ -51,6 +53,10 @@ kicad-scene manufacturer --dataset C:\path\to\jlcpcb-kicad --format json -o cata
 # include DRC in the existing verification command
 kicad-scene verify project.kicad_pro --drc
 kicad-scene verify project.kicad_pro --drc --manufacturer jlcpcb
+
+# fill zone outlines in memory before DRC
+kicad-scene drc project.kicad_pro --refill-zones
+kicad-scene verify project.kicad_pro --drc --refill-zones
 ```
 
 Exit codes follow the existing contracts:
@@ -155,15 +161,42 @@ checks not run and every unsupported item.
 
 ## Zone policy
 
-Stored zone fill polygons are treated as fabrication copper. The engine checks
-them for connectivity, clearance, edge distance and keepout intersections. It
-does not refill zones. If a zone has no stored fill, DRC reports incomplete and
-asks for a refill. If a stored fill exists, `zone fill freshness validation` is
+Stored zone fill polygons are the default fabrication geometry. The engine
+checks them for connectivity, clearance, edge distance and keepout
+intersections. If a zone has no stored fill, DRC reports incomplete and asks
+for a refill. If a stored fill exists, `zone fill freshness validation` is
 listed under `coverage.not_run`; stale fills are not silently accepted as
 verified.
 
-Milestone 3 in [STANDALONE-DRC-PLAN.md](STANDALONE-DRC-PLAN.md) covers
-standalone refill, thermal connections and island removal.
+`--refill-zones` runs `zone_fill.py` before connectivity and DRC. The filler:
+
+- clips each zone outline to the board outline inset by edge clearance
+- subtracts foreign copper with the effective clearance
+- subtracts plated and non-plated holes with hole clearance
+- subtracts copper-pour keepouts
+- subtracts overlapping foreign zone outlines conservatively
+- connects same-net copper solidly
+- removes islands that do not reach same-net copper
+
+Generated fills carry status `generated`, are reported in `zone_fill` with the
+per-zone stored/generated area and intersection-over-union, and are used for
+connectivity and clearance checks. The algorithm is `solid-clearance/1`.
+
+Explicit limitations:
+
+- Thermal spokes are not generated. Same-net pads and vias are connected
+  solidly. The result is closer to native fill than an empty zone, but it is
+  not a thermal-relief reproduction.
+- Zone minimum thickness and zone priority ordering are not applied. Overlapping
+  foreign zones are filled conservatively and reported.
+- Native `.kicad_pcb` serialization is not changed. Refilling is in memory.
+
+Measured against the stored native fills on BRD4270B, intersection-over-union
+was 0.985 on F.Cu, 0.997 on B.Cu, 0.983 on In1.Cu and 0.974 on In2.Cu. The
+refilled board passed the same DRC with zero findings.
+
+Milestone 3 in [STANDALONE-DRC-PLAN.md](STANDALONE-DRC-PLAN.md) records the
+remaining thermal and priority work.
 
 ## Intentional policy differences
 
@@ -194,6 +227,8 @@ Measured against KiCad 10.0.8 on the BRD4270B demo:
 python tools/validate_drc_defects.py --output outputs/drc-defects.json
 python tools/validate_drc_native.py demo/brd4270b/brd4270b.kicad_pro `
   --output outputs/drc-native.json
+python tools/validate_zone_fill.py demo/brd4270b/brd4270b.kicad_pro `
+  --output outputs/zone-fill.json
 ```
 
 Measured on Windows, Python 3.12.10, KiCad 10.0.8:
@@ -208,6 +243,8 @@ Measured on Windows, Python 3.12.10, KiCad 10.0.8:
 | native injected track width | both report `track_width` |
 | native injected via drill | both report `drill_out_of_range` |
 | native injected via annular ring | both report `annular_width` |
+| refilled BRD4270B | clean, 0 findings |
+| generated fill against stored fill | IoU 0.974 to 0.997 |
 
 Parity results:
 
@@ -217,6 +254,6 @@ Parity results:
 | buck converter | 14 | 35 | 8 | clean |
 | compact radio | 56 | 206 | 65 | clean |
 
-Runtime on this machine was about 19 s for the full BRD4270B DRC, dominated by
-exact polygon distance checks on every copper pair, and about 1.4 s for the
-buck converter.
+Runtime on this machine was about 19 s for the full BRD4270B DRC with stored
+fills, about 9 s with `--refill-zones`, and about 1.4 s for the buck converter.
+Zone filling and comparison alone took about 1.0 s on BRD4270B.

@@ -101,6 +101,7 @@ kicad-scene parity project.kicad_pro
 kicad-scene drc project.kicad_pro --strict
 kicad-scene drc project.kicad_pro --manufacturer jlcpcb `
   --profile fr4-4l-o1-i0.5-standard-color-routed
+kicad-scene drc project.kicad_pro --refill-zones
 kicad-scene verify project.kicad_pro --drc
 ```
 

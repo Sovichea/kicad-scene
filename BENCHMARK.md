@@ -55,8 +55,10 @@ connectivity and all enabled checks.
 | --- | ---: | ---: | ---: | ---: | ---: |
 | BRD4270B project rules | 212 | 463 | 80 | 0 | 19 s |
 | BRD4270B with built-in JLCPCB 4-layer profile | 212 | 463 | 80 | 0 | 19 s |
+| BRD4270B with `--refill-zones` | 212 | 463 | 80 | 0 | 9 s |
 | buck converter with built-in JLCPCB profile | 44 | 41 | 9 | 0 | 1.4 s |
 | buck converter parity only | 44 | 41 | 9 | 0 | 1.2 s |
+| BRD4270B zone fill and stored comparison | | | | | 1.0 s |
 
 The BRD4270B cost is dominated by exact hole-to-copper and clearance distance
 queries over a fully routed four-layer board. The connection graph itself is

@@ -1,9 +1,9 @@
 # Standalone PCB verification plan
 
-Status: implementation complete for milestones 1 and 2. This document records
-the standalone DRC milestone scope and checkpoints. A checked item means the
-behavior is implemented and tested, not merely planned. Zone refilling remains
-milestone 3.
+Status: milestones 1 and 2 are complete. Milestone 3 implements direct/solid
+zone filling with island removal and native-fill comparison; thermal spokes,
+zone priority and minimum-thickness erosion remain. A checked item means the
+behavior is implemented and tested, not merely planned.
 
 ## Baseline
 
@@ -43,12 +43,14 @@ milestone 3.
 
 ## Milestone 3: zone filling
 
-- [ ] Fill existing zone outlines for the documented rigid-PCB scope
-- [ ] Board/cutout clipping, keepouts and foreign-net clearance
-- [ ] Thermal and direct connections
-- [ ] Island removal policy
-- [ ] Stored-fill provenance and stale/incomplete reporting
-- [ ] Native fill comparison on representative fixtures
+- [x] Fill existing zone outlines for the documented rigid-PCB scope
+- [x] Board/cutout clipping, keepouts and foreign-net clearance
+- [ ] Thermal and direct connections (direct/solid is implemented; thermal
+  spokes are documented as unsupported)
+- [x] Island removal policy
+- [x] Stored-fill provenance and stale/incomplete reporting
+- [x] Native fill comparison on representative fixtures
+- [ ] Zone priority ordering and minimum-thickness erosion
 
 ## Deferred or explicit unsupported scope
 
@@ -68,15 +70,18 @@ milestone 3.
 | `ce1e588` | schematic-to-PCB parity | clean parity on BRD4270B, buck and radio |
 | `8416ddc` | manufacturer profiles and constraint resolver | built-in JLCPCB profiles and deterministic archive import |
 | `9fe7caf` | standalone DRC | supported rule checks, coverage policy and CLI |
+| pending | direct-connect zone fill | stored fill IoU 0.974 to 0.997; refilled BRD clean |
 
 ## Measured acceptance
 
-- Full suite after milestone 2: 243 passed, 12 subtests.
+- Full suite after milestone 3 direct-fill work: 246 passed, 12 subtests.
 - BRD4270B project DRC: clean, 212 pads, 463 tracks, 80 vias, 0 opens,
   0 shorts.
 - BRD4270B with built-in JLCPCB 4-layer profile: clean.
 - Buck converter with built-in JLCPCB profile: clean.
 - DRC threshold and defect injection: 28 of 28 cases as expected.
 - Native differential: baseline and three numeric defects agree on category.
+- Zone fill: generated fill matches stored native fill at IoU 0.974 to 0.997;
+  refilled BRD4270B DRC is clean.
 - Parity: 61 components and 69 nets on BRD4270B, 14 and 8 on buck, 56 and 65
   on compact radio, all clean.

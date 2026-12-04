@@ -147,8 +147,23 @@ Native differential on BRD4270B:
 | reduced via annular ring | `annular_width` | `annular_width` |
 
 The tool is `tools/validate_drc_native.py`. It copies the board and project to
-a temporary directory before each mutation. The full suite after this milestone
-was 243 passed and 12 subtests.
+a temporary directory before each mutation.
+
+Zone filling was compared with the stored native fills on BRD4270B. The filler
+uses solid same-net connections, subtracts foreign copper, holes, keepouts and
+edge clearance, and removes islands without same-net copper.
+
+| layer | stored area mm² | generated area mm² | IoU | islands |
+| --- | ---: | ---: | ---: | ---: |
+| F.Cu | 4356.0 | 4420.2 | 0.9854 | 1 |
+| B.Cu | 4615.0 | 4629.8 | 0.9968 | 1 |
+| In1.Cu | 4452.1 | 4528.3 | 0.9832 | 1 |
+| In2.Cu | 4360.7 | 4475.1 | 0.9744 | 1 |
+
+`kicad-scene drc demo/brd4270b/brd4270b.kicad_pro --refill-zones` is clean
+with 0 findings. Thermal spokes, zone priority and minimum-thickness erosion
+are explicit limitations; stored fills remain the default DRC input. The full
+suite after this milestone was 246 passed and 12 subtests.
 
 The full local JLCPCB archive imported with 115 profiles, 49 stackups,
 0 structural errors and 0 warnings. The four-layer standard profile parsed

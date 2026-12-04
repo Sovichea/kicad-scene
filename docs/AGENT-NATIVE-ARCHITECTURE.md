@@ -17,7 +17,7 @@ Keep the Python package `kicad_scene` and CLI backward compatible while extracti
 | Schematic | `packages/authoring/`, explicit topology-first primitives, page-layout reservation, catalog adapter and scoped native edit transactions (PoC) | Shared design, library and drawing-sheet contracts; no routing-layout dependency |
 | Layout | `packages/authoring/pcb.mjs` and generic geometry/routing contracts | Shared geometry and intent contracts; optional numerical dependencies isolated |
 | Native | Existing `native.py` verification and experimental native exporter | Native import/export adapters and headless verification; core remains independently usable |
-| Verification | `pcb_model.py`, `pcb_connectivity.py`, `parity.py`, `constraints.py`, `manufacturer.py`, `drc.py`; standalone netlist, physical copper and DRC | Canonical geometry and versioned rule data; KiCad is an optional differential oracle, never a runtime requirement |
+| Verification | `pcb_model.py`, `pcb_connectivity.py`, `parity.py`, `constraints.py`, `manufacturer.py`, `zone_fill.py`, `drc.py`; standalone netlist, physical copper, zone fill and DRC | Canonical geometry and versioned rule data; KiCad is an optional differential oracle, never a runtime requirement |
 | Viewer | `packages/renderer/`, library and scene SVG previews | Consume versioned data; pure TypeScript/ES module, no runtime dependencies, does not own geometry or electrical decisions |
 | Skills | `skills/`, current 20-skill experiment suite | Discover actual capabilities and supply intent; distinguish demonstrated from planned |
 
