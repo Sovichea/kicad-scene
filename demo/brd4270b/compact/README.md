@@ -1,6 +1,6 @@
 # Compact 915 MHz breadboard radio candidate
 
-A distinct compact revision of the public BRD4270B-inspired demo. The original native demo remains a regression baseline. This revision uses a single electrical intent, actual catalog definitions, local compiled symbols for missing components, the Sheet and Board authoring APIs, the shared SVG renderer and independent geometry audit. No native project is produced.
+A distinct compact revision of the public BRD4270B-inspired demo. The original native demo remains a regression baseline. This revision uses a single electrical intent, actual catalog definitions, local compiled symbols for missing components, the Sheet and Board authoring APIs, the shared SVG renderer, bounded production routing and independent geometry audit. A native project can be exported after routing and filling.
 
 ## Design constraints
 
@@ -24,9 +24,11 @@ The public catalog lacks the exact MCU and balun symbols. Local source library d
 ```sh
 python -m pip install -e . numpy 'shapely>=2,<3'
 kicad-scene library build --symbols demo/brd4270b/compact/library/symbols --footprints demo/brd4270b/compact/library/footprints --output outputs/radio-local --source-version compact-radio-local
-g++ -O3 -shared -fPIC experiments/routing-aware-layout/corridor.cpp -o experiments/routing-aware-layout/corridor.so
+python -m pip install -e ".[routing]"
 node demo/brd4270b/compact/generate.mjs https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ outputs/radio-local/api/v1 outputs/radio
-python experiments/routing-aware-layout/route_board.py outputs/radio/board.json outputs/radio/intent.json outputs/radio/routed.json outputs/radio/routing-report.json
+kicad-scene route outputs/radio/board.json --intent outputs/radio/routing-intent.json `
+  -o outputs/radio/routed.json --report outputs/radio/routing-report.json `
+  --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed --fill
 node demo/brd4270b/compact/generate.mjs https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ outputs/radio-local/api/v1 outputs/radio render
 ```
 

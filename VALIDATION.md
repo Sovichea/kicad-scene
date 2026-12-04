@@ -232,7 +232,7 @@ No KiCad process was used during the computational workflow. Native KiCad was
 invoked only after the loop for ERC and DRC acceptance. The exported project
 contains project-local native footprints, project-local symbol libraries,
 matching library tables and no missing footprint definitions. The full
-regression suite is 290 passed with 12 subtests.
+regression suite is 323 passed with 12 subtests.
 
 External corpus, measured on the same machine:
 
@@ -285,6 +285,59 @@ kicad-scene export-native outputs/radio/routed-filled.json `
   --project outputs/radio-native/radio.kicad_pro `
   --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed
 ```
+
+## Production routing
+
+Bounded routing is promoted to `src/kicad_scene/routing/` and documented in
+[docs/ROUTING.md](docs/ROUTING.md). The production tests cover geometry,
+two-terminal transactions, branch preservation, protected nets, protected
+layers, via budgets, keepouts, constraint bundles, stale fingerprints, kernel
+loading and the CLI.
+
+Compact-radio reproduction with the production command:
+
+| item | result |
+| --- | ---: |
+| required links | 154 |
+| completed links | 154 |
+| open nets | 0 |
+| shorts | 0 |
+| tracks | 330 |
+| vias | 113 |
+| path length | 648.9 mm |
+| standalone DRC verification | clean |
+| zone fill | complete |
+| output route status | accepted |
+
+The previous experimental result was 331 tracks and 113 vias. The one-track
+difference is a candidate-choice change after applying the resolved
+manufacturer constraints; the electrical outcome remains 154/154 connected with
+zero shorts. Production routing took 537.8 s on this input versus 827.7 s for the
+historical experiment, measured in the same environment.
+
+Reproduce the production compact-radio route:
+
+```powershell
+node demo/brd4270b/compact/generate.mjs `
+  https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ `
+  outputs/radio-local/api/v1 outputs/radio
+kicad-scene route outputs/radio/board.json `
+  --intent outputs/radio/routing-intent.json `
+  -o outputs/radio/routed.json `
+  --report outputs/radio/routing-report.json `
+  --manufacturer jlcpcb `
+  --profile fr4-4l-o1-i0.5-standard-color-routed --fill --format json
+python demo/brd4270b/compact/check.py outputs/radio
+```
+
+Kernel validation:
+
+- native C++ kernel loaded on Windows x64 from a source build in the user cache;
+- Python fallback produced the same accepted generic route;
+- the wheel was built, installed into a clean environment outside the checkout,
+  and executed the fixture route with no `pcbnew` import;
+- the same installed package fell back to the Python kernel when source
+  building was disabled.
 
 ## Stabilization cycle (S0–S8)
 

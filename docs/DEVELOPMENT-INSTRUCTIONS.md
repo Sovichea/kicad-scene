@@ -24,7 +24,8 @@ Preserve the following principles throughout implementation:
 - KiCad files remain the single source of truth.
 - The core engine remains read-only with respect to KiCad design files.
 - Keep the Python runtime dependency set small and justified. Shapely is the
-  only runtime dependency added for canonical PCB geometry.
+  only core runtime dependency added for canonical PCB geometry. NumPy and the
+  routing kernel are optional routing dependencies.
 - KiCad installation remains optional for core functionality.
 - Do not duplicate KiCad's complete ERC or DRC engine.
 - Use deterministic geometry rather than LLM reasoning wherever possible.
@@ -32,9 +33,36 @@ Preserve the following principles throughout implementation:
 - Keep agent-facing output compact by default.
 - Treat full scene JSON as an internal representation and cache, not an ordinary LLM context.
 - Make unsupported or approximate geometry explicitly identifiable.
-- Do not introduce an MCP server, persistent daemon, native extension, or Rust rewrite until the core functionality is validated.
+- Do not introduce a mandatory MCP server, persistent daemon, or Rust rewrite. Optional native extensions are allowed when they are packaged, fail safely and keep unrelated functionality independent.
+- Promote validated experiments into production when they meet the experiment promotion policy below. Production code is authoritative after promotion.
 
 Review the existing implementation before starting. Reuse existing geometry, scene, selection, rule, and review modules rather than creating parallel implementations.
+
+## Experiment promotion policy
+
+An experiment may be promoted when:
+
+1. Its technical feasibility has been demonstrated.
+2. Its reusable responsibilities are understood.
+3. Its supported scope is documented.
+4. Its behavior is covered by regression tests.
+5. Its dependencies are declared.
+6. Its public interfaces are defined.
+7. Its outputs have independent validation.
+8. Its integration provides practical value.
+
+Promotion means making a capability maintainable and accessible. It does not
+mean declaring it universally complete.
+
+A validated experiment may remain experimental when its practical value does
+not justify production maintenance. Rejected or superseded prototypes and
+their measured evidence stay under `experiments/` with the tested revision,
+environment, provenance and historical status.
+
+Production runtime code must not import from `experiments/`. Experiments may
+consume production APIs. Once promoted, production code becomes authoritative
+and future experiments should build on the production interfaces instead of
+creating parallel implementations.
 
 ## 3. Phase 0: Establish the baseline
 

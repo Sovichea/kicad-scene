@@ -267,6 +267,15 @@ distribution repository must include `ATTRIBUTION.md`,
 `kicad-scene` application source remains MIT. Using library data in a design
 does not by itself place the design under CC BY-SA.
 
+## Maintenance status
+
+This directory is historical packaging evidence. The selected V1 catalog
+architecture remains the production contract, but the release archive, browser
+sweep, renderer sweep and retrieval benchmarks are not part of the active
+kicad-scene release workflow. Release publication is managed in the separate
+`kicad-scene-library` distribution repository. Do not maintain a second release
+procedure here.
+
 ## Limits
 
 - Brotli quality 11 was measured but rejected on build time.

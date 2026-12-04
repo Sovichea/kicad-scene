@@ -5,7 +5,7 @@ import {verifyNative,parse} from './verify.mjs';
 import {editNative,moveField,translateSymbol} from './edit.mjs';
 import {openCatalogSource} from './catalog-node.mjs';
 import {renderLibraryObject} from '../renderer/dist/index.js';
-import {sensor} from '../../experiments/sensor-filter/compose.mjs';
+import {sensor} from '../../demo/sensor-filter/compose.mjs';
 const catalog=await openCatalogSource(process.env.KICAD_SCENE_TEST_CATALOG), out=await sensor(catalog,api,renderLibraryObject,verifyNative),get=(n,k)=>n.find(x=>Array.isArray(x)&&x[0]===k);
 const uid=s=>get(parse(s),'uuid')[1],nodes=(f,kind)=>api.topNodes(f).filter(n=>api.tag(n)===kind);
 const source=out.files[out.root],node=nodes(source,'symbol').find(n=>get(parse(n),'lib_id')[1]==='Device:R');

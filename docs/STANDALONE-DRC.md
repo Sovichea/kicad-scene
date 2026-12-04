@@ -71,6 +71,10 @@ kicad-scene verify project.kicad_pro --drc --refill-zones
 kicad-scene fill project.kicad_pcb -o filled.kicad_pcb `
   --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed
 
+# bounded routing with explicit intent and authoritative DRC acceptance
+kicad-scene route board.json --intent routing-intent.json `
+  -o routed.json --report routing-report.json --fill
+
 # export an internal authoring board as a native KiCad project
 kicad-scene export-native board.json -o project.kicad_pcb `
   --schematic project.kicad_sch --project project.kicad_pro
@@ -265,6 +269,9 @@ Measured against stored native fills on BRD4270B, intersection-over-union is
 refilled BRD4270B board is clean in standalone DRC. Native KiCad loads the
 serialized board, reports zero unconnected items, and reports one advisory
 copper-sliver warning from the serialization slit.
+
+Bounded routing, kernel packaging, explicit intent and candidate acceptance are
+documented in [ROUTING.md](ROUTING.md).
 
 ## Native export
 

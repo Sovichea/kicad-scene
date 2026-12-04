@@ -27,8 +27,8 @@ Use this skill only when the optional experimental optimizer is actually availab
 
 ## Current capability boundary
 
-The generic geometry auditor and bounded two-terminal routing transaction are available in `experiments/routing-aware-layout/`. Use explicit placement and routing intent with the PCB authoring API. Automatic blocker selection, generic hierarchical floorplanning, arbitrary topology rerouting and unrestricted component relocation are not implemented.
+Bounded routing is a supported production capability at `kicad_scene.routing` and `kicad-scene route`. Use explicit routing intent and the authoritative constraint bundle; accepted candidates are checked by standalone DRC. The historical experiment remains under `experiments/routing-aware-layout/` for evidence only. Automatic blocker selection, generic hierarchical floorplanning, arbitrary topology rerouting, differential-pair-aware routing and unrestricted component relocation are not implemented.
 
 ## Native candidate export
 
-A narrow optional template-backed native exporter is retained in `experiments/routing-aware-layout/native_export.mjs`. Check its supported source format. Verify source fingerprint and preserve native footprint, net and schematic identities. Export only to a separate candidate path; do not modify the user's native project. Generated zones are unfilled. Require actual native load, refill, DRC/unconnected and schematic parity before declaring native acceptance. Electrical and EMC assessment remain agent-owned.
+The production native exporter is `kicad-scene export-native`; it preserves complete footprints and project-local symbol libraries. The older template-backed exporter in `experiments/routing-aware-layout/native_export.mjs` remains historical and is not the normal workflow. Always export to a separate candidate path, then require native load, fill, DRC/unconnected and schematic parity before accepting interoperability. Electrical and EMC assessment remain agent-owned.
