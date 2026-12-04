@@ -323,8 +323,9 @@ Measured on Windows, Python 3.12.10, Shapely 2.2.0 and KiCad 10.0.8:
 | BRD4270B with `--refill-zones` | clean, 0 findings, IoU 0.9998 to 0.9999 |
 | BRD4270B with built-in JLCPCB 4-layer profile | clean |
 | buck converter with JLCPCB profile | clean, 44 pads, 41 tracks, 9 vias |
+| compact radio with JLCPCB profile | placement-only, 47 open nets and 4 hole-size findings |
 | DRC threshold and defect cases | 28 of 28 detected as expected |
-| native DRC matrix | 14 of 14 cases agree on normalized family |
+| native DRC matrix | 15 of 15 cases agree on normalized family |
 | generated fill against stored fill | IoU 0.9998 to 0.9999 |
 | selected corpus (BRD4270B and buck) | 2 boards, 0 findings, pass |
 | independent buck workflow | pass; native DRC 0 unconnected, 14 library warnings |

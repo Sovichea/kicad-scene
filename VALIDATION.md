@@ -116,6 +116,19 @@ the buck board and the radio board. The BRD4270B check used the explicit
 `demo/brd4270b/kicad-scene.json` pin mapping for connector shell pads; no
 engine exception was added.
 
+Demo acceptance with appropriate fabrication profiles:
+
+| design | profile | pads | tracks | vias | nets | connectivity | parity | DRC |
+| --- | --- | ---: | ---: | ---: | ---: | --- | --- | --- |
+| BRD4270B | `fr4-4l-o1-i0.5-standard-color-routed` | 212 | 463 | 80 | 69 | clean | clean | clean |
+| buck converter | `fr4-4l-o1-i0.5-standard-color-routed` | 44 | 41 | 9 | 8 | clean | clean | clean |
+| compact radio | `fr4-4l-o1-i0.5-standard-color-routed` | 219 | 0 | 0 | 65 | placement-only | clean | 47 open nets, 4 hole-size |
+
+The compact radio is a placement and parity demonstration with no routed
+tracks or filled zones. Its DRC is not presented as clean. The reported opens
+are the actual state of the unrouted board, and the four hole-size findings are
+relative to the selected four-layer profile.
+
 ### DRC, zone fill and native differential
 
 Project DRC on BRD4270B is clean: 212 pads, 463 tracks, 80 vias, 0 open nets,
@@ -126,7 +139,7 @@ but remains unrouted, so its DRC reports the physical opens rather than being
 presented as a routed acceptance board.
 
 Threshold and defect injection remains 28 of 28 expected results. The native
-matrix now has 14 cases: baseline, track width, via drill, via annular ring,
+matrix now has 15 cases: baseline, track width, via drill, via annular ring,
 clearance, hole-to-hole, hole-to-copper, copper-to-edge, PTH drill, slot,
 keepout, open, short, silkscreen and a conditional manufacturer via rule. All
 14 normalized comparisons agree with native KiCad.

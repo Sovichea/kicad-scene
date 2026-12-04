@@ -107,8 +107,10 @@ means the behavior is implemented and tested, not merely planned.
   0 shorts.
 - BRD4270B with built-in JLCPCB 4-layer profile: clean.
 - Buck converter with built-in JLCPCB profile: clean.
+- Compact radio: parity clean, placement-only board with 47 open nets and 4
+  profile-relative hole-size findings, reported without weakening rules.
 - DRC threshold and defect injection: 28 of 28 cases as expected.
-- Native DRC matrix: 14 of 14 cases agree on normalized family.
+- Native DRC matrix: 15 of 15 cases agree on normalized family.
 - Zone fill: generated fill matches stored native fill at IoU 0.9998 to 0.9999;
   refilled BRD4270B DRC is clean.
 - Native serialization: BRD4270B loads with 0 unconnected items and one
