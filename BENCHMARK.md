@@ -89,6 +89,25 @@ about 18 s to 3.9 s without changing findings.
 Zone-hole fracturing during serialization and zone fill remain the larger
 phase costs. Peak memory is small enough for repeated local runs.
 
+## Routing performance
+
+Measured on the compact-radio board with the same placement, search budgets and
+constraints. The promoted implementation resolves the manufacturer bundle before
+routing; the historical experiment used its original intent only.
+
+| implementation | seconds | status | tracks | vias | links |
+| --- | ---: | --- | ---: | ---: | ---: |
+| historical experiment | 827.7 | accepted | 331 | 113 | 154 / 154 |
+| production routing | 537.8 | accepted | 330 | 113 | 154 / 154 |
+
+The production path is about 35% faster on this input. The one-track difference
+is a candidate-choice change after applying the resolved constraints. The
+electrical result is unchanged: all required links are joined with zero shorts.
+
+The wheel is 226.7 KiB and includes the C++ kernel source. Native kernel startup
+is a one-time cache build; subsequent loads use the cached shared library. The
+Python fallback is intended for small fixtures and machines without a compiler.
+
 ## S7 performance decision
 
 The same measurement script was run against baseline `3223263` and the current

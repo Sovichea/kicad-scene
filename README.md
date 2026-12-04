@@ -37,6 +37,7 @@ index) and an authoring-token estimate.
 
 ```powershell
 pip install .
+pip install ".[routing]"   # adds NumPy and the bounded routing capability
 kicad-scene --help
 ```
 
@@ -45,12 +46,15 @@ Or install a built wheel without KiCad:
 ```powershell
 python -m build --wheel
 pip install dist/kicad_scene-0.1.0-py3-none-any.whl
+pip install numpy   # only for routing
 ```
 
-Runtime dependencies: Python 3.10 to 3.13 and Shapely 2. KiCad is only needed
-by the native verification command and the optional differential validation
-tools. The package includes the measured stroke-font metrics under
-`kicad_scene/data/font_metrics.json`.
+Runtime dependencies: Python 3.10 to 3.13, Shapely 2 and optional NumPy for
+routing. The C++ routing kernel is built from packaged source on first use when
+a compiler is available; a pure-Python fallback keeps routing usable otherwise.
+KiCad is only needed by the native verification command and the optional
+differential validation tools. The package includes the measured stroke-font
+metrics under `kicad_scene/data/font_metrics.json`.
 
 ## License
 
@@ -169,6 +173,23 @@ complete footprint, writes project-local footprint and symbol libraries,
 preserves the original `Library:Footprint` identity and rejects a missing
 definition unless `--allow-placeholder-footprints` is explicitly requested for
 a diagnostic export.
+
+### Bounded routing
+
+Routing is an optional supported capability:
+
+```powershell
+pip install "kicad-scene[routing]"
+kicad-scene route outputs/radio/board.json --intent outputs/radio/routing-intent.json `
+  --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed `
+  -o outputs/radio/routed.json --report outputs/radio/routing-report.json --fill
+```
+
+The router is deterministic and bounded. Engineering policy remains in explicit
+routing intent, manufacturing limits come from the shared constraint bundle, and
+accepted candidates are checked by standalone DRC. The compiled C++ kernel is
+built from packaged source on first use; a pure-Python fallback keeps routing
+available on machines without a compiler. See [docs/ROUTING.md](docs/ROUTING.md).
 
 The complete acceptance workflow is:
 
@@ -511,7 +532,7 @@ Generated artifacts stay under `outputs/`, which is ignored by Git.
 
 The [engineering skill suite](skills/README.md) provides a coordinator and 19 specialist skills, with 265 selectively loaded topic references covering electronics, PCB engineering, enclosure design, additive manufacturing, fastening, materials, mechanical manufacturing and simulation. Mechanical CAD and solvers are separate optional tools. The scene engine remains independently installable. The skills provide guidance, not simulated or physical proof of electrical performance. Validate local skill structure with `python tools/validate_skills.py`. The optional toolchain manager is `tools/em_toolchain.py`; installation commands are in the [skill suite README](skills/README.md).
 
-The optional generic geometry audit and bounded routing transactions are isolated under `experiments/routing-aware-layout/`. The optimizer skill coordinates explicit design intent; it does not imply unrestricted routing automation or EMC analysis capability.
+The bounded routing transactions and board planner are supported production modules under `src/kicad_scene/routing/`. The optimizer skill coordinates explicit design intent; it does not imply unrestricted routing automation or EMC analysis capability. Historical routing research remains under `experiments/routing-aware-layout/`.
 
 ## Agent-native authoring and library
 

@@ -2,10 +2,11 @@
 
 Status: standalone DRC, thermal/priority zone filling, serialization, freshness,
 manufacturer precedence, shared authoring constraints, complete native footprint
-and symbol export and the authored independent workflow are implemented. The
-earlier StickHub short and complex-hierarchy clearance discrepancies were
-resolved as geometry bugs. Remaining work is limited to explicitly documented
-advanced fabrication scope. A checked item means the behavior is implemented
+and symbol export, bounded production routing and the authored independent
+workflow are implemented. The earlier StickHub short and complex-hierarchy
+clearance discrepancies were resolved as geometry bugs. Remaining work is
+limited to explicitly documented advanced fabrication and general autorouting
+scope. A checked item means the behavior is implemented
 and tested, not merely planned.
 
 ## Baseline
@@ -78,6 +79,19 @@ and tested, not merely planned.
 - [x] Stale constraint-bundle fingerprint detection
 - [x] Phase timing and peak-memory measurement
 
+## Milestone 5: production routing consolidation
+
+- [x] Promote bounded transactions and board orchestration to `src/kicad_scene/routing/`
+- [x] Separate design policy from the routing engine
+- [x] Integrate the authoritative constraint bundle and stale fingerprints
+- [x] Package the C++ kernel with source-build and Python fallback paths
+- [x] Add `route` CLI, audit mode and direct Python API
+- [x] Require authoritative DRC candidate acceptance
+- [x] Promote routing regression tests into the ordinary suite
+- [x] Move Uno-compatible and sensor-filter demos to `demo/`
+- [x] Enforce production dependency boundaries
+- [x] Validate installed routing outside the repository checkout
+
 ## Deferred or explicit unsupported scope
 
 - Arbitrary HDI, blind/buried and laser via approval
@@ -113,7 +127,7 @@ and tested, not merely planned.
 
 ## Measured acceptance
 
-- Full suite: 290 passed, 12 subtests.
+- Full suite: 323 passed, 12 subtests.
 - BRD4270B project DRC: clean, 212 pads, 463 tracks, 80 vias, 0 opens,
   0 shorts.
 - BRD4270B with built-in JLCPCB 4-layer profile: clean.
@@ -144,3 +158,10 @@ and tested, not merely planned.
   suppresses them through its maximum-error setting.
 - Parity: 61 components and 69 nets on BRD4270B, 14 and 8 on buck, 56 and 65
   on routed compact radio, all clean.
+- Production routing: 154/154 compact-radio links, 0 opens, 0 shorts, 330
+  tracks, 113 vias, 648.9 mm path length, clean authoritative DRC and complete
+  zone fill.
+- Routing performance: 537.8 s versus 827.7 s for the historical experiment on
+  the same input and budget.
+- Kernel packaging: native C++ and Python fallback both validated; wheel
+  installed outside the checkout with no `pcbnew` import.
