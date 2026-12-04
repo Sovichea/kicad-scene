@@ -5,7 +5,7 @@ A standalone schematic authoring fixture, independent of the Uno topology. A 10k
 Run from repository root after building the fixture catalog as in the authoring CI workflow:
 
 ```sh
-node experiments/sensor-filter/generate.mjs outputs/authoring-catalog/api/v1 outputs/sensor-filter
+node demo/sensor-filter/generate.mjs outputs/authoring-catalog/api/v1 outputs/sensor-filter
 kicad-scene lint outputs/sensor-filter/sensor-filter.kicad_sch --no-fail
 kicad-scene zoom outputs/sensor-filter/sensor-filter.kicad_sch --near R1 --radius 12
 ```
@@ -15,5 +15,5 @@ The generator refuses to overwrite an output directory and independently verifie
 ## Optional native acceptance
 
 ```sh
-python tools/verify_authoring_native.py --schematic outputs/sensor-filter/sensor-filter.kicad_sch --intent experiments/sensor-filter/native-intent.json --output outputs/sensor-native-acceptance
+python tools/verify_authoring_native.py --schematic outputs/sensor-filter/sensor-filter.kicad_sch --intent demo/sensor-filter/native-intent.json --output outputs/sensor-native-acceptance
 ```

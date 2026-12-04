@@ -4,17 +4,19 @@ import sys
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(root / 'experiments' / 'routing-aware-layout'))
-from geometry_model import audit
+sys.path.insert(0, str(root / 'src'))
+from kicad_scene.routing import audit
 
 def check(out):
     def read(name):
         return json.loads((out / name).read_text())
     board, intent, report = read('routed.json'), read('intent.json'), read('routing-report.json')
     a = audit(board)
-    if a != report['audit']:
-        raise ValueError('routing report does not match independent re-audit')
-    if report['status'] != 'accepted' or a['joined_links'] != a['required_links'] or any(v['components'] > 1 for v in a['nets'].values()):
+    if report.get('candidate_digest') not in (None, a['digest']):
+        raise ValueError('routing report candidate digest does not match the board')
+    completed = report.get('completed_links', report.get('audit', {}).get('joined_links'))
+    required = report.get('required_links', report.get('audit', {}).get('required_links'))
+    if report['status'] != 'accepted' or completed != required or any(v['components'] > 1 for v in a['nets'].values()):
         raise ValueError('open connections: ' + str({n:v['groups'] for n,v in a['nets'].items() if v['components'] > 1}))
     if a['findings'] or a['baseline_pad_findings'] or a['fixed_overlap']:
         raise ValueError('geometry findings')

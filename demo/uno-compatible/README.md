@@ -9,18 +9,18 @@ The separate authoring layer in `packages/authoring/` resolves actual symbol pin
 Run from repository root:
 
 ```sh
-node experiments/uno-synthesis/verify.mjs --write
-node experiments/uno-synthesis/verify.mjs
+node demo/uno-compatible/verify.mjs --write
+node demo/uno-compatible/verify.mjs
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open /experiments/uno-synthesis/preview.html for SVG previews, or open uno-compatible.kicad_sch in KiCad 10. The SVGs reuse the repository's library symbol renderer and the same authored positions and wire geometry, not native eeschema plot output. The independent checker reads the serialized native files, reconstructs physical pin partitions through wire segments, scoped labels, power symbols and sheet ports, and compares them with the original intent. It also checks no-connect identities and UUID uniqueness. See composition-report.json. Negative tests remove a wire and a no-connect marker.
+Open /demo/uno-compatible/preview.html for SVG previews, or open uno-compatible.kicad_sch in KiCad 10. The SVGs reuse the repository's library symbol renderer and the same authored positions and wire geometry, not native eeschema plot output. The independent checker reads the serialized native files, reconstructs physical pin partitions through wire segments, scoped labels, power symbols and sheet ports, and compares them with the original intent. It also checks no-connect identities and UUID uniqueness. See composition-report.json. Negative tests remove a wire and a no-connect marker.
 
 Native KiCad loading, ERC, netlist export parity and SVG export pass in KiCad 10.0.8. The generated output includes `uno-compatible.kicad_pro`, `sym-lib-table` and `symbol-cache/` so native ERC resolves the same embedded symbol definitions. The authoring layer reserves the stored A3/A4 page frames and title blocks before serialization, and the scene audit rechecks them with `SCH-PAGE-FRAME` and `SCH-PAGE-TITLE`. Every child drawing and root sheet slot carries an additional two-grid (100 mil) inset. This design retains the original circuit omissions: USB ESD protection, ferrite/ground filtering, reset-enable jumper, test points and USB MCU breakout. Verify USB firmware GPIO assignment, power selection, regulator capacitor requirements, protection, thermal design, mechanical pin order and package suitability before fabrication. No PCB is generated. Do not fabricate this PoC.
 
 The subset of converted symbol libraries and both MCU footprints can be passed to the existing offline compiler using:
 ```
-kicad-scene library build --symbols experiments/uno-synthesis/input/symbols --footprints experiments/uno-synthesis/input/footprints --output outputs/uno-library --source-version legacy-selected
+kicad-scene library build --symbols demo/uno-compatible/input/symbols --footprints demo/uno-compatible/input/footprints --output outputs/uno-library --source-version legacy-selected
 ```
 The full legacy corpus migration workflow runs independently.
 
@@ -29,7 +29,7 @@ The full legacy corpus migration workflow runs independently.
 With a compatible KiCad 10 CLI installed, from repository root run:
 
 ```sh
-python tools/verify_authoring_native.py --schematic experiments/uno-synthesis/uno-compatible.kicad_sch --intent experiments/uno-synthesis/native-intent.json --output outputs/uno-native-acceptance
+python tools/verify_authoring_native.py --schematic demo/uno-compatible/uno-compatible.kicad_sch --intent demo/uno-compatible/native-intent.json --output outputs/uno-native-acceptance
 ```
 
 The checker uses a temporary project copy, native ERC and native XML netlist export. It reports exact physical terminal partition mismatches; it cannot declare success when KiCad is unavailable. It does not replace the structural verifier's intentional no-connect geometry check. The current fixture passes with 0 ERC violations and 54/54 netlist partitions. Native SVG export and scene lint are recorded separately in `experiments/native-schematic-acceptance/`.
