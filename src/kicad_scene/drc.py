@@ -543,25 +543,37 @@ def _check_clearance(board, resolver, builder):
                 if effective is None:
                     continue
                 if distance < effective.value:
+                    geometry_status = (
+                        "exact" if first.status == second.status == "exact" else "bounded"
+                    )
+                    uncertainty = (
+                        0.0 if geometry_status == "exact" else pcb_model.GEOMETRY_ERROR
+                    )
                     record = {
                         "measured": distance,
                         "required": effective.value,
                         "constraint": effective.to_dict(),
                         "objects": [_object_record(first), _object_record(second)],
                         "layer": layer,
-                        "geometry_status": "exact" if first.status == second.status == "exact" else "bounded",
+                        "geometry_status": geometry_status,
+                        "uncertainty_mm": uncertainty,
                     }
-                    if distance < effective.value - pcb_model.GEOMETRY_ERROR:
+                    if distance < effective.value - max(TOL, uncertainty):
                         builder.add(
                             "DRC-CLEARANCE", "error" if distance < effective.value / 2 else "warning",
                             f"copper clearance {distance:.3f} mm is below {effective.value:.3f} mm",
                             record["objects"],
                             measured=distance, required=effective.value, constraint=effective,
-                            geometry_status=record["geometry_status"],
+                            geometry_status=geometry_status,
                             id_keys=[first.id, second.id, layer],
                         )
-                    else:
+                    elif uncertainty > TOL:
                         builder.near_misses.append(record)
+    if builder.near_misses:
+        builder.unsupported_add(
+            f"{len(builder.near_misses)} clearance measurements are within the "
+            f"{pcb_model.GEOMETRY_ERROR:g} mm geometry uncertainty band"
+        )
 
 
 def _check_edges(board, resolver, builder):

@@ -32,6 +32,33 @@ ADVISORY_NATIVE = {
     "silk_overlap",
     "silk_edge_clearance",
 }
+ADVISORY_ERC: set[str] = set()
+
+
+def _require_collection(payload, key):
+    if not isinstance(payload, dict):
+        raise ValueError("report root is not an object")
+    if key not in payload:
+        raise ValueError(f"report collection {key!r} is missing")
+    value = payload[key]
+    if not isinstance(value, list):
+        raise ValueError(f"report collection {key!r} is not a list")
+    return value
+
+
+def _report_items(items, label):
+    cleaned = []
+    for index, item in enumerate(items):
+        if not isinstance(item, dict):
+            raise ValueError(f"{label} item {index} is not an object")
+        kind = item.get("type")
+        severity = item.get("severity")
+        if not isinstance(kind, str) or not kind:
+            raise ValueError(f"{label} item {index} has no type")
+        if severity not in ("error", "warning", "info"):
+            raise ValueError(f"{label} item {index} has invalid severity {severity!r}")
+        cleaned.append(item)
+    return cleaned
 
 
 def _run(name, function):
@@ -60,6 +87,45 @@ def _generate(catalog: str, destination: Path) -> dict:
     }
 
 
+def _native_erc_result(payload: dict, returncode: int = 0) -> dict:
+    if returncode != 0:
+        return {
+            "status": "failed",
+            "reason": "native ERC execution returned a nonzero status",
+            "returncode": returncode,
+        }
+    try:
+        if not isinstance(payload, dict):
+            raise ValueError("report root is not an object")
+        sheets = _require_collection(payload, "sheets")
+        if not sheets:
+            raise ValueError("report has no sheets")
+        violations = []
+        for sheet in sheets:
+            if not isinstance(sheet, dict):
+                raise ValueError("sheet entry is not an object")
+            violations.extend(_report_items(
+                _require_collection(sheet, "violations"), "native ERC violation"
+            ))
+    except ValueError as error:
+        return {
+            "status": "failed",
+            "reason": f"invalid native ERC report: {error}",
+            "returncode": returncode,
+        }
+    unexpected = [
+        item for item in violations if item["type"] not in ADVISORY_ERC
+    ]
+    return {
+        "status": "pass" if not unexpected else "failed",
+        "returncode": returncode,
+        "violations": len(violations),
+        "errors": sum(item["severity"] == "error" for item in unexpected),
+        "types": sorted({item["type"] for item in violations}),
+        "reason": None if not unexpected else "native ERC violations remain",
+    }
+
+
 def _native_erc(cli, schematic: Path) -> dict:
     with tempfile.TemporaryDirectory() as temporary:
         report_path = Path(temporary) / "erc.json"
@@ -71,6 +137,13 @@ def _native_erc(cli, schematic: Path) -> dict:
             )
         except (OSError, subprocess.TimeoutExpired) as error:
             return {"status": "failed", "reason": f"native ERC failed: {error}"}
+        if run.returncode != 0:
+            return {
+                "status": "failed",
+                "reason": "native ERC execution returned a nonzero status",
+                "returncode": run.returncode,
+                "stderr": (run.stderr or run.stdout).strip()[:2000],
+            }
         if not report_path.is_file():
             return {
                 "status": "failed",
@@ -81,34 +154,32 @@ def _native_erc(cli, schematic: Path) -> dict:
             payload = json.loads(report_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as error:
             return {"status": "failed", "reason": f"native ERC report malformed: {error}"}
-        violations = [
-            item for sheet in payload.get("sheets", [])
-            for item in sheet.get("violations", [])
-        ]
-        errors = [item for item in violations if item.get("severity") == "error"]
-        return {
-            "status": "pass" if not errors else "failed",
-            "returncode": run.returncode,
-            "violations": len(violations),
-            "errors": len(errors),
-            "types": sorted({item.get("type", "") for item in violations}),
-            "reason": None if not errors else "native ERC errors remain",
-        }
+        return _native_erc_result(payload, run.returncode)
 
 
 def _native_result(payload: dict, returncode: int = 0) -> dict:
-    violations = payload.get("violations", [])
-    unconnected = payload.get("unconnected_items", [])
+    try:
+        violations = _report_items(
+            _require_collection(payload, "violations"), "native DRC violation"
+        )
+        unconnected = _require_collection(payload, "unconnected_items")
+        if any(not isinstance(item, dict) for item in unconnected):
+            raise ValueError("native unconnected collection contains a non-object")
+    except ValueError as error:
+        return {
+            "status": "failed",
+            "reason": f"invalid native DRC report: {error}",
+            "returncode": returncode,
+        }
     unexpected = [
         item for item in violations
-        if item.get("type") not in ADVISORY_NATIVE
-        or item.get("severity", "error") == "error"
+        if item["type"] not in ADVISORY_NATIVE or item["severity"] == "error"
     ]
     records = {
         "returncode": returncode,
         "violations": len(violations),
         "unconnected": len(unconnected),
-        "types": sorted({item.get("type", "") for item in violations}),
+        "types": sorted({item["type"] for item in violations}),
         "advisory_types": sorted(ADVISORY_NATIVE),
         "unexpected": unexpected,
     }

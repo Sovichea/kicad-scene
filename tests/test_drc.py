@@ -95,7 +95,35 @@ def test_open_and_short_are_physical_not_assignment_based(tmp_path):
     assert "DRC-SHORT" in rules(report)
 
 
-def test_clearance_within_geometry_error_is_reported_as_uncertain(tmp_path):
+def test_bounded_clearance_uncertainty_makes_verification_incomplete(tmp_path):
+    data = board_data(
+        pads=[{
+            "id": "R1:1:0", "part": "R1", "pin": "1", "at": [5, 5], "net": "A",
+            "shape": {"kind": "circle", "at": [5, 5], "diameter": 1.0},
+            "drill_mm": 0, "plated": False, "layers": ["F.Cu"],
+        }],
+        parts=[{
+            "id": "R1", "reference": "R1", "footprint": "Device:R",
+            "origin": [5, 5], "angle": 0,
+            "envelope": {"kind": "rect", "bounds": [4, 4, 6, 6]},
+        }],
+        vias=[],
+        rules={**RULES, "clearance_mm": 0.15},
+        tracks=[{
+            "id": "t2", "net": "B", "layer": "F.Cu",
+            "a": [2, 5.7495], "b": [8, 5.7495], "width_mm": 0.2,
+        }],
+    )
+    path = tmp_path / "near.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    report = drc.check(path)
+    assert report["status"] == "incomplete"
+    assert report["summary"]["near_misses"] == 1
+    assert report["findings"] == []
+    assert any("uncertainty band" in item for item in report["coverage"]["unsupported"])
+
+
+def test_exact_clearance_below_limit_is_a_finding(tmp_path):
     data = board_data(
         pads=[], vias=[],
         rules={**RULES, "clearance_mm": 0.15},
@@ -106,12 +134,11 @@ def test_clearance_within_geometry_error_is_reported_as_uncertain(tmp_path):
              "b": [10, 2.3495], "width_mm": 0.2},
         ],
     )
-    path = tmp_path / "near.json"
+    path = tmp_path / "exact-near.json"
     path.write_text(json.dumps(data), encoding="utf-8")
     report = drc.check(path)
-    assert report["status"] == "clean"
-    assert report["summary"]["near_misses"] == 1
-    assert report["findings"] == []
+    assert report["status"] == "violations"
+    assert any(item["rule"] == "DRC-CLEARANCE" for item in report["findings"])
 
 
 def test_track_width_and_via_thresholds(tmp_path):

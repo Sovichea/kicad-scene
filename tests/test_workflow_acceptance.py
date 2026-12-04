@@ -19,6 +19,51 @@ def test_advisory_native_warnings_pass():
     assert result["status"] == "pass"
 
 
+def test_missing_native_collection_fails():
+    result = WORKFLOW._native_result({"violations": []})
+    assert result["status"] == "failed"
+    assert "missing" in result["reason"]
+
+
+def test_invalid_native_collection_type_fails():
+    result = WORKFLOW._native_result({"violations": {}, "unconnected_items": []})
+    assert result["status"] == "failed"
+    assert "not a list" in result["reason"]
+
+
+def test_invalid_native_violation_item_fails():
+    result = WORKFLOW._native_result({
+        "violations": [{"description": "missing type"}],
+        "unconnected_items": [],
+    })
+    assert result["status"] == "failed"
+    assert "no type" in result["reason"]
+
+
+def test_native_erc_missing_or_invalid_collections_fail():
+    assert WORKFLOW._native_erc_result({})["status"] == "failed"
+    assert WORKFLOW._native_erc_result({"sheets": []})["status"] == "failed"
+    assert WORKFLOW._native_erc_result({"sheets": {}})["status"] == "failed"
+    assert WORKFLOW._native_erc_result({"sheets": [{}]})["status"] == "failed"
+    assert WORKFLOW._native_erc_result({"sheets": [{"violations": {}}]})["status"] == "failed"
+
+
+def test_native_erc_rejects_unexpected_warning_types():
+    result = WORKFLOW._native_erc_result({
+        "sheets": [{"violations": [{
+            "type": "lib_symbol_mismatch", "severity": "warning",
+        }]}],
+    })
+    assert result["status"] == "failed"
+
+
+def test_native_erc_nonzero_status_fails():
+    result = WORKFLOW._native_erc_result({
+        "sheets": [{"violations": []}],
+    }, 1)
+    assert result["status"] == "failed"
+
+
 def test_unexpected_native_error_fails_even_with_zero_unconnected():
     result = WORKFLOW._native_result({
         "violations": [{"type": "clearance", "severity": "error"}],
