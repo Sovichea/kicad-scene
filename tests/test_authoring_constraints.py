@@ -1,7 +1,10 @@
 """Authoring candidates must use the same effective constraints as DRC."""
 import json
 
-from kicad_scene import authoring_constraints, constraints, drc, manufacturer, pcb_model
+from kicad_scene import (
+    authoring_constraints, constraint_bundle, constraints, drc, manufacturer,
+    pcb_model,
+)
 from test_drc import board_data, write_board
 
 
@@ -86,6 +89,29 @@ def test_via_candidate_obeys_profile_and_hole_spacing(tmp_path):
     assert good["status"] == "accepted", good
     assert bad["status"] == "rejected"
     assert any(reason["rule"] == "via_diameter" for reason in bad["reasons"])
+
+
+def test_constraint_bundle_fingerprint_detects_profile_change(tmp_path):
+    board = pcb_model.load(write_board(tmp_path))
+    loose = resolver(tmp_path)
+    strict = resolver(tmp_path, profile_id="fr4-2l-o2-standard-any-routed")
+    first = constraint_bundle.build(board, loose)
+    second = constraint_bundle.build(board, loose)
+    changed = constraint_bundle.build(board, strict)
+    assert first["fingerprint"] == second["fingerprint"]
+    assert first["fingerprint"] != changed["fingerprint"]
+    assert constraint_bundle.freshness(first, board, loose)["status"] == "fresh"
+    assert constraint_bundle.freshness(first, board, strict)["status"] == "stale"
+
+
+def test_stale_authoring_fingerprint_makes_drc_incomplete(tmp_path):
+    data = board_data(constraints_fingerprint="0" * 64)
+    path = tmp_path / "stale.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    report = drc.check(path)
+    assert report["status"] == "incomplete"
+    assert report["constraints_freshness"]["status"] == "stale"
+    assert any("fingerprint is stale" in item for item in report["coverage"]["unsupported"])
 
 
 def test_incompatible_profile_layer_count_is_explicit(tmp_path):

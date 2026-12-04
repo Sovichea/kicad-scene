@@ -206,6 +206,51 @@ def test_minimum_width_removes_narrow_neck(tmp_path):
     assert fill.is_valid
 
 
+def test_minimum_width_reports_neck_that_cannot_be_removed(tmp_path):
+    data = board_data()
+    data["pads"][1]["net"] = "A"
+    data["tracks"] = []
+    data["regions"] = [{
+        "id": "z1", "net": "A", "layer": "F.Cu", "min_thickness": 0.5,
+        "shape": {"kind": "polygon", "outer": [
+            [0.5, 0.5], [5, 0.5], [5, 2.9], [9, 2.9], [9, 0.5], [14, 0.5],
+            [14, 5.5], [9, 5.5], [9, 3.1], [5, 3.1], [5, 5.5], [0.5, 5.5],
+        ]},
+    }]
+    path = tmp_path / "required-neck.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    board = pcb_model.load(path)
+    report = zone_fill.fill(board, resolver_for(path, board))
+    assert any(item.rule == "ZONE-MIN-WIDTH" for item in report.findings)
+    fill = report.fills["z1"]["F.Cu"]
+    for pad in board.pads:
+        if pad.net == "A":
+            assert fill.buffer(1e-6).intersects(pad.geometry)
+
+
+def test_undersized_thermal_spoke_is_widened_to_minimum_width(tmp_path):
+    data = board_data()
+    data["pads"][0]["zone_connect"] = 1
+    data["pads"][0]["thermal_gap"] = 0.3
+    data["pads"][0]["thermal_bridge_width"] = 0.2
+    data["regions"] = [{
+        "id": "z1", "net": "A", "layer": "F.Cu",
+        "shape": {"kind": "rect", "bounds": [0.5, 0.5, 15, 15]},
+        "connect_clearance": 0.2, "thermal_gap": 0.3,
+        "thermal_bridge_width": 0.2, "min_thickness": 0.5,
+    }]
+    path = tmp_path / "thin-spoke.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    board = pcb_model.load(path)
+    report = zone_fill.fill(board, resolver_for(path, board))
+    connection = next(item for item in report.connections if item.pad_id == "R1:1:0")
+    assert connection.spoke_width >= 0.5
+    assert connection.spokes >= 2
+    assert not any(item.rule == "ZONE-MIN-WIDTH" for item in report.findings)
+    pad = next(pad for pad in board.pads if pad.id == "R1:1:0")
+    assert report.fills["z1"]["F.Cu"].buffer(1e-6).intersects(pad.geometry)
+
+
 def test_native_serialization_roundtrip(tmp_path):
     path = tmp_path / "zone.kicad_pcb"
     path.write_text("""

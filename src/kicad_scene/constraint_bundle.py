@@ -6,12 +6,50 @@ and routing candidates can consume the same values as final verification.
 """
 from __future__ import annotations
 
+from hashlib import sha256
 import json
 from pathlib import Path
 
 from . import constraints, manufacturer, pcb_model
 
 SCHEMA = "kicad-scene-constraint-bundle/1"
+
+
+def fingerprint(board: pcb_model.Board, resolver: constraints.ConstraintResolver) -> str:
+    """Stable identity of the inputs that produced the resolved rules."""
+    payload = {
+        "manufacturer": resolver.catalog.get("manufacturer") if resolver.catalog else None,
+        "profile": resolver.profile.get("id") if resolver.profile else None,
+        "dataset_version": (
+            resolver.profile.get("dataset_version") if resolver.profile else None
+        ),
+        "stackup": resolver.stackup.get("id") if resolver.stackup else None,
+        "layers": list(board.copper_layers),
+        "nets": list(board.nets),
+        "rules": board.rules,
+        "constraints": [
+            [
+                str(rule.get("kind", "")), str(rule.get("name", "")),
+                rule.get("min"), rule.get("max"), str(rule.get("layer", "")),
+                str(rule.get("condition", "")), str(rule.get("source", "")),
+                str(rule.get("origin", "")), str(rule.get("dataset_version", "")),
+            ]
+            for rule in sorted(
+                resolver.rules,
+                key=lambda item: (
+                    str(item.get("kind", "")), str(item.get("name", "")),
+                    str(item.get("layer", "")), str(item.get("condition", "")),
+                    str(item.get("min")), str(item.get("max")),
+                ),
+            )
+        ],
+        "netclasses": {
+            net: list(resolver.netclass_for(net)) for net in board.nets
+        },
+    }
+    return sha256(
+        json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
 
 
 def _effective(resolver, kind: str, **kwargs):
@@ -80,6 +118,7 @@ def build(board: pcb_model.Board, resolver: constraints.ConstraintResolver) -> d
     ) if resolver.profile else None
     return {
         "schema": SCHEMA,
+        "fingerprint": fingerprint(board, resolver),
         "manufacturer": resolver.catalog.get("manufacturer") if resolver.catalog else None,
         "profile": resolver.profile.get("id") if resolver.profile else None,
         "dataset_version": resolver.profile.get("dataset_version") if resolver.profile else None,
@@ -138,3 +177,16 @@ def write_bundle(bundle: dict, output) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(bundle, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     return path
+
+
+def freshness(bundle: dict, board: pcb_model.Board,
+              resolver: constraints.ConstraintResolver) -> dict:
+    expected = fingerprint(board, resolver)
+    recorded = bundle.get("fingerprint") if isinstance(bundle, dict) else None
+    if not recorded:
+        return {"status": "unknown", "recorded": None, "expected": expected}
+    return {
+        "status": "fresh" if recorded == expected else "stale",
+        "recorded": recorded,
+        "expected": expected,
+    }

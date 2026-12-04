@@ -95,6 +95,25 @@ def test_open_and_short_are_physical_not_assignment_based(tmp_path):
     assert "DRC-SHORT" in rules(report)
 
 
+def test_clearance_within_geometry_error_is_reported_as_uncertain(tmp_path):
+    data = board_data(
+        pads=[], vias=[],
+        rules={**RULES, "clearance_mm": 0.15},
+        tracks=[
+            {"id": "t1", "net": "A", "layer": "F.Cu", "a": [2, 2], "b": [10, 2],
+             "width_mm": 0.2},
+            {"id": "t2", "net": "B", "layer": "F.Cu", "a": [2, 2.3495],
+             "b": [10, 2.3495], "width_mm": 0.2},
+        ],
+    )
+    path = tmp_path / "near.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    report = drc.check(path)
+    assert report["status"] == "clean"
+    assert report["summary"]["near_misses"] == 1
+    assert report["findings"] == []
+
+
 def test_track_width_and_via_thresholds(tmp_path):
     data = board_data()
     data["tracks"][0]["width_mm"] = 0.1

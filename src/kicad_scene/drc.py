@@ -115,6 +115,7 @@ def _context(obj, resolver, layer=None, other=None) -> dict:
 class _Builder:
     def __init__(self):
         self.findings = []
+        self.near_misses = []
         self.unsupported = set()
         self.checked = set()
         self.not_run = set()
@@ -334,31 +335,61 @@ def _is_slot(pad) -> bool:
     return max(width, height) > min(width, height) * 1.05
 
 
+def _via_in_pad_ids(board) -> set[str]:
+    """Find plated drills fully enclosed by an SMD pad of the same terminal.
+
+    KiCad footprints implement thermal and via-in-pad structures as drilled
+    pads that share a pad number with a larger SMD land. They are vias for
+    fabrication purposes even though the file represents them as pads.
+    """
+    groups: dict[tuple[str, str], list] = {}
+    for pad in board.pads:
+        groups.setdefault((pad.part, pad.number), []).append(pad)
+    result = set()
+    for pads in groups.values():
+        smd = [pad for pad in pads if pad.pad_type == "smd" and pad.geometry is not None]
+        for pad in pads:
+            if pad.pad_type != "thru_hole" or pad.drill_mm <= 0 or pad.geometry is None:
+                continue
+            if any(other.geometry.buffer(TOL * 4).covers(pad.geometry) for other in smd):
+                result.add(pad.id)
+    return result
+
+
 def _check_holes(board, resolver, builder):
     builder.check("holes")
+    via_in_pad = _via_in_pad_ids(board)
     for pad in board.pads:
         if pad.drill_mm <= 0:
             continue
         context = _context(pad, resolver)
         slot = _is_slot(pad)
+        via_like = pad.id in via_in_pad
         if pad.pad_type == "np_thru_hole":
             effective = resolver.minimum("npth_slot" if slot else "npth_drill", net=None, context=context)
+            ring_kind = "npth_ring"
+        elif via_like:
+            effective = resolver.minimum("via_drill", net=pad.net, context=context)
+            ring_kind = "via_ring"
         else:
             effective = resolver.minimum("slot" if slot else "pth_drill", net=pad.net, context=context)
+            ring_kind = "pth_ring"
         if effective is not None and pad.drill_mm < effective.value - TOL:
             builder.add("DRC-HOLE-SIZE", "error",
                         f"hole {pad.drill_mm:.3f} mm is below {effective.value:.3f} mm",
                         [{"id": pad.id, "kind": "pad", "reference": pad.part, "pad": pad.number, "net": pad.net}],
                         measured=pad.drill_mm, required=effective.value, constraint=effective,
-                        details={"slot": slot, "pad_type": pad.pad_type})
+                        details={"slot": slot, "pad_type": pad.pad_type,
+                                 "via_in_pad": via_like})
         if pad.plated:
-            ring = resolver.minimum("pth_ring", net=pad.net, context=context)
+            ring = resolver.minimum(ring_kind, net=pad.net, context=context)
             actual = _pad_ring(pad)
             if ring is not None and actual < ring.value - TOL:
                 builder.add("DRC-PTH-ANNULAR", "error",
-                            f"PTH annular ring {actual:.3f} mm is below {ring.value:.3f} mm",
+                            f"annular ring {actual:.3f} mm is below {ring.value:.3f} mm",
                             [{"id": pad.id, "kind": "pad", "reference": pad.part, "pad": pad.number, "net": pad.net}],
-                            measured=actual, required=ring.value, constraint=ring)
+                            measured=actual, required=ring.value, constraint=ring,
+                            details={"via_in_pad": via_like})
     holes = board.holes
     via_ids = {via.id for via in board.vias}
     pad_by_id = {pad.id: pad for pad in board.pads}
@@ -370,7 +401,8 @@ def _check_holes(board, resolver, builder):
             context = {}
             for prefix, candidate, candidate_owner in (("A", hole, owner), ("B", other, other_owner)):
                 net = candidate_owner.net if candidate_owner is not None else None
-                context[f"{prefix}.Type"] = "Via" if candidate.id in via_ids else ("Pad" if candidate_owner is not None else "Hole")
+                is_via = candidate.id in via_ids or candidate.id in via_in_pad
+                context[f"{prefix}.Type"] = "Via" if is_via else ("Pad" if candidate_owner is not None else "Hole")
                 context[f"{prefix}.Pad_Type"] = _pad_type(getattr(candidate_owner, "pad_type", "")) if candidate_owner is not None else ""
                 context[f"{prefix}.Net"] = net or ""
                 context[f"{prefix}.NetClass"] = resolver.netclass_for(net)[0] if net else "Default"
@@ -496,15 +528,26 @@ def _check_clearance(board, resolver, builder):
                 effective = _effective_clearance(board, resolver, first, second, layer, builder)
                 if effective is None:
                     continue
-                if distance < effective.value - TOL:
-                    builder.add(
-                        "DRC-CLEARANCE", "error" if distance < effective.value / 2 else "warning",
-                        f"copper clearance {distance:.3f} mm is below {effective.value:.3f} mm",
-                        [_object_record(first), _object_record(second)],
-                        measured=distance, required=effective.value, constraint=effective,
-                        geometry_status="exact" if first.status == second.status == "exact" else "bounded",
-                        id_keys=[first.id, second.id, layer],
-                    )
+                if distance < effective.value:
+                    record = {
+                        "measured": distance,
+                        "required": effective.value,
+                        "constraint": effective.to_dict(),
+                        "objects": [_object_record(first), _object_record(second)],
+                        "layer": layer,
+                        "geometry_status": "exact" if first.status == second.status == "exact" else "bounded",
+                    }
+                    if distance < effective.value - pcb_model.GEOMETRY_ERROR:
+                        builder.add(
+                            "DRC-CLEARANCE", "error" if distance < effective.value / 2 else "warning",
+                            f"copper clearance {distance:.3f} mm is below {effective.value:.3f} mm",
+                            record["objects"],
+                            measured=distance, required=effective.value, constraint=effective,
+                            geometry_status=record["geometry_status"],
+                            id_keys=[first.id, second.id, layer],
+                        )
+                    else:
+                        builder.near_misses.append(record)
 
 
 def _check_edges(board, resolver, builder):
@@ -818,6 +861,22 @@ def check(input_path, *, board_path=None, manufacturer_name=None, profile_id=Non
     builder.unsupported.update(board.unsupported)
     builder.unsupported.update(connectivity.unsupported)
     builder.unsupported.update(resolver.unsupported)
+    constraints_freshness = None
+    if board.constraints_fingerprint:
+        from . import constraint_bundle
+        expected = constraint_bundle.fingerprint(board, resolver)
+        constraints_freshness = {
+            "status": (
+                "fresh" if expected == board.constraints_fingerprint else "stale"
+            ),
+            "recorded": board.constraints_fingerprint,
+            "expected": expected,
+        }
+        if constraints_freshness["status"] == "stale":
+            builder.unsupported_add(
+                "authoring constraints fingerprint is stale for the current "
+                "project or manufacturer configuration"
+            )
     if compatibility is not None:
         builder.unsupported.update(compatibility["errors"])
         builder.not_run.update(compatibility["unknown"])
@@ -913,6 +972,7 @@ def check(input_path, *, board_path=None, manufacturer_name=None, profile_id=Non
         "errors": errors,
         "warnings": warnings,
         "suppressed": len(suppressed),
+        "near_misses": len(builder.near_misses),
         "unsupported": len(builder.unsupported),
     }
     status = "incomplete" if builder.unsupported else ("violations" if findings else "clean")
@@ -928,6 +988,7 @@ def check(input_path, *, board_path=None, manufacturer_name=None, profile_id=Non
         "constraints": resolver.describe(),
         "summary": summary,
         "findings": findings,
+        "near_misses": builder.near_misses,
         "suppressed": suppressed,
         "connectivity": {
             "summary": connectivity.to_dict()["summary"],
@@ -942,6 +1003,7 @@ def check(input_path, *, board_path=None, manufacturer_name=None, profile_id=Non
         },
         "zone_fill": fill_report.to_dict() if fill_report is not None else None,
         "zone_freshness": freshness,
+        "constraints_freshness": constraints_freshness,
         "manufacturer_compatibility": compatibility,
         "policy": "Standalone physical connectivity, copper, hole, edge and keepout checks. Unsupported rules are incomplete, not clean.",
     }

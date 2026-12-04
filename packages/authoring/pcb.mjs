@@ -35,7 +35,7 @@ export class Board{
   if(!Array.isArray(nets)||new Set(nets).size!==nets.length||nets.some(n=>typeof n!=='string'||!n))throw Error('invalid nets');
   if(!Array.isArray(layers)||new Set(layers).size!==layers.length||layers[0]!=='F.Cu'||layers.at(-1)!=='B.Cu'||layers.some(l=>typeof l!=='string'||!l.endsWith('.Cu')))throw Error('invalid layer stack');
   this.title=title;this.objects=new Map();this.constraints=constraints;
-  this.model={schema:'pcb-geometry/1',units:'mm',source_revision:packageId,catalog_id:catalogId,outline:rectangle(outline),layers:[...layers],nets:[...nets],rules,parts:[],pads:[],tracks:[],vias:[],regions:[],keepouts:[...keepouts]};
+  this.model={schema:'pcb-geometry/1',units:'mm',source_revision:packageId,catalog_id:catalogId,constraints_fingerprint:constraints?.fingerprint??null,outline:rectangle(outline),layers:[...layers],nets:[...nets],rules,parts:[],pads:[],tracks:[],vias:[],regions:[],keepouts:[...keepouts]};
  }
  constraintFor(layer){
   if(!this.constraints)return null;
@@ -71,7 +71,7 @@ export class Board{
    if(p.type==='smd'&&ls.length!==1)throw Error('multilayer SMD pad unsupported');
    pads.push({id:part.ref+':'+p.number+':'+i,part:part.ref,pin:p.number,at:center,net,shape:padShape(p,center,angle),drill_mm:dia,plated:p.type==='thru_hole',layers:ls});
   }
-  const record={id:part.ref,origin:at,angle,fixed:!!fixed,sheet_instance:'/',envelope:env,footprint:object.id,value:part.value,reference_at:referenceAt?point(referenceAt):[at[0],round(env.bounds[1]-.8)]};
+  const record={id:part.ref,origin:at,angle,fixed:!!fixed,sheet_instance:'/',envelope:env,footprint:object.id,value:part.value,reference_at:referenceAt?point(referenceAt):[at[0],round(env.bounds[1]-.8)],pins:{...part.pins},footprint_native:object.native?.text||null,footprint_sha256:object.native?.sha256||null,footprint_source:object.native?.source||null,catalog_id:this.model.catalog_id};
   this.model.parts.push(record);this.model.pads.push(...pads);this.objects.set(part.ref,object);return this;
  }
  pad(ref,pin){const p=this.model.pads.filter(p=>p.part===ref&&p.pin===String(pin)&&p.layers.includes('F.Cu'));if(p.length!==1)throw Error('ambiguous/missing physical pad '+ref+'.'+pin);return p[0].at.slice()}

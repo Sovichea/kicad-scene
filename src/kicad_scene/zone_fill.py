@@ -336,6 +336,62 @@ def _apply_minimum_width(geometry, width, report, zone, layer):
     return opened
 
 
+def _fill_pad_groups(fill, pads, board=None, zone=None, layer=None) -> list[set[str]]:
+    """Group pads joined by the fill or by other same-net copper on the layer."""
+    combined = fill
+    if board is not None and zone is not None and layer is not None:
+        same_net = [
+            item.geometry for item in board.copper_objects()
+            if item.kind != "zone" and layer in item.layers and item.net == zone.net
+        ]
+        if same_net:
+            combined = _union([fill, *same_net])
+    components = _polygons(combined)
+    parent = list(range(len(pads)))
+
+    def root(index):
+        while parent[index] != index:
+            parent[index] = parent[parent[index]]
+            index = parent[index]
+        return index
+
+    def union(first, second):
+        a, b = root(first), root(second)
+        if a != b:
+            parent[b] = a
+
+    owner: dict[int, int] = {}
+    touching: set[int] = set()
+    for index, pad in enumerate(pads):
+        if pad.geometry is None:
+            continue
+        for component_index, component in enumerate(components):
+            if component.buffer(TOL).intersects(pad.geometry):
+                touching.add(index)
+                if component_index in owner:
+                    union(index, owner[component_index])
+                else:
+                    owner[component_index] = index
+    grouped: dict[int, set[str]] = {}
+    for index in touching:
+        grouped.setdefault(root(index), set()).add(pads[index].id)
+    return list(grouped.values())
+
+
+def _split_groups(before, after) -> list[set[str]]:
+    after_groups = [set(group) for group in after]
+    split = []
+    for group in before:
+        parts = []
+        for candidate in after_groups:
+            part = group & candidate
+            if part and part not in parts:
+                parts.append(part)
+        if len(parts) != 1:
+            split.append(group)
+    return split
+
+
 def fingerprint(board, resolver) -> str:
     def geom(value):
         return value.wkb_hex if value is not None else ""
@@ -474,35 +530,39 @@ def fill(board: pcb_model.Board, resolver: constraints.ConstraintResolver, *,
                     report.connections.append(PadConnection(
                         pad.id, "solid", 0.0, 0.0, status="ok"
                     ))
+            connected_pads = [
+                pad for pad in pads
+                if _connection_mode(zone, pad, layer) != CONNECTION_NONE
+            ]
             width = zone.min_thickness
             if width > 0:
                 before = filled
+                before_groups = _fill_pad_groups(before, connected_pads, board, zone, layer)
                 filled = _apply_minimum_width(filled, width, report, zone, layer)
-                disconnected = []
-                for pad in pads:
-                    if _connection_mode(zone, pad, layer) == CONNECTION_NONE:
-                        continue
-                    if before.buffer(TOL).intersects(pad.geometry) and not filled.buffer(TOL).intersects(pad.geometry):
-                        disconnected.append(pad.id)
+                after_groups = _fill_pad_groups(filled, connected_pads, board, zone, layer)
+                disconnected = _split_groups(before_groups, after_groups)
                 if disconnected:
                     report.findings.append(FillFinding(
                         "ZONE-MIN-WIDTH", "error",
-                        "minimum width would disconnect: " + ", ".join(disconnected),
+                        "minimum width would disconnect pads: "
+                        + "; ".join(sorted(", ".join(group) for group in disconnected)),
                         zone=zone.name or zone.id, layer=layer,
                     ))
                     filled = before
             if remove_islands:
                 before = filled
+                before_groups = _fill_pad_groups(before, connected_pads, board, zone, layer)
                 filled = _island_filter(board, zone, layer, filled, report)
-                for pad in pads:
-                    if _connection_mode(zone, pad, layer) == CONNECTION_NONE:
-                        continue
-                    if before.buffer(TOL).intersects(pad.geometry) and not filled.buffer(TOL).intersects(pad.geometry):
-                        report.findings.append(FillFinding(
-                            "ZONE-ISLAND", "error",
-                            f"island policy disconnects pad {pad.id}",
-                            zone=zone.name or zone.id, layer=layer, pad=pad.id,
-                        ))
+                after_groups = _fill_pad_groups(filled, connected_pads, board, zone, layer)
+                disconnected = _split_groups(before_groups, after_groups)
+                if disconnected:
+                    report.findings.append(FillFinding(
+                        "ZONE-ISLAND", "error",
+                        "island policy would disconnect pads: "
+                        + "; ".join(sorted(", ".join(group) for group in disconnected)),
+                        zone=zone.name or zone.id, layer=layer,
+                    ))
+                    filled = before
             report.fills.setdefault(zone.id, {})[layer] = filled
             higher.append((zone.net, filled))
     verify(board, report, resolver)

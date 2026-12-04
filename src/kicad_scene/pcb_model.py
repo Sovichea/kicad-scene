@@ -31,6 +31,9 @@ from .geom import rotate
 SCHEMA = "kicad-scene-pcb/1"
 COPPER_SUFFIX = ".Cu"
 TOL = 1e-6
+# Documented bound for tessellated arcs and rounded-pad approximations.
+# KiCad's own default maximum geometric error is 0.005 mm.
+GEOMETRY_ERROR = 0.005
 
 
 def _mm(value) -> float:
@@ -192,7 +195,13 @@ class Pad:
 
     @property
     def terminal(self) -> bool:
-        return self.net is not None and self.geometry is not None and self.pad_type != "np_thru_hole"
+        # "connect" pads are solder-jumper or net-tie features. KiCad does not
+        # treat them as ordinary terminals for unconnected-item checks.
+        return (
+            self.net is not None
+            and self.geometry is not None
+            and self.pad_type not in {"np_thru_hole", "connect"}
+        )
 
 
 @dataclass(slots=True)
@@ -315,6 +324,7 @@ class Board:
     stackup: list[dict] = field(default_factory=list)
     thickness_mm: float = 0.0
     material: str = ""
+    constraints_fingerprint: str | None = None
 
     def copper_objects(self) -> list[CopperObject]:
         return [item for item in self.copper if item.geometry is not None]
@@ -351,8 +361,19 @@ def _pad_shape(node, center, angle, pad_type, shape, size, statuses) -> BaseGeom
         rotated = [rotate(point, angle) for point in points]
         return _polygon([(center[0] + x, center[1] + y) for x, y in rotated])
     if shape == "custom":
-        primitives = sexpr.child(node, "primitives")
         parts: list[BaseGeometry] = []
+        options = sexpr.child(node, "options")
+        anchor = str(sexpr.value(options, "anchor", "rect")) if options is not None else "rect"
+        if anchor == "circle":
+            parts.append(Point(0, 0).buffer(width / 2, quad_segs=48))
+        elif anchor in {"oval", "roundrect"}:
+            sub_status: list[str] = []
+            geometry = _pad_shape(node, (0, 0), 0.0, pad_type, anchor, size, sub_status)
+            if geometry is not None:
+                parts.append(geometry)
+        else:
+            parts.append(_rect_from_size((0, 0), width, height, 0.0))
+        primitives = sexpr.child(node, "primitives")
         if primitives is not None:
             for entry in primitives[1:]:
                 if not isinstance(entry, list):
@@ -365,7 +386,7 @@ def _pad_shape(node, center, angle, pad_type, shape, size, statuses) -> BaseGeom
             return _rect_from_size(center, width, height, angle)
         local = unary_union(parts)
         from shapely.affinity import rotate as affinity_rotate, translate as affinity_translate
-        result = affinity_translate(affinity_rotate(local, angle, origin=(0, 0)), center[0], center[1])
+        result = affinity_translate(affinity_rotate(local, -angle, origin=(0, 0)), center[0], center[1])
         statuses.append("custom pad primitives are bounded approximations")
         return _safe(result)
     statuses.append(f"unsupported pad shape {shape}")
@@ -390,7 +411,7 @@ def _oval(center, width, height, angle, statuses) -> BaseGeometry | None:
         half = (height - width) / 2
         axis = LineString([(0, -half), (0, half)])
     shape = axis.buffer(radius, quad_segs=32, cap_style=1)
-    result = affinity_translate(affinity_rotate(shape, angle, origin=(0, 0)), center[0], center[1])
+    result = affinity_translate(affinity_rotate(shape, -angle, origin=(0, 0)), center[0], center[1])
     statuses.append("oval pad uses a bounded polygon approximation")
     return _safe(result)
 
@@ -405,7 +426,7 @@ def _rounded(center, width, height, radius, angle, statuses) -> BaseGeometry | N
         statuses.append("rounded rectangle radius collapses the pad")
         return None
     rounded = base.buffer(radius, quad_segs=16, join_style=1)
-    result = affinity_translate(affinity_rotate(rounded, angle, origin=(0, 0)), center[0], center[1])
+    result = affinity_translate(affinity_rotate(rounded, -angle, origin=(0, 0)), center[0], center[1])
     statuses.append("rounded pad corners are bounded polygon approximations")
     return _safe(result)
 
@@ -494,16 +515,27 @@ def _pad_from_kicad(node, part, origin, angle, layers, nets, statuses, unsupport
     center = _to_global(local, origin, angle)
     center = (_mm(center[0]), _mm(center[1]))
     size = sexpr.floats(node, "size")
+    drill_node = sexpr.child(node, "drill")
+    offset_node = sexpr.child(drill_node, "offset") if drill_node is not None else None
+    if offset_node is None:
+        offset_node = sexpr.child(node, "offset")
+    offset = (0.0, 0.0)
+    shape_center = center
+    if offset_node is not None and len(offset_node) >= 3:
+        local_offset = (_mm(offset_node[1]), _mm(offset_node[2]))
+        offset = rotate(local_offset, pad_angle)
+        shape_center = (center[0] + offset[0], center[1] + offset[1])
     local_status: list[str] = []
-    geometry = _pad_shape(node, center, pad_angle, pad_type, shape, size, local_status)
+    # Board files store the pad angle in board coordinates, not relative to
+    # the footprint orientation. A drill offset moves the copper shape while
+    # the pad position remains the hole anchor.
+    geometry = _pad_shape(node, shape_center, pad_angle, pad_type, shape, size, local_status)
     status = "exact" if not local_status else ("unsupported" if any("unsupported" in item for item in local_status) else "bounded")
     if status == "unsupported":
         unsupported.append(f"pad {part}.{number}: " + "; ".join(local_status))
-    drill_node = sexpr.child(node, "drill")
     drill = 0.0
     drill_geometry = None
     slot = False
-    offset = (0.0, 0.0)
     if drill_node is not None:
         raw = [entry for entry in drill_node[1:] if not isinstance(entry, list)]
         oval = "oval" in raw
@@ -526,13 +558,7 @@ def _pad_from_kicad(node, part, origin, angle, layers, nets, statuses, unsupport
             if width < height:
                 width, height = height, width
             capsule = LineString([(-(width - height) / 2, 0), ((width - height) / 2, 0)]).buffer(height / 2, quad_segs=24)
-            drill_geometry = affinity_translate(affinity_rotate(capsule, pad_angle, origin=(0, 0)), center[0], center[1])
-        offset_node = sexpr.child(node, "offset")
-        if offset_node is not None and len(offset_node) >= 3:
-            offset = (_mm(offset_node[1]), _mm(offset_node[2]))
-            if drill_geometry is not None:
-                from shapely.affinity import translate as affinity_translate
-                drill_geometry = affinity_translate(drill_geometry, offset[0], offset[1])
+            drill_geometry = affinity_translate(affinity_rotate(capsule, -pad_angle, origin=(0, 0)), center[0], center[1])
     pad_layers = _copper_layers([str(value) for value in sexpr.values(node, "layers")], layers)
     if not pad_layers:
         return None
@@ -739,6 +765,11 @@ def _from_pcb_geometry(data: dict, path: Path) -> Board:
         stackup=list(data.get("stackup", [])) if isinstance(data.get("stackup", []), list) else [],
         thickness_mm=_mm(data.get("thickness_mm", 0.0)),
         material=str(data.get("material", "")),
+        constraints_fingerprint=(
+            str(data["constraints_fingerprint"])
+            if isinstance(data.get("constraints_fingerprint"), str)
+            else None
+        ),
     )
 
 
@@ -886,9 +917,14 @@ def _from_kicad(tree: list, path: Path) -> Board:
                     if tag == "arc":
                         mid = sexpr.floats(node, "mid")
                         points = pcb._arc_points(start[:2], mid[:2], end[:2]) if len(mid) >= 2 else [start[:2], end[:2]]
-                        geometry = LineString([(_mm(x), _mm(y)) for x, y in points]).buffer(width / 2, quad_segs=16)
+                        # The tessellated centerline lies inside the true arc.
+                        # Inflate by the documented chord bound so the copper
+                        # approximation cannot under-report a violation.
+                        geometry = LineString([(_mm(x), _mm(y)) for x, y in points]).buffer(
+                            width / 2 + 0.001, quad_segs=32
+                        )
                         status = "bounded"
-                        approximations.append("arc track is tessellated")
+                        approximations.append("arc track is tessellated within 0.001 mm")
                     else:
                         geometry = LineString([(_mm(start[0]), _mm(start[1])), (_mm(end[0]), _mm(end[1]))]).buffer(
                             width / 2, quad_segs=16)
@@ -1032,6 +1068,7 @@ def _from_kicad(tree: list, path: Path) -> Board:
         stackup=stackup,
         thickness_mm=thickness,
         material=material,
+        constraints_fingerprint=None,
     )
 
 
