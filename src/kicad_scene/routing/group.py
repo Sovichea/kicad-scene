@@ -235,6 +235,94 @@ def _via(board,net,at,t,prefix):
     return identifier
 
 
+def _spacing_ok(board,spec,tracks):
+    by_id={x["id"]:x for x in board["tracks"]}
+    width,gap=spec["width_mm"],spec["gap_mm"]
+    for i,n in enumerate(tracks):
+        for m in list(tracks)[i+1:]:
+            for layer in spec["allowed_layers"]:
+                def member_geometry(net):
+                    return unary_union([LineString([by_id[t]["a"],by_id[t]["b"]]).buffer(width/2)
+                                        for t in tracks[net] if by_id[t]["layer"]==layer])
+                a,b=member_geometry(n),member_geometry(m)
+                if not a.is_empty and not b.is_empty and a.distance(b)<gap-1e-5:
+                    return False
+    return True
+
+
+def _tune(board,spec,tracks,lengths):
+    """Insert bounded 45-degree local detours in an explicitly authorized region."""
+    options=spec.get("tuning")
+    if not options:
+        return board,tracks,lengths,[]
+    max_amplitude=positive(options["max_amplitude_mm"])
+    min_leg=positive(options.get("min_leg_mm",.3))
+    region=shape({"kind":"rect","bounds":options["region_mm"]})
+    attempts=options.get("max_attempts",24)
+    if type(attempts) is not int or not 1<=attempts<=64:
+        raise ValueError("invalid tuning attempt budget")
+    reference=options.get("layer")
+    if reference is not None and reference not in spec["allowed_layers"]:
+        raise ValueError("invalid tuning layer")
+    board=copy.deepcopy(board);tracks=copy.deepcopy(tracks);lengths=dict(lengths)
+    history=[]
+    for _ in range(attempts):
+        net=min(lengths,key=lambda n:(lengths[n],n))
+        mismatch=max(lengths.values())-lengths[net]
+        if mismatch<=spec["max_skew_mm"]+1e-6:
+            break
+        # A trapezoid with 45-degree ramps adds 2*(sqrt(2)-1)*height.
+        amplitude=min(max_amplitude,mismatch/(2*(math.sqrt(2)-1)))
+        if amplitude<1e-5:
+            break
+        existing=audit(board)
+        eligible=[t for t in board["tracks"] if t["id"] in tracks[net]
+                  and (reference is None or t["layer"]==reference)]
+        eligible.sort(key=lambda t:(-math.dist(t["a"],t["b"]),t["id"]))
+        accepted=False
+        for t in eligible:
+            a,b=t["a"],t["b"];length=math.dist(a,b)
+            span=2*amplitude+min_leg
+            if length<span+2*min_leg:
+                continue
+            u=_unit(a,b);normal=(-u[1],u[0])
+            for fraction in (.5,.3,.7):
+                offset=(length-span)*fraction
+                if offset<min_leg or length-offset-span<min_leg:
+                    continue
+                first=_add(a,u,offset);last=_add(first,u,span)
+                for sign in (-1,1):
+                    p=_add(_add(first,u,amplitude),normal,sign*amplitude)
+                    q=_add(_add(p,u,min_leg),normal,0)
+                    detour=[a,first,p,q,last,b]
+                    if not region.covers(LineString([first,p,q,last]).buffer(t["width_mm"]/2)):
+                        continue
+                    candidate=copy.deepcopy(board)
+                    candidate["tracks"]=[x for x in candidate["tracks"] if x["id"]!=t["id"]]
+                    position=len(candidate["tracks"])
+                    _emit(candidate,net,t["layer"],detour,t["width_mm"],t["id"]+":tune")
+                    updated={**tracks,net:[x for x in tracks[net] if x!=t["id"]]+[x["id"] for x in candidate["tracks"][position:]]}
+                    if not _spacing_ok(candidate,spec,updated):
+                        continue
+                    result=audit(candidate)
+                    if (result["findings"]!=existing["findings"] or result["baseline_pad_findings"]!=existing["baseline_pad_findings"]
+                            or result["fixed_overlap"]!=existing["fixed_overlap"] or result["nets"]!=existing["nets"]):
+                        continue
+                    added=LineString(detour).length-length
+                    lengths[net]+=added
+                    board,tracks=candidate,updated
+                    history.append({"net":net,"replaced_track":t["id"],"added_mm":added})
+                    accepted=True
+                    break
+                if accepted:
+                    break
+            if accepted:
+                break
+        if not accepted:
+            break
+    return board,tracks,lengths,history
+
+
 def _blocked(base,spec,reason):
     return base,{"id":spec["id"],"status":"blocked","reason":reason,"candidate_digest":digest(base)}
 
@@ -304,24 +392,14 @@ def route_group(base,spec,kernel=None,protected_nets=(),protected_layers=()):
                 for sign in (-1,1):
                     row["return_vias"].append(_via(board,spec["reference"]["net"],_add(center,normal,sign*distance),t,
                                                    f"group:{spec['id']}:return:{j}:{sign}"))
+        board,tracks,lengths,tuning=_tune(board,spec,tracks,lengths)
         skew=max(lengths.values())-min(lengths.values())
         if skew>spec["max_skew_mm"]+1e-6:
             return _blocked(base,spec,f"group skew {skew:.6f} mm exceeds limit")
         if spec.get("max_length_mm") is not None and max(lengths.values())>spec["max_length_mm"]+1e-6:
             return _blocked(base,spec,"group path length exceeds limit")
-        # Enforce the requested spacing even when it exceeds the global clearance.
-        by_id={x["id"]:x for x in board["tracks"]}
-        for n in lengths:
-            for m in lengths:
-                if n>=m:
-                    continue
-                for layer in spec["allowed_layers"]:
-                    def member_geometry(net):
-                        return unary_union([LineString([by_id[i]["a"],by_id[i]["b"]]).buffer(width/2)
-                                            for i in tracks[net] if by_id[i]["layer"]==layer])
-                    a,b=member_geometry(n),member_geometry(m)
-                    if not a.is_empty and not b.is_empty and a.distance(b)<gap-1e-5:
-                        return _blocked(base,spec,"group track spacing below requested gap")
+        if not _spacing_ok(board,spec,tracks):
+            return _blocked(base,spec,"group track spacing below requested gap")
         after=audit(board)
         if any(x not in before["findings"] for x in after["findings"]) or after["baseline_pad_findings"]!=before["baseline_pad_findings"] or after["fixed_overlap"]!=before["fixed_overlap"]:
             return _blocked(base,spec,"independent geometry audit rejected group")
@@ -331,7 +409,7 @@ def route_group(base,spec,kernel=None,protected_nets=(),protected_layers=()):
         if any(after["nets"][n]!=before["nets"][n] for n in base["nets"] if n not in group_nets(spec) and n!=(spec.get("reference") or {}).get("net")):
             return _blocked(base,spec,"unrelated connectivity changed")
         report={"id":spec["id"],"status":"accepted","lengths_mm":lengths,"skew_mm":skew,
-                "tracks":tracks,"transitions":transition_rows,"candidate_digest":digest(board),
+                "tracks":tracks,"transitions":transition_rows,"tuning":tuning,"candidate_digest":digest(board),
                 "scope":"group geometry only; outer-to-outer through vias have equal vertical lengths and no unused barrel; no impedance or SI claim"}
         return board,report
     except ValueError as error:
@@ -340,7 +418,7 @@ def route_group(base,spec,kernel=None,protected_nets=(),protected_layers=()):
 
 def verify_reference(board,spec,report,*,require_final=False):
     """Recheck reference projection and GSSG copper contact after plane generation."""
-    if report["status"]!="accepted" or not spec.get("reference"):
+    if report["status"] not in ("accepted","incomplete") or not spec.get("reference") or "tracks" not in report:
         return report
     ref=spec["reference"]; issues=[]; coverage={}; provisional=False
     planes={}
@@ -379,6 +457,5 @@ def verify_reference(board,spec,report,*,require_final=False):
                     issues.append(f"{identifier}: no contact with reference copper for {layer}")
     result={**report,"reference":{"uncovered_mm":coverage,"issues":issues,
                                   "evidence":"provisional" if provisional else "stored/generated"}}
-    if issues:
-        result["status"]="incomplete"
+    result["status"]="incomplete" if issues else "accepted"
     return result

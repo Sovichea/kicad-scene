@@ -171,12 +171,15 @@ def audit(b):
         return a
     def union(a,z):parent[find(a)]=find(z)
     strict=b['rules'].get('strict_pad_checks',False)
-    edge=shape(b['outline']).buffer(-b['rules']['edge_clearance_mm']);ks=[(k,shape(k['shape'])) for k in b['keepouts']]
     c=b.get('constraints') or {}
+    outline=shape(b['outline'])
+    edge_min=max(b['rules']['edge_clearance_mm'],c.get('edge_clearance_mm') or 0)
+    edge=outline.buffer(-edge_min);ks=[(k,shape(k['shape'])) for k in b['keepouts']]
     maxc=max([b['rules']['clearance_mm'],*b['rules']['net_clearance_mm'].values(),
               c.get('clearance_mm') or 0,*c.get('net_clearance_mm',{}).values(),
               *[(v.get('clearance') or 0) for v in c.get('layers',{}).values()]])
     for l,items in out.items():
+        layer_edge=outline.buffer(-max(edge_min,(constraint_layer(b,l) or {}).get('min_edge_clearance') or 0))
         tree=STRtree([o[2] for o in items])
         for i,(id,n,g,kind,bridge) in enumerate(items):
             u=(l,i);find(u)
@@ -184,7 +187,7 @@ def audit(b):
                 if bridge in bridges:union(u,bridges[bridge])
                 else:bridges[bridge]=u
             if kind=='pad' and n is not None:term[id].append(u)
-            if (kind!='pad' or strict) and (not edge.buffer(1e-6).covers(g) or any(l in k['layers'] and g.intersects(s) for k,s in ks)):
+            if (kind!='pad' or strict) and (not layer_edge.buffer(1e-6).covers(g) or any(l in k['layers'] and g.intersects(s) for k,s in ks)):
                 findings.append(['edge_or_keepout',l,id])
             for j in tree.query(g.buffer(maxc+tol)):
                 j=int(j)
@@ -198,7 +201,7 @@ def audit(b):
                 if d<c-tol or d<1e-7:
                     rec=['short' if d<1e-7 else 'clearance',l,*sorted([id,id2])]
                     (pad_findings if kind==k2=='pad' else findings).append(rec)
-    hs=holes(b);tree=STRtree([h[1] for h in hs]);hc=b['rules']['hole_clearance_mm']
+    hs=holes(b);tree=STRtree([h[1] for h in hs]);hc=max(b['rules']['hole_clearance_mm'],c.get('hole_clearance_mm') or 0,c.get('hole_to_hole_mm') or 0)
     # Non-plated drills have no electrical connection, even if a pad has a net.
     # Check the actual drill envelope against copper on every layer.
     if strict:

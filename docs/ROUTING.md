@@ -213,7 +213,7 @@ before they are presented as final copper.
 - provisional plane generation.
 
 Not supported: comprehensive autorouting, automatic multilayer group corridor
-search, automated length tuning, advanced HDI, blind/buried approval, impedance
+search, unrestricted length tuning, advanced HDI, blind/buried approval, impedance
 synthesis or electromagnetic qualification.
 
 ## Ordered signal groups
@@ -247,9 +247,14 @@ by straight local fanout. Group spacing, skew, connectivity and geometry
 are checked before committing; blocked groups do not fall back silently to
 independent net routing. All pads on grouped nets must ultimately be
 connected (additional branches may be seeded in input). One group per net.
-The current implementation rejects skew rather than automatically tuning it;
-the caller may supply improved waypoints. Track spacing is minimum copper
-spacing, not full coupled-length/maximum gap qualification.
+Optional bounded local length tuning uses an explicit rectangular
+`tuning.region_mm`, `max_amplitude_mm`, `min_leg_mm`, `max_attempts` (1–64)
+and optional `layer`. It inserts 45-degree trapezoid detours on shorter
+members, preserving the requested minimum spacing and independently
+audited connectivity. If no legal correction exists, the whole group
+remains blocked. The caller can also improve explicit centerline waypoints.
+Track spacing is minimum copper spacing, not full coupled-length/maximum
+gap qualification.
 
 For explicit outer-layer transitions, declare, for example:
 
@@ -305,3 +310,37 @@ native rule and final DRC as separate acceptance gates.
 
 See [engineering audits](ENGINEERING-AUDITS.md) for package and differential
 path checks.
+
+## Dense-package escape planning
+
+An optional board-intent `fanout` list reserves real tracks and through vias
+before ordinary branches, after critical groups. Example request:
+
+```json
+{
+  "id": "U1-service-escape",
+  "pads": ["U1:12:0", "U1:13:0", "U1:14:0"],
+  "layer": "F.Cu",
+  "target_layer": "B.Cu",
+  "width_mm": 0.15,
+  "diameter_mm": 0.45,
+  "drill_mm": 0.20,
+  "start_mm": 0.5,
+  "stagger_mm": 0.25,
+  "step_mm": 0.1,
+  "max_candidates": 16,
+  "required": true
+}
+```
+
+Pad IDs must be from the board. Cardinal outward directions are inferred
+from the part origin and pad location; `directions` may explicitly map
+pad IDs to left/right/up/down. Selected pads on each package side are
+ordered and assigned staggered escape distances. Each launch is audited
+before it is retained; a required failed request rolls back all its
+launches. Branch search uses the real via as an endpoint only after checking
+the launch track contacts both the original pad and via. `target_layer`
+declares the planned exit and is reported; the branch's active-layer
+settings still determine allowed routing layers. Select compatible
+per-net active layers. This is bounded QFP/QFN-style escape planning, not
+automatic BGA row extraction or global channel reservation.

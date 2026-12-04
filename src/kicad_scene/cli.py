@@ -710,6 +710,7 @@ def _compact_route_report(report: dict) -> dict:
         "provisional_planes": report.get("provisional_planes"),
         "repairs": report.get("repairs"),
         "groups": report.get("groups"),
+        "fanout": report.get("fanout"),
         "fill": report.get("fill"),
         "verification": report.get("verification"),
         "kernel": report.get("kernel"),

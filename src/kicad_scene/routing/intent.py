@@ -75,6 +75,7 @@ def normalize_board_intent(board: dict, intent: dict, bundle: dict,
             "max_passes": int(intent.get("max_passes", 4)),
             "plane_escape": dict(intent.get("plane_escape") or {}),
             "groups": list(intent.get("groups") or []),
+            "fanout": list(intent.get("fanout") or []),
             "repair_budget": intent.get("repair_budget", 8),
         }
     else:
