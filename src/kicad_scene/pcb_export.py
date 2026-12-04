@@ -1,11 +1,11 @@
 """Deterministic native KiCad export for the internal PCB authoring model."""
 from __future__ import annotations
 
-from hashlib import sha256
 import json
-from pathlib import Path
 import re
 import shutil
+from hashlib import sha256
+from pathlib import Path
 
 from shapely.geometry import Polygon
 
@@ -351,9 +351,11 @@ def _export_symbol_libraries(schematic, project_dir, project_stem):
     table_path = project_dir / "sym-lib-table"
     if paths:
         entries = [
-            (library, f'  (lib (name "{library}") (type "KiCad") '
-                      f'(uri "${{KIPRJMOD}}/{Path(path).name}") (options "") '
-                      f'(descr "kicad-scene exported symbols"))')
+            (library, (
+                f'  (lib (name "{library}") (type "KiCad") '
+                f'(uri "${{KIPRJMOD}}/{Path(path).name}") (options "") '
+                f'(descr "kicad-scene exported symbols"))'
+            ))
             for library, path in sorted(paths.items())
         ]
         if table_path.is_file():
@@ -568,7 +570,7 @@ def write_native(source, board: pcb_model.Board, output, *, schematic=None,
         '(kicad_pcb (version 20240108) (generator kicad_scene)',
         f'  (general (thickness {_num(data.get("thickness_mm", 1.6) or 1.6)}))',
         '  (paper "A4")',
-        '  (title_block (title "%s") (rev "kicad-scene"))' % title.replace('"', "'"),
+        f'  (title_block (title {_quote(title)}) (rev "kicad-scene"))',
         '  (layers',
         *layer_lines,
         '  )',
@@ -603,9 +605,11 @@ def write_native(source, board: pcb_model.Board, output, *, schematic=None,
             )
         table_path = project_dir / "fp-lib-table"
         entries = [
-            (library, f'  (lib (name "{library}") (type "KiCad") '
-                      f'(uri "${{KIPRJMOD}}/{directory.name}") (options "") '
-                      f'(descr "kicad-scene exported footprints"))')
+            (library, (
+                f'  (lib (name "{library}") (type "KiCad") '
+                f'(uri "${{KIPRJMOD}}/{directory.name}") (options "") '
+                f'(descr "kicad-scene exported footprints"))'
+            ))
             for library, directory in sorted(library_dirs.items())
         ]
         if table_path.is_file():

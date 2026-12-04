@@ -8,9 +8,32 @@ import shutil
 import sys
 from pathlib import Path
 
-from . import constraint_bundle, drc as drc_mod, erc, fill_io, manufacturer as manufacturer_mod, netlist as netlist_mod, parity as parity_mod, pcb_export, pcb_model
+from . import (
+    constraint_bundle,
+    erc,
+    fill_io,
+    libfp,
+    libsym,
+    native,
+    pagelayout,
+    pcb,
+    pcb_export,
+    pcb_model,
+    project,
+    rules,
+    rules_lib,
+    sch,
+    select,
+    spatial,
+)
+from . import drc as drc_mod
 from . import library as library_mod
-from . import libfp, libsym, native, pagelayout, pcb, probe as probe_mod, project, review as review_mod, rules, rules_lib, sch, select, spatial, suggestion as suggestion_mod
+from . import manufacturer as manufacturer_mod
+from . import netlist as netlist_mod
+from . import parity as parity_mod
+from . import probe as probe_mod
+from . import review as review_mod
+from . import suggestion as suggestion_mod
 from .part import check as parity_check
 from .part import load_spec
 from .report import estimate_tokens, findings_text, index_text, report

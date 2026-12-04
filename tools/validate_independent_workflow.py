@@ -8,14 +8,21 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import time
+from pathlib import Path
 
 from kicad_scene import (
-    constraint_bundle, drc, erc, fill_io, native, netlist, parity, pcb_export,
+    constraint_bundle,
+    drc,
+    erc,
+    fill_io,
+    native,
+    netlist,
+    parity,
+    pcb_export,
     zone_fill,
 )
 
@@ -39,7 +46,7 @@ def _generate(catalog: str, destination: Path) -> dict:
     destination.parent.mkdir(parents=True, exist_ok=True)
     run = subprocess.run(
         ["node", "demo/buck-converter/generate.mjs", catalog, str(destination)],
-        capture_output=True, text=True, timeout=900,
+        capture_output=True, text=True, timeout=900, check=False,
     )
     if run.returncode != 0:
         raise RuntimeError(
@@ -60,7 +67,7 @@ def _native_erc(cli, schematic: Path) -> dict:
             run = subprocess.run(
                 [str(cli), "sch", "erc", "--format", "json",
                  "-o", str(report_path), str(schematic)],
-                capture_output=True, text=True, timeout=900,
+                capture_output=True, text=True, timeout=900, check=False,
             )
         except (OSError, subprocess.TimeoutExpired) as error:
             return {"status": "failed", "reason": f"native ERC failed: {error}"}
@@ -123,7 +130,7 @@ def _native_acceptance(cli, board: Path) -> dict:
             run = subprocess.run(
                 [str(cli), "pcb", "drc", "--format", "json", "--severity-all",
                  "--all-track-errors", "-o", str(report_path), str(board)],
-                capture_output=True, text=True, timeout=900,
+                capture_output=True, text=True, timeout=900, check=False,
             )
         except (OSError, subprocess.TimeoutExpired) as error:
             return {

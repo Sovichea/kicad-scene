@@ -8,9 +8,9 @@ object carries an explicit geometry status.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import json
 import math
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable
 
@@ -20,6 +20,8 @@ from shapely.geometry import (
     MultiPolygon,
     Point,
     Polygon,
+)
+from shapely.geometry import (
     box as shapely_box,
 )
 from shapely.geometry.base import BaseGeometry
@@ -385,7 +387,8 @@ def _pad_shape(node, center, angle, pad_type, shape, size, statuses) -> BaseGeom
         if not parts:
             return _rect_from_size(center, width, height, angle)
         local = unary_union(parts)
-        from shapely.affinity import rotate as affinity_rotate, translate as affinity_translate
+        from shapely.affinity import rotate as affinity_rotate
+        from shapely.affinity import translate as affinity_translate
         result = affinity_translate(affinity_rotate(local, -angle, origin=(0, 0)), center[0], center[1])
         statuses.append("custom pad primitives are bounded approximations")
         return _safe(result)
@@ -403,7 +406,8 @@ def _oval(center, width, height, angle, statuses) -> BaseGeometry | None:
     radius = min(width, height) / 2
     if radius <= TOL:
         return _rect_from_size(center, width, height, angle)
-    from shapely.affinity import rotate as affinity_rotate, translate as affinity_translate
+    from shapely.affinity import rotate as affinity_rotate
+    from shapely.affinity import translate as affinity_translate
     if width >= height:
         half = (width - height) / 2
         axis = LineString([(-half, 0), (half, 0)])
@@ -420,7 +424,8 @@ def _rounded(center, width, height, radius, angle, statuses) -> BaseGeometry | N
     radius = max(0.0, min(radius, width / 2, height / 2))
     if radius <= TOL:
         return _rect_from_size(center, width, height, angle)
-    from shapely.affinity import rotate as affinity_rotate, translate as affinity_translate
+    from shapely.affinity import rotate as affinity_rotate
+    from shapely.affinity import translate as affinity_translate
     base = shapely_box(-width / 2, -height / 2, width / 2, height / 2).buffer(-radius, join_style=1)
     if base.is_empty:
         statuses.append("rounded rectangle radius collapses the pad")
@@ -535,7 +540,6 @@ def _pad_from_kicad(node, part, origin, angle, layers, nets, statuses, unsupport
         unsupported.append(f"pad {part}.{number}: " + "; ".join(local_status))
     drill = 0.0
     drill_geometry = None
-    slot = False
     if drill_node is not None:
         raw = [entry for entry in drill_node[1:] if not isinstance(entry, list)]
         oval = "oval" in raw
@@ -552,9 +556,9 @@ def _pad_from_kicad(node, part, origin, angle, layers, nets, statuses, unsupport
             drill_geometry = Point(center).buffer(drill / 2, quad_segs=48)
         elif len(values) >= 2:
             width, height = values[0], values[1]
-            slot = True
             drill = width
-            from shapely.affinity import rotate as affinity_rotate, translate as affinity_translate
+            from shapely.affinity import rotate as affinity_rotate
+            from shapely.affinity import translate as affinity_translate
             if width < height:
                 width, height = height, width
             capsule = LineString([(-(width - height) / 2, 0), ((width - height) / 2, 0)]).buffer(height / 2, quad_segs=24)

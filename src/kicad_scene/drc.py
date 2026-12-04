@@ -6,14 +6,23 @@ an unfilled zone outline or an unsupported construct as clean copper.
 """
 from __future__ import annotations
 
+import math
 from collections import defaultdict
 from hashlib import sha256
-import math
 from pathlib import Path
 
 from shapely.strtree import STRtree
 
-from . import constraints, fill_io, manufacturer, pcb_connectivity, pcb_model, project, project_config, zone_fill
+from . import (
+    constraints,
+    fill_io,
+    manufacturer,
+    pcb_connectivity,
+    pcb_model,
+    project,
+    project_config,
+    zone_fill,
+)
 
 SCHEMA = "kicad-scene-drc/1"
 TOL = 1e-6

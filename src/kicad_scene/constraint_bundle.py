@@ -6,8 +6,8 @@ and routing candidates can consume the same values as final verification.
 """
 from __future__ import annotations
 
-from hashlib import sha256
 import json
+from hashlib import sha256
 from pathlib import Path
 
 from . import constraints, manufacturer, pcb_model

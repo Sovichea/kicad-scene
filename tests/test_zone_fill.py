@@ -1,10 +1,10 @@
 """Zone filling and refill comparison regressions."""
 import json
-
 from pathlib import Path
 
-from kicad_scene import constraints, drc, fill_io, pcb_model, zone_fill
 from test_drc import board_data
+
+from kicad_scene import constraints, drc, fill_io, pcb_model, zone_fill
 
 
 def zone_board(tmp_path, *, keepout=False):

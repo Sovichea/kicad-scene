@@ -2,9 +2,9 @@
 import json
 
 import pytest
+from test_drc import board_data
 
 from kicad_scene import pcb_export, pcb_model
-from test_drc import board_data
 
 NATIVE_RESISTOR = """(footprint "R_0402_1005Metric" (version 20240108) (generator "test")
   (layer "F.Cu")

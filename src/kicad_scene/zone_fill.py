@@ -7,10 +7,10 @@ zone policy.  Generated fills are verified before they are accepted.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from hashlib import sha256
 import json
 import math
+from dataclasses import dataclass, field
+from hashlib import sha256
 
 from shapely.geometry import GeometryCollection, LineString, MultiPolygon, Polygon
 from shapely.ops import unary_union
