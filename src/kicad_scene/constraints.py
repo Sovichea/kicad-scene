@@ -125,7 +125,9 @@ class ConstraintResolver:
                 rules.append({
                     "name": f"{self.profile.get('id', 'profile')} {key}",
                     "kind": kind, "min": float(value), "max": None, "layer": layer,
-                    "condition": "", "source": "manufacturer profile", "dataset_version": self.profile.get("dataset_version", ""),
+                    "condition": "", "source": "manufacturer profile",
+                    "dataset_version": self.profile.get("dataset_version", ""),
+                    "origin": "manufacturer",
                 })
         if not any(rule.get("kind") == "clearance" for rule in self.profile.get("rules", [])):
             value = self.profile.get("width")
@@ -133,7 +135,9 @@ class ConstraintResolver:
                 rules.append({
                     "name": f"{self.profile.get('id', 'profile')} clearance",
                     "kind": "clearance", "min": float(value), "max": None, "layer": "",
-                    "condition": "", "source": "manufacturer profile", "dataset_version": self.profile.get("dataset_version", ""),
+                    "condition": "", "source": "manufacturer profile",
+                    "dataset_version": self.profile.get("dataset_version", ""),
+                    "origin": "manufacturer",
                 })
         for rule in self.profile.get("rules", []):
             record = dict(rule)
@@ -141,6 +145,7 @@ class ConstraintResolver:
                 record["source"] = "manufacturer profile"
             if not record.get("dataset_version"):
                 record["dataset_version"] = self.profile.get("dataset_version", "")
+            record["origin"] = "manufacturer"
             rules.append(record)
         return rules
 
@@ -151,13 +156,16 @@ class ConstraintResolver:
             dru = self.project_path.with_suffix(".kicad_dru")
             if dru.is_file():
                 parsed, issues = manufacturer.parse_dru(dru, f"project:{dru.name}")
-                rules.extend(rule.to_dict() for rule in parsed)
+                for rule in parsed:
+                    record = rule.to_dict()
+                    record["origin"] = "project"
+                    rules.append(record)
                 self.warnings.extend(issues)
         for kind, value in self.overrides.items():
             if isinstance(value, (int, float)):
                 rules.append({
                     "name": f"cli {kind}", "kind": kind, "min": float(value), "max": None,
-                    "layer": "", "condition": "", "source": "cli",
+                    "layer": "", "condition": "", "source": "cli", "origin": "cli",
                 })
         return rules
 
@@ -279,6 +287,8 @@ class ConstraintResolver:
             key = "solder_mask_to_copper_clearance"
             if isinstance(self.board_rules.get(key), (int, float)):
                 candidates.append({"name": f"project {key}", "kind": kind, "min": float(self.board_rules[key]), "max": None, "source": "project board rules"})
+        for candidate in candidates:
+            candidate.setdefault("origin", "zone" if candidate.get("source") == "zone" else "project")
         return candidates
 
     def applies(self, rule: dict, layer: str | None = None, context: dict | None = None) -> bool:
@@ -311,7 +321,8 @@ class ConstraintResolver:
                   other_net: str | None = None, context: dict | None = None,
                   mode: str = "min", project_clearance: float | None = None) -> Effective | None:
         context = dict(context or {})
-        candidates = self._project_candidates(kind, net, other_net, project_clearance)
+        project = self._project_candidates(kind, net, other_net, project_clearance)
+        manufacturer_rules = []
         for rule in self.rules:
             if str(rule.get("kind")) != kind:
                 continue
@@ -320,7 +331,7 @@ class ConstraintResolver:
             value = rule.get("max") if mode == "max" else rule.get("min")
             if not isinstance(value, (int, float)):
                 continue
-            candidates.append({
+            record = {
                 "name": str(rule.get("name", "")),
                 "kind": kind,
                 "min": rule.get("min"),
@@ -330,14 +341,39 @@ class ConstraintResolver:
                 "layer": str(rule.get("layer", "")),
                 "condition": str(rule.get("condition", "")),
                 "dataset_version": str(rule.get("dataset_version", self.profile.get("dataset_version", "") if self.profile else "")),
-            })
+                "origin": str(rule.get("origin", "manufacturer")),
+            }
+            if record["origin"] == "manufacturer":
+                manufacturer_rules.append(record)
+            else:
+                project.append(record)
         value_key = "max" if mode == "max" else "min"
-        applicable = [item for item in candidates if isinstance(item.get(value_key), (int, float))]
-        if not applicable:
+        candidates = [*project, *manufacturer_rules]
+
+        def strongest(items):
+            if not items:
+                return None
+            return max(items, key=lambda item: item[value_key]) if mode == "min" else min(
+                items, key=lambda item: item[value_key]
+            )
+
+        def specificity(item):
+            return (2 if item.get("condition") else 0) + (1 if item.get("layer") else 0)
+
+        manufacturer = None
+        if manufacturer_rules:
+            top = max(specificity(item) for item in manufacturer_rules)
+            manufacturer = strongest([item for item in manufacturer_rules
+                                      if specificity(item) == top])
+        project_best = strongest(project)
+        if manufacturer is None and project_best is None:
             return None
-        chosen = max(applicable, key=lambda item: item[value_key]) if mode == "min" else min(
-            applicable, key=lambda item: item[value_key]
-        )
+        if manufacturer is None:
+            chosen = project_best
+        elif project_best is None:
+            chosen = manufacturer
+        else:
+            chosen = strongest([manufacturer, project_best])
         value = chosen[value_key]
         return Effective(
             kind=kind,

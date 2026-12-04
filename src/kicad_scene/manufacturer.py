@@ -230,7 +230,7 @@ def _builtin_profiles():
             Rule("PTH drill", "pth_drill", pth_drill, None).to_dict(),
             Rule("PTH annular ring", "pth_ring", pth_ring, None).to_dict(),
             Rule("mechanical hole spacing", "hole_to_hole", hole_spacing, None).to_dict(),
-            Rule("via to via spacing", "hole_to_hole", via_spacing, None,
+            Rule("via to via spacing", "hole_to_hole", via_spacing, None, "",
                  "A.Type == 'Via' && B.Type == 'Via'").to_dict(),
         ]
         for rule in profile["rules"]:
@@ -312,6 +312,91 @@ def import_dataset(source: Path) -> dict:
     finally:
         if temporary is not None:
             temporary.cleanup()
+
+
+SUPPORTED_CONSTRAINTS = {
+    "clearance", "track_width", "via_diameter", "annular_width", "hole_size",
+    "hole_clearance", "hole_to_hole", "edge_clearance", "silk_clearance",
+    "line_width", "text_height", "text_thickness", "disallow",
+}
+SUPPORTED_ASSERTIONS = {
+    "via", "micro_via", "blind_via", "buried_via", "track", "pad",
+    "through_hole", "pth", "npth", "np_thru_hole",
+}
+
+
+def coverage_inventory(catalog: dict) -> dict:
+    """Inventory imported rule families and their evaluated support."""
+    families = {}
+    supported_conditions = 0
+    unsupported_conditions = 0
+    unsupported_assertions = set()
+    unsupported_constraints = set()
+    profile_ids = set()
+    for pid, profile in catalog.get("profiles", {}).items():
+        profile_ids.add(pid)
+        for rule in profile.get("rules", []):
+            kind = str(rule.get("kind", ""))
+            assertion = str(rule.get("assertion", ""))
+            family = f"disallow:{assertion}" if kind == "disallow" else kind
+            row = families.setdefault(family, {
+                "family": family,
+                "kind": kind,
+                "rules": 0,
+                "profiles": set(),
+                "supported": 0,
+                "unsupported": 0,
+                "conditions": 0,
+                "unsupported_condition_examples": [],
+            })
+            row["rules"] += 1
+            row["profiles"].add(pid)
+            condition = str(rule.get("condition", ""))
+            if condition:
+                row["conditions"] += 1
+                if Condition(condition).tree is not None:
+                    supported_conditions += 1
+                else:
+                    unsupported_conditions += 1
+                    if len(row["unsupported_condition_examples"]) < 5:
+                        row["unsupported_condition_examples"].append(condition)
+            if kind == "disallow" and assertion not in SUPPORTED_ASSERTIONS:
+                unsupported_assertions.add(assertion)
+                row["unsupported"] += 1
+            elif kind in SUPPORTED_CONSTRAINTS:
+                row["supported"] += 1
+            else:
+                unsupported_constraints.add(kind)
+                row["unsupported"] += 1
+    for issue in catalog.get("unsupported", []):
+        marker = "unsupported constraint "
+        if marker in issue:
+            name = issue.split(marker, 1)[1].strip()
+            unsupported_constraints.add(name)
+    rows = []
+    for key in sorted(families):
+        row = families[key]
+        row["profiles"] = sorted(row["profiles"])
+        rows.append(row)
+    return {
+        "schema": "kicad-scene-manufacturer-coverage/1",
+        "manufacturer": catalog.get("manufacturer"),
+        "dataset_version": catalog.get("dataset_version"),
+        "profiles": len(profile_ids),
+        "stackups": len(catalog.get("stackups", {})),
+        "families": rows,
+        "totals": {
+            "rule_records": sum(row["rules"] for row in rows),
+            "families": len(rows),
+            "supported_records": sum(row["supported"] for row in rows),
+            "unsupported_records": sum(row["unsupported"] for row in rows),
+            "conditions": supported_conditions + unsupported_conditions,
+            "supported_conditions": supported_conditions,
+            "unsupported_conditions": unsupported_conditions,
+        },
+        "unsupported_constraints": sorted(unsupported_constraints),
+        "unsupported_assertions": sorted(unsupported_assertions),
+    }
 
 
 def validate_catalog(catalog: dict) -> dict:
@@ -400,6 +485,111 @@ def select_profile(catalog: dict, profile_id: str | None, *, stackup_id: str | N
         if copper and (copper[0] != profile.get("outer_oz") or (len(copper) > 1 and copper[-1] != profile.get("outer_oz"))):
             raise ValueError("selected stackup outer copper weight does not match profile")
     return profile, stackup
+
+
+def board_compatibility(profile: dict | None, stackup: dict | None,
+                        board, board_rules: dict | None = None) -> dict:
+    """Compare a selected profile and stackup with actual board properties."""
+    if profile is None:
+        return {"status": "not_applicable", "checks": [], "errors": [], "warnings": [],
+                "unknown": ["no manufacturer profile selected"]}
+    board_rules = board_rules or {}
+    checks = []
+    errors = []
+    warnings = []
+    unknown = []
+    copper_layers = list(getattr(board, "copper_layers", ()))
+    if copper_layers:
+        check = {
+            "name": "copper layer count",
+            "expected": profile.get("layers"),
+            "actual": len(copper_layers),
+        }
+        checks.append(check)
+        if profile.get("layers") != len(copper_layers):
+            errors.append(
+                f"profile {profile.get('id')} has {profile.get('layers')} copper layers "
+                f"but the board has {len(copper_layers)}"
+            )
+    else:
+        unknown.append("board copper layer count is unavailable")
+
+    stack_layers = list(getattr(board, "stackup", []) or [])
+    copper = [item for item in stack_layers if "copper" in str(item.get("type", "")).casefold()]
+    if copper:
+        weights = [round(float(item.get("thickness_mm", 0.0)) / 0.035, 3) for item in copper]
+        if profile.get("outer_oz") is not None:
+            for index in (0, -1):
+                check = {
+                    "name": "outer copper weight",
+                    "expected": profile.get("outer_oz"),
+                    "actual": weights[index],
+                    "layer": copper[index].get("name", ""),
+                }
+                checks.append(check)
+                if abs(weights[index] - float(profile["outer_oz"])) > 0.15:
+                    warnings.append(
+                        f"board {copper[index].get('name')} copper is {weights[index]} oz "
+                        f"but profile expects {profile['outer_oz']} oz"
+                    )
+        if profile.get("inner_oz") is not None and len(weights) > 2:
+            for index, weight in enumerate(weights[1:-1], start=1):
+                if abs(weight - float(profile["inner_oz"])) > 0.15:
+                    warnings.append(
+                        f"board {copper[index].get('name')} copper is {weight} oz "
+                        f"but profile expects {profile['inner_oz']} oz"
+                    )
+    else:
+        unknown.append("board copper-weight stackup metadata is absent")
+
+    material = str(getattr(board, "material", "") or "").casefold()
+    expected_material = str(profile.get("material", "") or "").casefold()
+    if material and expected_material:
+        check = {"name": "board material", "expected": expected_material, "actual": material}
+        checks.append(check)
+        incompatible = ("aluminum", "metal", "rogers", "ptfe", "polyimide", "flex")
+        fr4_compatible = expected_material.startswith("fr4") and not any(
+            word in material for word in incompatible
+        )
+        if (expected_material not in material and material not in expected_material
+                and not fr4_compatible):
+            errors.append(f"board material {material!r} does not match profile {expected_material!r}")
+    else:
+        unknown.append("board material is absent or not declared by the profile")
+
+    thickness = float(getattr(board, "thickness_mm", 0.0) or 0.0)
+    if stackup and thickness and stackup.get("calculated_total_mm"):
+        expected = float(stackup["calculated_total_mm"])
+        check = {"name": "board thickness", "expected": expected, "actual": thickness}
+        checks.append(check)
+        if abs(thickness - expected) > 0.1:
+            warnings.append(
+                f"board thickness {thickness:.3f} mm differs from stackup "
+                f"{stackup.get('id')} at {expected:.3f} mm"
+            )
+    elif not thickness:
+        unknown.append("board nominal thickness is absent")
+
+    vias = list(getattr(board, "vias", ()))
+    if profile.get("no_via") and vias:
+        errors.append(f"profile {profile.get('id')} does not allow vias but the board has {len(vias)}")
+    blind = [via for via in vias if len(getattr(via, "layers", ())) < len(copper_layers)]
+    if blind and not board_rules.get("allow_blind_buried_vias", False):
+        warnings.append(
+            f"board has {len(blind)} blind or buried via(s) but the project does not allow them"
+        )
+    if blind:
+        unknown.append("selected profile does not establish blind/buried via approval")
+    status = "fail" if errors else ("partial" if unknown else "pass")
+    return {
+        "status": status,
+        "profile": profile.get("id"),
+        "stackup": stackup.get("id") if stackup else None,
+        "checks": checks,
+        "errors": errors,
+        "warnings": warnings,
+        "unknown": unknown,
+    }
 
 
 def filter_profiles(catalog: dict, **options) -> list[dict]:
