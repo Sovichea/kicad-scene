@@ -104,7 +104,7 @@ The production path is about 35% faster on this input. The one-track difference
 is a candidate-choice change after applying the resolved constraints. The
 electrical result is unchanged: all required links are joined with zero shorts.
 
-The wheel is 226.7 KiB and includes the C++ kernel source. Native kernel startup
+The wheel is 226.3 KiB and includes the C++ kernel source. Native kernel startup
 is a one-time cache build; subsequent loads use the cached shared library. The
 Python fallback is intended for small fixtures and machines without a compiler.
 
