@@ -419,13 +419,18 @@ def _check_holes(board, resolver, builder):
     # Hole-to-copper excludes the owning pad/via and same-net copper.
     owner_pads = pad_by_id
     owner_vias = via_by_id
+    copper = [obj for obj in board.copper_objects() if obj.geometry is not None]
+    copper_tree = STRtree([obj.geometry for obj in copper])
+    search_radius = max(0.5, (resolver.maximum_known("hole_clearance") or 0.0) + 0.01)
     for hole in holes:
         owner = owner_pads.get(hole.id) or owner_vias.get(hole.id)
         owner_net = getattr(owner, "net", None) if owner is not None else None
         if hole.geometry is None:
             continue
         worst = None
-        for obj in board.copper_objects():
+        nearby = copper_tree.query(hole.geometry.buffer(search_radius), predicate="intersects")
+        for nearby_index in nearby:
+            obj = copper[int(nearby_index)]
             if obj.id == hole.id:
                 continue
             if owner_net and obj.net == owner_net:

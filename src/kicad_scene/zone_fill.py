@@ -336,16 +336,19 @@ def _apply_minimum_width(geometry, width, report, zone, layer):
     return opened
 
 
-def _fill_pad_groups(fill, pads, board=None, zone=None, layer=None) -> list[set[str]]:
+def _structure_changed(before, after, pads) -> bool:
+    """Cheap test for a possible connectivity change before a full union."""
+    if len(_polygons(before)) != len(_polygons(after)):
+        return True
+    return any(
+        not after.buffer(TOL).intersects(pad.geometry)
+        for pad in pads if pad.geometry is not None
+    )
+
+
+def _fill_pad_groups(fill, pads, same_net=None) -> list[set[str]]:
     """Group pads joined by the fill or by other same-net copper on the layer."""
-    combined = fill
-    if board is not None and zone is not None and layer is not None:
-        same_net = [
-            item.geometry for item in board.copper_objects()
-            if item.kind != "zone" and layer in item.layers and item.net == zone.net
-        ]
-        if same_net:
-            combined = _union([fill, *same_net])
+    combined = _union([fill, same_net]) if same_net is not None else fill
     components = _polygons(combined)
     parent = list(range(len(pads)))
 
@@ -537,32 +540,42 @@ def fill(board: pcb_model.Board, resolver: constraints.ConstraintResolver, *,
             width = zone.min_thickness
             if width > 0:
                 before = filled
-                before_groups = _fill_pad_groups(before, connected_pads, board, zone, layer)
                 filled = _apply_minimum_width(filled, width, report, zone, layer)
-                after_groups = _fill_pad_groups(filled, connected_pads, board, zone, layer)
-                disconnected = _split_groups(before_groups, after_groups)
-                if disconnected:
-                    report.findings.append(FillFinding(
-                        "ZONE-MIN-WIDTH", "error",
-                        "minimum width would disconnect pads: "
-                        + "; ".join(sorted(", ".join(group) for group in disconnected)),
-                        zone=zone.name or zone.id, layer=layer,
-                    ))
-                    filled = before
+                if _structure_changed(before, filled, connected_pads):
+                    same_net = _union([
+                        item.geometry for item in board.copper_objects()
+                        if item.kind != "zone" and layer in item.layers and item.net == zone.net
+                    ])
+                    before_groups = _fill_pad_groups(before, connected_pads, same_net)
+                    after_groups = _fill_pad_groups(filled, connected_pads, same_net)
+                    disconnected = _split_groups(before_groups, after_groups)
+                    if disconnected:
+                        report.findings.append(FillFinding(
+                            "ZONE-MIN-WIDTH", "error",
+                            "minimum width would disconnect pads: "
+                            + "; ".join(sorted(", ".join(group) for group in disconnected)),
+                            zone=zone.name or zone.id, layer=layer,
+                        ))
+                        filled = before
             if remove_islands:
                 before = filled
-                before_groups = _fill_pad_groups(before, connected_pads, board, zone, layer)
                 filled = _island_filter(board, zone, layer, filled, report)
-                after_groups = _fill_pad_groups(filled, connected_pads, board, zone, layer)
-                disconnected = _split_groups(before_groups, after_groups)
-                if disconnected:
-                    report.findings.append(FillFinding(
-                        "ZONE-ISLAND", "error",
-                        "island policy would disconnect pads: "
-                        + "; ".join(sorted(", ".join(group) for group in disconnected)),
-                        zone=zone.name or zone.id, layer=layer,
-                    ))
-                    filled = before
+                if _structure_changed(before, filled, connected_pads):
+                    same_net = _union([
+                        item.geometry for item in board.copper_objects()
+                        if item.kind != "zone" and layer in item.layers and item.net == zone.net
+                    ])
+                    before_groups = _fill_pad_groups(before, connected_pads, same_net)
+                    after_groups = _fill_pad_groups(filled, connected_pads, same_net)
+                    disconnected = _split_groups(before_groups, after_groups)
+                    if disconnected:
+                        report.findings.append(FillFinding(
+                            "ZONE-ISLAND", "error",
+                            "island policy would disconnect pads: "
+                            + "; ".join(sorted(", ".join(group) for group in disconnected)),
+                            zone=zone.name or zone.id, layer=layer,
+                        ))
+                        filled = before
             report.fills.setdefault(zone.id, {})[layer] = filled
             higher.append((zone.net, filled))
     verify(board, report, resolver)
