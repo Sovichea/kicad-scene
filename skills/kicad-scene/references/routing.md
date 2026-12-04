@@ -52,3 +52,9 @@ pads use explicit same-net auxiliary pad-to-pad branches with stub length
 limits, and require_all_terminals when the group must close every pad.
 Branch failure rolls back the group; do not count branches as part of
 the main-path skew. Check the final filled reference and native DRC.
+
+For differential pairs, minimum gap and skew do not prove consistent
+pair spacing. Optionally specify pair_spacing.max_gap_mm and
+pair_spacing.max_separated_mm as engineering-derived limits; the router
+and independent auditor measure main-path same-layer geometric proximity,
+including escapes. Do not infer impedance or true coupling from this check.

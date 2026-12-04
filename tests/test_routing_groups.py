@@ -233,3 +233,26 @@ def test_escape_width_respects_profile():
     board['constraints']={'track_width_mm':.15}
     with pytest.raises(ValueError,match='escape width below'):
         route_group(board,spec)
+
+
+def test_pair_spacing_budget_and_independent_recheck():
+    board,spec=fixture()
+    spec['pair_spacing']={'max_gap_mm':.36,'max_separated_mm':0}
+    candidate,report=route_group(board,spec)
+    assert report['status']=='accepted',report
+    assert report['pair_spacing']['pass']
+    assert audit_group(candidate,spec,report)['pair_spacing']['pass']
+    board,spec=spec_with_auxiliary()
+    spec['pair_spacing']={'max_gap_mm':.36,'max_separated_mm':5}
+    candidate,report=route_group(board,spec)
+    assert report['status']=='accepted',report
+    assert any(v['separated_mm']>1 for v in report['pair_spacing']['members'].values())
+    spec['pair_spacing']['max_separated_mm']=.1
+    result=audit_group(candidate,spec,report)
+    assert result['status']=='blocked' and not result['pair_spacing']['pass']
+    rejected,report=route_group(board,spec)
+    assert rejected==board and report['status']=='blocked'
+    assert 'separated length' in report['reason']
+    spec['pair_spacing']['max_gap_mm']=.3
+    with pytest.raises(ValueError,match='maximum gap below'):
+        route_group(board,spec)

@@ -62,6 +62,13 @@ def validate_group(board, spec, protected_nets=(), protected_layers=()):
                 raise ValueError("group terminal does not belong to member net")
     width, gap = positive(spec["width_mm"]), positive(spec["gap_mm"])
     positive(spec["max_skew_mm"], True)
+    spacing = spec.get("pair_spacing")
+    if spacing is not None:
+        if len(members)!=2 or not isinstance(spacing,dict) or set(spacing)!={"max_gap_mm","max_separated_mm"}:
+            raise ValueError("pair_spacing requires two members, max_gap_mm and max_separated_mm")
+        if positive(spacing["max_gap_mm"])<gap:
+            raise ValueError("pair maximum gap below minimum gap")
+        positive(spacing["max_separated_mm"], True)
     if spec.get("max_length_mm") is not None:
         positive(spec["max_length_mm"])
     layers = spec.get("allowed_layers")
@@ -300,6 +307,42 @@ def _spacing_ok(board,spec,tracks):
     return True
 
 
+def pair_spacing_measurement(board, spec, tracks):
+    """Length of each main path outside the declared same-layer proximity band.
+
+    Compare each track centerline against the opposite member's actual copper
+    expanded by the allowed edge gap and this track's radius. Auxiliary branches
+    are excluded. Proximity is not parallelism, field coupling or impedance.
+    """
+    policy=spec.get("pair_spacing")
+    if policy is None:
+        return None
+    by_id={t["id"]:t for t in board["tracks"]}
+    nets=[m["net"] for m in spec["members"]]
+    members={n:[by_id[i] for i in tracks[n]] for n in nets}
+    copper_by_layer={}
+    for net in nets:
+        for layer in spec["allowed_layers"]:
+            copper_by_layer[net,layer]=unary_union([
+                LineString([t["a"],t["b"]]).buffer(t["width_mm"]/2,quad_segs=32)
+                for t in members[net] if t["layer"]==layer])
+    measured={}
+    for net,other in (nets,nets[::-1]):
+        total=separated=0.0
+        for track in members[net]:
+            line=LineString([track["a"],track["b"]])
+            total+=line.length
+            band=copper_by_layer[other,track["layer"]].buffer(
+                policy["max_gap_mm"]+track["width_mm"]/2+1e-5,quad_segs=32)
+            separated+=line.difference(band).length
+        measured[net]={"path_mm":total,"separated_mm":separated,
+                       "within_band_mm":max(0.,total-separated)}
+    return {"max_gap_mm":policy["max_gap_mm"],"max_separated_mm":policy["max_separated_mm"],
+            "members":measured,
+            "pass":all(m["separated_mm"]<=policy["max_separated_mm"]+1e-5 for m in measured.values()),
+            "scope":"main-path same-layer geometric proximity only; not electrical coupling or impedance"}
+
+
 def _tune(board,spec,tracks,lengths,escape_ids=()):
     """Insert bounded 45-degree local detours in an explicitly authorized region."""
     options=spec.get("tuning")
@@ -466,6 +509,9 @@ def route_group(base,spec,kernel=None,protected_nets=(),protected_layers=()):
             return _blocked(base,spec,"group path length exceeds limit")
         if not _spacing_ok(board,spec,tracks):
             return _blocked(base,spec,"group track spacing below requested gap")
+        pair_spacing=pair_spacing_measurement(board,spec,tracks)
+        if pair_spacing is not None and not pair_spacing["pass"]:
+            return _blocked(base,spec,"pair separated length exceeds budget")
         after=audit(board)
         if any(x not in before["findings"] for x in after["findings"]) or after["baseline_pad_findings"]!=before["baseline_pad_findings"] or after["fixed_overlap"]!=before["fixed_overlap"]:
             return _blocked(base,spec,"independent geometry audit rejected group")
@@ -502,6 +548,8 @@ def route_group(base,spec,kernel=None,protected_nets=(),protected_layers=()):
         report={"id":spec["id"],"status":"accepted","lengths_mm":lengths,"skew_mm":skew,
                 "tracks":tracks,"escape_tracks":escape_ids,"auxiliary":auxiliary,"transitions":transition_rows,"tuning":tuning,"candidate_digest":digest(board),
                 "scope":"group geometry only; outer-to-outer through vias have equal vertical lengths and no unused barrel; no impedance or SI claim"}
+        if pair_spacing is not None:
+            report["pair_spacing"]=pair_spacing
         return board,report
     except ValueError as error:
         return _blocked(base,spec,str(error))
@@ -701,4 +749,11 @@ def audit_group(board,spec,report,*,require_final=False):
             issues.append("unconnected group terminals remain")
     result={**report,"lengths_mm":lengths,"skew_mm":skew,"group_audit_issues":issues,
             "status":"blocked" if issues else "accepted"}
+    if not issues:
+        spacing=pair_spacing_measurement(board,spec,report["tracks"])
+        if spacing is not None:
+            result["pair_spacing"]=spacing
+            if not spacing["pass"]:
+                issues.append("measured pair separated length exceeds budget")
+                result["status"]="blocked"
     return verify_reference(board,spec,result,require_final=require_final)

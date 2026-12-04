@@ -430,3 +430,29 @@ request. Use a complete group of at least two distinct nets and actual
 pad IDs. Group audit rechecks branch geometry against the declared
 waypoints, track inventory, measured width and stub length. Final
 reference copper and native verification are still separate gates.
+
+### Pair proximity budget
+
+For two-member groups, optionally declare `pair_spacing`:
+
+```json
+{
+  "pair_spacing": {
+    "max_gap_mm": 0.20,
+    "max_separated_mm": 2.0
+  }
+}
+```
+
+Values are illustrative, not universal PCB requirements. Select the maximum
+gap and allowable separated length from the actual stackup and interface
+engineering constraints. The maximum gap must not be less than the
+required minimum group gap. The budget applies independently to each
+member's entire main path, including local escapes and tuning detours.
+The measurement uses actual trace widths and same-layer copper proximity;
+auxiliary branches are not counted as main-path coupling. This is a
+geometric proxy, not a check of parallelism, electromagnetic coupling,
+impedance or electrical delay. Both limits must be supplied together.
+An exceeded budget rolls back the group; independent group audit
+recomputes the measurement from the geometry. Existing intents without
+this optional constraint retain their original behavior.
