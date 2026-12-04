@@ -8,7 +8,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from . import drc as drc_mod, erc, manufacturer as manufacturer_mod, netlist as netlist_mod, parity as parity_mod
+from . import constraint_bundle, drc as drc_mod, erc, fill_io, manufacturer as manufacturer_mod, netlist as netlist_mod, parity as parity_mod
 from . import library as library_mod
 from . import libfp, libsym, native, pagelayout, pcb, probe as probe_mod, project, review as review_mod, rules, rules_lib, sch, select, spatial, suggestion as suggestion_mod
 from .part import check as parity_check
@@ -559,6 +559,7 @@ def cmd_drc(args) -> int:
         dataset_path=args.dataset,
         overrides=overrides,
         refill_zones=args.refill_zones,
+        require_current_zones=args.require_current_zones,
     )
     text = json.dumps(result, indent=1) if args.format == "json" else drc_mod.report_text(result)
     if args.output:
@@ -566,6 +567,93 @@ def cmd_drc(args) -> int:
     else:
         print(text)
     return drc_mod.exit_code(result, args.strict)
+
+
+def cmd_constraints(args) -> int:
+    _board, bundle = constraint_bundle.load_context(
+        args.input,
+        manufacturer_name=args.manufacturer,
+        profile_id=args.profile,
+        stackup_id=args.stackup,
+        dataset_path=args.dataset,
+        board_path=args.board,
+    )
+    text = json.dumps(bundle, indent=1, sort_keys=True)
+    if args.output:
+        Path(args.output).write_text(text + "\n", encoding="utf-8")
+    else:
+        print(text)
+    return 0
+
+
+def cmd_fill(args) -> int:
+    from . import constraints, pcb_model, project, zone_fill
+
+    source = Path(args.input)
+    if source.suffix.lower() == ".json":
+        board_file = source
+        project_path = None
+        candidate = source.with_suffix(".kicad_pro")
+        if candidate.is_file():
+            project_path = candidate
+    else:
+        board_file, project_path = drc_mod._resolve(source, None)
+    if args.output:
+        output = Path(args.output)
+    else:
+        output = board_file.with_name(board_file.stem + "-filled" + board_file.suffix)
+    board = pcb_model.load(board_file)
+    catalog, profile, stackup, selection = drc_mod._manufacturer(
+        source, project_path, args.manufacturer, args.profile, args.stackup, args.dataset
+    )
+    resolver = constraints.ConstraintResolver(
+        project_path or source, catalog=catalog, profile=profile, stackup=stackup,
+        overrides={}, board_rules=board.rules,
+    )
+    report = zone_fill.fill(board, resolver)
+    zone_fill.compare(board, report)
+    if board_file.suffix.lower() == ".json":
+        serialization = fill_io.serialize_internal(
+            board_file, board, report, output, force=args.force
+        )
+    else:
+        serialization = fill_io.serialize_native(
+            board_file, board, report, output, force=args.force
+        )
+    check_input = project_path or board_file
+    verification = drc_mod.check(
+        check_input,
+        board_path=output,
+        manufacturer_name=args.manufacturer,
+        profile_id=args.profile,
+        stackup_id=args.stackup,
+        dataset_path=args.dataset,
+        require_current_zones=True,
+    )
+    payload = {
+        "schema": "kicad-scene-fill-result/1",
+        "source": str(board_file),
+        "output": str(output),
+        "serialization": serialization,
+        "fill": report.to_dict(),
+        "verification": verification,
+    }
+    if args.format == "json":
+        text = json.dumps(payload, indent=1)
+    else:
+        text = (
+            f"filled {serialization.get('zones', 0)} zone(s) into {output}\n"
+            f"fill {report.status}: {len(report.connections)} connections, "
+            f"{len(report.findings)} findings\n"
+            f"verification {verification['status']}: "
+            f"{verification['summary']['findings']} findings, "
+            f"{verification['summary']['open_nets']} open nets, "
+            f"{verification['summary']['shorts']} shorts"
+        )
+    if args.report:
+        Path(args.report).write_text(json.dumps(payload, indent=1) + "\n", encoding="utf-8")
+    print(text)
+    return drc_mod.exit_code(verification, strict=True)
 
 
 def cmd_manufacturer(args) -> int:
@@ -577,10 +665,30 @@ def cmd_manufacturer(args) -> int:
         )
     validation = manufacturer_mod.validate_catalog(catalog)
     catalog["validation"] = validation
+    coverage = manufacturer_mod.coverage_inventory(catalog) if args.coverage else None
+    if coverage is not None:
+        catalog["coverage"] = coverage
     if args.output:
-        manufacturer_mod.write_catalog(catalog, Path(args.output))
+        if args.coverage_only and coverage is not None:
+            Path(args.output).parent.mkdir(parents=True, exist_ok=True)
+            Path(args.output).write_text(
+                json.dumps(coverage, indent=1, sort_keys=True) + "\n", encoding="utf-8"
+            )
+        else:
+            manufacturer_mod.write_catalog(catalog, Path(args.output))
     if args.format == "json":
-        print(json.dumps(catalog, indent=1, sort_keys=True))
+        print(json.dumps(coverage if args.coverage_only and coverage is not None else catalog,
+                         indent=1, sort_keys=True))
+    elif coverage is not None and args.coverage_only:
+        print(
+            f"coverage: {coverage['totals']['rule_records']} rule records, "
+            f"{coverage['totals']['supported_records']} supported, "
+            f"{coverage['totals']['unsupported_records']} unsupported, "
+            f"{coverage['totals']['unsupported_conditions']} unsupported conditions"
+        )
+        for row in coverage["families"]:
+            print(f"{row['family']}: rules={row['rules']} supported={row['supported']} "
+                  f"unsupported={row['unsupported']} profiles={len(row['profiles'])}")
     elif profile is not None:
         print(f"{profile['id']}: {profile.get('layers')} layers")
         print(f"dataset {catalog.get('dataset_version')}  validation {validation['status']}")
@@ -653,6 +761,7 @@ def cmd_verify(args) -> int:
             dataset_path=getattr(args, "dataset", None),
             overrides=overrides,
             refill_zones=getattr(args, "refill_zones", False),
+            require_current_zones=getattr(args, "require_current_zones", False),
         )
         payload["standalone_drc"] = standalone_drc
     if args.format == "json":
@@ -884,13 +993,42 @@ def build_parser() -> argparse.ArgumentParser:
     drc.add_argument("--min-via-drill", dest="min_via_drill", type=float)
     drc.add_argument("--refill-zones", dest="refill_zones", action="store_true",
                      help="fill zone outlines in memory before DRC")
+    drc.add_argument("--require-current-zones", dest="require_current_zones",
+                     action="store_true",
+                     help="treat missing or stale zone-fill evidence as incomplete")
     drc.set_defaults(func=cmd_drc)
+
+    constraints = sub.add_parser("constraints", help="export effective constraints for authoring")
+    constraints.add_argument("input", help=".kicad_pcb, .kicad_pro or pcb-geometry/1 JSON")
+    constraints.add_argument("--board", help="explicit board path")
+    constraints.add_argument("--manufacturer", help="manufacturer catalog")
+    constraints.add_argument("--profile", help="manufacturer fabrication profile id")
+    constraints.add_argument("--stackup", help="manufacturer physical stackup id")
+    constraints.add_argument("--dataset", help="local manufacturer dataset directory or zip")
+    constraints.add_argument("-o", "--output")
+    constraints.set_defaults(func=cmd_constraints)
+
+    fill = sub.add_parser("fill", help="fill and serialize PCB copper zones")
+    fill.add_argument("input", help=".kicad_pcb, .kicad_pro or pcb-geometry/1 JSON")
+    fill.add_argument("-o", "--output", help="output board; defaults to <name>-filled.<ext>")
+    fill.add_argument("--force", action="store_true", help="overwrite an existing output")
+    fill.add_argument("--format", choices=("text", "json"), default="text")
+    fill.add_argument("--report", help="write the full JSON report")
+    fill.add_argument("--manufacturer", help="manufacturer catalog")
+    fill.add_argument("--profile", help="manufacturer fabrication profile id")
+    fill.add_argument("--stackup", help="manufacturer physical stackup id")
+    fill.add_argument("--dataset", help="local manufacturer dataset directory or zip")
+    fill.set_defaults(func=cmd_fill)
 
     profiles = sub.add_parser("manufacturer", help="list, validate or import a manufacturer catalog")
     profiles.add_argument("--dataset", help="local manufacturer dataset directory or zip")
     profiles.add_argument("--profile", help="show one fabrication profile")
     profiles.add_argument("--stackup", help="validate a stackup against the selected profile")
     profiles.add_argument("--format", choices=("text", "json"), default="text")
+    profiles.add_argument("--coverage", action="store_true",
+                          help="include the imported rule coverage inventory")
+    profiles.add_argument("--coverage-only", action="store_true",
+                          help="print or write only the coverage inventory")
     profiles.add_argument("-o", "--output", help="write the normalized catalog JSON")
     profiles.set_defaults(func=cmd_manufacturer)
 
@@ -915,6 +1053,9 @@ def build_parser() -> argparse.ArgumentParser:
     verify.add_argument("--drc", action="store_true", help="also run the standalone PCB DRC")
     verify.add_argument("--refill-zones", dest="refill_zones", action="store_true",
                         help="fill zone outlines before standalone DRC")
+    verify.add_argument("--require-current-zones", dest="require_current_zones",
+                        action="store_true",
+                        help="treat missing or stale zone-fill evidence as incomplete")
     verify.add_argument("--manufacturer", help="manufacturer catalog for --drc")
     verify.add_argument("--drc-profile", dest="drc_profile", help="manufacturer profile for --drc")
     verify.add_argument("--stackup", help="manufacturer stackup for --drc")

@@ -1,0 +1,140 @@
+"""Resolved constraint bundle shared by authoring, routing and DRC.
+
+The bundle is a compact, versioned projection of :class:`ConstraintResolver`.
+It is intentionally smaller than full board geometry so JavaScript authoring
+and routing candidates can consume the same values as final verification.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from . import constraints, manufacturer, pcb_model
+
+SCHEMA = "kicad-scene-constraint-bundle/1"
+
+
+def _effective(resolver, kind: str, **kwargs):
+    value = resolver.minimum(kind, **kwargs)
+    return value.to_dict() if value is not None else None
+
+
+def build(board: pcb_model.Board, resolver: constraints.ConstraintResolver) -> dict:
+    layers = {}
+    for layer in board.copper_layers:
+        layers[layer] = {
+            "track_width": _effective(resolver, "track_width", layer=layer),
+            "clearance": _effective(resolver, "clearance", layer=layer),
+            "edge_clearance": _effective(resolver, "edge_clearance", layer=layer),
+        }
+    nets = {}
+    for net in board.nets:
+        name, _cls = resolver.netclass_for(net)
+        nets[net] = {
+            "netclass": name,
+            "clearance": _effective(resolver, "clearance", net=net, layer=None),
+            "track_width": _effective(resolver, "track_width", net=net),
+        }
+    via = {
+        "diameter": _effective(resolver, "via_diameter"),
+        "drill": _effective(resolver, "via_drill"),
+        "ring": _effective(resolver, "via_ring"),
+    }
+    rules = {
+        "hole_clearance": _effective(resolver, "hole_clearance"),
+        "hole_to_hole": _effective(resolver, "hole_to_hole"),
+        "edge_clearance": _effective(resolver, "edge_clearance"),
+        "mask_bridge": _effective(resolver, "mask_bridge"),
+        "mask_to_copper": _effective(resolver, "mask_to_copper"),
+    }
+    compact_layers = {}
+    for layer, values in layers.items():
+        track = values["track_width"]
+        clearance = values["clearance"]
+        compact_layers[layer] = {
+            "min_track_width": track["value"] if track else None,
+            "clearance": clearance["value"] if clearance else None,
+            "min_edge_clearance": (
+                values["edge_clearance"]["value"] if values["edge_clearance"] else None
+            ),
+        }
+    compact_nets = {}
+    for net, values in nets.items():
+        compact_nets[net] = {
+            "netclass": values["netclass"],
+            "clearance": values["clearance"]["value"] if values["clearance"] else None,
+            "track_width": values["track_width"]["value"] if values["track_width"] else None,
+        }
+    disallow = [
+        {
+            "name": rule.get("name", ""),
+            "assertion": rule.get("assertion", ""),
+            "condition": rule.get("condition", ""),
+            "layer": rule.get("layer", ""),
+        }
+        for rule in resolver.rules
+        if str(rule.get("kind")) == "disallow"
+    ]
+    compatibility = manufacturer.board_compatibility(
+        resolver.profile, resolver.stackup, board, resolver.board_rules
+    ) if resolver.profile else None
+    return {
+        "schema": SCHEMA,
+        "manufacturer": resolver.catalog.get("manufacturer") if resolver.catalog else None,
+        "profile": resolver.profile.get("id") if resolver.profile else None,
+        "dataset_version": resolver.profile.get("dataset_version") if resolver.profile else None,
+        "stackup": resolver.stackup.get("id") if resolver.stackup else None,
+        "layers": layers,
+        "nets": nets,
+        "via": via,
+        "rules": rules,
+        "disallow": disallow,
+        "compatibility": compatibility,
+        "authoring": {
+            "layers": compact_layers,
+            "nets": compact_nets,
+            "via": {
+                "min_diameter": via["diameter"]["value"] if via["diameter"] else None,
+                "min_drill": via["drill"]["value"] if via["drill"] else None,
+                "min_ring": via["ring"]["value"] if via["ring"] else None,
+            },
+            "min_edge_clearance": (
+                rules["edge_clearance"]["value"] if rules["edge_clearance"] else None
+            ),
+            "min_hole_clearance": (
+                rules["hole_clearance"]["value"] if rules["hole_clearance"] else None
+            ),
+        },
+        "unsupported": sorted(set(resolver.unsupported) | set(resolver.warnings)),
+        "provenance": "ConstraintResolver effective values with source, layer and condition",
+    }
+
+
+def resolver_context(input_path, *, manufacturer_name=None, profile_id=None,
+                     stackup_id=None, dataset_path=None,
+                     board_path=None, overrides=None):
+    from . import drc
+
+    source = Path(input_path)
+    board_file, project_path = drc._resolve(source, board_path)
+    board = pcb_model.load(board_file)
+    catalog, profile, stackup, _selection = drc._manufacturer(
+        source, project_path, manufacturer_name, profile_id, stackup_id, dataset_path
+    )
+    resolver = constraints.ConstraintResolver(
+        project_path or source, catalog=catalog, profile=profile, stackup=stackup,
+        overrides=overrides or {}, board_rules=board.rules,
+    )
+    return board, resolver
+
+
+def load_context(input_path, **kwargs) -> tuple[pcb_model.Board, dict]:
+    board, resolver = resolver_context(input_path, **kwargs)
+    return board, build(board, resolver)
+
+
+def write_bundle(bundle: dict, output) -> Path:
+    path = Path(output)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(bundle, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    return path
