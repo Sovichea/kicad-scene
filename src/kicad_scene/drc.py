@@ -152,15 +152,17 @@ def _resolve(input_path, board_path):
         project_path = resolution.project
         board_path = Path(board_path) if board_path is not None else resolution.board
     elif path.suffix.lower() in (".kicad_sch", ".kicad_pcb", ".json"):
-        if path.suffix.lower() == ".kicad_pcb" or path.suffix.lower() == ".json":
-            board_path = Path(board_path) if board_path is not None else path
-        else:
-            board_path = Path(board_path) if board_path is not None else path.with_suffix(".kicad_pcb")
         candidate = path.with_suffix(".kicad_pro")
         if candidate.is_file():
             project_path = candidate
-        elif path.suffix.lower() == ".kicad_pcb":
-            project_path = path.with_suffix(".kicad_pro") if path.with_suffix(".kicad_pro").is_file() else None
+        if path.suffix.lower() in (".kicad_pcb", ".json"):
+            board_path = Path(board_path) if board_path is not None else path
+        elif board_path is None:
+            if project_path is not None:
+                resolution = project.resolve(project_path)
+                board_path = resolution.board
+            if board_path is None:
+                board_path = path.with_suffix(".kicad_pcb")
     else:
         raise ValueError("DRC requires a .kicad_pcb, .kicad_pro, .kicad_sch or pcb-geometry/1 JSON")
     if board_path is None or not Path(board_path).is_file():
@@ -176,7 +178,12 @@ def _manufacturer(input_path, project_path, name, profile_id, stackup_id, datase
     dataset_path = dataset_path or selection.get("dataset")
     if not name and not profile_id:
         return None, None, None, None
-    catalog = manufacturer.load_catalog(name or "jlcpcb", Path(dataset_path) if dataset_path else None)
+    if dataset_path:
+        dataset_path = Path(dataset_path)
+        if not dataset_path.is_absolute():
+            base = project_path.parent if project_path is not None else Path(input_path).parent
+            dataset_path = base / dataset_path
+    catalog = manufacturer.load_catalog(name or "jlcpcb", dataset_path)
     profile, stackup = manufacturer.select_profile(catalog, profile_id, stackup_id=stackup_id)
     return catalog, profile, stackup, selection
 

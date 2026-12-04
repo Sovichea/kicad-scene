@@ -576,6 +576,7 @@ def cmd_manufacturer(args) -> int:
             catalog, args.profile, stackup_id=args.stackup
         )
     validation = manufacturer_mod.validate_catalog(catalog)
+    catalog["validation"] = validation
     if args.output:
         manufacturer_mod.write_catalog(catalog, Path(args.output))
     if args.format == "json":
