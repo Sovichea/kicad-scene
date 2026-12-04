@@ -8,7 +8,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from . import drc as drc_mod, erc, netlist as netlist_mod, parity as parity_mod
+from . import drc as drc_mod, erc, manufacturer as manufacturer_mod, netlist as netlist_mod, parity as parity_mod
 from . import library as library_mod
 from . import libfp, libsym, native, pagelayout, pcb, probe as probe_mod, project, review as review_mod, rules, rules_lib, sch, select, spatial, suggestion as suggestion_mod
 from .part import check as parity_check
@@ -567,6 +567,35 @@ def cmd_drc(args) -> int:
     return drc_mod.exit_code(result, args.strict)
 
 
+def cmd_manufacturer(args) -> int:
+    catalog = manufacturer_mod.load_catalog("jlcpcb", args.dataset)
+    profile = None
+    if args.profile:
+        profile, _stackup = manufacturer_mod.select_profile(
+            catalog, args.profile, stackup_id=args.stackup
+        )
+    validation = manufacturer_mod.validate_catalog(catalog)
+    if args.output:
+        manufacturer_mod.write_catalog(catalog, Path(args.output))
+    if args.format == "json":
+        print(json.dumps(catalog, indent=1, sort_keys=True))
+    elif profile is not None:
+        print(f"{profile['id']}: {profile.get('layers')} layers")
+        print(f"dataset {catalog.get('dataset_version')}  validation {validation['status']}")
+        for rule in profile.get("rules", []):
+            print(f"{rule.get('kind')} min={rule.get('min')} layer={rule.get('layer')} condition={rule.get('condition')}")
+    else:
+        print(
+            f"{catalog.get('manufacturer')} {catalog.get('dataset_version')}: "
+            f"{len(catalog.get('profiles', {}))} profiles, "
+            f"{len(catalog.get('stackups', {}))} stackups, "
+            f"validation {validation['status']}"
+        )
+        for pid in sorted(catalog.get("profiles", {})):
+            print(pid)
+    return 0 if validation["status"] == "pass" else 1
+
+
 def cmd_verify(args) -> int:
     scene = load_any(args.input)
     lint_with_options(scene, options_from(args, args.input))
@@ -851,6 +880,14 @@ def build_parser() -> argparse.ArgumentParser:
     drc.add_argument("--min-via-diameter", dest="min_via_diameter", type=float)
     drc.add_argument("--min-via-drill", dest="min_via_drill", type=float)
     drc.set_defaults(func=cmd_drc)
+
+    profiles = sub.add_parser("manufacturer", help="list, validate or import a manufacturer catalog")
+    profiles.add_argument("--dataset", help="local manufacturer dataset directory or zip")
+    profiles.add_argument("--profile", help="show one fabrication profile")
+    profiles.add_argument("--stackup", help="validate a stackup against the selected profile")
+    profiles.add_argument("--format", choices=("text", "json"), default="text")
+    profiles.add_argument("-o", "--output", help="write the normalized catalog JSON")
+    profiles.set_defaults(func=cmd_manufacturer)
 
     parity = sub.add_parser("parity", help="compare schematic connectivity with PCB pad assignments")
     parity.add_argument("input", help=".kicad_sch or .kicad_pro")

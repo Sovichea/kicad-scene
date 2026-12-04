@@ -345,11 +345,12 @@ def _check_holes(board, resolver, builder):
                             measured=actual, required=ring.value, constraint=ring)
     holes = board.holes
     via_ids = {via.id for via in board.vias}
+    pad_by_id = {pad.id: pad for pad in board.pads}
     for index, hole in enumerate(holes):
-        owner = next((pad for pad in board.pads if pad.id == hole.id), None)
+        owner = pad_by_id.get(hole.id)
         owner_net = owner.net if owner is not None else None
         for other in holes[index + 1:]:
-            other_owner = next((pad for pad in board.pads if pad.id == other.id), None)
+            other_owner = pad_by_id.get(other.id)
             other_net = other_owner.net if other_owner is not None else None
             context = {}
             for prefix, candidate, candidate_owner in (("A", hole, owner), ("B", other, other_owner)):
@@ -366,7 +367,7 @@ def _check_holes(board, resolver, builder):
                             [{"id": hole.id, "kind": "hole"}, {"id": other.id, "kind": "hole"}],
                             measured=spacing, required=effective.value, constraint=effective)
     # Hole-to-copper excludes the owning pad/via and same-net copper.
-    owner_pads = {pad.id: pad for pad in board.pads}
+    owner_pads = pad_by_id
     owner_vias = {via.id: via for via in board.vias}
     for hole in holes:
         owner = owner_pads.get(hole.id) or owner_vias.get(hole.id)

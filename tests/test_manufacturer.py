@@ -100,6 +100,18 @@ def test_condition_parser_is_safe_and_explicit():
     assert manufacturer.Condition("").evaluate({}) is None
 
 
+def test_manufacturer_cli_lists_and_writes_catalog(tmp_path, capsys):
+    from kicad_scene.cli import main
+
+    output = tmp_path / "catalog.json"
+    assert main(["manufacturer", "--format", "json", "-o", str(output)]) == 0
+    catalog = json.loads(output.read_text(encoding="utf-8"))
+    assert len(catalog["profiles"]) == 4
+    capsys.readouterr()
+    assert main(["manufacturer", "--profile", "fr4-4l-o1-i0.5-standard-color-routed"]) == 0
+    assert "4 layers" in capsys.readouterr().out
+
+
 def test_builtin_profiles_have_provenance_and_supported_rules():
     catalog = manufacturer.builtin_catalog()
     for profile in catalog["profiles"].values():

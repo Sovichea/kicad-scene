@@ -201,6 +201,27 @@ def test_builtin_manufacturer_catalog_is_structurally_valid():
     assert profile["layers"] in (2, 4, 6)
 
 
+def test_drc_cli_exit_codes_and_json(tmp_path, capsys):
+    from kicad_scene.cli import main
+
+    path = write_board(tmp_path)
+    assert main(["drc", str(path), "--format", "json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["schema"] == "kicad-scene-drc/1"
+    assert payload["status"] == "clean"
+
+    data = board_data()
+    data["tracks"][0]["width_mm"] = 0.1
+    path.write_text(json.dumps(data), encoding="utf-8")
+    assert main(["drc", str(path), "--strict"]) == 1
+    captured = capsys.readouterr().out
+    assert "DRC-TRACK-WIDTH" in captured
+
+    data["rules"] = {}
+    path.write_text(json.dumps(data), encoding="utf-8")
+    assert main(["drc", str(path), "--strict"]) == 3
+
+
 def test_internal_model_parses_pad_size_and_keepouts(tmp_path):
     data = board_data()
     data["keepouts"] = [{"id": "ko", "layers": ["F.Cu"],
