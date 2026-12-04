@@ -270,3 +270,19 @@ def test_same_net_via_drill_land_policy(kernel):
     routed, report = route_two_terminal(board, intent(board), kernel)
     assert report["status"] == "accepted"
     assert not audit(routed)["findings"]
+
+
+def test_audit_preserves_constraints_after_cross_net_comparison():
+    board = fixture()
+    # STRtree returns the adjacent different-net land; its clearance must
+    # not overwrite the constraint dictionary used by the hole checks.
+    board["pads"][1]["net"] = "other"
+    board["pads"][1]["at"] = [201.75, 303]
+    board["pads"][1]["shape"] = rect([201.45, 302.7, 202.05, 303.3])
+    board["parts"][1]["origin"] = [201.75, 303]
+    board["parts"][1]["envelope"] = rect([201.45, 302.7, 202.05, 303.3])
+    board["parts"][0]["envelope"] = rect([200.7, 302.7, 201.3, 303.3])
+    board["constraints"] = {"clearance_mm": 0.15, "hole_to_hole_mm": 0.45}
+    result = audit(board)
+    assert result["findings"] == []
+    assert result["baseline_pad_findings"] == []

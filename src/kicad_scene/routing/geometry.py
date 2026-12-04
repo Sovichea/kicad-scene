@@ -197,8 +197,8 @@ def audit(b):
                     if d<1e-7:union(u,(l,j))
                     continue
                 if n==n2 and n is None and not strict:continue
-                c=clearance(b,n,n2,l)
-                if d<c-tol or d<1e-7:
+                required_clearance=clearance(b,n,n2,l)
+                if d<required_clearance-tol or d<1e-7:
                     rec=['short' if d<1e-7 else 'clearance',l,*sorted([id,id2])]
                     (pad_findings if kind==k2=='pad' else findings).append(rec)
     hs=holes(b);tree=STRtree([h[1] for h in hs]);hc=max(b['rules']['hole_clearance_mm'],c.get('hole_clearance_mm') or 0)
