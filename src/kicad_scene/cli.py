@@ -1170,7 +1170,7 @@ def build_parser() -> argparse.ArgumentParser:
     part.set_defaults(func=cmd_part)
 
     package_check = sub.add_parser("package-check", help="audit supplier package against native PCB")
-    package_check.add_argument("input", help=".kicad_pcb")
+    package_check.add_argument("input", help=".kicad_pcb or pcb-geometry/1 JSON")
     package_check.add_argument("--procurement", required=True, help="per-reference supplier CSV")
     package_check.add_argument("-o", "--output")
     package_check.set_defaults(func=cmd_package_check)

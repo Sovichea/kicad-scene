@@ -13,6 +13,11 @@ supported checks passing (exit 0).
 kicad-scene package-check project.kicad_pcb --procurement procurement.csv -o package-audit.json
 ```
 
+The input may also be a `pcb-geometry/1` JSON board before routing. The
+check uses each part's actual embedded native footprint definition, rejects
+identity mismatches, and reports absent definitions as incomplete. Run it
+before placement/routing and again after native export.
+
 The per-reference CSV requires `Reference,Package,Footprint,LCSC Part Number`;
 optional `Pitch mm` supplies a datasheet-verified pitch. A pitch present in the
 supplier package string is also accepted. The tool compares declared QFP

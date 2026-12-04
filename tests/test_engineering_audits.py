@@ -66,3 +66,20 @@ def test_pair_skew_and_spacing():
     board, intent = pair_fixture()
     intent["pairs"][0]["min_spacing_mm"] = 0.9
     assert pair_audit.audit(board,intent)["status"] == "fail"
+
+
+def test_package_check_authored_board_before_routing(tmp_path):
+    import json
+    name = "LQFP-64_7x7mm_P0.4mm"
+    board = {"schema":"pcb-geometry/1","parts":[
+        {"id":"U1","footprint":"Package_QFP:"+name,
+         "footprint_native":'(footprint "'+name+'")'}]}
+    source = tmp_path/"board.json"
+    source.write_text(json.dumps(board))
+    procurement = tmp_path/"parts.csv"
+    procurement.write_text("Reference,Package,Footprint,LCSC Part Number,Pitch mm\n"
+                           "U1,LQFP-64(10x10),Package_QFP:"+name+",C2829307,0.5\n")
+    assert package_check.audit(source,procurement)["status"] == "fail"
+    del board["parts"][0]["footprint_native"]
+    source.write_text(json.dumps(board))
+    assert package_check.audit(source,procurement)["status"] == "incomplete"

@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import csv
+import json
+import math
 import re
 from pathlib import Path
 
@@ -61,7 +63,7 @@ def check_footprint(package, footprint, expected_pitch=None):
     required_pitch = expected_pitch if expected_pitch is not None else expected["pitch_mm"]
     if required_pitch is not None:
         required_pitch = float(required_pitch)
-        if required_pitch <= 0:
+        if not math.isfinite(required_pitch) or required_pitch <= 0:
             raise ValueError("supplier pitch must be positive")
         if pitch is not None and abs(pitch-required_pitch) > 0.02:
             issues.append("measured pad pitch differs from supplier pitch")
@@ -75,11 +77,33 @@ def check_footprint(package, footprint, expected_pitch=None):
             "issues": issues}
 
 
-def audit(board_path, procurement_path):
+def _footprints(board_path):
+    """Read native PCB footprints or pre-route authored native definitions."""
+    board_path = Path(board_path)
+    footprints = {}
+    if board_path.suffix.lower() == ".json":
+        board = json.loads(board_path.read_text(encoding="utf-8"))
+        if board.get("schema") != "pcb-geometry/1":
+            raise ValueError("expected pcb-geometry/1 JSON")
+        for part in board["parts"]:
+            ref = str(part["id"])
+            if ref in footprints:
+                raise ValueError(f"duplicate PCB reference: {ref}")
+            if not part.get("footprint_native"):
+                footprints[ref] = None
+                continue
+            footprint = sexpr.parse(part["footprint_native"])
+            if sexpr.tag(footprint) not in ("footprint", "module") or len(footprint) < 2:
+                raise ValueError(f"invalid native footprint definition: {ref}")
+            identifier = str(part.get("footprint", ""))
+            if not identifier or footprint[1].split(":")[-1] != identifier.split(":")[-1]:
+                raise ValueError(f"native footprint identity mismatch: {ref}")
+            footprint[1] = identifier
+            footprints[ref] = footprint
+        return footprints
     board = sexpr.parse_file(board_path)
     if sexpr.tag(board) != "kicad_pcb":
         raise ValueError("expected a native KiCad PCB")
-    footprints = {}
     for footprint in sexpr.child_all(board, "footprint"):
         ref = next((p[2] for p in sexpr.child_all(footprint, "property")
                     if len(p) > 2 and p[1] == "Reference"), None)
@@ -90,6 +114,11 @@ def audit(board_path, procurement_path):
             raise ValueError(f"duplicate PCB reference: {ref}")
         if ref is not None:
             footprints[ref] = footprint
+    return footprints
+
+
+def audit(board_path, procurement_path):
+    footprints = _footprints(board_path)
     rows = []
     seen = set()
     with Path(procurement_path).open(encoding="utf-8-sig", newline="") as handle:
@@ -103,8 +132,10 @@ def audit(board_path, procurement_path):
                 raise ValueError(f"empty or duplicate procurement reference: {ref}")
             seen.add(ref)
             footprint = footprints.get(ref)
-            if footprint is None:
+            if ref not in footprints:
                 result = {"status": "fail", "issues": ["procurement reference missing from PCB"]}
+            elif footprint is None:
+                result = {"status": "incomplete", "issues": ["missing native footprint geometry"]}
             else:
                 result = check_footprint(row["Package"], footprint,
                                          row.get("Pitch mm") or None)
