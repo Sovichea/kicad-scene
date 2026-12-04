@@ -37,6 +37,23 @@ def _mm(value) -> float:
     return round(float(value), 6)
 
 
+def _int(value, default: int = -1) -> int:
+    try:
+        return int(float(value))
+    except (TypeError, ValueError):
+        return default
+
+
+def _node_int(node, name: str, default: int = -1) -> int:
+    values = sexpr.floats(node, name)
+    return _int(values[0], default) if values else default
+
+
+def _node_optional_mm(node, name: str, default: float | None = None) -> float | None:
+    values = sexpr.floats(node, name)
+    return _mm(values[0]) if values else default
+
+
 def _point(values, index=0) -> tuple[float, float] | None:
     if len(values) < index + 2:
         return None
@@ -168,6 +185,9 @@ class Pad:
     pintype: str = ""
     drill_offset: tuple[float, float] = (0.0, 0.0)
     mask_margin: float | None = None
+    zone_connect: int = -1
+    thermal_gap: float | None = None
+    thermal_bridge_width: float | None = None
 
     @property
     def terminal(self) -> bool:
@@ -209,9 +229,12 @@ class Zone:
     keepout: dict[str, str] = field(default_factory=dict)
     priority: int = 0
     connect_pads: str = ""
+    pad_connection: int = 2
     connect_clearance: float = 0.0
     thermal_gap: float = 0.0
     thermal_bridge: float = 0.0
+    island_removal_mode: int = 0
+    island_removal_area_threshold: float = 0.0
     min_thickness: float = 0.0
     status: str = "exact"
     name: str = ""
@@ -287,6 +310,9 @@ class Board:
     unsupported: list[str] = field(default_factory=list)
     approximations: list[str] = field(default_factory=list)
     rules: dict = field(default_factory=dict)
+    stackup: list[dict] = field(default_factory=list)
+    thickness_mm: float = 0.0
+    material: str = ""
 
     def copper_objects(self) -> list[CopperObject]:
         return [item for item in self.copper if item.geometry is not None]
@@ -302,10 +328,11 @@ def _pad_shape(node, center, angle, pad_type, shape, size, statuses) -> BaseGeom
             statuses.append("noncircular circle pad")
         return Point(center).buffer(width / 2, quad_segs=64)
     if shape == "oval":
-        radius = min(width, height) / 2
-        return _rounded(center, width, height, radius, angle, statuses)
+        return _oval(center, width, height, angle, statuses)
     if shape == "roundrect":
         radius = min(width, height) * float(sexpr.value(node, "roundrect_rratio", 0.0))
+        if radius >= min(width, height) / 2 - TOL:
+            return _oval(center, width, height, angle, statuses)
         return _rounded(center, width, height, radius, angle, statuses)
     if shape == "rect":
         return _rect_from_size(center, width, height, angle)
@@ -349,6 +376,23 @@ def _rect_from_size(center, width, height, angle) -> BaseGeometry | None:
     return _polygon([(center[0] + x, center[1] + y) for x, y in rotated])
 
 
+def _oval(center, width, height, angle, statuses) -> BaseGeometry | None:
+    radius = min(width, height) / 2
+    if radius <= TOL:
+        return _rect_from_size(center, width, height, angle)
+    from shapely.affinity import rotate as affinity_rotate, translate as affinity_translate
+    if width >= height:
+        half = (width - height) / 2
+        axis = LineString([(-half, 0), (half, 0)])
+    else:
+        half = (height - width) / 2
+        axis = LineString([(0, -half), (0, half)])
+    shape = axis.buffer(radius, quad_segs=32, cap_style=1)
+    result = affinity_translate(affinity_rotate(shape, angle, origin=(0, 0)), center[0], center[1])
+    statuses.append("oval pad uses a bounded polygon approximation")
+    return _safe(result)
+
+
 def _rounded(center, width, height, radius, angle, statuses) -> BaseGeometry | None:
     radius = max(0.0, min(radius, width / 2, height / 2))
     if radius <= TOL:
@@ -386,8 +430,8 @@ def _graphic_geometry(node, origin, angle, statuses) -> BaseGeometry | None:
 def _text_geometry(anchor, text, angle, size, statuses) -> BaseGeometry | None:
     if size <= 0:
         return None
-    width = max(size * 0.55 * max(1, len(text)), size)
-    height = size
+    width = max(size * 1.0 * max(1, len(text)), size)
+    height = size * 1.5
     from shapely.affinity import rotate as affinity_rotate, translate as affinity_translate
     geometry = shapely_box(-width / 2, -height / 2, width / 2, height / 2)
     statuses.append("silkscreen text uses an approximate bounding geometry")
@@ -425,7 +469,8 @@ def _silk_item(node, part, origin, angle, layer, index) -> SilkItem | None:
                     geometry, width, "", 0.0, 0.0, part, "bounded" if statuses else "exact")
 
 
-def _pad_from_kicad(node, part, origin, angle, layers, nets, statuses, unsupported) -> Pad | None:
+def _pad_from_kicad(node, part, origin, angle, layers, nets, statuses, unsupported,
+                    footprint_defaults=None) -> Pad | None:
     number = str(node[1]) if len(node) > 1 else ""
     pad_type = str(node[2]) if len(node) > 2 else ""
     shape = str(node[3]) if len(node) > 3 else ""
@@ -486,6 +531,12 @@ def _pad_from_kicad(node, part, origin, angle, layers, nets, statuses, unsupport
     net = pcb._net_name(node, nets)
     raw_mask = sexpr.floats(node, "solder_mask_margin")
     mask_margin = _mm(raw_mask[0]) if raw_mask else None
+    defaults = footprint_defaults or {}
+    zone_connect = _node_int(node, "zone_connect", defaults.get("zone_connect", -1))
+    thermal_gap = _node_optional_mm(node, "thermal_gap", defaults.get("thermal_gap"))
+    thermal_bridge = _node_optional_mm(
+        node, "thermal_bridge_width", defaults.get("thermal_bridge_width")
+    )
     return Pad(
         id=f"{part}:{number}:{sexpr.value(node, 'uuid', '')}",
         part=part,
@@ -507,6 +558,9 @@ def _pad_from_kicad(node, part, origin, angle, layers, nets, statuses, unsupport
         pintype=str(sexpr.value(node, "pintype", "")),
         drill_offset=offset,
         mask_margin=mask_margin,
+        zone_connect=zone_connect,
+        thermal_gap=thermal_gap,
+        thermal_bridge_width=thermal_bridge,
     )
 
 
@@ -545,6 +599,12 @@ def _from_pcb_geometry(data: dict, path: Path) -> Board:
             angle=0.0,
             size=_shape_size(entry.get("shape", {})),
             status=shape_status,
+            zone_connect=_int(entry.get("zone_connect"), -1),
+            thermal_gap=_mm(entry["thermal_gap"]) if entry.get("thermal_gap") is not None else None,
+            thermal_bridge_width=(
+                _mm(entry["thermal_bridge_width"])
+                if entry.get("thermal_bridge_width") is not None else None
+            ),
         ))
         pad = pads[-1]
         if pad.geometry is not None and pad.pad_type != "np_thru_hole":
@@ -582,13 +642,44 @@ def _from_pcb_geometry(data: dict, path: Path) -> Board:
     for index, entry in enumerate(data.get("regions", [])):
         shape, status = _shape_geometry(entry.get("shape", {}))
         layer = str(entry.get("layer", ""))
+        zone_id = str(entry.get("id", f"zone{index}"))
+        fill_entries = entry.get("fills")
+        zone_fills = []
+        zone_fill_layers = []
+        if isinstance(fill_entries, list) and fill_entries:
+            for fill_entry in fill_entries:
+                fill_shape, fill_status = _shape_geometry(fill_entry.get("shape", {}))
+                fill_layer = str(fill_entry.get("layer", layer))
+                if fill_shape is not None:
+                    zone_fills.append(fill_shape)
+                    zone_fill_layers.append(fill_layer)
+                if fill_status == "unsupported":
+                    status = "unsupported"
+        elif entry.get("fill_status") not in ("unfilled", "missing"):
+            if shape is not None:
+                zone_fills.append(shape)
+                zone_fill_layers.append(layer)
+        final_status = str(entry.get("fill_status", status))
         zones.append(Zone(
-            str(entry.get("id", f"zone{index}")), entry.get("net"), (layer,), shape,
-            fills=[shape] if shape else [], fill_layers=[layer] if shape else [],
-            status=status,
+            zone_id, entry.get("net"), (layer,), shape,
+            fills=zone_fills, fill_layers=zone_fill_layers,
+            priority=_int(entry.get("priority"), 0),
+            connect_pads=str(entry.get("connect_pads", "")),
+            pad_connection=_int(entry.get("pad_connection"), 2),
+            connect_clearance=_mm(entry.get("connect_clearance", 0.0)),
+            thermal_gap=_mm(entry.get("thermal_gap", 0.0)),
+            thermal_bridge=_mm(entry.get("thermal_bridge_width", 0.0)),
+            island_removal_mode=_int(entry.get("island_removal_mode"), 0),
+            island_removal_area_threshold=_mm(entry.get("island_removal_area_threshold", 0.0)),
+            min_thickness=_mm(entry.get("min_thickness", 0.0)),
+            status=final_status,
+            name=str(entry.get("name", "")),
         ))
-        if shape is not None:
-            fills.append(CopperObject(str(entry.get("id", f"zone{index}")), "zone", entry.get("net"), (layer,), shape, status=status))
+        for fill_index, fill_shape in enumerate(zone_fills):
+            fills.append(CopperObject(
+                f"{zone_id}:fill:{fill_index}", "zone", entry.get("net"),
+                (zone_fill_layers[fill_index],), fill_shape, status=final_status,
+            ))
     known_layers = set(layers)
     for index, entry in enumerate(data.get("keepouts", [])):
         if not isinstance(entry, dict):
@@ -628,6 +719,9 @@ def _from_pcb_geometry(data: dict, path: Path) -> Board:
         net_ties=[],
         approximations=[outline_status] if outline_status != "exact" else [],
         rules=dict(data.get("rules", {})) if isinstance(data.get("rules", {}), dict) else {},
+        stackup=list(data.get("stackup", [])) if isinstance(data.get("stackup", []), list) else [],
+        thickness_mm=_mm(data.get("thickness_mm", 0.0)),
+        material=str(data.get("material", "")),
     )
 
 
@@ -678,6 +772,11 @@ def _from_kicad(tree: list, path: Path) -> Board:
                 value = pcb._property(node, "Value")
                 library = str(node[1]) if len(node) > 1 else ""
                 attrs = [str(entry) for attr in sexpr.child_all(node, "attr") for entry in attr[1:]]
+                footprint_defaults = {
+                    "zone_connect": _node_int(node, "zone_connect", -1),
+                    "thermal_gap": _node_optional_mm(node, "thermal_gap"),
+                    "thermal_bridge_width": _node_optional_mm(node, "thermal_bridge_width"),
+                }
                 groups = []
                 tie_node = sexpr.child(node, "net_tie_pad_groups")
                 if tie_node is not None:
@@ -698,12 +797,18 @@ def _from_kicad(tree: list, path: Path) -> Board:
                     "attrs": attrs,
                     "dnp": sexpr.flag(node, "dnp"),
                     "on_board": not any("exclude_from_board" in value.casefold() for value in attrs),
+                    "zone_connect": footprint_defaults["zone_connect"],
+                    "thermal_gap": footprint_defaults["thermal_gap"],
+                    "thermal_bridge_width": footprint_defaults["thermal_bridge_width"],
                 })
                 for child in node[1:]:
                     if not isinstance(child, list) or not child:
                         continue
                     if child[0] == "pad":
-                        pad = _pad_from_kicad(child, reference, origin, angle, copper_layers, nets, approximations, unsupported)
+                        pad = _pad_from_kicad(
+                            child, reference, origin, angle, copper_layers, nets,
+                            approximations, unsupported, footprint_defaults,
+                        )
                         if pad is not None:
                             pads.append(pad)
                             if pad.status == "bounded":
@@ -729,12 +834,30 @@ def _from_kicad(tree: list, path: Path) -> Board:
                             item = _silk_item(child, reference, origin, angle, layer, len(silk))
                             if item is not None:
                                 silk.append(item)
+                        elif layer.endswith(COPPER_SUFFIX):
+                            item = _silk_item(child, reference, origin, angle, layer, len(silk))
+                            if item is not None and item.geometry is not None:
+                                copper.append(CopperObject(
+                                    f"{reference}:coppertext:{sexpr.value(child, 'uuid', '')}",
+                                    "copper_graphic", None, (layer,), item.geometry,
+                                    part=reference, status="bounded",
+                                ))
+                                approximations.append(f"{reference}: copper text uses an approximate bounding geometry")
                     elif child[0] == "fp_text":
                         layer = str(sexpr.value(child, "layer", ""))
                         if layer in ("F.SilkS", "B.SilkS"):
                             item = _silk_item(child, reference, origin, angle, layer, len(silk))
                             if item is not None:
                                 silk.append(item)
+                        elif layer.endswith(COPPER_SUFFIX):
+                            item = _silk_item(child, reference, origin, angle, layer, len(silk))
+                            if item is not None and item.geometry is not None:
+                                copper.append(CopperObject(
+                                    f"{reference}:coppertext:{sexpr.value(child, 'uuid', '')}",
+                                    "copper_graphic", None, (layer,), item.geometry,
+                                    part=reference, status="bounded",
+                                ))
+                                approximations.append(f"{reference}: copper text uses an approximate bounding geometry")
             elif tag in ("segment", "arc"):
                 start = sexpr.floats(node, "start")
                 end = sexpr.floats(node, "end")
@@ -806,6 +929,15 @@ def _from_kicad(tree: list, path: Path) -> Board:
                     item = _silk_item(node, None, (0, 0), 0.0, layer, len(silk))
                     if item is not None:
                         silk.append(item)
+                elif layer.endswith(COPPER_SUFFIX):
+                    item = _silk_item(node, None, (0, 0), 0.0, layer, len(silk))
+                    if item is not None and item.geometry is not None:
+                        copper.append(CopperObject(
+                            f"board:coppertext:{sexpr.value(node, 'uuid', '')}",
+                            "copper_graphic", None, (layer,), item.geometry,
+                            status="bounded",
+                        ))
+                        approximations.append("copper text uses an approximate bounding geometry")
         except Exception as error:
             unsupported.append(f"{tag}: {error}")
 
@@ -817,6 +949,14 @@ def _from_kicad(tree: list, path: Path) -> Board:
     }))
     outline, outline_closed = _outline_geometry(outline_segments, approximations, unsupported)
     rules = {}
+    stackup = []
+    material = ""
+    thickness = 0.0
+    general = sexpr.child(tree, "general")
+    if general is not None:
+        general_thickness = sexpr.floats(general, "thickness")
+        if general_thickness:
+            thickness = _mm(general_thickness[0])
     setup = sexpr.child(tree, "setup")
     if setup is not None:
         mask_margin = sexpr.floats(setup, "pad_to_mask_clearance")
@@ -824,6 +964,25 @@ def _from_kicad(tree: list, path: Path) -> Board:
             rules["pad_to_mask_clearance"] = _mm(mask_margin[0])
         bridges = sexpr.value(setup, "allow_soldermask_bridges_in_footprints", "")
         rules["allow_soldermask_bridges_in_footprints"] = str(bridges).lower() in ("yes", "true")
+        stack_node = sexpr.child(setup, "stackup")
+        if stack_node is not None:
+            for entry in sexpr.child_all(stack_node, "layer"):
+                if len(entry) < 2:
+                    continue
+                layer_name = str(entry[1])
+                layer_type = str(sexpr.value(entry, "type", ""))
+                layer_thickness = sexpr.floats(entry, "thickness")
+                layer_material = str(sexpr.value(entry, "material", ""))
+                stackup.append({
+                    "name": layer_name,
+                    "type": layer_type,
+                    "thickness_mm": _mm(layer_thickness[0]) if layer_thickness else 0.0,
+                    "material": layer_material,
+                })
+                if layer_material and not material and "copper" not in layer_type.casefold():
+                    material = layer_material
+            if not thickness and stackup:
+                thickness = round(sum(item["thickness_mm"] for item in stackup), 6)
     # Net-tie groups bridge pads even when their copper is not geometrically
     # contiguous in the file; this is the documented KiCad footprint contract.
     for tie in net_ties:
@@ -851,6 +1010,9 @@ def _from_kicad(tree: list, path: Path) -> Board:
         unsupported=unsupported,
         approximations=list(dict.fromkeys(approximations)),
         rules=rules,
+        stackup=stackup,
+        thickness_mm=thickness,
+        material=material,
     )
 
 
@@ -944,6 +1106,11 @@ def _zone_from_kicad(node, nets, layers, unsupported, approximations) -> Zone | 
         for entry in connect[1:]:
             if isinstance(entry, list) and entry and entry[0] == "clearance" and len(entry) > 1:
                 connect_clearance = _mm(entry[1])
+    pad_connection = {
+        "no": 0, "thermal": 1, "yes": 2, "solid": 2, "thru_hole_only": 3,
+    }.get(connect_mode.lower(), 1)
+    island_mode = _node_int(fill, "island_removal_mode", 0) if fill is not None else 0
+    island_threshold = _node_optional_mm(fill, "island_removal_area_threshold", 0.0) if fill is not None else 0.0
     return Zone(
         id=str(sexpr.value(node, "uuid", "")),
         net=net,
@@ -952,11 +1119,14 @@ def _zone_from_kicad(node, nets, layers, unsupported, approximations) -> Zone | 
         fills=fills,
         fill_layers=fill_layers,
         keepout=restrictions,
-        priority=int(sexpr.value(node, "priority", 0)),
+        priority=_node_int(node, "priority", 0),
         connect_pads=connect_mode,
+        pad_connection=pad_connection,
         connect_clearance=connect_clearance,
         thermal_gap=_mm(sexpr.value(fill, "thermal_gap", 0.0)) if fill is not None else 0.0,
         thermal_bridge=_mm(sexpr.value(fill, "thermal_bridge_width", 0.0)) if fill is not None else 0.0,
+        island_removal_mode=island_mode,
+        island_removal_area_threshold=island_threshold or 0.0,
         min_thickness=_mm(sexpr.value(node, "min_thickness", 0.0)),
         status="stored_fill" if fills else "unfilled",
         name=str(sexpr.value(node, "name", "")),

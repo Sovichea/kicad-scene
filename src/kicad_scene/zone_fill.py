@@ -1,23 +1,77 @@
 """Deterministic rigid-PCB zone filling for stored outlines.
 
 The filler clips each zone to the board, subtracts foreign copper, holes,
-keepouts and edge clearance, connects same-net copper solidly, and removes
-islands that do not reach the zone net. Thermal spokes and zone priority are
-explicit limitations; stored fills remain the default DRC input.
+keepouts and edge clearance, applies same-net solid or thermal connections,
+resolves overlapping zones by priority and removes islands according to the
+zone policy.  Generated fills are verified before they are accepted.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from hashlib import sha256
+import json
+import math
 
-from shapely.geometry import GeometryCollection, MultiPolygon, Polygon
+from shapely.geometry import GeometryCollection, LineString, MultiPolygon, Polygon
 from shapely.ops import unary_union
+from shapely.strtree import STRtree
 
 from . import constraints, pcb_model
 
-SCHEMA = "kicad-scene-zone-fill/1"
-ALGORITHM = "solid-clearance/1"
+SCHEMA = "kicad-scene-zone-fill/2"
+ALGORITHM = "thermal-priority-width/2"
 TOL = 1e-6
 GUARD = 1e-3
+SLIT_MM = 0.25
+
+# Zone and pad connection modes follow KiCad's native enum.
+CONNECTION_NONE = 0
+CONNECTION_THERMAL = 1
+CONNECTION_FULL = 2
+CONNECTION_THT_THERMAL = 3
+CONNECTION_INHERITED = -1
+
+
+@dataclass(slots=True)
+class PadConnection:
+    pad_id: str
+    mode: str
+    gap: float
+    spoke_width: float
+    spokes: int = 0
+    status: str = "ok"
+    reason: str = ""
+
+    def to_dict(self) -> dict:
+        return {
+            "pad": self.pad_id,
+            "mode": self.mode,
+            "gap_mm": round(self.gap, 6),
+            "spoke_width_mm": round(self.spoke_width, 6),
+            "spokes": self.spokes,
+            "status": self.status,
+            "reason": self.reason,
+        }
+
+
+@dataclass(slots=True)
+class FillFinding:
+    rule: str
+    severity: str
+    message: str
+    zone: str = ""
+    layer: str = ""
+    pad: str = ""
+
+    def to_dict(self) -> dict:
+        return {
+            "rule": self.rule,
+            "severity": self.severity,
+            "message": self.message,
+            "zone": self.zone,
+            "layer": self.layer,
+            "pad": self.pad,
+        }
 
 
 @dataclass(slots=True)
@@ -26,10 +80,18 @@ class FillReport:
     unsupported: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     comparisons: list[dict] = field(default_factory=list)
+    connections: list[PadConnection] = field(default_factory=list)
+    findings: list[FillFinding] = field(default_factory=list)
+    fingerprint: str = ""
+    priority_order: list[dict] = field(default_factory=list)
 
     @property
     def status(self) -> str:
-        return "incomplete" if self.unsupported else "complete"
+        if self.unsupported:
+            return "incomplete"
+        if any(finding.severity == "error" for finding in self.findings):
+            return "violations"
+        return "complete"
 
     def to_dict(self) -> dict:
         polygons = sum(len(_polygons(geometry)) for layers in self.fills.values()
@@ -38,8 +100,12 @@ class FillReport:
             "schema": SCHEMA,
             "algorithm": ALGORITHM,
             "status": self.status,
-            "thermal": "solid",
+            "fingerprint": self.fingerprint,
+            "thermal": "pad-specific",
             "generated_polygons": polygons,
+            "priority_order": self.priority_order,
+            "connections": [item.to_dict() for item in self.connections],
+            "findings": [item.to_dict() for item in self.findings],
             "unsupported": list(dict.fromkeys(self.unsupported)),
             "notes": list(dict.fromkeys(self.notes)),
             "comparisons": self.comparisons,
@@ -103,14 +169,48 @@ def _hole_clearance(resolver, zone, other_net, unsupported):
     return effective.value
 
 
-def _same_net_copper(board, zone, layer):
-    return [
-        item.geometry for item in board.copper_objects()
-        if item.kind != "zone" and layer in item.layers and item.net == zone.net
-    ]
+def _minimum_width(resolver, zone, layer, unsupported):
+    track = resolver.minimum("track_width", layer=layer, net=zone.net)
+    if track is None:
+        unsupported.append(f"zone {zone.name or zone.id} has no track-width rule for {layer}")
+        return 0.0
+    return track.value
+
+
+def _connection_mode(zone, pad, layer):
+    if pad.net != zone.net or layer not in pad.layers or pad.pad_type == "np_thru_hole":
+        return CONNECTION_NONE
+    mode = pad.zone_connect
+    if mode == CONNECTION_INHERITED:
+        mode = zone.pad_connection
+    if mode == CONNECTION_THT_THERMAL:
+        return CONNECTION_THERMAL if pad.plated else CONNECTION_NONE
+    return mode if mode in (0, 1, 2) else CONNECTION_FULL
+
+
+def _zone_connection_settings(zone, pad, resolver, layer, unsupported):
+    gap = pad.thermal_gap if pad.thermal_gap is not None else zone.thermal_gap
+    if not gap:
+        gap = zone.connect_clearance or 0.2
+    width = pad.thermal_bridge_width if pad.thermal_bridge_width is not None else zone.thermal_bridge
+    width = width or max(zone.min_thickness, 0.2)
+    width = max(width, zone.min_thickness, _minimum_width(resolver, zone, layer, unsupported))
+    return gap + GUARD, width
+
+
+def _spoke_geometry(pad, width, angle, reach):
+    direction = (round(math.cos(math.radians(angle)), 9),
+                 round(math.sin(math.radians(angle)), 9))
+    center = pad.at
+    line = LineString([
+        (center[0], center[1]),
+        (center[0] + direction[0] * reach, center[1] + direction[1] * reach),
+    ])
+    return line.buffer(width / 2, cap_style=1, join_style=1)
 
 
 def _zone_obstacles(board, zone, layer, resolver, unsupported):
+    """Foreign copper, holes, keepouts and board-edge obstacles."""
     obstacles = []
     pad_by_id = {pad.id: pad for pad in board.pads}
     via_by_id = {via.id: via for via in board.vias}
@@ -123,7 +223,7 @@ def _zone_obstacles(board, zone, layer, resolver, unsupported):
             resolver, zone, item.net, layer, unsupported, item.kind,
             _pad_type(getattr(item, "pad_type", "")) if item.kind == "pad" else "",
         )
-        if item.kind == "pad" and zone.connect_clearance > 0:
+        if zone.connect_clearance > 0:
             clearance = max(clearance, zone.connect_clearance)
         obstacles.append(item.geometry.buffer(clearance + GUARD))
     for hole in board.holes:
@@ -131,7 +231,9 @@ def _zone_obstacles(board, zone, layer, resolver, unsupported):
         owner_net = getattr(owner, "net", None)
         if owner is not None and owner_net == zone.net and hole.plated:
             continue
-        obstacles.append(hole.geometry.buffer(_hole_clearance(resolver, zone, owner_net, unsupported) + GUARD))
+        obstacles.append(hole.geometry.buffer(
+            _hole_clearance(resolver, zone, owner_net, unsupported) + GUARD
+        ))
     for keepout in board.zones:
         if not keepout.is_keepout or keepout.outline is None:
             continue
@@ -140,42 +242,167 @@ def _zone_obstacles(board, zone, layer, resolver, unsupported):
         if (keepout.keepout or {}).get("copperpour") != "not_allowed":
             continue
         obstacles.append(keepout.outline)
-    for other in board.zones:
-        if other is zone or other.is_keepout or other.outline is None or layer not in other.layers:
-            continue
-        if other.net == zone.net:
-            continue
-        if zone.outline is not None and zone.outline.intersects(other.outline):
-            unsupported.append(
-                f"zones {zone.name or zone.id} and {other.name or other.id} overlap on {layer}; "
-                "the fill is conservative"
-            )
-            obstacles.append(other.outline.buffer(
-                _clearance(resolver, zone, other.net, layer, unsupported, "zone") + GUARD
-            ))
     return obstacles
+
+
+def _connect_none(board, zone, pad, layer, resolver, unsupported, fill_geometry, obstacles):
+    """Subtract a disconnected pad and its clearance from the fill."""
+    clearance = zone.connect_clearance
+    if clearance <= 0:
+        clearance = _clearance(
+            resolver, zone, pad.net, layer, unsupported, "pad", _pad_type(pad.pad_type)
+        )
+    return fill_geometry.difference(pad.geometry.buffer(clearance + GUARD))
+
+
+def _connect_thermal(board, zone, pad, layer, resolver, unsupported, fill_geometry, region, obstacles):
+    gap, width = _zone_connection_settings(zone, pad, resolver, layer, unsupported)
+    fill_geometry = fill_geometry.difference(pad.geometry.buffer(gap + GUARD))
+    reach = max(pad.size or (0.0, 0.0)) / 2 + gap + width
+    if reach <= 0:
+        extent = max(
+            pad.geometry.bounds[2] - pad.geometry.bounds[0],
+            pad.geometry.bounds[3] - pad.geometry.bounds[1],
+        )
+        reach = extent / 2 + gap + width
+    accepted = []
+    obstacle_union = _union(obstacles)
+    for offset in (0, 90, 180, 270):
+        angle = pad.angle + offset
+        spoke = _spoke_geometry(pad, width, angle, reach)
+        candidate = spoke.intersection(region)
+        if obstacle_union is not None:
+            candidate = candidate.difference(obstacle_union)
+        if candidate.is_empty:
+            continue
+        if not candidate.buffer(TOL).intersects(pad.geometry):
+            continue
+        if not candidate.buffer(TOL).intersects(fill_geometry):
+            continue
+        accepted.append(candidate)
+    result = _union([fill_geometry, *accepted])
+    return (result if result is not None else fill_geometry), accepted, gap, width
+
+
+def _connect_solid(fill_geometry, pad):
+    return fill_geometry
+
+
+def _island_filter(board, zone, layer, geometry, report):
+    polygons = _polygons(geometry)
+    if not polygons:
+        return geometry
+    mode = zone.island_removal_mode if zone.island_removal_mode in (0, 1, 2) else 0
+    same_net = _union([
+        item.geometry for item in board.copper_objects()
+        if item.kind != "zone" and layer in item.layers and item.net == zone.net
+    ])
+    kept = []
+    for polygon in polygons:
+        connected = same_net is not None and polygon.buffer(TOL).intersects(same_net)
+        if mode == 1:
+            kept.append(polygon)
+        elif mode == 2:
+            threshold = zone.island_removal_area_threshold
+            if connected or threshold <= 0 or polygon.area >= threshold:
+                kept.append(polygon)
+            else:
+                report.notes.append(
+                    f"zone {zone.name or zone.id} removed an unconnected island of "
+                    f"{polygon.area:.3f} mm2 below the {threshold:.3f} mm2 threshold"
+                )
+        elif connected:
+            kept.append(polygon)
+        else:
+            report.notes.append(
+                f"zone {zone.name or zone.id} removed an unconnected island on {layer}"
+            )
+    return _union(kept)
+
+
+def _apply_minimum_width(geometry, width, report, zone, layer):
+    if width <= TOL:
+        return geometry
+    opened = geometry.buffer(-width / 2, join_style=1).buffer(width / 2, join_style=1)
+    if opened.is_empty:
+        report.findings.append(FillFinding(
+            "ZONE-MIN-WIDTH", "error",
+            f"minimum width {width:.3f} mm removes the entire fill",
+            zone=zone.name or zone.id, layer=layer,
+        ))
+        return geometry
+    return opened
+
+
+def fingerprint(board, resolver) -> str:
+    def geom(value):
+        return value.wkb_hex if value is not None else ""
+
+    payload = {
+        "algorithm": ALGORITHM,
+        "layers": list(board.copper_layers),
+        "outline": geom(board.outline),
+        "zones": [
+            {
+                "id": zone.id, "net": zone.net, "layers": list(zone.layers),
+                "outline": geom(zone.outline), "priority": zone.priority,
+                "pad_connection": zone.pad_connection,
+                "connect_clearance": zone.connect_clearance,
+                "thermal_gap": zone.thermal_gap,
+                "thermal_bridge": zone.thermal_bridge,
+                "island_removal_mode": zone.island_removal_mode,
+                "island_removal_area_threshold": zone.island_removal_area_threshold,
+                "min_thickness": zone.min_thickness,
+            }
+            for zone in sorted(board.zones, key=lambda item: item.id)
+            if not zone.is_keepout
+        ],
+        "copper": [
+            [item.id, item.kind, item.net, list(item.layers), geom(item.geometry)]
+            for item in sorted(board.copper_objects(), key=lambda item: item.id)
+            if item.kind != "zone"
+        ],
+        "holes": [[hole.id, geom(hole.geometry)] for hole in sorted(board.holes, key=lambda item: item.id)],
+        "pads": [[pad.id, pad.zone_connect, pad.thermal_gap, pad.thermal_bridge_width]
+                 for pad in sorted(board.pads, key=lambda item: item.id)],
+        "rules": [
+            [str(rule.get("name", "")), str(rule.get("kind", "")), rule.get("min"),
+             rule.get("max"), str(rule.get("layer", "")), str(rule.get("condition", "")),
+             str(rule.get("source", ""))]
+            for rule in resolver.rules
+        ],
+        "board_rules": resolver.board_rules,
+        "project": resolver.project_path.name if resolver.project_path else "",
+        "manufacturer": resolver.profile.get("id") if resolver.profile else "",
+        "dataset_version": resolver.profile.get("dataset_version") if resolver.profile else "",
+        "stackup": resolver.stackup.get("id") if resolver.stackup else "",
+    }
+    return sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()
 
 
 def fill(board: pcb_model.Board, resolver: constraints.ConstraintResolver, *,
          remove_islands: bool = True) -> FillReport:
     report = FillReport()
-    report.notes.append("same-net copper is connected solidly; thermal spokes are not generated")
-    if any(zone.min_thickness > 0 for zone in board.zones if not zone.is_keepout):
-        report.notes.append("zone minimum thickness is not applied")
+    report.fingerprint = fingerprint(board, resolver)
+    if not remove_islands:
+        report.notes.append("island removal disabled by the caller")
+    zones_by_layer = {}
     for zone in board.zones:
         if zone.is_keepout:
             continue
-        if zone.outline is None:
-            report.unsupported.append(f"zone {zone.name or zone.id} has no valid outline")
-            continue
-        if zone.connect_pads.lower().startswith("no"):
-            report.unsupported.append(
-                f"zone {zone.name or zone.id} uses connect_pads {zone.connect_pads!r}; "
-                "only connected fills are supported"
-            )
-            continue
-        layers = zone.layers or board.copper_layers
-        for layer in layers:
+        for layer in zone.layers or board.copper_layers:
+            zones_by_layer.setdefault(layer, []).append(zone)
+    for layer in sorted(zones_by_layer):
+        ordered = sorted(zones_by_layer[layer], key=lambda item: (-item.priority, item.id))
+        report.priority_order.extend(
+            {"layer": layer, "zone": zone.name or zone.id, "priority": zone.priority}
+            for zone in ordered
+        )
+        higher = []
+        for zone in ordered:
+            if zone.outline is None:
+                report.unsupported.append(f"zone {zone.name or zone.id} has no valid outline")
+                continue
             region = zone.outline
             if board.outline is not None:
                 edge = resolver.minimum("edge_clearance", layer=layer, net=zone.net)
@@ -190,16 +417,213 @@ def fill(board: pcb_model.Board, resolver: constraints.ConstraintResolver, *,
             if region.is_empty:
                 report.fills.setdefault(zone.id, {})[layer] = region
                 continue
-            obstacles = _union(_zone_obstacles(board, zone, layer, resolver, report.unsupported))
-            filled = region.difference(obstacles) if obstacles is not None else region
+            obstacles = _zone_obstacles(board, zone, layer, resolver, report.unsupported)
+            for other_net, other_geometry in higher:
+                if other_net == zone.net:
+                    continue
+                obstacles.append(other_geometry.buffer(
+                    _clearance(resolver, zone, other_net, layer, report.unsupported, "zone") + GUARD
+                ))
+            obstacle_union = _union(obstacles)
+            filled = region.difference(obstacle_union) if obstacle_union is not None else region
+            same_net_higher = [geometry for net, geometry in higher if net == zone.net]
+            if same_net_higher:
+                filled = _union([filled, *same_net_higher])
+            pads = [
+                pad for pad in board.pads
+                if pad.geometry is not None and pad.net == zone.net and layer in pad.layers
+                and zone.outline.buffer(TOL).intersects(pad.geometry)
+            ]
+            for pad in pads:
+                mode = _connection_mode(zone, pad, layer)
+                if mode == CONNECTION_NONE:
+                    filled = _connect_none(
+                        board, zone, pad, layer, resolver, report.unsupported, filled,
+                        obstacle_union,
+                    )
+                    report.connections.append(PadConnection(
+                        pad.id, "none", 0.0, 0.0, status="ok"
+                    ))
+                elif mode == CONNECTION_THERMAL:
+                    filled, spokes, gap, width = _connect_thermal(
+                        board, zone, pad, layer, resolver, report.unsupported, filled,
+                        region, obstacles,
+                    )
+                    min_spokes = int(resolver.board_rules.get("min_resolved_spokes", 2) or 2)
+                    status = "ok" if len(spokes) >= min_spokes else "warning"
+                    reason = "" if status == "ok" else f"{len(spokes)} of {min_spokes} required spokes"
+                    if not spokes:
+                        status = "error"
+                        reason = "no thermal spoke reaches same-net fill"
+                        report.findings.append(FillFinding(
+                            "ZONE-THERMAL", "error",
+                            f"no thermal spoke could be formed for pad {pad.id}",
+                            zone=zone.name or zone.id, layer=layer, pad=pad.id,
+                        ))
+                    report.connections.append(PadConnection(
+                        pad.id, "thermal", gap, width, len(spokes), status, reason
+                    ))
+                else:
+                    if not filled.buffer(TOL).intersects(pad.geometry):
+                        report.findings.append(FillFinding(
+                            "ZONE-SOLID", "error",
+                            f"solid connection for pad {pad.id} does not touch the fill",
+                            zone=zone.name or zone.id, layer=layer, pad=pad.id,
+                        ))
+                    report.connections.append(PadConnection(
+                        pad.id, "solid", 0.0, 0.0, status="ok"
+                    ))
+            width = zone.min_thickness
+            if width > 0:
+                before = filled
+                filled = _apply_minimum_width(filled, width, report, zone, layer)
+                disconnected = []
+                for pad in pads:
+                    if _connection_mode(zone, pad, layer) == CONNECTION_NONE:
+                        continue
+                    if before.buffer(TOL).intersects(pad.geometry) and not filled.buffer(TOL).intersects(pad.geometry):
+                        disconnected.append(pad.id)
+                if disconnected:
+                    report.findings.append(FillFinding(
+                        "ZONE-MIN-WIDTH", "error",
+                        "minimum width would disconnect: " + ", ".join(disconnected),
+                        zone=zone.name or zone.id, layer=layer,
+                    ))
+                    filled = before
             if remove_islands:
-                same_net = _union(_same_net_copper(board, zone, layer))
-                if same_net is not None:
-                    islands = [part for part in _polygons(filled)
-                               if part.buffer(TOL).intersects(same_net)]
-                    filled = _union(islands)
+                before = filled
+                filled = _island_filter(board, zone, layer, filled, report)
+                for pad in pads:
+                    if _connection_mode(zone, pad, layer) == CONNECTION_NONE:
+                        continue
+                    if before.buffer(TOL).intersects(pad.geometry) and not filled.buffer(TOL).intersects(pad.geometry):
+                        report.findings.append(FillFinding(
+                            "ZONE-ISLAND", "error",
+                            f"island policy disconnects pad {pad.id}",
+                            zone=zone.name or zone.id, layer=layer, pad=pad.id,
+                        ))
             report.fills.setdefault(zone.id, {})[layer] = filled
+            higher.append((zone.net, filled))
+    verify(board, report, resolver)
     return report
+
+
+def verify(board: pcb_model.Board, report: FillReport,
+           resolver: constraints.ConstraintResolver) -> list[FillFinding]:
+    """Check validity, containment, clearance, keepouts, connections and priority."""
+    zone_by_id = {zone.id: zone for zone in board.zones}
+    for zone_id, layers in report.fills.items():
+        zone = zone_by_id.get(zone_id)
+        if zone is None:
+            continue
+        for layer, geometry in layers.items():
+            if geometry is None or geometry.is_empty:
+                continue
+            if not geometry.is_valid:
+                report.findings.append(FillFinding(
+                    "ZONE-VALIDITY", "error", "generated fill is not a valid polygon",
+                    zone=zone.name or zone.id, layer=layer,
+                ))
+            if board.outline is not None and not board.outline.buffer(TOL).covers(geometry):
+                report.findings.append(FillFinding(
+                    "ZONE-CONTAINMENT", "error", "generated fill leaves the board outline",
+                    zone=zone.name or zone.id, layer=layer,
+                ))
+            if zone.outline is not None and not zone.outline.buffer(TOL).covers(geometry):
+                report.findings.append(FillFinding(
+                    "ZONE-CONTAINMENT", "error", "generated fill leaves the zone outline",
+                    zone=zone.name or zone.id, layer=layer,
+                ))
+            for keepout in board.zones:
+                if not keepout.is_keepout or keepout.outline is None or layer not in keepout.layers:
+                    continue
+                if (keepout.keepout or {}).get("copperpour") == "not_allowed" and geometry.intersects(keepout.outline):
+                    report.findings.append(FillFinding(
+                        "ZONE-KEEPOUT", "error",
+                        f"generated fill enters keepout {keepout.name or keepout.id}",
+                        zone=zone.name or zone.id, layer=layer,
+                    ))
+            objects = [item for item in board.copper_objects()
+                       if item.kind != "zone" and layer in item.layers and item.net != zone.net]
+            if objects:
+                tree = STRtree([item.geometry for item in objects])
+                radius = max(resolver.maximum_known("clearance") + 0.01, 0.5)
+                for index in tree.query(geometry.buffer(radius), predicate="intersects"):
+                    item = objects[int(index)]
+                    required = _clearance(
+                        resolver, zone, item.net, layer, report.unsupported, item.kind,
+                        _pad_type(getattr(item, "pad_type", "")) if item.kind == "pad" else "",
+                    )
+                    distance = geometry.distance(item.geometry)
+                    if distance < required - TOL:
+                        report.findings.append(FillFinding(
+                            "ZONE-CLEARANCE", "error",
+                            f"fill to {item.kind} {item.id} is {distance:.3f} mm below {required:.3f} mm",
+                            zone=zone.name or zone.id, layer=layer,
+                        ))
+            if zone.min_thickness > TOL:
+                for polygon in _polygons(geometry):
+                    if polygon.area > TOL and polygon.buffer(-zone.min_thickness / 2, join_style=1).is_empty:
+                        report.findings.append(FillFinding(
+                            "ZONE-MIN-WIDTH", "error",
+                            f"island of {polygon.area:.3f} mm2 is narrower than {zone.min_thickness:.3f} mm",
+                            zone=zone.name or zone.id, layer=layer,
+                        ))
+    for zone_id, layers in report.fills.items():
+        zone = zone_by_id.get(zone_id)
+        if zone is None:
+            continue
+        for layer, geometry in layers.items():
+            for pad in board.pads:
+                if pad.geometry is None or pad.net != zone.net or layer not in pad.layers:
+                    continue
+                if not zone.outline or not zone.outline.buffer(TOL).intersects(pad.geometry):
+                    continue
+                mode = _connection_mode(zone, pad, layer)
+                connection = next((item for item in report.connections if item.pad_id == pad.id), None)
+                distance = geometry.distance(pad.geometry)
+                if mode == CONNECTION_NONE and distance < TOL:
+                    report.findings.append(FillFinding(
+                        "ZONE-CONNECTION", "error",
+                        f"disconnected pad {pad.id} touches the fill",
+                        zone=zone.name or zone.id, layer=layer, pad=pad.id,
+                    ))
+                elif mode in (CONNECTION_THERMAL, CONNECTION_FULL) and distance > TOL:
+                    report.findings.append(FillFinding(
+                        "ZONE-CONNECTION", "error",
+                        f"{'thermal' if mode == CONNECTION_THERMAL else 'solid'} pad {pad.id} "
+                        f"is {distance:.3f} mm from the fill",
+                        zone=zone.name or zone.id, layer=layer, pad=pad.id,
+                    ))
+                if mode == CONNECTION_THERMAL and connection is not None and connection.status != "ok":
+                    report.notes.append(f"thermal connection for {pad.id}: {connection.reason}")
+    # Priority: lower-priority fill must respect higher-priority copper.
+    ordered = {}
+    for zone in board.zones:
+        if zone.is_keepout:
+            continue
+        for layer in zone.layers:
+            ordered.setdefault(layer, []).append(zone)
+    for layer, zones in ordered.items():
+        zones = sorted(zones, key=lambda item: (-item.priority, item.id))
+        for index, zone in enumerate(zones):
+            geometry = report.fills.get(zone.id, {}).get(layer)
+            if geometry is None:
+                continue
+            for higher_zone in zones[:index]:
+                higher = report.fills.get(higher_zone.id, {}).get(layer)
+                if higher is None or higher_zone.net == zone.net:
+                    continue
+                required = _clearance(resolver, zone, higher_zone.net, layer, report.unsupported, "zone")
+                distance = geometry.distance(higher)
+                if distance < required - TOL:
+                    report.findings.append(FillFinding(
+                        "ZONE-PRIORITY", "error",
+                        f"lower-priority fill is {distance:.3f} mm from higher-priority "
+                        f"zone {higher_zone.name or higher_zone.id}, below {required:.3f} mm",
+                        zone=zone.name or zone.id, layer=layer,
+                    ))
+    return report.findings
 
 
 def compare(board: pcb_model.Board, report: FillReport) -> list[dict]:
@@ -251,3 +675,70 @@ def apply(board: pcb_model.Board, report: FillReport) -> None:
                 ))
         zone.status = "generated"
     board.copper = copper
+
+
+def _fracture(polygon: Polygon, slit: float = SLIT_MM) -> list[Polygon]:
+    """Split polygons with holes into simple rings using deterministic slits.
+
+    A cut that would split the copper into a new island is rejected and a
+    different exterior exit is tried.  This keeps the serialized board
+    electrically equivalent to the verified fill.
+    """
+    if not polygon.interiors:
+        return [polygon]
+    result = polygon
+    for _ in range(len(polygon.interiors) + 1):
+        parts = _polygons(result)
+        candidate = next((part for part in parts if part.interiors), None)
+        if candidate is None:
+            break
+        hole = Polygon(candidate.interiors[0])
+        center = hole.representative_point()
+        hole_point = hole.boundary.interpolate(hole.boundary.project(center))
+        exterior = candidate.exterior
+        perimeter = exterior.length
+        base = exterior.project(center)
+        chosen = None
+        for allow_split in (False, True):
+            for fraction in (0, 0.03, -0.03, 0.08, -0.08, 0.15, -0.15, 0.25, -0.25,
+                             0.35, -0.35, 0.5):
+                near = exterior.interpolate((base + fraction * perimeter) % perimeter)
+                dx, dy = near.x - hole_point.x, near.y - hole_point.y
+                length = max((dx * dx + dy * dy) ** 0.5, TOL)
+                ux, uy = dx / length, dy / length
+                start = (hole_point.x - ux * slit, hole_point.y - uy * slit)
+                end = (near.x + ux * slit, near.y + uy * slit)
+                cutter = LineString([start, end]).buffer(slit / 2, cap_style=2)
+                cut = candidate.difference(cutter)
+                if cut.is_empty:
+                    continue
+                if not allow_split and len(_polygons(cut)) != 1:
+                    continue
+                if len(getattr(cut, "interiors", ())) >= len(candidate.interiors):
+                    continue
+                chosen = cut
+                break
+            if chosen is not None:
+                break
+        if chosen is None:
+            raise ValueError("could not fracture a zone-fill hole without filling it")
+        others = [part for part in parts if part is not candidate]
+        result = _union([*others, chosen])
+    result_parts = [part for part in _polygons(result) if part.area > TOL]
+    if any(part.interiors for part in result_parts):
+        raise ValueError("zone-fill serialization left an un-fractured hole")
+    return result_parts
+
+
+def serialize_geometry(geometry, layer: str) -> list[dict]:
+    rows = []
+    for polygon in _polygons(geometry):
+        for simple in _fracture(polygon):
+            coordinates = list(simple.exterior.coords)
+            if len(coordinates) > 1 and coordinates[0] == coordinates[-1]:
+                coordinates.pop()
+            rows.append({
+                "layer": layer,
+                "points": [[round(x, 6), round(y, 6)] for x, y in coordinates],
+            })
+    return rows

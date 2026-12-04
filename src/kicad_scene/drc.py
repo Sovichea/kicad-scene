@@ -13,7 +13,7 @@ from pathlib import Path
 
 from shapely.strtree import STRtree
 
-from . import constraints, manufacturer, pcb_connectivity, pcb_model, project, project_config, zone_fill
+from . import constraints, fill_io, manufacturer, pcb_connectivity, pcb_model, project, project_config, zone_fill
 
 SCHEMA = "kicad-scene-drc/1"
 TOL = 1e-6
@@ -192,10 +192,10 @@ def _manufacturer(input_path, project_path, name, profile_id, stackup_id, datase
 
 def _zone_connect_clearance(board, first, second) -> float | None:
     zone_obj = None
-    if first.kind == "pad" and second.kind == "zone":
-        zone_obj = second
-    elif second.kind == "pad" and first.kind == "zone":
+    if first.kind == "zone":
         zone_obj = first
+    elif second.kind == "zone":
+        zone_obj = second
     if zone_obj is None:
         return None
     zone_id = zone_obj.id.rsplit(":fill:", 1)[0]
@@ -734,8 +734,6 @@ def _check_zones(board, builder):
             continue
         if not zone.fills:
             builder.unsupported_add(f"zone {zone.name or zone.id} has no stored fill; refill before verification")
-        elif zone.status == "stored_fill":
-            builder.not_run.add("zone fill freshness validation")
 
 
 def _required_coverage(board, resolver, builder):
@@ -775,7 +773,7 @@ def _required_coverage(board, resolver, builder):
 
 def check(input_path, *, board_path=None, manufacturer_name=None, profile_id=None,
           stackup_id=None, dataset_path=None, overrides=None,
-          refill_zones=False) -> dict:
+          refill_zones=False, require_current_zones=False) -> dict:
     board_file, project_path = _resolve(input_path, board_path)
     board = pcb_model.load(board_file)
     catalog, profile, stackup, selection = _manufacturer(
@@ -790,13 +788,42 @@ def check(input_path, *, board_path=None, manufacturer_name=None, profile_id=Non
         fill_report = zone_fill.fill(board, resolver)
         zone_fill.compare(board, fill_report)
         zone_fill.apply(board, fill_report)
+        freshness = {
+            "status": "generated",
+            "fingerprint": fill_report.fingerprint,
+            "evidence": None,
+        }
+    else:
+        freshness = fill_io.freshness(board, resolver, board_file)
     connectivity = pcb_connectivity.analyze(board)
+    compatibility = manufacturer.board_compatibility(
+        profile, stackup, board, resolver.board_rules
+    ) if profile is not None else None
     builder = _Builder()
     builder.unsupported.update(board.unsupported)
     builder.unsupported.update(connectivity.unsupported)
     builder.unsupported.update(resolver.unsupported)
+    if compatibility is not None:
+        builder.unsupported.update(compatibility["errors"])
+        builder.not_run.update(compatibility["unknown"])
+    active_zones = [zone for zone in board.zones if not zone.is_keepout]
+    if active_zones and freshness["status"] not in ("fresh", "generated"):
+        if require_current_zones:
+            builder.unsupported_add(
+                f"zone fill freshness is {freshness['status']}; refill or provide matching evidence"
+            )
+        else:
+            builder.not_run.add(f"zone fill freshness: {freshness['status']}")
     if fill_report is not None:
         builder.unsupported.update(fill_report.unsupported)
+        for finding in fill_report.findings:
+            builder.add(
+                "DRC-ZONE-FILL", finding.severity, finding.message,
+                [{"id": finding.pad or finding.zone, "kind": "zone",
+                  "zone": finding.zone, "layer": finding.layer, "pad": finding.pad}],
+                id_keys=[finding.rule, finding.zone, finding.layer, finding.pad, finding.message],
+                details={"zone_rule": finding.rule},
+            )
     _check_outline(board, builder)
     _check_connectivity(connectivity, builder)
     _check_tracks(board, resolver, builder)
@@ -821,10 +848,36 @@ def check(input_path, *, board_path=None, manufacturer_name=None, profile_id=Non
     # Conditions are parsed lazily during checks; capture unsupported ones
     # discovered after the initial resolver snapshot.
     builder.unsupported.update(resolver.unsupported)
+    suppressed = []
     for finding in builder.findings:
         key = SEVERITY_KEY.get(str(finding.get("rule")))
-        if key:
-            finding["severity"] = resolver.severity(key, finding["severity"])
+        constraint = finding.get("constraint") or {}
+        provenance = constraint.get("provenance", []) if isinstance(constraint, dict) else []
+        fabrication = any(
+            item.get("origin") == "manufacturer"
+            or "manufacturer profile" in str(item.get("source", ""))
+            or str(item.get("source", "")).endswith(".kicad_dru")
+            for item in provenance
+        )
+        if fabrication:
+            finding["category"] = "fabrication"
+            project_severity = resolver.severity(key, finding["severity"]) if key else "error"
+            finding["project_severity"] = project_severity
+            if project_severity == "ignore":
+                finding["suppressed_by_project_severity"] = True
+        elif finding["rule"] in ("DRC-SHORT", "DRC-OPEN"):
+            finding["category"] = "connectivity"
+        elif finding["rule"] == "DRC-ZONE-FILL":
+            finding["category"] = "zone_fill"
+        else:
+            finding["category"] = "electrical"
+            if key:
+                project_severity = resolver.severity(key, finding["severity"])
+                if project_severity == "ignore":
+                    finding["severity"] = "ignore"
+                    suppressed.append(finding)
+                    continue
+                finding["severity"] = project_severity
     findings = sorted(
         (item for item in builder.findings if item["severity"] != "ignore"),
         key=lambda item: (item["rule"], item["id"]),
@@ -844,6 +897,7 @@ def check(input_path, *, board_path=None, manufacturer_name=None, profile_id=Non
         "findings": len(findings),
         "errors": errors,
         "warnings": warnings,
+        "suppressed": len(suppressed),
         "unsupported": len(builder.unsupported),
     }
     status = "incomplete" if builder.unsupported else ("violations" if findings else "clean")
@@ -859,6 +913,7 @@ def check(input_path, *, board_path=None, manufacturer_name=None, profile_id=Non
         "constraints": resolver.describe(),
         "summary": summary,
         "findings": findings,
+        "suppressed": suppressed,
         "connectivity": {
             "summary": connectivity.to_dict()["summary"],
             "nets": connectivity.to_dict()["nets"],
@@ -871,6 +926,8 @@ def check(input_path, *, board_path=None, manufacturer_name=None, profile_id=Non
             "unsupported": sorted(builder.unsupported),
         },
         "zone_fill": fill_report.to_dict() if fill_report is not None else None,
+        "zone_freshness": freshness,
+        "manufacturer_compatibility": compatibility,
         "policy": "Standalone physical connectivity, copper, hole, edge and keepout checks. Unsupported rules are incomplete, not clean.",
     }
 
