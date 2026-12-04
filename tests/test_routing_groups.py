@@ -165,3 +165,25 @@ def test_group_board_policy_two_ground_planes():
     assert result["status"]=="accepted",result
     assert {r["layer"] for r in candidate["regions"]}=={"In1.Cu","In2.Cu"}
     assert len({r["id"] for r in candidate["regions"]})==len(candidate["regions"])
+
+
+def test_dense_group_explicit_access_anchors():
+    board,spec=fixture()
+    del spec["sections"]
+    # Neighboring land blocks the inflated trunk envelope at the pad row,
+    # while the actual individual traces can escape horizontally.
+    board["pads"].append({"id":"P0:neighbor","part":"P0","pin":"2","at":[2,4.25],
+                          "net":"GND","shape":rect([1.2,4.1,2.8,4.4]),"drill_mm":0,
+                          "plated":False,"layers":["F.Cu"]})
+    blocked,report=route_group(board,spec,load_kernel(prefer="python"))
+    assert report["status"]=="blocked",report
+    assert blocked==board
+    spec["access_points"]={"from":[4,5],"to":[16,5]}
+    routed,report=route_group(board,spec,load_kernel(prefer="python"))
+    assert report["status"]=="accepted",report
+    assert audit(routed)["joined_links"]==2
+    assert audit_group(routed,spec,report)["status"]=="accepted"
+    assert not audit(routed)["findings"]
+    spec["access_points"]["to"]=[21,5]
+    with pytest.raises(ValueError,match="invalid group access anchors"):
+        route_group(board,spec,load_kernel(prefer="python"))

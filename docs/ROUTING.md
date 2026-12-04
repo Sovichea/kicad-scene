@@ -367,3 +367,17 @@ layers. The previous single-layer string remains supported. Each plane
 is constructed independently with layer-specific IDs and copper cutouts;
 a layer cannot be assigned to two different plane nets. A separate
 power-plane net on an inner layer is not automatically treated as GND.
+
+### Dense endpoint access anchors
+
+The conservative corridor envelope may be blocked at the centroid of a
+closely spaced pad row even if individual traces can escape. For automatic
+single-layer groups, set `"access_points": {"from": [x1,y1], "to": [x2,y2]}`
+to identify two clear trunk centerline anchors in board millimeters. The
+router searches between those anchors using the same inflated corridor
+kernel; each real pad is connected to its respective offset trunk endpoint.
+The escape tracks are included in clearance, spacing, length/skew, path
+connectivity and reference-plane checks. Anchors must lie inside the board,
+be distinct, and may not be combined with explicit sections. This is
+caller-directed endpoint access, not automatic dense-package breakout or
+a guarantee of routing closure. Blocked escapes roll back the entire group.

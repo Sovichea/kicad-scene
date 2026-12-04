@@ -79,6 +79,14 @@ def validate_group(board, spec, protected_nets=(), protected_layers=()):
                     raise ValueError("group gap below effective clearance")
     if spec.get("sections") is None and len(layers) != 1:
         raise ValueError("automatic group search requires one layer; supply explicit multilayer sections")
+    access = spec.get("access_points")
+    if access is not None:
+        if spec.get("sections") is not None or not isinstance(access, dict) or set(access) != {"from", "to"}:
+            raise ValueError("access_points require automatic routing and two explicit anchors")
+        xy(access["from"]); xy(access["to"])
+        outline = shape(board["outline"])
+        if any(not outline.covers(Point(*access[k])) for k in ("from", "to")) or math.dist(access["from"],access["to"])<1e-6:
+            raise ValueError("invalid group access anchors")
     ref = spec.get("reference")
     if ref is not None:
         if ref["net"] not in board["nets"] or ref["net"] in nets:
@@ -98,6 +106,12 @@ def _automatic_center(board, spec, pads, kernel):
     members = spec["members"]
     start = _mid([pads[m["from"]]["at"] for m in members])
     end = _mid([pads[m["to"]]["at"] for m in members])
+    # The coupled trunk may start outside a dense package/connector pad row.
+    # The generator still connects every real pad to its offset anchor and
+    # the ordinary group geometry/spacing/skew gates cover those escapes.
+    access = spec.get("access_points")
+    if access is not None:
+        start,end = access["from"],access["to"]
     if math.dist(start,end)<1e-6:
         return None
     step = positive(spec.get("grid_mm", .1))

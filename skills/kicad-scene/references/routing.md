@@ -39,3 +39,8 @@ dense package pads with fanout requests for staggered via escapes.
 Use group-audit after final fill to recheck measured paths, paired via
 symmetry and reference copper. A geometry pass is not impedance or field
 simulation. Use the layout/optimizer specialists only for relevant tasks.
+
+If an inflated group corridor is blocked at a dense pad row, choose two
+clear trunk centerline access_points outside the row; the generated real
+pad-to-trunk escapes must still pass the group and copper audits. Do not
+relax pair spacing or silently route group members independently.
