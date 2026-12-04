@@ -225,6 +225,8 @@ def _zone_obstacles(board, zone, layer, resolver, unsupported):
         )
         if zone.connect_clearance > 0:
             clearance = max(clearance, zone.connect_clearance)
+        if item.kind == "pad" and item.local_clearance is not None:
+            clearance = max(clearance, item.local_clearance)
         obstacles.append(item.geometry.buffer(clearance + GUARD))
     for hole in board.holes:
         owner = pad_by_id.get(hole.id) or via_by_id.get(hole.id)
@@ -372,7 +374,6 @@ def fingerprint(board, resolver) -> str:
             for rule in resolver.rules
         ],
         "board_rules": resolver.board_rules,
-        "project": resolver.project_path.name if resolver.project_path else "",
         "manufacturer": resolver.profile.get("id") if resolver.profile else "",
         "dataset_version": resolver.profile.get("dataset_version") if resolver.profile else "",
         "stackup": resolver.stackup.get("id") if resolver.stackup else "",
