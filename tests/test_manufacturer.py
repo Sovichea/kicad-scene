@@ -1,0 +1,113 @@
+"""Manufacturer catalog import and conditional-rule regressions."""
+import json
+import zipfile
+
+from kicad_scene import manufacturer
+
+
+def dataset_files():
+    profiles = {
+        "test-2l": {
+            "layers": 2,
+            "outer_oz": 1,
+            "inner_oz": None,
+            "mode": "standard",
+            "edge": "routed",
+            "width": 0.15,
+            "inner_width": 0.15,
+            "via_diameter": 0.6,
+            "via_drill": 0.3,
+            "via_ring": 0.15,
+            "pth_drill": 0.3,
+            "pth_ring": 0.15,
+            "npth_drill": 0.5,
+            "slot": 0.4,
+            "npth_slot": 1.0,
+            "edge_mm": 0.3,
+            "mask_bridge": 0.1,
+            "mask_to_copper": 0.1,
+        }
+    }
+    stackups = [{
+        "id": "test-2l-1.6",
+        "layers": 2,
+        "gaps": [[{"kind": "core", "thickness": 1.53}]],
+        "copper_oz": [1, 1],
+        "calculated_total_mm": 1.6,
+    }]
+    dru = """
+(rule "outer track" (layer "F.Cu") (constraint track_width (min 0.15))
+  (condition "A.Type == 'Track'"))
+(rule "pad clearance" (constraint clearance (min 0.2))
+  (condition "A.Type == 'Pad' && B.Type == 'Pad'"))
+(rule "unsupported expression" (constraint clearance (min 0.3))
+  (condition "A.Type ~= 'Via'"))
+"""
+    return profiles, stackups, dru
+
+
+def write_dataset(directory):
+    profiles, stackups, dru = dataset_files()
+    (directory / "profiles.json").write_text(json.dumps(profiles), encoding="utf-8")
+    (directory / "stackups.json").write_text(json.dumps(stackups), encoding="utf-8")
+    (directory / "rules").mkdir()
+    (directory / "rules" / "test-2l.kicad_dru").write_text(dru, encoding="utf-8")
+
+
+def test_import_is_deterministic_and_validates(tmp_path):
+    directory = tmp_path / "dataset"
+    directory.mkdir()
+    write_dataset(directory)
+    first = manufacturer.import_dataset(directory)
+    second = manufacturer.import_dataset(directory)
+    assert first == second
+    assert first["dataset_version"] == manufacturer.DATASET_VERSION
+    assert first["validation"]["status"] == "pass"
+    profile = first["profiles"]["test-2l"]
+    assert len(profile["rules"]) == 3
+    assert {rule["kind"] for rule in profile["rules"]} == {"track_width", "clearance"}
+    assert profile["rules"][0]["source"].endswith("test-2l.kicad_dru")
+    stackup, = first["stackups"].values()
+    assert stackup["layers"] == 2
+
+
+def test_import_from_zip_and_select_stackup(tmp_path):
+    source = tmp_path / "dataset"
+    source.mkdir()
+    write_dataset(source)
+    archive = tmp_path / "dataset.zip"
+    with zipfile.ZipFile(archive, "w") as handle:
+        for path in source.rglob("*"):
+            if path.is_file():
+                handle.write(path, "jlcpcb-kicad/" + path.relative_to(source).as_posix())
+    catalog = manufacturer.load_catalog("jlcpcb", archive)
+    profile, stackup = manufacturer.select_profile(catalog, "test-2l", stackup_id="test-2l-1.6")
+    assert profile["id"] == "test-2l"
+    assert stackup["id"] == "test-2l-1.6"
+    try:
+        manufacturer.select_profile(catalog, "test-2l", stackup_id="missing")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("unknown stackup must fail")
+
+
+def test_condition_parser_is_safe_and_explicit():
+    condition = manufacturer.Condition("A.Type == 'Pad' && B.Type == 'Track'")
+    assert condition.evaluate({"A.Type": "Pad", "B.Type": "Track"}) is True
+    assert condition.evaluate({"A.Type": "Pad", "B.Type": "Via"}) is False
+    assert manufacturer.Condition("A.Type ~= 'Via'").evaluate({"A.Type": "Via"}) is None
+    assert manufacturer.Condition("").evaluate({}) is None
+
+
+def test_builtin_profiles_have_provenance_and_supported_rules():
+    catalog = manufacturer.builtin_catalog()
+    for profile in catalog["profiles"].values():
+        assert profile["dataset_version"]
+        assert profile["source"].startswith("https://")
+        assert profile["validation_status"] == "conservative_builtin"
+        assert profile["rules"]
+        assert all(rule["source"] is None or "manufacturer" in rule["source"] or not rule["source"]
+                   for rule in profile["rules"])
+    result = manufacturer.filter_profiles(catalog, layers=4)
+    assert len(result) == 1
