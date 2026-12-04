@@ -17,6 +17,78 @@ All geometry checks are headless. The only images used during validation are
 the SVG exports that provide an independent text-box oracle; the review tool
 itself never rasterises a design.
 
+## Standalone ERC v2
+
+`scene-erc-v2` was measured on 2026-12-04 with Python 3.12.10 and KiCad
+10.0.8 on Windows. The implementation is in `connectivity.py` and `erc.py`;
+the reproducible tools are `tools/validate_erc_demos.py`,
+`tools/validate_erc_defects.py` and `tools/validate_erc_corpus.py`. Detailed
+scope and policy differences are in [docs/STANDALONE-ERC.md](docs/STANDALONE-ERC.md).
+
+### Generated demos and native differential
+
+Every comparison below has zero missing or extra physical pins and zero
+missing or extra normalized pin partitions.
+
+| design | physical pins | nets | findings | native ERC categories | time |
+| --- | ---: | ---: | ---: | --- | ---: |
+| BRD4270B | 207 | 69 | 0 | none | 262 ms |
+| buck converter | 35 | 8 | 0 | none | 52 ms |
+| compact radio | 206 | 65 | 0 | none | 248 ms |
+
+The native runs also produced library mismatch warnings for the generated
+buck and radio demos; those are out of standalone scope and are excluded from
+the electrical comparison.
+
+### Selected KiCad demo corpus
+
+All seven designs below have exact native connectivity agreement. No
+conservative corpus filtering was used: each project is resolved from its
+`.kicad_pro` top-level schematic.
+
+| demo | sheets | physical pins | nets | standalone findings | native supported categories | time |
+| --- | ---: | ---: | ---: | --- | --- | ---: |
+| complex_hierarchy | 3 | 165 | 53 | clean | none | 0.13 s |
+| ecc83-pp | 1 | 33 | 13 | clean | none | 0.04 s |
+| video | 8 | 2033 | 588 | clean | none | 2.94 s |
+| kit-dev-coldfire | 3 | 803 | 278 | clean | none | 1.58 s |
+| RoyalBlue54L-Feather | 5 | 313 | 95 | 5 power undriven | 5 power undriven | 0.55 s |
+| multichannel_mixer | 5 | 280 | 80 | 1 unconnected, 3 power undriven | same | 0.55 s |
+| CM5_MINIMA_3 | 8 | 603 | 221 | clean | none | 0.90 s |
+
+Totals: 4230 physical pins, 1328 nets, zero unsupported constructs and zero
+connectivity discrepancies. The largest selected design executes in under 3 s;
+the demos execute in under 0.4 s each.
+
+### Defect injection
+
+The injection tool creates temporary corruptions only; checked-in demos are
+never modified. It covers 27 deterministic cases across three surfaces:
+generated demos and focused synthetic schematics.
+
+| result | value |
+| --- | ---: |
+| cases | 27 |
+| standalone detected | 27 |
+| standalone false negatives | 0 |
+| standalone false positives | 0 |
+| native compared | 27 |
+| native detected | 19 |
+
+The six native false negatives are documented policy differences: unresolved
+label variables, duplicate reference designators, direct bus-to-pin
+connections and one no-connect marker connected only through a remote label.
+Secondary findings caused by a mutation, such as multiple net names after an
+accidental merge, are recorded separately rather than counted as false
+positives.
+
+### Unsupported and excluded corpus
+
+The large `vme-wren` demo is not in the selected acceptance corpus. It uses
+legacy per-sheet symbol-name aliases and custom library references that the
+resolver reports as unsupported, so its result is explicitly incomplete.
+This is a scope limit, not a clean result.
+
 ## Stabilization cycle (S0–S8)
 
 Baseline revision `3223263`. The cycle fixed correctness gaps found by
@@ -310,7 +382,10 @@ and are documented as a known noise class.
 
 ## Known limitations and noise
 
-- **No connectivity solver.** ERC and netlist export remain KiCad's job.
+- **Standalone ERC has a documented profile.** Scalar schematic connectivity
+  and the supported ERC rules are independent of KiCad; full native parity,
+  library/footprint checks, PCB copper connectivity and DRC remain out of
+  scope. See [docs/STANDALONE-ERC.md](docs/STANDALONE-ERC.md).
 - **Schematic symbol rotation is not probed.** KiCad re-lays out pin text from
   the rotated pin direction; the rigid transform is rejected explicitly.
 - **Suggestions only move text/fields.** Movement-invariant rules and library

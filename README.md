@@ -198,23 +198,29 @@ are never applied automatically. The result distinguishes `validated`,
 `incomplete_analysis`; `--max-checks` makes the search budget explicit.
 
 
-## Standalone electrical rules (experimental)
+## Standalone electrical rules
 
 `kicad-scene erc project.kicad_sch --strict` (or pass a `.kicad_pro`) resolves
-scalar electrical connectivity directly from the embedded symbol definitions
-and sheet instances. No KiCad installation or additional runtime dependency is
-required. Use `--format json` for stable finding IDs, instance-scoped pin
-identities, resolved net membership and explicit coverage status.
+electrical connectivity directly from embedded symbol definitions and sheet
+instances. No KiCad installation or additional runtime dependency is required.
+Use `--format json` for stable finding IDs, instance-scoped pin identities,
+resolved net membership, exclusions and explicit coverage status. Add `--erc`
+to `verify` to keep a standalone result beside native verification.
 
-The `scene-erc-v1` built-in profile checks unconnected pins, explicit
-no-connect misuse, output conflicts, undriven power and input-only nets,
-annotation and hierarchical port matching. It does not implement KiCad's
-configurable conflict matrix, exclusion list, buses, legacy hidden power
-connections, duplicate-pin jumper semantics or full library/footprint parity.
+The `scene-erc-v2` profile supports scalar wires and junctions, local, global
+and hierarchical labels, repeated sheets, multi-unit and stacked pins,
+duplicate-pin jumpers, modern and legacy power symbols, no-connect markers,
+bus vectors, groups, aliases and entries, a configurable pin-conflict matrix,
+project severity overrides and exclusions. Power and input driver checks,
+output conflicts, bus membership, hierarchy mismatches, annotation defects,
+dangling wires and labels, and unresolved variables are reported.
+
 Unsupported detected constructs are reported as `incomplete`; strict mode
 returns 3 in that case, 1 for findings, and 0 for clean supported analysis.
-This is a first independent ERC profile, not a claim of KiCad ERC equivalence.
-The existing `verify --native` interface and geometry lint remain unchanged.
+This is an independent profile with documented policy differences, not a claim
+of complete KiCad ERC equivalence. The `verify --native` interface and geometry
+lint remain unchanged. See [docs/STANDALONE-ERC.md](docs/STANDALONE-ERC.md) for
+the architecture, supported rules, measured corpus results and limitations.
 
 ## Native verification
 
@@ -368,13 +374,16 @@ The review engine is not an electrical design authority or a symbol/footprint cr
 ## Deferred
 
 - An MCP wrapper exposing the review and spatial commands as tools.
-- PCB copper connectivity and zone-fill awareness; broader schematic ERC coverage.
+- PCB copper connectivity, zone-fill awareness and standalone DRC; additional schematic rules only when a measured gap justifies them.
 - A repeatable AI-agent benchmark across native, text-review and probe workflows.
 - Broader native-rule association on designs with custom UUIDs.
 
 ## Limitations
 
-- Experimental scalar connectivity and ERC are available via `erc`; full KiCad parity and native netlist export are not implemented.
+- Standalone `scene-erc-v2` connectivity and ERC are available via `erc`;
+  documented exclusions, intentional policy differences and unsupported
+  constructs are listed in [docs/STANDALONE-ERC.md](docs/STANDALONE-ERC.md).
+  It does not replace full KiCad ERC or cover PCB copper connectivity.
 - Schematic symbol rotation is not supported by `probe`; symbol translation
   and field rotation are validated against native reloads.
 - `space` is a bounded exhaustive grid search. It evaluates all candidate
