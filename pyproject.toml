@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "kicad-scene"
 version = "0.1.0"
-description = "Render KiCad schematics, boards, symbols and footprints as reviewable text geometry and lint findings."
+description = "Standalone KiCad inspection, ERC, DRC, zone fill, bounded routing and native export without KiCad at runtime."
 readme = "README.md"
 requires-python = ">=3.10,<3.14"
 license = "MIT"
@@ -28,13 +28,14 @@ classifiers = [
 kicad-scene = "kicad_scene.cli:main"
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "build>=1.2", "brotli>=1.1"]
+dev = ["pytest>=8", "build>=1.2", "brotli>=1.1", "numpy>=1.26,<3"]
+routing = ["numpy>=1.26,<3"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-kicad_scene = ["data/*.json"]
+kicad_scene = ["data/*.json", "routing/*.cpp"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
