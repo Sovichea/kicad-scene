@@ -668,6 +668,8 @@ def cmd_export_native(args) -> int:
         project=args.project, title=args.title, project_rules=project_rules,
         allow_missing_footprints=args.allow_placeholder_footprints,
         stackup=stackup, copper_finish=args.copper_finish, rules_file=args.rules_file,
+        native_netlist=args.native_netlist,
+        place_references=args.place_references,
     )
     verification = drc_mod.check(
         args.output, board_path=args.output,
@@ -1361,6 +1363,9 @@ def build_parser() -> argparse.ArgumentParser:
     export_native.add_argument("input", help="pcb-geometry/1 JSON")
     export_native.add_argument("-o", "--output", required=True, help="output .kicad_pcb")
     export_native.add_argument("--schematic", help="copy this schematic beside the board")
+    export_native.add_argument("--native-netlist", help="use net names from a KiCad schematic netlist")
+    export_native.add_argument("--place-references", action="store_true",
+                               help="position silkscreen references clear of pads and artwork")
     export_native.add_argument("--project", help="write a matching .kicad_pro")
     export_native.add_argument("--title", default="kicad-scene export")
     export_native.add_argument("--rules-file", help="copy an explicit .kicad_dru beside the exported PCB")

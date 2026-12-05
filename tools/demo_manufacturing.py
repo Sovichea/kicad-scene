@@ -31,9 +31,16 @@ def require_files(directory, suffix, minimum=1):
 
 def check_native_report(report):
     data = report.get("native", {})
+    collections = {
+        "erc": {"violations"},
+        "drc": {"violations", "unconnected_items"},
+        "parity": {"schematic_parity"},
+    }
+    checks = data.get("checks", {})
     if not data.get("available") or not data.get("clean") or any(
-        data.get("checks", {}).get(key, {}).get("status") != "clean"
-        for key in ("erc", "drc", "parity")
+        checks.get(key, {}).get("status") != "clean"
+        or not required.issubset(checks[key].get("collections", []))
+        for key, required in collections.items()
     ):
         raise RuntimeError("native ERC, DRC and schematic parity must all be clean")
 

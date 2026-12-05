@@ -32,7 +32,11 @@ def fixture(tmp_path, monkeypatch, multi=True):
     verification.mkdir()
     (verification/"native-verification.json").write_text(json.dumps({"native":{
         "available":True,"clean":True,"version":"10.0.8",
-        "checks":{k:{"status":"clean"} for k in ("erc","drc","parity")}}}))
+        "checks":{
+            "erc":{"status":"clean","collections":["violations"]},
+            "drc":{"status":"clean","collections":["violations","unconnected_items"]},
+            "parity":{"status":"clean","collections":["schematic_parity"]},
+        }}}))
     monkeypatch.setattr(demo_render,"discover",lambda _:Path("kicad-cli"))
     svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><path d="M0 0L8 8"/></svg>'
     commands=[]

@@ -118,7 +118,8 @@ def export_renders(export, stem, run, explicit_cli=None, explicit_rasterizer=Non
     def png(svg, width):
         require_svg(svg)
         output = svg.with_suffix(".png")
-        run("rasterize " + svg.name, [str(rasterizer), "--width", str(width),
+        width_flag = "--output-width" if Path(rasterizer).stem.lower() == "cairosvg" else "--width"
+        run("rasterize " + svg.name, [str(rasterizer), width_flag, str(width),
                                      "--output", str(output), str(svg)])
         require_png(output)
     native("plot all schematic sheets", "sch", "export", "svg",

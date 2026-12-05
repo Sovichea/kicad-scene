@@ -10,8 +10,8 @@ from pathlib import Path
 
 from shapely.geometry import Polygon
 
-from . import pcb_model, sexpr, zone_fill
-from .geom import rotate
+from . import pcb, pcb_model, rules, sexpr, zone_fill
+from .geom import Box, rotate
 
 SCHEMA = "kicad-scene-native-export/1"
 LAYER_ORDER = {
@@ -182,7 +182,7 @@ def _root_end(text):
     return len(stripped) - 1 if stripped.endswith(")") else len(text)
 
 
-def _replace_footprint_header(text, library_id, layer, x, y, angle, uuid):
+def _replace_footprint_header(text, library_id, layer, x, y, angle, uuid, fixed=False):
     """Rewrite a library footprint as a placed board footprint.
 
     Positive KiCad footprint angles run counter-clockwise on screen while the
@@ -197,7 +197,7 @@ def _replace_footprint_header(text, library_id, layer, x, y, angle, uuid):
     skip = []
     for start, end in _direct_children(text, root_start):
         node = text[start:end]
-        if _tag(node) in {"at", "uuid", "layer"}:
+        if _tag(node) in {"at", "uuid", "layer", "locked"}:
             skip.append((start, end))
     body = text[name_end:root_end]
     for start, end in reversed(skip):
@@ -207,6 +207,8 @@ def _replace_footprint_header(text, library_id, layer, x, y, angle, uuid):
         f'(footprint {_quote(library_id)} (layer {_quote(layer)}) '
         f'(at {_num(x)} {_num(y)} {_num(placed_angle)}) (uuid "{uuid}")'
     )
+    if fixed:
+        header += " (locked yes)"
     return text[:root_start] + header + body + ")" + text[root_end + 1:]
 
 
@@ -266,7 +268,8 @@ def _instantiate_footprint(part, pads, net_ids, library_id):
     angle = float(part.get("angle", 0.0))
     layer = "B.Cu" if str(part.get("layer", "F.Cu")) == "B.Cu" else "F.Cu"
     text = _replace_footprint_header(
-        text, library_id, layer, origin[0], origin[1], angle, _uuid(ref + ":footprint")
+        text, library_id, layer, origin[0], origin[1], angle, _uuid(ref + ":footprint"),
+        fixed=part.get("fixed", False),
     )
     text = _set_property(text, "Reference", ref)
     text = _set_property(text, "Value", str(part.get("value", "")))
@@ -289,6 +292,17 @@ def _instantiate_footprint(part, pads, net_ids, library_id):
         replacements.append((start, end, node))
     for start, end, node in reversed(replacements):
         text = text[:start] + node + text[end:]
+    children = list(_direct_children(text, text.index("(")))
+    for index, (start, end) in reversed(list(enumerate(children))):
+        node = text[start:end]
+        if _tag(node) not in {"property", "zone"} and not _tag(node).startswith("fp_"):
+            continue
+        identity = f' (uuid "{_uuid(f"{ref}:child:{index}")}")'
+        for left, right in _direct_children(node, 0):
+            if _tag(node[left:right]) == "uuid":
+                node = node[:left] + node[right:]
+                break
+        text = text[:start] + node[:-1] + identity + ")" + text[end:]
     return text
 
 
@@ -546,15 +560,121 @@ def stackup_setup(stackup, layers, copper_finish=None):
     return "\n".join(lines), round(total,6)
 
 
+def apply_native_net_names(data, netlist_path):
+    """Translate authored names using KiCad's schematic pin partitions."""
+    native = {}
+    for net in sexpr.child_all(sexpr.child(sexpr.parse_file(netlist_path), "nets"), "net"):
+        name = sexpr.value(net, "name")
+        for node in sexpr.child_all(net, "node"):
+            key = (sexpr.value(node, "ref"), sexpr.value(node, "pin"))
+            if key in native:
+                raise ValueError(f"duplicate schematic pin {key}")
+            native[key] = (name, "no_connect" in str(sexpr.value(node, "pintype", "")))
+    aliases = {}
+    reverse = {}
+    isolated = set()
+    for pad in data.get("pads", []):
+        if not pad.get("pin"):
+            continue
+        key = (pad["part"], str(pad["pin"]))
+        original = pad.get("net")
+        expected = native.get(key)
+        if expected is None and original is None:
+            continue
+        if expected is None:
+            raise ValueError(f"no native schematic net for {key}")
+        name, no_connect = expected
+        if original is None and no_connect:
+            isolated.add(name)
+        elif (not original or no_connect or aliases.setdefault(original, name) != name
+              or reverse.setdefault(name, original) != original):
+            raise ValueError(f"native schematic net partition disagrees at {key}")
+        pad["net"] = name
+    for family in ("tracks", "vias", "regions"):
+        for item in data.get(family, []):
+            item["net"] = aliases.get(item.get("net"), item.get("net"))
+    names = [aliases.get(net, net) for net in data["nets"]]
+    if len(set(names)) != len(names) or set(names) & isolated:
+        raise ValueError("native schematic net names collide with authored nets")
+    data["nets"] = names + sorted(isolated)
+
+
+def place_silkscreen_references(path, parts, outline):
+    """Fit visible reference fields around native pads and footprint artwork."""
+    scene = pcb.load(path)
+    if scene.errors:
+        raise ValueError("cannot place reference fields on an unreadable PCB")
+    items = scene.items
+    references = {item.ref: item for item in items if item.kind == "text"
+                  and item.meta.get("field") == "Reference"
+                  and item.layer in rules._SILK_LAYERS and not item.hidden}
+    obstacles = rules.Grid([item for item in items
+                      if item.kind in {"silk", "pad"} or
+                      (item.kind == "text" and item.layer in rules._SILK_LAYERS
+                       and not item.hidden and item.meta.get("field") != "Reference")])
+    board_box = Box(*outline["bounds"])
+    offsets = [(x / 4, y / 4) for x in range(-28, 29) for y in range(-28, 29)]
+    offsets.sort(key=lambda p: (p[0] ** 2 + p[1] ** 2, abs(p[1]), p))
+    placements = {}
+    for part in parts:
+        ref = part["id"]
+        if ref not in references:
+            continue
+        field = references[ref]
+        preferred = part.get("reference_at", field.box.center)
+        width = max(field.size * (len(ref) + 0.5), field.box.width)
+        height = max(field.size * 1.3, field.box.height)
+        for dx, dy in offsets:
+            x, y = preferred[0] + dx, preferred[1] + dy
+            label = Box(x - width / 2, y - height / 2, x + width / 2, y + height / 2)
+            clearance = label.expand(0.2)
+            if not all(board_box.x0 <= px <= board_box.x1 and
+                       board_box.y0 <= py <= board_box.y1
+                       for px, py in ((clearance.x0, clearance.y0), (clearance.x1, clearance.y1))):
+                continue
+            if any(layer == field.layer and label.intersects(other, 0.2)
+                   for _, layer, other in placements.values()):
+                continue
+            if any(
+                (item.kind == "pad" and rules._same_side_pad(field, item)
+                 and clearance.intersects(item.box))
+                or (item.layer == field.layer and rules._distance_box_item(clearance, item) <= 0)
+                for item in obstacles.query(clearance, 0)
+            ):
+                continue
+            origin = part["origin"]
+            local = rotate((x - origin[0], y - origin[1]), part["angle"])
+            placements[ref] = (local, field.layer, label)
+            break
+        else:
+            raise ValueError(f"no clear silkscreen position for {ref}")
+    text = path.read_text(encoding="utf-8")
+    for start, end, footprint in reversed(list(_node_spans(text, "footprint"))):
+        for left, right, prop in _node_spans(footprint, "property"):
+            node = sexpr.parse(prop)
+            if node[1] != "Reference" or node[2] not in placements:
+                continue
+            local, _, _ = placements[node[2]]
+            replacement = f"(at {_num(local[0])} {_num(local[1])} 0)"
+            at_start, at_end, _ = next(_node_spans(prop, "at"))
+            updated = prop[:at_start] + replacement + prop[at_end:]
+            text = text[:start + left] + updated + text[start + right:]
+            break
+    path.write_text(text, encoding="utf-8", newline="\n")
+
+
 def write_native(source, board: pcb_model.Board, output, *, schematic=None,
                  project=None, title="kicad-scene export",
                  project_rules=None, allow_missing_footprints=False,
-                 stackup=None, copper_finish=None, rules_file=None) -> dict:
+                 stackup=None, copper_finish=None, rules_file=None,
+                 native_netlist=None, place_references=False) -> dict:
     source = Path(source)
     output = Path(output)
     schematic = Path(schematic) if schematic is not None else None
     project = Path(project) if project is not None else None
     data = json.loads(source.read_text(encoding="utf-8"))
+    if native_netlist is not None:
+        apply_native_net_names(data, native_netlist)
     nets = [str(net) for net in data.get("nets", [])]
     net_ids = {net: index + 1 for index, net in enumerate(nets)}
     layers = [str(layer) for layer in data.get("layers", board.copper_layers)]
@@ -582,7 +702,7 @@ def write_native(source, board: pcb_model.Board, output, *, schematic=None,
         layer_lines.extend(['    (34 "B.Paste" user)', '    (35 "F.Paste" user)',
                             '    (36 "B.SilkS" user)', '    (38 "B.Mask" user)',
                             '    (39 "F.Mask" user)'])
-    net_lines = ['  (net 0 "")'] + [f'  (net {net_ids[net]} "{net}")' for net in nets]
+    net_lines = ['  (net 0 "")'] + [f'  (net {net_ids[net]} {_quote(net)})' for net in nets]
 
     pad_by_part = {}
     for pad in data.get("pads", []):
@@ -655,7 +775,7 @@ def write_native(source, board: pcb_model.Board, output, *, schematic=None,
     tracks = []
     for track in data.get("tracks", []):
         net = track.get("net")
-        net_text = f' (net "{net}")' if net in net_ids else ""
+        net_text = f' (net {_quote(net)})' if net in net_ids else ""
         tracks.append(
             f'  (segment (start {_num(track["a"][0])} {_num(track["a"][1])}) '
             f'(end {_num(track["b"][0])} {_num(track["b"][1])}) '
@@ -665,7 +785,7 @@ def write_native(source, board: pcb_model.Board, output, *, schematic=None,
     vias = []
     for via in data.get("vias", []):
         net = via.get("net")
-        net_text = f' (net "{net}")' if net in net_ids else ""
+        net_text = f' (net {_quote(net)})' if net in net_ids else ""
         vias.append(
             f'  (via (at {_num(via["at"][0])} {_num(via["at"][1])}) '
             f'(size {_num(via["diameter_mm"])}) (drill {_num(via["drill_mm"])}) '
@@ -680,7 +800,7 @@ def write_native(source, board: pcb_model.Board, output, *, schematic=None,
         if shape is None or zone is None:
             continue
         net = entry.get("net")
-        net_text = f' (net "{net}")' if net in net_ids else " (net 0)"
+        net_text = f' (net {_quote(net)})' if net in net_ids else " (net 0)"
         fills = []
         for layer in zone.layers:
             geometry = zone_fill._union([
@@ -740,6 +860,8 @@ def write_native(source, board: pcb_model.Board, output, *, schematic=None,
         )
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(text, encoding="utf-8", newline="\n")
+    if place_references:
+        place_silkscreen_references(output, data["parts"], data["outline"])
     table_path = None
     if library_files:
         for (library, _name), native in library_files.items():
