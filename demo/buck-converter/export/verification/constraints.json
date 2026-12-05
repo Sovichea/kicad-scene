@@ -1,0 +1,1921 @@
+{
+ "authoring": {
+  "layers": {
+   "B.Cu": {
+    "clearance": 0.2,
+    "min_edge_clearance": 0.3,
+    "min_track_width": 0.09
+   },
+   "F.Cu": {
+    "clearance": 0.2,
+    "min_edge_clearance": 0.3,
+    "min_track_width": 0.09
+   },
+   "In1.Cu": {
+    "clearance": 0.2,
+    "min_edge_clearance": 0.3,
+    "min_track_width": 0.09
+   },
+   "In2.Cu": {
+    "clearance": 0.2,
+    "min_edge_clearance": 0.3,
+    "min_track_width": 0.09
+   }
+  },
+  "min_edge_clearance": 0.3,
+  "min_hole_clearance": 0.25,
+  "nets": {
+   "BOOT": {
+    "clearance": 0.2,
+    "netclass": "Default",
+    "track_width": 0.09
+   },
+   "FB": {
+    "clearance": 0.2,
+    "netclass": "Default",
+    "track_width": 0.09
+   },
+   "GND": {
+    "clearance": 0.2,
+    "netclass": "Default",
+    "track_width": 0.09
+   },
+   "SW": {
+    "clearance": 0.2,
+    "netclass": "Default",
+    "track_width": 0.09
+   },
+   "VCC": {
+    "clearance": 0.2,
+    "netclass": "Default",
+    "track_width": 0.09
+   },
+   "VIN_24V": {
+    "clearance": 0.2,
+    "netclass": "Default",
+    "track_width": 0.09
+   },
+   "VOUT_3V3": {
+    "clearance": 0.2,
+    "netclass": "Default",
+    "track_width": 0.09
+   }
+  },
+  "via": {
+   "min_diameter": 0.45,
+   "min_drill": 0.2,
+   "min_ring": 0.075
+  }
+ },
+ "compatibility": {
+  "checks": [
+   {
+    "actual": 4,
+    "expected": 4,
+    "name": "copper layer count"
+   },
+   {
+    "actual": 1.0,
+    "expected": 1,
+    "layer": "F.Cu",
+    "name": "outer copper weight"
+   },
+   {
+    "actual": 1.0,
+    "expected": 1,
+    "layer": "B.Cu",
+    "name": "outer copper weight"
+   },
+   {
+    "actual": "fr4",
+    "expected": "fr4",
+    "name": "board material"
+   },
+   {
+    "actual": 1.54716,
+    "expected": 1.54716,
+    "name": "board thickness"
+   }
+  ],
+  "errors": [],
+  "profile": "fr4-4l-o1-i0.5-standard-color-routed",
+  "stackup": "JLC04161H-1080A",
+  "status": "pass",
+  "unknown": [],
+  "warnings": []
+ },
+ "dataset_version": "builtin-2026-12-04",
+ "disallow": [],
+ "fingerprint": "4db8070ce5e514c1707a96e0f995cb68dc54fef0bfeb1d51e56a89bb1d418acb",
+ "layers": {
+  "B.Cu": {
+   "clearance": {
+    "condition": "",
+    "dataset_version": "",
+    "kind": "clearance",
+    "layer": "",
+    "mode": "min",
+    "provenance": [
+     {
+      "kind": "clearance",
+      "max": null,
+      "min": 0.2,
+      "name": "project min_clearance",
+      "origin": "project",
+      "source": "project board rules"
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "clearance",
+      "layer": "",
+      "max": null,
+      "min": 0.09,
+      "name": "base clearance",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "clearance",
+      "layer": "outer",
+      "max": null,
+      "min": 0.09,
+      "name": "outer clearance",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     }
+    ],
+    "rule": "project min_clearance",
+    "source": "project board rules",
+    "value": 0.2
+   },
+   "edge_clearance": {
+    "condition": "",
+    "dataset_version": "",
+    "kind": "edge_clearance",
+    "layer": "",
+    "mode": "min",
+    "provenance": [
+     {
+      "kind": "edge_clearance",
+      "max": null,
+      "min": 0.3,
+      "name": "project min_copper_edge_clearance",
+      "origin": "project",
+      "source": "project board rules"
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "edge_clearance",
+      "layer": "",
+      "max": null,
+      "min": 0.2,
+      "name": "fr4-4l-o1-i0.5-standard-color-routed edge_mm",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.2
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "edge_clearance",
+      "layer": "",
+      "max": null,
+      "min": 0.2,
+      "name": "copper to edge",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.2
+     }
+    ],
+    "rule": "project min_copper_edge_clearance",
+    "source": "project board rules",
+    "value": 0.3
+   },
+   "track_width": {
+    "condition": "",
+    "dataset_version": "builtin-2026-12-04",
+    "kind": "track_width",
+    "layer": "outer",
+    "mode": "min",
+    "provenance": [
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "outer",
+      "max": null,
+      "min": 0.09,
+      "name": "fr4-4l-o1-i0.5-standard-color-routed width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "",
+      "max": null,
+      "min": 0.09,
+      "name": "base track width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "outer",
+      "max": null,
+      "min": 0.09,
+      "name": "outer track width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     }
+    ],
+    "rule": "fr4-4l-o1-i0.5-standard-color-routed width",
+    "source": "manufacturer profile",
+    "value": 0.09
+   }
+  },
+  "F.Cu": {
+   "clearance": {
+    "condition": "",
+    "dataset_version": "",
+    "kind": "clearance",
+    "layer": "",
+    "mode": "min",
+    "provenance": [
+     {
+      "kind": "clearance",
+      "max": null,
+      "min": 0.2,
+      "name": "project min_clearance",
+      "origin": "project",
+      "source": "project board rules"
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "clearance",
+      "layer": "",
+      "max": null,
+      "min": 0.09,
+      "name": "base clearance",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "clearance",
+      "layer": "outer",
+      "max": null,
+      "min": 0.09,
+      "name": "outer clearance",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     }
+    ],
+    "rule": "project min_clearance",
+    "source": "project board rules",
+    "value": 0.2
+   },
+   "edge_clearance": {
+    "condition": "",
+    "dataset_version": "",
+    "kind": "edge_clearance",
+    "layer": "",
+    "mode": "min",
+    "provenance": [
+     {
+      "kind": "edge_clearance",
+      "max": null,
+      "min": 0.3,
+      "name": "project min_copper_edge_clearance",
+      "origin": "project",
+      "source": "project board rules"
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "edge_clearance",
+      "layer": "",
+      "max": null,
+      "min": 0.2,
+      "name": "fr4-4l-o1-i0.5-standard-color-routed edge_mm",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.2
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "edge_clearance",
+      "layer": "",
+      "max": null,
+      "min": 0.2,
+      "name": "copper to edge",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.2
+     }
+    ],
+    "rule": "project min_copper_edge_clearance",
+    "source": "project board rules",
+    "value": 0.3
+   },
+   "track_width": {
+    "condition": "",
+    "dataset_version": "builtin-2026-12-04",
+    "kind": "track_width",
+    "layer": "outer",
+    "mode": "min",
+    "provenance": [
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "outer",
+      "max": null,
+      "min": 0.09,
+      "name": "fr4-4l-o1-i0.5-standard-color-routed width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "",
+      "max": null,
+      "min": 0.09,
+      "name": "base track width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "outer",
+      "max": null,
+      "min": 0.09,
+      "name": "outer track width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     }
+    ],
+    "rule": "fr4-4l-o1-i0.5-standard-color-routed width",
+    "source": "manufacturer profile",
+    "value": 0.09
+   }
+  },
+  "In1.Cu": {
+   "clearance": {
+    "condition": "",
+    "dataset_version": "",
+    "kind": "clearance",
+    "layer": "",
+    "mode": "min",
+    "provenance": [
+     {
+      "kind": "clearance",
+      "max": null,
+      "min": 0.2,
+      "name": "project min_clearance",
+      "origin": "project",
+      "source": "project board rules"
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "clearance",
+      "layer": "",
+      "max": null,
+      "min": 0.09,
+      "name": "base clearance",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "clearance",
+      "layer": "inner",
+      "max": null,
+      "min": 0.09,
+      "name": "inner clearance",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     }
+    ],
+    "rule": "project min_clearance",
+    "source": "project board rules",
+    "value": 0.2
+   },
+   "edge_clearance": {
+    "condition": "",
+    "dataset_version": "",
+    "kind": "edge_clearance",
+    "layer": "",
+    "mode": "min",
+    "provenance": [
+     {
+      "kind": "edge_clearance",
+      "max": null,
+      "min": 0.3,
+      "name": "project min_copper_edge_clearance",
+      "origin": "project",
+      "source": "project board rules"
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "edge_clearance",
+      "layer": "",
+      "max": null,
+      "min": 0.2,
+      "name": "fr4-4l-o1-i0.5-standard-color-routed edge_mm",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.2
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "edge_clearance",
+      "layer": "",
+      "max": null,
+      "min": 0.2,
+      "name": "copper to edge",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.2
+     }
+    ],
+    "rule": "project min_copper_edge_clearance",
+    "source": "project board rules",
+    "value": 0.3
+   },
+   "track_width": {
+    "condition": "",
+    "dataset_version": "builtin-2026-12-04",
+    "kind": "track_width",
+    "layer": "inner",
+    "mode": "min",
+    "provenance": [
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "inner",
+      "max": null,
+      "min": 0.09,
+      "name": "fr4-4l-o1-i0.5-standard-color-routed inner_width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "",
+      "max": null,
+      "min": 0.09,
+      "name": "base track width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "inner",
+      "max": null,
+      "min": 0.09,
+      "name": "inner track width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     }
+    ],
+    "rule": "fr4-4l-o1-i0.5-standard-color-routed inner_width",
+    "source": "manufacturer profile",
+    "value": 0.09
+   }
+  },
+  "In2.Cu": {
+   "clearance": {
+    "condition": "",
+    "dataset_version": "",
+    "kind": "clearance",
+    "layer": "",
+    "mode": "min",
+    "provenance": [
+     {
+      "kind": "clearance",
+      "max": null,
+      "min": 0.2,
+      "name": "project min_clearance",
+      "origin": "project",
+      "source": "project board rules"
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "clearance",
+      "layer": "",
+      "max": null,
+      "min": 0.09,
+      "name": "base clearance",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "clearance",
+      "layer": "inner",
+      "max": null,
+      "min": 0.09,
+      "name": "inner clearance",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     }
+    ],
+    "rule": "project min_clearance",
+    "source": "project board rules",
+    "value": 0.2
+   },
+   "edge_clearance": {
+    "condition": "",
+    "dataset_version": "",
+    "kind": "edge_clearance",
+    "layer": "",
+    "mode": "min",
+    "provenance": [
+     {
+      "kind": "edge_clearance",
+      "max": null,
+      "min": 0.3,
+      "name": "project min_copper_edge_clearance",
+      "origin": "project",
+      "source": "project board rules"
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "edge_clearance",
+      "layer": "",
+      "max": null,
+      "min": 0.2,
+      "name": "fr4-4l-o1-i0.5-standard-color-routed edge_mm",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.2
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "edge_clearance",
+      "layer": "",
+      "max": null,
+      "min": 0.2,
+      "name": "copper to edge",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.2
+     }
+    ],
+    "rule": "project min_copper_edge_clearance",
+    "source": "project board rules",
+    "value": 0.3
+   },
+   "track_width": {
+    "condition": "",
+    "dataset_version": "builtin-2026-12-04",
+    "kind": "track_width",
+    "layer": "inner",
+    "mode": "min",
+    "provenance": [
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "inner",
+      "max": null,
+      "min": 0.09,
+      "name": "fr4-4l-o1-i0.5-standard-color-routed inner_width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "",
+      "max": null,
+      "min": 0.09,
+      "name": "base track width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "inner",
+      "max": null,
+      "min": 0.09,
+      "name": "inner track width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     }
+    ],
+    "rule": "fr4-4l-o1-i0.5-standard-color-routed inner_width",
+    "source": "manufacturer profile",
+    "value": 0.09
+   }
+  }
+ },
+ "manufacturer": "jlcpcb",
+ "nets": {
+  "BOOT": {
+   "clearance": {
+    "condition": "",
+    "dataset_version": "",
+    "kind": "clearance",
+    "layer": "",
+    "mode": "min",
+    "provenance": [
+     {
+      "kind": "clearance",
+      "max": null,
+      "min": 0.2,
+      "name": "project min_clearance",
+      "origin": "project",
+      "source": "project board rules"
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "clearance",
+      "layer": "",
+      "max": null,
+      "min": 0.09,
+      "name": "base clearance",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "clearance",
+      "layer": "outer",
+      "max": null,
+      "min": 0.09,
+      "name": "outer clearance",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "clearance",
+      "layer": "inner",
+      "max": null,
+      "min": 0.09,
+      "name": "inner clearance",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     }
+    ],
+    "rule": "project min_clearance",
+    "source": "project board rules",
+    "value": 0.2
+   },
+   "netclass": "Default",
+   "track_width": {
+    "condition": "",
+    "dataset_version": "builtin-2026-12-04",
+    "kind": "track_width",
+    "layer": "outer",
+    "mode": "min",
+    "provenance": [
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "outer",
+      "max": null,
+      "min": 0.09,
+      "name": "fr4-4l-o1-i0.5-standard-color-routed width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "inner",
+      "max": null,
+      "min": 0.09,
+      "name": "fr4-4l-o1-i0.5-standard-color-routed inner_width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "",
+      "max": null,
+      "min": 0.09,
+      "name": "base track width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "outer",
+      "max": null,
+      "min": 0.09,
+      "name": "outer track width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "inner",
+      "max": null,
+      "min": 0.09,
+      "name": "inner track width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     }
+    ],
+    "rule": "fr4-4l-o1-i0.5-standard-color-routed width",
+    "source": "manufacturer profile",
+    "value": 0.09
+   }
+  },
+  "FB": {
+   "clearance": {
+    "condition": "",
+    "dataset_version": "",
+    "kind": "clearance",
+    "layer": "",
+    "mode": "min",
+    "provenance": [
+     {
+      "kind": "clearance",
+      "max": null,
+      "min": 0.2,
+      "name": "project min_clearance",
+      "origin": "project",
+      "source": "project board rules"
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "clearance",
+      "layer": "",
+      "max": null,
+      "min": 0.09,
+      "name": "base clearance",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "clearance",
+      "layer": "outer",
+      "max": null,
+      "min": 0.09,
+      "name": "outer clearance",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "clearance",
+      "layer": "inner",
+      "max": null,
+      "min": 0.09,
+      "name": "inner clearance",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     }
+    ],
+    "rule": "project min_clearance",
+    "source": "project board rules",
+    "value": 0.2
+   },
+   "netclass": "Default",
+   "track_width": {
+    "condition": "",
+    "dataset_version": "builtin-2026-12-04",
+    "kind": "track_width",
+    "layer": "outer",
+    "mode": "min",
+    "provenance": [
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "outer",
+      "max": null,
+      "min": 0.09,
+      "name": "fr4-4l-o1-i0.5-standard-color-routed width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "inner",
+      "max": null,
+      "min": 0.09,
+      "name": "fr4-4l-o1-i0.5-standard-color-routed inner_width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "",
+      "max": null,
+      "min": 0.09,
+      "name": "base track width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "outer",
+      "max": null,
+      "min": 0.09,
+      "name": "outer track width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "inner",
+      "max": null,
+      "min": 0.09,
+      "name": "inner track width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     }
+    ],
+    "rule": "fr4-4l-o1-i0.5-standard-color-routed width",
+    "source": "manufacturer profile",
+    "value": 0.09
+   }
+  },
+  "GND": {
+   "clearance": {
+    "condition": "",
+    "dataset_version": "",
+    "kind": "clearance",
+    "layer": "",
+    "mode": "min",
+    "provenance": [
+     {
+      "kind": "clearance",
+      "max": null,
+      "min": 0.2,
+      "name": "project min_clearance",
+      "origin": "project",
+      "source": "project board rules"
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "clearance",
+      "layer": "",
+      "max": null,
+      "min": 0.09,
+      "name": "base clearance",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "clearance",
+      "layer": "outer",
+      "max": null,
+      "min": 0.09,
+      "name": "outer clearance",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "clearance",
+      "layer": "inner",
+      "max": null,
+      "min": 0.09,
+      "name": "inner clearance",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     }
+    ],
+    "rule": "project min_clearance",
+    "source": "project board rules",
+    "value": 0.2
+   },
+   "netclass": "Default",
+   "track_width": {
+    "condition": "",
+    "dataset_version": "builtin-2026-12-04",
+    "kind": "track_width",
+    "layer": "outer",
+    "mode": "min",
+    "provenance": [
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "outer",
+      "max": null,
+      "min": 0.09,
+      "name": "fr4-4l-o1-i0.5-standard-color-routed width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "inner",
+      "max": null,
+      "min": 0.09,
+      "name": "fr4-4l-o1-i0.5-standard-color-routed inner_width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "",
+      "max": null,
+      "min": 0.09,
+      "name": "base track width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "outer",
+      "max": null,
+      "min": 0.09,
+      "name": "outer track width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "inner",
+      "max": null,
+      "min": 0.09,
+      "name": "inner track width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     }
+    ],
+    "rule": "fr4-4l-o1-i0.5-standard-color-routed width",
+    "source": "manufacturer profile",
+    "value": 0.09
+   }
+  },
+  "SW": {
+   "clearance": {
+    "condition": "",
+    "dataset_version": "",
+    "kind": "clearance",
+    "layer": "",
+    "mode": "min",
+    "provenance": [
+     {
+      "kind": "clearance",
+      "max": null,
+      "min": 0.2,
+      "name": "project min_clearance",
+      "origin": "project",
+      "source": "project board rules"
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "clearance",
+      "layer": "",
+      "max": null,
+      "min": 0.09,
+      "name": "base clearance",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "clearance",
+      "layer": "outer",
+      "max": null,
+      "min": 0.09,
+      "name": "outer clearance",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "clearance",
+      "layer": "inner",
+      "max": null,
+      "min": 0.09,
+      "name": "inner clearance",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     }
+    ],
+    "rule": "project min_clearance",
+    "source": "project board rules",
+    "value": 0.2
+   },
+   "netclass": "Default",
+   "track_width": {
+    "condition": "",
+    "dataset_version": "builtin-2026-12-04",
+    "kind": "track_width",
+    "layer": "outer",
+    "mode": "min",
+    "provenance": [
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "outer",
+      "max": null,
+      "min": 0.09,
+      "name": "fr4-4l-o1-i0.5-standard-color-routed width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "inner",
+      "max": null,
+      "min": 0.09,
+      "name": "fr4-4l-o1-i0.5-standard-color-routed inner_width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "",
+      "max": null,
+      "min": 0.09,
+      "name": "base track width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "outer",
+      "max": null,
+      "min": 0.09,
+      "name": "outer track width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "inner",
+      "max": null,
+      "min": 0.09,
+      "name": "inner track width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     }
+    ],
+    "rule": "fr4-4l-o1-i0.5-standard-color-routed width",
+    "source": "manufacturer profile",
+    "value": 0.09
+   }
+  },
+  "VCC": {
+   "clearance": {
+    "condition": "",
+    "dataset_version": "",
+    "kind": "clearance",
+    "layer": "",
+    "mode": "min",
+    "provenance": [
+     {
+      "kind": "clearance",
+      "max": null,
+      "min": 0.2,
+      "name": "project min_clearance",
+      "origin": "project",
+      "source": "project board rules"
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "clearance",
+      "layer": "",
+      "max": null,
+      "min": 0.09,
+      "name": "base clearance",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "clearance",
+      "layer": "outer",
+      "max": null,
+      "min": 0.09,
+      "name": "outer clearance",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "clearance",
+      "layer": "inner",
+      "max": null,
+      "min": 0.09,
+      "name": "inner clearance",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     }
+    ],
+    "rule": "project min_clearance",
+    "source": "project board rules",
+    "value": 0.2
+   },
+   "netclass": "Default",
+   "track_width": {
+    "condition": "",
+    "dataset_version": "builtin-2026-12-04",
+    "kind": "track_width",
+    "layer": "outer",
+    "mode": "min",
+    "provenance": [
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "outer",
+      "max": null,
+      "min": 0.09,
+      "name": "fr4-4l-o1-i0.5-standard-color-routed width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "inner",
+      "max": null,
+      "min": 0.09,
+      "name": "fr4-4l-o1-i0.5-standard-color-routed inner_width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "",
+      "max": null,
+      "min": 0.09,
+      "name": "base track width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "outer",
+      "max": null,
+      "min": 0.09,
+      "name": "outer track width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "inner",
+      "max": null,
+      "min": 0.09,
+      "name": "inner track width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     }
+    ],
+    "rule": "fr4-4l-o1-i0.5-standard-color-routed width",
+    "source": "manufacturer profile",
+    "value": 0.09
+   }
+  },
+  "VIN_24V": {
+   "clearance": {
+    "condition": "",
+    "dataset_version": "",
+    "kind": "clearance",
+    "layer": "",
+    "mode": "min",
+    "provenance": [
+     {
+      "kind": "clearance",
+      "max": null,
+      "min": 0.2,
+      "name": "project min_clearance",
+      "origin": "project",
+      "source": "project board rules"
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "clearance",
+      "layer": "",
+      "max": null,
+      "min": 0.09,
+      "name": "base clearance",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "clearance",
+      "layer": "outer",
+      "max": null,
+      "min": 0.09,
+      "name": "outer clearance",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "clearance",
+      "layer": "inner",
+      "max": null,
+      "min": 0.09,
+      "name": "inner clearance",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     }
+    ],
+    "rule": "project min_clearance",
+    "source": "project board rules",
+    "value": 0.2
+   },
+   "netclass": "Default",
+   "track_width": {
+    "condition": "",
+    "dataset_version": "builtin-2026-12-04",
+    "kind": "track_width",
+    "layer": "outer",
+    "mode": "min",
+    "provenance": [
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "outer",
+      "max": null,
+      "min": 0.09,
+      "name": "fr4-4l-o1-i0.5-standard-color-routed width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "inner",
+      "max": null,
+      "min": 0.09,
+      "name": "fr4-4l-o1-i0.5-standard-color-routed inner_width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "",
+      "max": null,
+      "min": 0.09,
+      "name": "base track width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "outer",
+      "max": null,
+      "min": 0.09,
+      "name": "outer track width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "inner",
+      "max": null,
+      "min": 0.09,
+      "name": "inner track width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     }
+    ],
+    "rule": "fr4-4l-o1-i0.5-standard-color-routed width",
+    "source": "manufacturer profile",
+    "value": 0.09
+   }
+  },
+  "VOUT_3V3": {
+   "clearance": {
+    "condition": "",
+    "dataset_version": "",
+    "kind": "clearance",
+    "layer": "",
+    "mode": "min",
+    "provenance": [
+     {
+      "kind": "clearance",
+      "max": null,
+      "min": 0.2,
+      "name": "project min_clearance",
+      "origin": "project",
+      "source": "project board rules"
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "clearance",
+      "layer": "",
+      "max": null,
+      "min": 0.09,
+      "name": "base clearance",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "clearance",
+      "layer": "outer",
+      "max": null,
+      "min": 0.09,
+      "name": "outer clearance",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "clearance",
+      "layer": "inner",
+      "max": null,
+      "min": 0.09,
+      "name": "inner clearance",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     }
+    ],
+    "rule": "project min_clearance",
+    "source": "project board rules",
+    "value": 0.2
+   },
+   "netclass": "Default",
+   "track_width": {
+    "condition": "",
+    "dataset_version": "builtin-2026-12-04",
+    "kind": "track_width",
+    "layer": "outer",
+    "mode": "min",
+    "provenance": [
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "outer",
+      "max": null,
+      "min": 0.09,
+      "name": "fr4-4l-o1-i0.5-standard-color-routed width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "inner",
+      "max": null,
+      "min": 0.09,
+      "name": "fr4-4l-o1-i0.5-standard-color-routed inner_width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "",
+      "max": null,
+      "min": 0.09,
+      "name": "base track width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "outer",
+      "max": null,
+      "min": 0.09,
+      "name": "outer track width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     },
+     {
+      "condition": "",
+      "dataset_version": "builtin-2026-12-04",
+      "kind": "track_width",
+      "layer": "inner",
+      "max": null,
+      "min": 0.09,
+      "name": "inner track width",
+      "origin": "manufacturer",
+      "source": "manufacturer profile",
+      "value": 0.09
+     }
+    ],
+    "rule": "fr4-4l-o1-i0.5-standard-color-routed width",
+    "source": "manufacturer profile",
+    "value": 0.09
+   }
+  }
+ },
+ "profile": "fr4-4l-o1-i0.5-standard-color-routed",
+ "provenance": "ConstraintResolver effective values with source, layer and condition",
+ "routing": {
+  "clearance_mm": 0.2,
+  "conditional": true,
+  "edge_clearance_mm": 0.3,
+  "fingerprint": "4db8070ce5e514c1707a96e0f995cb68dc54fef0bfeb1d51e56a89bb1d418acb",
+  "hole_clearance_mm": 0.25,
+  "hole_to_hole_mm": 0.45,
+  "layers": {
+   "B.Cu": {
+    "clearance": 0.2,
+    "min_edge_clearance": 0.3,
+    "min_track_width": 0.09
+   },
+   "F.Cu": {
+    "clearance": 0.2,
+    "min_edge_clearance": 0.3,
+    "min_track_width": 0.09
+   },
+   "In1.Cu": {
+    "clearance": 0.2,
+    "min_edge_clearance": 0.3,
+    "min_track_width": 0.09
+   },
+   "In2.Cu": {
+    "clearance": 0.2,
+    "min_edge_clearance": 0.3,
+    "min_track_width": 0.09
+   }
+  },
+  "nets": {
+   "BOOT": {
+    "clearance": 0.2,
+    "netclass": "Default",
+    "track_width": 0.09
+   },
+   "FB": {
+    "clearance": 0.2,
+    "netclass": "Default",
+    "track_width": 0.09
+   },
+   "GND": {
+    "clearance": 0.2,
+    "netclass": "Default",
+    "track_width": 0.09
+   },
+   "SW": {
+    "clearance": 0.2,
+    "netclass": "Default",
+    "track_width": 0.09
+   },
+   "VCC": {
+    "clearance": 0.2,
+    "netclass": "Default",
+    "track_width": 0.09
+   },
+   "VIN_24V": {
+    "clearance": 0.2,
+    "netclass": "Default",
+    "track_width": 0.09
+   },
+   "VOUT_3V3": {
+    "clearance": 0.2,
+    "netclass": "Default",
+    "track_width": 0.09
+   }
+  },
+  "provenance": "ConstraintResolver effective values; final DRC remains authoritative",
+  "schema": "kicad-scene-routing-constraints/1",
+  "track_width_mm": 0.09,
+  "unsupported": [
+   "unsupported manufacturer condition \"(A.Type == 'Pad' && B.Type == 'Track') || (B.Type == 'Pad' && A.Type == 'Track')\"",
+   "unsupported manufacturer condition \"A.Pad_Type == 'SMD' && B.Pad_Type == 'SMD'\"",
+   "unsupported manufacturer condition \"A.Type == 'Via' && B.Type == 'Via'\""
+  ],
+  "via": {
+   "min_diameter": 0.45,
+   "min_drill": 0.2,
+   "min_ring": 0.075
+  }
+ },
+ "rules": {
+  "edge_clearance": {
+   "condition": "",
+   "dataset_version": "",
+   "kind": "edge_clearance",
+   "layer": "",
+   "mode": "min",
+   "provenance": [
+    {
+     "kind": "edge_clearance",
+     "max": null,
+     "min": 0.3,
+     "name": "project min_copper_edge_clearance",
+     "origin": "project",
+     "source": "project board rules"
+    },
+    {
+     "condition": "",
+     "dataset_version": "builtin-2026-12-04",
+     "kind": "edge_clearance",
+     "layer": "",
+     "max": null,
+     "min": 0.2,
+     "name": "fr4-4l-o1-i0.5-standard-color-routed edge_mm",
+     "origin": "manufacturer",
+     "source": "manufacturer profile",
+     "value": 0.2
+    },
+    {
+     "condition": "",
+     "dataset_version": "builtin-2026-12-04",
+     "kind": "edge_clearance",
+     "layer": "",
+     "max": null,
+     "min": 0.2,
+     "name": "copper to edge",
+     "origin": "manufacturer",
+     "source": "manufacturer profile",
+     "value": 0.2
+    }
+   ],
+   "rule": "project min_copper_edge_clearance",
+   "source": "project board rules",
+   "value": 0.3
+  },
+  "hole_clearance": {
+   "condition": "",
+   "dataset_version": "",
+   "kind": "hole_clearance",
+   "layer": "",
+   "mode": "min",
+   "provenance": [
+    {
+     "kind": "hole_clearance",
+     "max": null,
+     "min": 0.25,
+     "name": "project min_hole_clearance",
+     "origin": "project",
+     "source": "project board rules"
+    }
+   ],
+   "rule": "project min_hole_clearance",
+   "source": "project board rules",
+   "value": 0.25
+  },
+  "hole_to_hole": {
+   "condition": "",
+   "dataset_version": "builtin-2026-12-04",
+   "kind": "hole_to_hole",
+   "layer": "",
+   "mode": "min",
+   "provenance": [
+    {
+     "condition": "",
+     "dataset_version": "builtin-2026-12-04",
+     "kind": "hole_to_hole",
+     "layer": "",
+     "max": null,
+     "min": 0.45,
+     "name": "mechanical hole spacing",
+     "origin": "manufacturer",
+     "source": "manufacturer profile",
+     "value": 0.45
+    }
+   ],
+   "rule": "mechanical hole spacing",
+   "source": "manufacturer profile",
+   "value": 0.45
+  },
+  "mask_bridge": {
+   "condition": "",
+   "dataset_version": "builtin-2026-12-04",
+   "kind": "mask_bridge",
+   "layer": "",
+   "mode": "min",
+   "provenance": [
+    {
+     "condition": "",
+     "dataset_version": "builtin-2026-12-04",
+     "kind": "mask_bridge",
+     "layer": "",
+     "max": null,
+     "min": 0.1,
+     "name": "fr4-4l-o1-i0.5-standard-color-routed mask_bridge",
+     "origin": "manufacturer",
+     "source": "manufacturer profile",
+     "value": 0.1
+    }
+   ],
+   "rule": "fr4-4l-o1-i0.5-standard-color-routed mask_bridge",
+   "source": "manufacturer profile",
+   "value": 0.1
+  },
+  "mask_to_copper": {
+   "condition": "",
+   "dataset_version": "builtin-2026-12-04",
+   "kind": "mask_to_copper",
+   "layer": "",
+   "mode": "min",
+   "provenance": [
+    {
+     "condition": "",
+     "dataset_version": "builtin-2026-12-04",
+     "kind": "mask_to_copper",
+     "layer": "",
+     "max": null,
+     "min": 0.09,
+     "name": "fr4-4l-o1-i0.5-standard-color-routed mask_to_copper",
+     "origin": "manufacturer",
+     "source": "manufacturer profile",
+     "value": 0.09
+    }
+   ],
+   "rule": "fr4-4l-o1-i0.5-standard-color-routed mask_to_copper",
+   "source": "manufacturer profile",
+   "value": 0.09
+  }
+ },
+ "schema": "kicad-scene-constraint-bundle/1",
+ "stackup": "JLC04161H-1080A",
+ "unsupported": [
+  "unsupported manufacturer condition \"(A.Type == 'Pad' && B.Type == 'Track') || (B.Type == 'Pad' && A.Type == 'Track')\"",
+  "unsupported manufacturer condition \"A.Pad_Type == 'SMD' && B.Pad_Type == 'SMD'\"",
+  "unsupported manufacturer condition \"A.Type == 'Via' && B.Type == 'Via'\""
+ ],
+ "via": {
+  "diameter": {
+   "condition": "",
+   "dataset_version": "builtin-2026-12-04",
+   "kind": "via_diameter",
+   "layer": "",
+   "mode": "min",
+   "provenance": [
+    {
+     "condition": "",
+     "dataset_version": "builtin-2026-12-04",
+     "kind": "via_diameter",
+     "layer": "",
+     "max": null,
+     "min": 0.45,
+     "name": "fr4-4l-o1-i0.5-standard-color-routed via_diameter",
+     "origin": "manufacturer",
+     "source": "manufacturer profile",
+     "value": 0.45
+    },
+    {
+     "condition": "",
+     "dataset_version": "builtin-2026-12-04",
+     "kind": "via_diameter",
+     "layer": "",
+     "max": null,
+     "min": 0.45,
+     "name": "via diameter",
+     "origin": "manufacturer",
+     "source": "manufacturer profile",
+     "value": 0.45
+    }
+   ],
+   "rule": "fr4-4l-o1-i0.5-standard-color-routed via_diameter",
+   "source": "manufacturer profile",
+   "value": 0.45
+  },
+  "drill": {
+   "condition": "",
+   "dataset_version": "builtin-2026-12-04",
+   "kind": "via_drill",
+   "layer": "",
+   "mode": "min",
+   "provenance": [
+    {
+     "condition": "",
+     "dataset_version": "builtin-2026-12-04",
+     "kind": "via_drill",
+     "layer": "",
+     "max": null,
+     "min": 0.2,
+     "name": "fr4-4l-o1-i0.5-standard-color-routed via_drill",
+     "origin": "manufacturer",
+     "source": "manufacturer profile",
+     "value": 0.2
+    },
+    {
+     "condition": "",
+     "dataset_version": "builtin-2026-12-04",
+     "kind": "via_drill",
+     "layer": "",
+     "max": null,
+     "min": 0.2,
+     "name": "via drill",
+     "origin": "manufacturer",
+     "source": "manufacturer profile",
+     "value": 0.2
+    }
+   ],
+   "rule": "fr4-4l-o1-i0.5-standard-color-routed via_drill",
+   "source": "manufacturer profile",
+   "value": 0.2
+  },
+  "ring": {
+   "condition": "",
+   "dataset_version": "builtin-2026-12-04",
+   "kind": "via_ring",
+   "layer": "",
+   "mode": "min",
+   "provenance": [
+    {
+     "condition": "",
+     "dataset_version": "builtin-2026-12-04",
+     "kind": "via_ring",
+     "layer": "",
+     "max": null,
+     "min": 0.075,
+     "name": "fr4-4l-o1-i0.5-standard-color-routed via_ring",
+     "origin": "manufacturer",
+     "source": "manufacturer profile",
+     "value": 0.075
+    },
+    {
+     "condition": "",
+     "dataset_version": "builtin-2026-12-04",
+     "kind": "via_ring",
+     "layer": "",
+     "max": null,
+     "min": 0.075,
+     "name": "via annular ring",
+     "origin": "manufacturer",
+     "source": "manufacturer profile",
+     "value": 0.075
+    }
+   ],
+   "rule": "fr4-4l-o1-i0.5-standard-color-routed via_ring",
+   "source": "manufacturer profile",
+   "value": 0.075
+  }
+ }
+}

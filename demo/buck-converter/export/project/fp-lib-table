@@ -1,0 +1,7 @@
+(fp_lib_table
+  (lib (name "Capacitor_SMD") (type "KiCad") (uri "${KIPRJMOD}/buck-Capacitor_SMD.pretty") (options "") (descr "kicad-scene exported footprints"))
+  (lib (name "Inductor_SMD") (type "KiCad") (uri "${KIPRJMOD}/buck-Inductor_SMD.pretty") (options "") (descr "kicad-scene exported footprints"))
+  (lib (name "Package_SO") (type "KiCad") (uri "${KIPRJMOD}/buck-Package_SO.pretty") (options "") (descr "kicad-scene exported footprints"))
+  (lib (name "Resistor_SMD") (type "KiCad") (uri "${KIPRJMOD}/buck-Resistor_SMD.pretty") (options "") (descr "kicad-scene exported footprints"))
+  (lib (name "TerminalBlock_Phoenix") (type "KiCad") (uri "${KIPRJMOD}/buck-TerminalBlock_Phoenix.pretty") (options "") (descr "kicad-scene exported footprints"))
+)

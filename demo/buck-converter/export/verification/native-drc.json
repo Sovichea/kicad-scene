@@ -1,0 +1,318 @@
+{
+ "schema": "kicad-scene-drc/1",
+ "status": "clean",
+ "source": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\final-export-buck-converter\\export\\project\\buck.kicad_pcb",
+ "project": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\final-export-buck-converter\\export\\project\\buck.kicad_pro",
+ "manufacturer": "jlcpcb",
+ "profile": "fr4-4l-o1-i0.5-standard-color-routed",
+ "stackup": "JLC04161H-1080A",
+ "dataset_version": "builtin-2026-12-04",
+ "constraints": {
+  "schema": "kicad-scene-constraints/1",
+  "manufacturer": "jlcpcb",
+  "profile": "fr4-4l-o1-i0.5-standard-color-routed",
+  "dataset_version": "builtin-2026-12-04",
+  "stackup": "JLC04161H-1080A",
+  "rules": 32,
+  "unsupported": [],
+  "warnings": []
+ },
+ "summary": {
+  "pads": 44,
+  "tracks": 41,
+  "vias": 9,
+  "holes": 21,
+  "copper_objects": 95,
+  "physical_components": 8,
+  "logical_nets": 8,
+  "open_nets": 0,
+  "shorts": 0,
+  "findings": 0,
+  "errors": 0,
+  "warnings": 0,
+  "suppressed": 0,
+  "near_misses": 0,
+  "unsupported": 0
+ },
+ "findings": [],
+ "near_misses": [],
+ "suppressed": [],
+ "connectivity": {
+  "summary": {
+   "copper_objects": 95,
+   "components": 8,
+   "nets": 8,
+   "open_nets": 0,
+   "shorts": 0,
+   "unsupported": 0
+  },
+  "nets": {
+   "/VIN_24V": {
+    "terminals": [
+     "C1:1:ac54e0d0-2183-77aa-7da4-92d04ecebbbe",
+     "C2:1:5b66bbad-6e76-e9b0-eace-41c05136509b",
+     "J1:1:21cfe5f2-095b-c594-e25e-e1ed0e444fcb",
+     "U1:2:fa2b7137-0d41-03ed-b907-67a9dd1e3439",
+     "U1:3:f92f81d6-9b85-bebf-8ccd-596419204503"
+    ],
+    "terminal_count": 5,
+    "physical_components": [
+     [
+      "C1:1:ac54e0d0-2183-77aa-7da4-92d04ecebbbe",
+      "C2:1:5b66bbad-6e76-e9b0-eace-41c05136509b",
+      "J1:1:21cfe5f2-095b-c594-e25e-e1ed0e444fcb",
+      "U1:2:fa2b7137-0d41-03ed-b907-67a9dd1e3439",
+      "U1:3:f92f81d6-9b85-bebf-8ccd-596419204503"
+     ]
+    ],
+    "component_count": 1,
+    "required_connections": 4,
+    "completed_connections": 4,
+    "missing_connections": 0,
+    "status": "connected"
+   },
+   "/VOUT_3V3": {
+    "terminals": [
+     "C5:1:ae8a7dd7-bbb1-1f3d-5c44-9a4e46d17c22",
+     "C6:1:78c03b24-33ec-a7d9-2dba-ed814a9f72ec",
+     "C7:1:f1380f4b-1b9f-aaec-e614-89cfc0124f06",
+     "C8:1:e1dc2ca7-dd36-25a7-f37a-569d06917920",
+     "J2:1:c99860fb-040e-5ef3-94c0-d2513cfe832f",
+     "L1:2:86c92fc4-0612-97cf-efb2-d0fc533cb7ba",
+     "R1:1:0a0c4064-6a2a-b2ef-fd64-185bd5e48764"
+    ],
+    "terminal_count": 7,
+    "physical_components": [
+     [
+      "C5:1:ae8a7dd7-bbb1-1f3d-5c44-9a4e46d17c22",
+      "C6:1:78c03b24-33ec-a7d9-2dba-ed814a9f72ec",
+      "C7:1:f1380f4b-1b9f-aaec-e614-89cfc0124f06",
+      "C8:1:e1dc2ca7-dd36-25a7-f37a-569d06917920",
+      "J2:1:c99860fb-040e-5ef3-94c0-d2513cfe832f",
+      "L1:2:86c92fc4-0612-97cf-efb2-d0fc533cb7ba",
+      "R1:1:0a0c4064-6a2a-b2ef-fd64-185bd5e48764"
+     ]
+    ],
+    "component_count": 1,
+    "required_connections": 6,
+    "completed_connections": 6,
+    "missing_connections": 0,
+    "status": "connected"
+   },
+   "GND": {
+    "terminals": [
+     "C1:2:6e366aa5-aabe-489e-4406-f082b27b25ce",
+     "C2:2:3e167f99-a377-89e8-0c73-e52564a8681c",
+     "C4:2:2e7389e6-7ea4-07ca-a0f9-c0e0f7a6f719",
+     "C5:2:31ac386e-9a30-1769-e5cc-25b9c7b265a1",
+     "C6:2:8bb13b1b-fe90-d03e-0d94-0e7a0912cf06",
+     "C7:2:e023fb6c-3a93-92ff-8647-e12df6eb9f66",
+     "C8:2:7c970dac-6bbd-e1e5-5d09-ce9c95d66021",
+     "J1:2:f6d6619e-e82e-b3f8-8775-16391872f6a5",
+     "J2:2:dc6c65dc-49fe-d962-3795-4b2a95fb98ca",
+     "R2:2:6caf89c9-8f17-d7df-6ee8-5f6c5b34aaf0",
+     "U1:1:e8b81bdb-2139-e62a-8f73-73d00ad0942a",
+     "U1:9:01e37c2d-1917-998f-c9b8-165b1a996fe9",
+     "U1:9:0d590432-7b04-4b23-92e4-609c1e246365",
+     "U1:9:171923e9-7679-14f1-8d04-a633c6c61b27",
+     "U1:9:4fac1d60-cd90-57d5-7d0c-e21158f8308b",
+     "U1:9:55cebe78-aebc-a05a-4cf2-4918dcabe9da",
+     "U1:9:5f4b7e44-4422-4e7f-8bb4-35e5539e865a",
+     "U1:9:8c9c28d0-05e7-06e7-bd67-b22660b2f3ea",
+     "U1:9:8dcfb399-5bdb-0e38-b39d-84f573ec4fcd",
+     "U1:9:a49f4f71-16ef-628f-68b0-d4ac2cb613ed",
+     "U1:9:ae4f0f9e-74e0-2054-087a-ab61954ef9ab"
+    ],
+    "terminal_count": 21,
+    "physical_components": [
+     [
+      "C1:2:6e366aa5-aabe-489e-4406-f082b27b25ce",
+      "C2:2:3e167f99-a377-89e8-0c73-e52564a8681c",
+      "C4:2:2e7389e6-7ea4-07ca-a0f9-c0e0f7a6f719",
+      "C5:2:31ac386e-9a30-1769-e5cc-25b9c7b265a1",
+      "C6:2:8bb13b1b-fe90-d03e-0d94-0e7a0912cf06",
+      "C7:2:e023fb6c-3a93-92ff-8647-e12df6eb9f66",
+      "C8:2:7c970dac-6bbd-e1e5-5d09-ce9c95d66021",
+      "J1:2:f6d6619e-e82e-b3f8-8775-16391872f6a5",
+      "J2:2:dc6c65dc-49fe-d962-3795-4b2a95fb98ca",
+      "R2:2:6caf89c9-8f17-d7df-6ee8-5f6c5b34aaf0",
+      "U1:1:e8b81bdb-2139-e62a-8f73-73d00ad0942a",
+      "U1:9:01e37c2d-1917-998f-c9b8-165b1a996fe9",
+      "U1:9:0d590432-7b04-4b23-92e4-609c1e246365",
+      "U1:9:171923e9-7679-14f1-8d04-a633c6c61b27",
+      "U1:9:4fac1d60-cd90-57d5-7d0c-e21158f8308b",
+      "U1:9:55cebe78-aebc-a05a-4cf2-4918dcabe9da",
+      "U1:9:5f4b7e44-4422-4e7f-8bb4-35e5539e865a",
+      "U1:9:8c9c28d0-05e7-06e7-bd67-b22660b2f3ea",
+      "U1:9:8dcfb399-5bdb-0e38-b39d-84f573ec4fcd",
+      "U1:9:a49f4f71-16ef-628f-68b0-d4ac2cb613ed",
+      "U1:9:ae4f0f9e-74e0-2054-087a-ab61954ef9ab"
+     ]
+    ],
+    "component_count": 1,
+    "required_connections": 20,
+    "completed_connections": 20,
+    "missing_connections": 0,
+    "status": "connected"
+   },
+   "Net-(U1-BOOT)": {
+    "terminals": [
+     "C3:1:58775f35-859d-e6e0-29ad-4242c5bbf443",
+     "U1:7:d16ebcc8-dd88-de5f-1c31-b9fcd981b9b1"
+    ],
+    "terminal_count": 2,
+    "physical_components": [
+     [
+      "C3:1:58775f35-859d-e6e0-29ad-4242c5bbf443",
+      "U1:7:d16ebcc8-dd88-de5f-1c31-b9fcd981b9b1"
+     ]
+    ],
+    "component_count": 1,
+    "required_connections": 1,
+    "completed_connections": 1,
+    "missing_connections": 0,
+    "status": "connected"
+   },
+   "Net-(U1-FB)": {
+    "terminals": [
+     "R1:2:cd6d5438-3cde-f4b5-e4ca-a2c7509b01a9",
+     "R2:1:b34f358b-04f1-6415-5a96-58bef033e627",
+     "U1:5:e8c17d99-539b-a2b1-ec04-abb24bf963e3"
+    ],
+    "terminal_count": 3,
+    "physical_components": [
+     [
+      "R1:2:cd6d5438-3cde-f4b5-e4ca-a2c7509b01a9",
+      "R2:1:b34f358b-04f1-6415-5a96-58bef033e627",
+      "U1:5:e8c17d99-539b-a2b1-ec04-abb24bf963e3"
+     ]
+    ],
+    "component_count": 1,
+    "required_connections": 2,
+    "completed_connections": 2,
+    "missing_connections": 0,
+    "status": "connected"
+   },
+   "Net-(U1-SW)": {
+    "terminals": [
+     "C3:2:36f9c322-dd47-6f84-2070-18c378ce5301",
+     "L1:1:88b0e785-b0e7-96e7-4510-32a0c1b8dad0",
+     "U1:8:66186da6-03b5-74a6-6bbd-daa76339a69a"
+    ],
+    "terminal_count": 3,
+    "physical_components": [
+     [
+      "C3:2:36f9c322-dd47-6f84-2070-18c378ce5301",
+      "L1:1:88b0e785-b0e7-96e7-4510-32a0c1b8dad0",
+      "U1:8:66186da6-03b5-74a6-6bbd-daa76339a69a"
+     ]
+    ],
+    "component_count": 1,
+    "required_connections": 2,
+    "completed_connections": 2,
+    "missing_connections": 0,
+    "status": "connected"
+   },
+   "Net-(U1-VCC)": {
+    "terminals": [
+     "C4:1:0d5f8923-8daa-6a92-f367-ce8a9fef645d",
+     "U1:6:0b65300d-f7a1-319b-e955-e8f5f01cc35a"
+    ],
+    "terminal_count": 2,
+    "physical_components": [
+     [
+      "C4:1:0d5f8923-8daa-6a92-f367-ce8a9fef645d",
+      "U1:6:0b65300d-f7a1-319b-e955-e8f5f01cc35a"
+     ]
+    ],
+    "component_count": 1,
+    "required_connections": 1,
+    "completed_connections": 1,
+    "missing_connections": 0,
+    "status": "connected"
+   },
+   "unconnected-(U1-PG-Pad4)": {
+    "terminals": [
+     "U1:4:0f0f095d-469e-1f95-9924-1604752915c1"
+    ],
+    "terminal_count": 1,
+    "physical_components": [
+     [
+      "U1:4:0f0f095d-469e-1f95-9924-1604752915c1"
+     ]
+    ],
+    "component_count": 1,
+    "required_connections": 0,
+    "completed_connections": 0,
+    "missing_connections": 0,
+    "status": "connected"
+   }
+  },
+  "shorts": [],
+  "opens": []
+ },
+ "coverage": {
+  "evaluated": [
+   "clearance",
+   "connectivity",
+   "edge_clearance",
+   "holes",
+   "keepout",
+   "mask",
+   "outline",
+   "silk",
+   "track_width",
+   "via",
+   "zones"
+  ],
+  "not_run": [],
+  "unsupported": []
+ },
+ "zone_fill": null,
+ "zone_freshness": {
+  "status": "fresh",
+  "fingerprint": "0d80733077be1544262bbf7c65e6a2a4574e6a97bf6fab45f069eac527231d7e",
+  "evidence": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\final-export-buck-converter\\export\\project\\buck.kicad-scene-fill.json",
+  "evidence_fingerprint": "0d80733077be1544262bbf7c65e6a2a4574e6a97bf6fab45f069eac527231d7e",
+  "evidence_algorithm": "thermal-priority-width/2"
+ },
+ "constraints_freshness": null,
+ "manufacturer_compatibility": {
+  "status": "pass",
+  "profile": "fr4-4l-o1-i0.5-standard-color-routed",
+  "stackup": "JLC04161H-1080A",
+  "checks": [
+   {
+    "name": "copper layer count",
+    "expected": 4,
+    "actual": 4
+   },
+   {
+    "name": "outer copper weight",
+    "expected": 1,
+    "actual": 1.0,
+    "layer": "F.Cu"
+   },
+   {
+    "name": "outer copper weight",
+    "expected": 1,
+    "actual": 1.0,
+    "layer": "B.Cu"
+   },
+   {
+    "name": "board material",
+    "expected": "fr4",
+    "actual": "fr-4 1080"
+   },
+   {
+    "name": "board thickness",
+    "expected": 1.54716,
+    "actual": 1.54716
+   }
+  ],
+  "errors": [],
+  "warnings": [],
+  "unknown": []
+ },
+ "policy": "Standalone physical connectivity, copper, hole, edge and keepout checks. Unsupported rules are incomplete, not clean."
+}

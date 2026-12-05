@@ -1,0 +1,24 @@
+{
+  "status": "reference-demo-proposal",
+  "anchors": [
+    {
+      "ref": "J1",
+      "origin": [
+        5,
+        7
+      ],
+      "angle": 0,
+      "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal"
+    },
+    {
+      "ref": "J2",
+      "origin": [
+        37,
+        7
+      ],
+      "angle": 0,
+      "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal"
+    }
+  ],
+  "verification": "fixed geometry preserved; enclosure fit unverified"
+}

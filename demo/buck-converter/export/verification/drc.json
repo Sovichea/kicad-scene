@@ -1,0 +1,301 @@
+{
+ "schema": "kicad-scene-drc/1",
+ "status": "clean",
+ "source": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\final-export-buck-converter\\routed.json",
+ "project": null,
+ "manufacturer": "jlcpcb",
+ "profile": "fr4-4l-o1-i0.5-standard-color-routed",
+ "stackup": "JLC04161H-1080A",
+ "dataset_version": "builtin-2026-12-04",
+ "constraints": {
+  "schema": "kicad-scene-constraints/1",
+  "manufacturer": "jlcpcb",
+  "profile": "fr4-4l-o1-i0.5-standard-color-routed",
+  "dataset_version": "builtin-2026-12-04",
+  "stackup": "JLC04161H-1080A",
+  "rules": 32,
+  "unsupported": [],
+  "warnings": []
+ },
+ "summary": {
+  "pads": 44,
+  "tracks": 41,
+  "vias": 9,
+  "holes": 21,
+  "copper_objects": 95,
+  "physical_components": 8,
+  "logical_nets": 7,
+  "open_nets": 0,
+  "shorts": 0,
+  "findings": 0,
+  "errors": 0,
+  "warnings": 0,
+  "suppressed": 0,
+  "near_misses": 0,
+  "unsupported": 0
+ },
+ "findings": [],
+ "near_misses": [],
+ "suppressed": [],
+ "connectivity": {
+  "summary": {
+   "copper_objects": 95,
+   "components": 8,
+   "nets": 7,
+   "open_nets": 0,
+   "shorts": 0,
+   "unsupported": 0
+  },
+  "nets": {
+   "BOOT": {
+    "terminals": [
+     "C3:1:0",
+     "U1:7:8"
+    ],
+    "terminal_count": 2,
+    "physical_components": [
+     [
+      "C3:1:0",
+      "U1:7:8"
+     ]
+    ],
+    "component_count": 1,
+    "required_connections": 1,
+    "completed_connections": 1,
+    "missing_connections": 0,
+    "status": "connected"
+   },
+   "FB": {
+    "terminals": [
+     "R1:2:1",
+     "R2:1:0",
+     "U1:5:6"
+    ],
+    "terminal_count": 3,
+    "physical_components": [
+     [
+      "R1:2:1",
+      "R2:1:0",
+      "U1:5:6"
+     ]
+    ],
+    "component_count": 1,
+    "required_connections": 2,
+    "completed_connections": 2,
+    "missing_connections": 0,
+    "status": "connected"
+   },
+   "GND": {
+    "terminals": [
+     "C1:2:1",
+     "C2:2:1",
+     "C4:2:1",
+     "C5:2:1",
+     "C6:2:1",
+     "C7:2:1",
+     "C8:2:1",
+     "J1:2:1",
+     "J2:2:1",
+     "R2:2:1",
+     "U1:1:2",
+     "U1:9:10",
+     "U1:9:11",
+     "U1:9:12",
+     "U1:9:13",
+     "U1:9:14",
+     "U1:9:15",
+     "U1:9:16",
+     "U1:9:17",
+     "U1:9:18",
+     "U1:9:19"
+    ],
+    "terminal_count": 21,
+    "physical_components": [
+     [
+      "C1:2:1",
+      "C2:2:1",
+      "C4:2:1",
+      "C5:2:1",
+      "C6:2:1",
+      "C7:2:1",
+      "C8:2:1",
+      "J1:2:1",
+      "J2:2:1",
+      "R2:2:1",
+      "U1:1:2",
+      "U1:9:10",
+      "U1:9:11",
+      "U1:9:12",
+      "U1:9:13",
+      "U1:9:14",
+      "U1:9:15",
+      "U1:9:16",
+      "U1:9:17",
+      "U1:9:18",
+      "U1:9:19"
+     ]
+    ],
+    "component_count": 1,
+    "required_connections": 20,
+    "completed_connections": 20,
+    "missing_connections": 0,
+    "status": "connected"
+   },
+   "SW": {
+    "terminals": [
+     "C3:2:1",
+     "L1:1:0",
+     "U1:8:9"
+    ],
+    "terminal_count": 3,
+    "physical_components": [
+     [
+      "C3:2:1",
+      "L1:1:0",
+      "U1:8:9"
+     ]
+    ],
+    "component_count": 1,
+    "required_connections": 2,
+    "completed_connections": 2,
+    "missing_connections": 0,
+    "status": "connected"
+   },
+   "VCC": {
+    "terminals": [
+     "C4:1:0",
+     "U1:6:7"
+    ],
+    "terminal_count": 2,
+    "physical_components": [
+     [
+      "C4:1:0",
+      "U1:6:7"
+     ]
+    ],
+    "component_count": 1,
+    "required_connections": 1,
+    "completed_connections": 1,
+    "missing_connections": 0,
+    "status": "connected"
+   },
+   "VIN_24V": {
+    "terminals": [
+     "C1:1:0",
+     "C2:1:0",
+     "J1:1:0",
+     "U1:2:3",
+     "U1:3:4"
+    ],
+    "terminal_count": 5,
+    "physical_components": [
+     [
+      "C1:1:0",
+      "C2:1:0",
+      "J1:1:0",
+      "U1:2:3",
+      "U1:3:4"
+     ]
+    ],
+    "component_count": 1,
+    "required_connections": 4,
+    "completed_connections": 4,
+    "missing_connections": 0,
+    "status": "connected"
+   },
+   "VOUT_3V3": {
+    "terminals": [
+     "C5:1:0",
+     "C6:1:0",
+     "C7:1:0",
+     "C8:1:0",
+     "J2:1:0",
+     "L1:2:1",
+     "R1:1:0"
+    ],
+    "terminal_count": 7,
+    "physical_components": [
+     [
+      "C5:1:0",
+      "C6:1:0",
+      "C7:1:0",
+      "C8:1:0",
+      "J2:1:0",
+      "L1:2:1",
+      "R1:1:0"
+     ]
+    ],
+    "component_count": 1,
+    "required_connections": 6,
+    "completed_connections": 6,
+    "missing_connections": 0,
+    "status": "connected"
+   }
+  },
+  "shorts": [],
+  "opens": []
+ },
+ "coverage": {
+  "evaluated": [
+   "clearance",
+   "connectivity",
+   "edge_clearance",
+   "holes",
+   "keepout",
+   "mask",
+   "outline",
+   "track_width",
+   "via",
+   "zones"
+  ],
+  "not_run": [],
+  "unsupported": []
+ },
+ "zone_fill": null,
+ "zone_freshness": {
+  "status": "fresh",
+  "fingerprint": "9ae4043aef453bf1bbd66a6aace01c1896b472bea0c5c3018ba7672bc7602809",
+  "evidence": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\final-export-buck-converter\\routed.kicad-scene-fill.json",
+  "evidence_fingerprint": "9ae4043aef453bf1bbd66a6aace01c1896b472bea0c5c3018ba7672bc7602809",
+  "evidence_algorithm": "thermal-priority-width/2"
+ },
+ "constraints_freshness": null,
+ "manufacturer_compatibility": {
+  "status": "pass",
+  "profile": "fr4-4l-o1-i0.5-standard-color-routed",
+  "stackup": "JLC04161H-1080A",
+  "checks": [
+   {
+    "name": "copper layer count",
+    "expected": 4,
+    "actual": 4
+   },
+   {
+    "name": "outer copper weight",
+    "expected": 1,
+    "actual": 1.0,
+    "layer": "F.Cu"
+   },
+   {
+    "name": "outer copper weight",
+    "expected": 1,
+    "actual": 1.0,
+    "layer": "B.Cu"
+   },
+   {
+    "name": "board material",
+    "expected": "fr4",
+    "actual": "fr4"
+   },
+   {
+    "name": "board thickness",
+    "expected": 1.54716,
+    "actual": 1.54716
+   }
+  ],
+  "errors": [],
+  "warnings": [],
+  "unknown": []
+ },
+ "policy": "Standalone physical connectivity, copper, hole, edge and keepout checks. Unsupported rules are incomplete, not clean."
+}
