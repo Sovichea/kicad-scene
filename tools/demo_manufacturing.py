@@ -40,8 +40,8 @@ def check_native_report(report):
 
 def export_manufacturing(export, stem, run, explicit_cli=None):
     export = Path(export)
-    board = export / (stem + ".kicad_pcb")
-    schematic = export / (stem + ".kicad_sch")
+    board = export / "project" / (stem + ".kicad_pcb")
+    schematic = export / "project" / (stem + ".kicad_sch")
     verification = export / "verification"
     check_native_report(json.loads((verification/"native-verification.json").read_text(encoding="utf-8")))
     cli = discover(explicit_cli)

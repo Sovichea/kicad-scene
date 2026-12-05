@@ -30,11 +30,11 @@ jobs:
         with:
           node-version: '22'
       - run: python -m pip install -e '.[routing,dev]'
-      - name: Install native KiCad 10
+      - name: Install native KiCad 10 and image tools
         run: |
           sudo add-apt-repository -y ppa:kicad/kicad-10.0-releases
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends kicad
+          sudo apt-get install -y --no-install-recommends kicad kicad-packages3d librsvg2-bin
           kicad-cli version
       - name: Generate verified exports
         env:

@@ -16,6 +16,7 @@ import shutil
 import tempfile
 
 from demo_manufacturing import export_manufacturing, sha256
+from demo_render import export_renders, verify_renders
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = "https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/"
@@ -34,7 +35,8 @@ def main():
     parser.add_argument("--dataset", default=os.environ.get("JLCPCB_DATASET"))
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--kicad-cli", help="path to KiCad 10 CLI")
-    parser.add_argument("--manufacturing", action="store_true", help="require native checks and export manufacturing files")
+    parser.add_argument("--rasterizer", help="path to rsvg-convert; otherwise RSVG_CONVERT or PATH")
+    parser.add_argument("--manufacturing", action="store_true", help="require native checks, manufacturing files and rendered previews")
     parser.add_argument("--publish", action="store_true", help="copy a successful complete export into demo/<name>/export; implies --manufacturing")
     args = parser.parse_args()
     out = args.output.resolve()
@@ -73,6 +75,7 @@ def main():
     reason = None
     native_status = "not run"
     manufacturing_status = "not generated"
+    render_status = "not generated"
     export = out / "export"
     try:
         generate = ["node", str(source / "generate.mjs"), args.catalog]
@@ -135,9 +138,9 @@ def main():
             "-o", out / "drc.json", "--format", "json")
         if args.demo != "buck-converter":
             run("render exact routed board", [*generate, "render"])
-        native = export
-        native.mkdir()
-        verification = native / "verification"
+        native = export / "project"
+        native.mkdir(parents=True)
+        verification = export / "verification"
         verification.mkdir()
         pcb = native / (stem + ".kicad_pcb")
         cli("native export", "export-native", routed, "-o", pcb,
@@ -172,6 +175,10 @@ def main():
             manufacturing_status = "failed or incomplete"
             export_manufacturing(export, stem, run, args.kicad_cli)
             manufacturing_status = "generated"
+            render_status = "failed or incomplete"
+            export_renders(export, stem, run, args.kicad_cli, args.rasterizer)
+            verify_renders(export, stem)
+            render_status = "complete"
             status = "native-verified-manufacturing-candidate"
     except (OSError, ValueError, RuntimeError, KeyError) as error:
         status = "incomplete"
@@ -181,10 +188,13 @@ def main():
     acceptance = {
         "demo": args.demo, "status": status, "reason": reason, "steps": steps,
         "native_kicad": native_status, "manufacturing": manufacturing_status,
+        "renders": render_status,
         "electrical_qualification": "not established", "manufacturing_release": False,
     }
-    if (export/(stem+".kicad_pcb")).is_file():
-        acceptance["pcb_sha256"] = sha256(export/(stem+".kicad_pcb"))
+    if (export/"project"/(stem+".kicad_pcb")).is_file():
+        acceptance["pcb_sha256"] = sha256(export/"project"/(stem+".kicad_pcb"))
+    if render_status == "complete":
+        acceptance["render_manifest_sha256"] = sha256(export/"render"/"manifest.json")
     (out/"acceptance.json").write_text(json.dumps(acceptance,indent=2)+"\n",encoding="utf-8")
     if export.is_dir():
         verification = export/"verification"
@@ -197,6 +207,7 @@ def main():
         with tempfile.TemporaryDirectory(prefix=".export-stage-",dir=source) as tmp:
             staged,previous = Path(tmp)/"new",Path(tmp)/"old"
             shutil.copytree(export,staged)
+            verify_renders(staged, stem)
             if target.exists():
                 target.rename(previous)
             try:

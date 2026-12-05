@@ -83,7 +83,7 @@ manufacturing release remain separate requirements.
 ## Native project and manufacturing exports
 
 Each demo has a tracked `export/` directory. Populate it with a complete
-verified candidate using KiCad 10 and the shared builder:
+verified candidate using KiCad 10, its component 3D models, `rsvg-convert` (for example `librsvg2-bin` on Ubuntu), and the shared builder:
 
 ```sh
 python tools/build_demo.py sensor-filter --output outputs/sensor-filter --publish
@@ -94,13 +94,31 @@ python tools/build_demo.py uno-compatible --output outputs/uno --publish
 
 The `--publish` option replaces the demo's export directory only after
 standalone checks, serialized zone fill, native ERC/DRC/parity and native
-manufacturing export all succeed. It does not commit automatically.
+manufacturing export and render verification all succeed. It does not commit automatically.
 Use `--manufacturing` instead to produce the package only under the
 chosen output directory. Set `--kicad-cli` or `KICAD_CLI` if KiCad is not
-on PATH. The ordinary standalone demo build does not require KiCad.
+on PATH. Set `--rasterizer` or `RSVG_CONVERT` if rsvg-convert is not on PATH. The ordinary standalone demo build does not require KiCad or a rasterizer.
 
-A populated export contains the matching .kicad_pro, .kicad_sch,
-.kicad_pcb, hierarchical sheets and local libraries; manufacturing/
+A populated export uses the following structure:
+
+```text
+export/
+  project/          # native KiCad project, sheets and local libraries
+  render/           # review images and image provenance manifest
+  manufacturing/    # fabrication and assembly interchange
+  verification/     # acceptance and audit reports
+```
+
+`project/` contains the matching .kicad_pro, .kicad_sch, .kicad_pcb,
+hierarchical sheets and local libraries. `render/` contains the root
+`schematic.svg` and `schematic.png`, every sheet in `schematic-sheets/`
+(SVG and PNG), top, bottom, all-copper and individual inner-layer PCB
+plots in SVG and PNG, plus native `pcb-top-3d.png` and
+`pcb-bottom-3d.png`. The bottom plot is mirrored. Separate layer views
+avoid obscuring tracks with opaque plane overlays. 3D model availability
+is not a guarantee of mechanical completeness. The manifest binds all
+images to the exact exported board and schematic/library hashes; missing
+or changed renders block publication. `manufacturing/`
 contains all copper, mask, silk, paste and outline Gerbers, Excellon
 drill files including slots, a Gerber/drill ZIP, BOM and SMT placement
 CSVs, fabrication selection and hashed manifest. verification/ holds
