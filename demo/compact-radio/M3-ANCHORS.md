@@ -1,11 +1,13 @@
 # Compact radio mechanical anchor proposal
 
-**AWAITING_HUMAN_APPROVAL**
+**APPROVED**
 
 Review `outputs/compact-m3-anchors/radio-anchors-worksheet.kicad_pcb` in KiCad PCB
 Editor. SHA-256
 `68624a41d35042521cf768dfef5320f671006678527f42a2a581c1ccb09cc9ba`.
 This proposal follows the approved [M2 schematic](M2-REVIEW.json).
+The maintainer approved the connector positions in the conversation:
+“the connector placement look good. continue to next stage”
 
 All dimensions are in millimetres, viewed from the front of the PCB.
 On the A4 worksheet, the outline runs from (137.80, 78.50) at the upper
