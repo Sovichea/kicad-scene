@@ -19,3 +19,10 @@ validation, not as a prerequisite for supported standalone computations.
 For a separate PCB project, use the project instruction template in
 `docs/AGENT-ONBOARDING.md`; this repository's developer instructions are not
 a substitute for that project's requirements.
+
+For PCB design, use `kicad-scene route --audit --audit-review` to inspect the
+initial copper and ratsnest. Route one branch or atomic ordered group with
+`route --checkpoint`, inspect the report and SVG, revise or accept from an
+immutable parent, then decide the next connection. Do not hand the full board
+to an unattended router unless an explicit batch workflow was requested.
+The agent owns the review loop; final strict verification is mandatory.

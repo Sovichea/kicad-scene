@@ -770,7 +770,10 @@ def cmd_route(args) -> int:
     source = Path(args.input)
     intent_path = Path(args.intent) if args.intent else None
     output = Path(args.output)
-    review_svg = output.with_suffix(".review.svg") if args.checkpoint else None
+    review_svg = output.with_suffix(".review.svg") if args.checkpoint or args.audit_review else None
+    if args.audit_review and (not args.audit or args.checkpoint):
+        print("route --audit-review requires --audit, not --checkpoint", file=sys.stderr)
+        return 2
     if args.checkpoint:
         if args.audit or args.no_verify or args.allow_partial or args.fill or not args.report or output.suffix.lower() != ".json":
             print("route checkpoint requires a JSON output and report; incompatible with audit, no-verify, allow-partial and fill", file=sys.stderr)
@@ -790,6 +793,14 @@ def cmd_route(args) -> int:
         try:
             raw = json.loads(source.read_text(encoding="utf-8"))
             result = audit(raw)
+            if args.audit_review:
+                from .routing.checkpoint import checkpoint_state, render_review
+                if output.exists() or review_svg.exists() or output.resolve() == review_svg.resolve():
+                    raise ValueError("audit review requires new, distinct JSON and SVG paths")
+                result["routing_state"] = checkpoint_state(raw, raw, result, result)
+                review_svg.parent.mkdir(parents=True, exist_ok=True)
+                review_svg.write_text(render_review(raw, result["routing_state"]), encoding="utf-8")
+                result["review_svg"] = str(review_svg)
         except (ValueError, OSError, json.JSONDecodeError) as error:
             print(f"route: {error}", file=sys.stderr)
             return 2
@@ -831,7 +842,7 @@ def cmd_route(args) -> int:
             validate_routing_constraints(raw, bundle)
             if intent.get("schema") not in ("pcb-route-branch/1", "pcb-route-intent/1", "pcb-route-group/1"):
                 raise ValueError("checkpoint requires one explicit branch, two-terminal rebuild or ordered group; whole-board intent is not allowed")
-            if intent.get("baseline_digest") not in (digest(raw),):
+            if intent.get("baseline_digest") != digest(raw):
                 raise ValueError("checkpoint requires the exact current input baseline_digest")
         constrained = apply(raw, bundle)
         if intent.get("baseline_digest") in (None, digest(raw)):
@@ -1485,6 +1496,8 @@ def build_parser() -> argparse.ArgumentParser:
     route.add_argument("--profile", help="manufacturer fabrication profile id")
     route.add_argument("--stackup", help="manufacturer physical stackup id")
     route.add_argument("--dataset", help="local manufacturer dataset directory or zip")
+    route.add_argument("--audit-review", action="store_true",
+                       help="with --audit, emit current ratsnest state and layer-separated review SVG")
     route.add_argument("--checkpoint", action="store_true",
                        help="route one explicit branch/rebuild/group; verify intermediate progress and write a review SVG")
     route.add_argument("--fill", action="store_true",

@@ -111,7 +111,7 @@ The whole-board planner remains available for an explicitly authorized
 batch benchmark or reproducible non-interactive run; it is not the default
 agent design workflow.
 
-1. Audit the current board and record its digest and approved mechanical anchors.
+1. Audit the current board with `--audit --audit-review`; inspect its initial layer/ratsnest SVG and record the digest and approved mechanical anchors.
 2. Select the next branch or atomic group. Specify real pad IDs, justified
    widths, layer/via budgets, bounded search region and protected copper.
 3. Run `route --checkpoint` into a new immutable candidate path. Do not
@@ -126,7 +126,7 @@ agent design workflow.
    layers, launch/escape, priorities, justified costs or explicitly
    authorized flexible component positions and try again. Do not relax
    requirements or move mechanical anchors. Bound alternatives (for example
-   three per local problem); diagnose a blocked search rather than looping.
+   three per local problem); use a bounded tool-invocation timeout where available. Diagnose a blocked or timed-out search rather than launching an unattended long run.
 6. Promote only the reviewed candidate to the next baseline; retain the
    parent and report for rollback. Recalculate the remaining ratsnest and
    decide the next connection **after** review, not in advance for the
@@ -139,7 +139,7 @@ Example using the existing branch schema, an explicit baseline_digest
 from `route --audit`, and the actual profile and stackup:
 
 ```sh
-kicad-scene route current.json --audit -o current-audit.json
+kicad-scene route current.json --audit --audit-review -o current-audit.json
 kicad-scene route current.json --checkpoint --intent next-branch.json \
   --manufacturer jlcpcb --profile <actual-profile> --stackup <actual-stackup> \
   -o candidate-001.json --report candidate-001-report.json --format json

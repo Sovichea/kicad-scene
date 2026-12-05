@@ -106,3 +106,56 @@ def test_checkpoint_rejects_whole_board_intent(tmp_path):
         "--checkpoint","--intent",str(intent),"-o",str(tmp_path/"candidate.json"),
         "--report",str(tmp_path/"report.json")],cwd=ROOT,capture_output=True,text=True,timeout=30)
     assert p.returncode==2 and "whole-board intent" in p.stderr
+
+
+def test_initial_audit_review(tmp_path):
+    b=board()
+    source=tmp_path/"board.json";source.write_text(json.dumps(b))
+    output=tmp_path/"audit.json"
+    p=subprocess.run([sys.executable,"-m","kicad_scene","route",str(source),
+        "--audit","--audit-review","-o",str(output)],cwd=ROOT,
+        capture_output=True,text=True,timeout=30)
+    assert p.returncode==0,p.stdout+p.stderr
+    report=json.loads(output.read_text())
+    assert report["digest"]==digest(b)
+    assert {v["net"] for v in report["routing_state"]["ratsnest"]}=={"A","B"}
+    assert report["routing_state"]["delta"]["tracks"]["added"]==[]
+    ET.parse(output.with_suffix(".review.svg"))
+    assert json.loads(source.read_text())==b
+
+
+def test_ordered_group_checkpoint(tmp_path):
+    from test_routing_groups import fixture
+    from test_drc import RULES
+    b,spec=fixture()
+    b["rules"].update(RULES)
+    # Width and gap are set from this fixture's actual .2 mm rule.
+    spec["width_mm"]=.2
+    spec["gap_mm"]=.3
+    request={"schema":"pcb-route-group/1","baseline_digest":digest(b),
+             "protected_nets":[],"protected_layers":[],"group":spec}
+    source=tmp_path/"board.json";source.write_text(json.dumps(b))
+    intent=tmp_path/"group.json";intent.write_text(json.dumps(request))
+    out=tmp_path/"candidate.json";report=tmp_path/"report.json"
+    p=subprocess.run([sys.executable,"-m","kicad_scene","route",str(source),
+        "--checkpoint","--intent",str(intent),"-o",str(out),"--report",str(report),
+        "--format","json"],cwd=ROOT,capture_output=True,text=True,timeout=60)
+    assert p.returncode==0,p.stdout+p.stderr
+    r=json.loads(report.read_text())
+    assert r["status"]=="checkpoint-accepted"
+    assert r["groups"][0]["status"]=="accepted"
+    assert r["groups"][0]["group_audit_issues"]==[]
+    assert r["checkpoint"]["joined_after"]==2
+    assert r["checkpoint"]["ratsnest"]==[]
+    ET.parse(out.with_suffix(".review.svg"))
+
+
+def test_no_verification_bypass(tmp_path):
+    b=board()
+    source=tmp_path/"board.json";source.write_text(json.dumps(b))
+    intent=tmp_path/"intent.json";intent.write_text(json.dumps(branch(b)))
+    out=tmp_path/"candidate.json";report=tmp_path/"report.json"
+    p=subprocess.run([sys.executable,"-m","kicad_scene","route",str(source),
+        "--checkpoint","--no-verify","--intent",str(intent),"-o",str(out),
+        "--report",str(report)],cwd=ROOT,capture_output=True,text=True,timeout=30)
+    assert p.returncode==2 and not out.exists()

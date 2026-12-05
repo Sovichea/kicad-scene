@@ -8,7 +8,6 @@ from pathlib import Path
 import tempfile
 
 from shapely.geometry import LineString
-from shapely.ops import unary_union
 
 from .. import drc
 from .geometry import audit, copper, digest, holes, shape
