@@ -1,0 +1,1539 @@
+{
+  "schema": "compact-radio-placement/1",
+  "parts": [
+    {
+      "ref": "C1",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "geometry": "C_0805_2012Metric-F-bc7f42926593",
+      "at_mm": [
+        156.6,
+        89.2
+      ],
+      "angle_deg": 90.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000006/c1310000-1234-4a00-9000-0000000000e6",
+      "fields": [
+        "( property \"Reference\" \"C1\" ( at 0 -1.68 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"1u\" ( at 0 1.68 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"C2012X7R1H105K125AB\" ( at 0 0 180 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "Net-(U1C-RFVDD)",
+        "GND"
+      ]
+    },
+    {
+      "ref": "C10",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "geometry": "C_0603_1608Metric-F-5a5ba3353e76",
+      "at_mm": [
+        141.7,
+        96.7
+      ],
+      "angle_deg": 180.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000006/c1310000-1234-4a00-9000-0000000000c8",
+      "fields": [
+        "( property \"Reference\" \"C10\" ( at 0 -1.43 180 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"100n\" ( at 0 1.43 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 180 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"GRM188R72A104KA35D\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "+3V3",
+        "GND"
+      ]
+    },
+    {
+      "ref": "C11",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "geometry": "C_0805_2012Metric-F-e767360406f1",
+      "at_mm": [
+        141.5,
+        100.9
+      ],
+      "angle_deg": -90.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000006/c1310000-1234-4a00-9000-0000000000cb",
+      "fields": [
+        "( property \"Reference\" \"C11\" ( at 0 -1.68 270 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"1u\" ( at 0 1.68 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 270 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"C2012X7R1H105K125AB\" ( at 0 0 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "+3V3",
+        "GND"
+      ]
+    },
+    {
+      "ref": "C12",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "geometry": "C_0603_1608Metric-F-5a5ba3353e76",
+      "at_mm": [
+        144.9,
+        100.22
+      ],
+      "angle_deg": -90.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000006/c1310000-1234-4a00-9000-0000000000da",
+      "fields": [
+        "( property \"Reference\" \"C12\" ( at 0 -1.43 270 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"100n\" ( at 0 1.43 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 270 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"GRM188R72A104KA35D\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "+3V3",
+        "GND"
+      ]
+    },
+    {
+      "ref": "C13",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "geometry": "C_0805_2012Metric-F-e767360406f1",
+      "at_mm": [
+        145.1,
+        103.7
+      ],
+      "angle_deg": -90.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000006/c1310000-1234-4a00-9000-0000000000dd",
+      "fields": [
+        "( property \"Reference\" \"C13\" ( at 0 -1.68 270 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"10u\" ( at 0 1.68 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 270 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"GRM21BR71A106KA73K\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "+3V3",
+        "GND"
+      ]
+    },
+    {
+      "ref": "C14",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "geometry": "C_0603_1608Metric-F-5a5ba3353e76",
+      "at_mm": [
+        146.45,
+        100.22
+      ],
+      "angle_deg": -90.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000006/c1310000-1234-4a00-9000-0000000000d4",
+      "fields": [
+        "( property \"Reference\" \"C14\" ( at 0 -1.43 270 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"10n\" ( at 0 1.43 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 270 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"GRM188R72A103KA01D\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "+3V3",
+        "GND"
+      ]
+    },
+    {
+      "ref": "C15",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "geometry": "C_0805_2012Metric-F-e767360406f1",
+      "at_mm": [
+        147.15,
+        103.65
+      ],
+      "angle_deg": -90.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000006/c1310000-1234-4a00-9000-0000000000d7",
+      "fields": [
+        "( property \"Reference\" \"C15\" ( at 0 -1.68 270 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"1u\" ( at 0 1.68 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 270 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"C2012X7R1H105K125AB\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "+3V3",
+        "GND"
+      ]
+    },
+    {
+      "ref": "C16",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "geometry": "C_0603_1608Metric-F-5a5ba3353e76",
+      "at_mm": [
+        149.2,
+        100.22
+      ],
+      "angle_deg": -90.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000006/c1310000-1234-4a00-9000-0000000000ce",
+      "fields": [
+        "( property \"Reference\" \"C16\" ( at 0 -1.43 270 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"100n\" ( at 0 1.43 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 270 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"GRM188R72A104KA35D\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "+3V3",
+        "GND"
+      ]
+    },
+    {
+      "ref": "C17",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "geometry": "C_0805_2012Metric-F-e767360406f1",
+      "at_mm": [
+        149.2,
+        103.65
+      ],
+      "angle_deg": -90.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000006/c1310000-1234-4a00-9000-0000000000d1",
+      "fields": [
+        "( property \"Reference\" \"C17\" ( at 0 -1.68 270 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"1u\" ( at 0 1.68 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 270 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"C2012X7R1H105K125AB\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "+3V3",
+        "GND"
+      ]
+    },
+    {
+      "ref": "C18",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "geometry": "C_0603_1608Metric-F-dafaabfff675",
+      "at_mm": [
+        149.2,
+        106.15
+      ],
+      "angle_deg": 0.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-00000000000a/c1310000-1234-4a00-9000-00000000021a",
+      "fields": [
+        "( property \"Reference\" \"C18\" ( at 0 -1.43 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"100n\" ( at 0 1.43 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"GRM188R72A104KA35D\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "+3V3",
+        "GND"
+      ]
+    },
+    {
+      "ref": "C19",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "geometry": "C_0603_1608Metric-F-5a5ba3353e76",
+      "at_mm": [
+        143.3,
+        100.7
+      ],
+      "angle_deg": -90.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000006/c1310000-1234-4a00-9000-0000000000e0",
+      "fields": [
+        "( property \"Reference\" \"C19\" ( at 0 -1.43 270 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"100n\" ( at 0 1.43 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 270 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"GRM188R72A104KA35D\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "+3V3",
+        "GND"
+      ]
+    },
+    {
+      "ref": "C2",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "geometry": "C_0402_1005Metric-F-7b4e16487265",
+      "at_mm": [
+        151.6,
+        89.47
+      ],
+      "angle_deg": 0.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000006/c1310000-1234-4a00-9000-0000000000e9",
+      "fields": [
+        "( property \"Reference\" \"C2\" ( at 0 -1.16 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"100p\" ( at 0 1.16 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"GRM1555C1H101JA01D\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "Net-(U1C-RFVDD)",
+        "GND"
+      ]
+    },
+    {
+      "ref": "C20",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "geometry": "C_0805_2012Metric-F-bc7f42926593",
+      "at_mm": [
+        143.3,
+        106.5
+      ],
+      "angle_deg": 0.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000006/c1310000-1234-4a00-9000-0000000000e3",
+      "fields": [
+        "( property \"Reference\" \"C20\" ( at 0 -1.68 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"10u\" ( at 0 1.68 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"GRM21BR71A106KA73K\" ( at 0 0 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "+3V3",
+        "GND"
+      ]
+    },
+    {
+      "ref": "C21",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "geometry": "C_0805_2012Metric-F-e767360406f1",
+      "at_mm": [
+        146.25,
+        124.65
+      ],
+      "angle_deg": 180.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-00000000000c/c1310000-1234-4a00-9000-00000000024a",
+      "fields": [
+        "( property \"Reference\" \"C21\" ( at 0 -1.68 180 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"1u\" ( at 0 1.68 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 180 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"C2012X7R1H105K125AB\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "+5V",
+        "GND"
+      ]
+    },
+    {
+      "ref": "C22",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "geometry": "C_0805_2012Metric-F-e767360406f1",
+      "at_mm": [
+        150.25,
+        124.65
+      ],
+      "angle_deg": 180.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-00000000000c/c1310000-1234-4a00-9000-00000000024d",
+      "fields": [
+        "( property \"Reference\" \"C22\" ( at 0 -1.68 180 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"1u\" ( at 0 1.68 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 180 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"C2012X7R1H105K125AB\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "+5V",
+        "GND"
+      ]
+    },
+    {
+      "ref": "C23",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "geometry": "C_0805_2012Metric-F-e767360406f1",
+      "at_mm": [
+        146.25,
+        117.3
+      ],
+      "angle_deg": 180.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-00000000000c/c1310000-1234-4a00-9000-000000000250",
+      "fields": [
+        "( property \"Reference\" \"C23\" ( at 0 -1.68 180 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"1u\" ( at 0 1.68 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 180 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"C2012X7R1H105K125AB\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "+3V3",
+        "GND"
+      ]
+    },
+    {
+      "ref": "C24",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "geometry": "C_0805_2012Metric-F-e767360406f1",
+      "at_mm": [
+        150.25,
+        117.3
+      ],
+      "angle_deg": 180.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-00000000000c/c1310000-1234-4a00-9000-000000000253",
+      "fields": [
+        "( property \"Reference\" \"C24\" ( at 0 -1.68 180 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"1u\" ( at 0 1.68 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 180 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"C2012X7R1H105K125AB\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "+3V3",
+        "GND"
+      ]
+    },
+    {
+      "ref": "C25",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "geometry": "C_0603_1608Metric-F-dafaabfff675",
+      "at_mm": [
+        157.2,
+        91.7
+      ],
+      "angle_deg": 0.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000004/c1310000-1234-4a00-9000-000000000092",
+      "fields": [
+        "( property \"Reference\" \"C25\" ( at 0 -1.43 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"100n\" ( at 0 1.43 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"GRM188R72A104KA35D\" ( at 0 0 270 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "/Clock oscillators and reset/RESET",
+        "GND"
+      ]
+    },
+    {
+      "ref": "C26",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "geometry": "C_0402_1005Metric-F-49c0c905c89b",
+      "at_mm": [
+        150.7,
+        102.9
+      ],
+      "angle_deg": -90.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000004/c1310000-1234-4a00-9000-000000000089",
+      "fields": [
+        "( property \"Reference\" \"C26\" ( at 0 -1.16 270 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"12p (DNP)\" ( at 0 1.16 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 270 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "Net-(U1B-PD01{slash}LFXTAL_I)",
+        "GND"
+      ]
+    },
+    {
+      "ref": "C27",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "geometry": "C_0402_1005Metric-F-49c0c905c89b",
+      "at_mm": [
+        153.2,
+        102.9
+      ],
+      "angle_deg": -90.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000004/c1310000-1234-4a00-9000-00000000008c",
+      "fields": [
+        "( property \"Reference\" \"C27\" ( at 0 -1.16 270 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"12p (DNP)\" ( at 0 1.16 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 270 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "Net-(U1B-PD00{slash}LFXTAL_O)",
+        "GND"
+      ]
+    },
+    {
+      "ref": "C3",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "geometry": "C_0603_1608Metric-F-dafaabfff675",
+      "at_mm": [
+        141.05,
+        86.1
+      ],
+      "angle_deg": 90.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000006/c1310000-1234-4a00-9000-0000000000f5",
+      "fields": [
+        "( property \"Reference\" \"C3\" ( at 0 -1.43 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"470n\" ( at 0 1.43 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"GRM188R71C474KA88D\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "+3V3",
+        "GND"
+      ]
+    },
+    {
+      "ref": "C4",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "geometry": "C_0402_1005Metric-F-7b4e16487265",
+      "at_mm": [
+        142.5,
+        86.1
+      ],
+      "angle_deg": 90.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000006/c1310000-1234-4a00-9000-0000000000f8",
+      "fields": [
+        "( property \"Reference\" \"C4\" ( at 0 -1.16 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"100p\" ( at 0 1.16 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"GRM1555C1H101JA01D\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "+3V3",
+        "GND"
+      ]
+    },
+    {
+      "ref": "C5",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "geometry": "C_0402_1005Metric-F-b6da45d8a032",
+      "at_mm": [
+        145.2,
+        88.3
+      ],
+      "angle_deg": 180.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000006/c1310000-1234-4a00-9000-0000000000ef",
+      "fields": [
+        "( property \"Reference\" \"C5\" ( at 0 -1.16 180 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"100p\" ( at 0 1.16 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 180 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"GRM1555C1H101JA01D\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "Net-(U1C-PAVDD)",
+        "GND"
+      ]
+    },
+    {
+      "ref": "C6",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "geometry": "C_0603_1608Metric-F-5a5ba3353e76",
+      "at_mm": [
+        142.0,
+        98.3
+      ],
+      "angle_deg": 180.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000006/c1310000-1234-4a00-9000-0000000000fb",
+      "fields": [
+        "( property \"Reference\" \"C6\" ( at 0 -1.43 180 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"100n\" ( at 0 1.43 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 180 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"GRM188R72A104KA35D\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "Net-(U1C-DECOUPLE)",
+        "GND"
+      ]
+    },
+    {
+      "ref": "C7",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "geometry": "C_0805_2012Metric-F-bc7f42926593",
+      "at_mm": [
+        142.2,
+        103.65
+      ],
+      "angle_deg": 0.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000006/c1310000-1234-4a00-9000-0000000000fe",
+      "fields": [
+        "( property \"Reference\" \"C7\" ( at 0 -1.68 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"1u\" ( at 0 1.68 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"C2012X7R1H105K125AB\" ( at 0 0 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "Net-(U1C-DECOUPLE)",
+        "GND"
+      ]
+    },
+    {
+      "ref": "C8",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "geometry": "C_0603_1608Metric-F-dafaabfff675",
+      "at_mm": [
+        155.15,
+        94.1
+      ],
+      "angle_deg": 0.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000006/c1310000-1234-4a00-9000-0000000000c2",
+      "fields": [
+        "( property \"Reference\" \"C8\" ( at 0 -1.43 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"100n\" ( at 0 1.43 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"GRM188R72A104KA35D\" ( at 0 0 180 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "+3V3",
+        "GND"
+      ]
+    },
+    {
+      "ref": "C9",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "geometry": "C_0805_2012Metric-F-bc7f42926593",
+      "at_mm": [
+        156.6,
+        96.4
+      ],
+      "angle_deg": 0.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000006/c1310000-1234-4a00-9000-0000000000c5",
+      "fields": [
+        "( property \"Reference\" \"C9\" ( at 0 -1.68 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"1u\" ( at 0 1.68 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"C2012X7R1H105K125AB\" ( at 0 0 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "+3V3",
+        "GND"
+      ]
+    },
+    {
+      "ref": "CD1",
+      "footprint": "Capacitor_SMD:C_0201_0603Metric",
+      "geometry": "C_0201_0603Metric-F-8eff7bd895c5",
+      "at_mm": [
+        148.325,
+        86.6
+      ],
+      "angle_deg": 0.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000008/c1310000-1234-4a00-9000-0000000001b1",
+      "fields": [
+        "( property \"Reference\" \"CD1\" ( at 0 -1.05 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"4.2pF\" ( at 0 1.05 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"GRM0335C2A4R2CA01J\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        null,
+        null,
+        "Net-(CD1-Pad1)",
+        "Net-(CD1-Pad2)"
+      ]
+    },
+    {
+      "ref": "CM1",
+      "footprint": "Capacitor_SMD:C_0201_0603Metric",
+      "geometry": "C_0201_0603Metric-F-8eff7bd895c5",
+      "at_mm": [
+        145.45,
+        82.05
+      ],
+      "angle_deg": 90.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000008/c1310000-1234-4a00-9000-0000000001b4",
+      "fields": [
+        "( property \"Reference\" \"CM1\" ( at 0 -1.05 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"2.2pF\" ( at 0 1.05 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"GRM0335C2A2R2CA01J\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        null,
+        null,
+        "Net-(U4-UBAL)",
+        "GND"
+      ]
+    },
+    {
+      "ref": "CM2",
+      "footprint": "Capacitor_SMD:C_0201_0603Metric",
+      "geometry": "C_0201_0603Metric-F-8eff7bd895c5",
+      "at_mm": [
+        149.96,
+        82.7
+      ],
+      "angle_deg": -90.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000008/c1310000-1234-4a00-9000-0000000001ba",
+      "fields": [
+        "( property \"Reference\" \"CM2\" ( at 0 -1.05 270 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"4.4pF\" ( at 0 1.05 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 270 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 270 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"GRM0335C2A4R4CA01J\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        null,
+        null,
+        "Net-(J1-In)",
+        "GND"
+      ]
+    },
+    {
+      "ref": "CN2",
+      "footprint": "Capacitor_SMD:C_0201_0603Metric",
+      "geometry": "C_0201_0603Metric-F-8eff7bd895c5",
+      "at_mm": [
+        146.525,
+        88.05
+      ],
+      "angle_deg": 90.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000008/c1310000-1234-4a00-9000-00000000019f",
+      "fields": [
+        "( property \"Reference\" \"CN2\" ( at 0 -1.05 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"5.7pF\" ( at 0 1.05 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"GRM0335C2A5R7BA01J\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        null,
+        null,
+        "Net-(CN2-Pad1)",
+        "Net-(CD1-Pad1)"
+      ]
+    },
+    {
+      "ref": "CN4",
+      "footprint": "Capacitor_SMD:C_0201_0603Metric",
+      "geometry": "C_0201_0603Metric-F-8eff7bd895c5",
+      "at_mm": [
+        146.91,
+        85.45
+      ],
+      "angle_deg": 90.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000008/c1310000-1234-4a00-9000-0000000001a2",
+      "fields": [
+        "( property \"Reference\" \"CN4\" ( at 0 -1.05 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"220pF\" ( at 0 1.05 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"GRM0335C1E221JA01D\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        null,
+        null,
+        "Net-(CD1-Pad1)",
+        "Net-(U4-BAL_A)"
+      ]
+    },
+    {
+      "ref": "CP2",
+      "footprint": "Capacitor_SMD:C_0201_0603Metric",
+      "geometry": "C_0201_0603Metric-F-8eff7bd895c5",
+      "at_mm": [
+        148.325,
+        88.05
+      ],
+      "angle_deg": 90.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000008/c1310000-1234-4a00-9000-0000000001ab",
+      "fields": [
+        "( property \"Reference\" \"CP2\" ( at 0 -1.05 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"5.7pF\" ( at 0 1.05 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"GRM0335C2A5R7BA01J\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        null,
+        null,
+        "Net-(CP2-Pad1)",
+        "Net-(CD1-Pad2)"
+      ]
+    },
+    {
+      "ref": "CP4",
+      "footprint": "Capacitor_SMD:C_0201_0603Metric",
+      "geometry": "C_0201_0603Metric-F-8eff7bd895c5",
+      "at_mm": [
+        148.71,
+        85.45
+      ],
+      "angle_deg": 90.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000008/c1310000-1234-4a00-9000-0000000001ae",
+      "fields": [
+        "( property \"Reference\" \"CP4\" ( at 0 -1.05 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"220pF\" ( at 0 1.05 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"GRM0335C1E221JA01D\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        null,
+        null,
+        "Net-(CD1-Pad2)",
+        "Net-(U4-BAL_B)"
+      ]
+    },
+    {
+      "ref": "FB1",
+      "footprint": "Inductor_SMD:L_0201_0603Metric",
+      "geometry": "L_0201_0603Metric-F-be96334f6995",
+      "at_mm": [
+        158.1,
+        88.1
+      ],
+      "angle_deg": 90.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000006/c1310000-1234-4a00-9000-0000000000ec",
+      "fields": [
+        "( property \"Reference\" \"FB1\" ( at 0 -1.05 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"70R ferrite\" ( at 0 1.05 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"BLM03AG700SN1D\" ( at 0 0 270 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        null,
+        null,
+        "+3V3",
+        "Net-(U1C-RFVDD)"
+      ]
+    },
+    {
+      "ref": "FB2",
+      "footprint": "Inductor_SMD:L_0201_0603Metric",
+      "geometry": "L_0201_0603Metric-F-be96334f6995",
+      "at_mm": [
+        143.2,
+        88.4
+      ],
+      "angle_deg": 0.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000006/c1310000-1234-4a00-9000-0000000000f2",
+      "fields": [
+        "( property \"Reference\" \"FB2\" ( at 0 -1.05 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"33R ferrite\" ( at 0 1.05 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"BLM03PG330SN1D\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        null,
+        null,
+        "+3V3",
+        "Net-(U1C-PAVDD)"
+      ]
+    },
+    {
+      "ref": "J1",
+      "footprint": "Connector_Coaxial:SMA_Amphenol_132134_Vertical",
+      "geometry": "SMA_Amphenol_132134_Vertical-F-46892dc0e6c9",
+      "at_mm": [
+        154.6,
+        83.1
+      ],
+      "angle_deg": 0.0,
+      "side": "F.Cu",
+      "locked": true,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000008/c1310000-1234-4a00-9000-0000000001bd",
+      "fields": [
+        "( property \"Reference\" \"J1\" ( at -5.2 -3.25 0 ) ( layer \"F.SilkS\" ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"SMA 50R\" ( at 0 5 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 0 ) ( unlocked yes ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 0 ) ( unlocked yes ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"132134\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "Net-(J1-In)",
+        "GND",
+        "GND",
+        "GND",
+        "GND"
+      ]
+    },
+    {
+      "ref": "J2",
+      "footprint": "Connector_USB:USB_Micro-B_Molex_47346-0001",
+      "geometry": "USB_Micro-B_Molex_47346-0001-F-b787359ed09a",
+      "at_mm": [
+        148.5,
+        128.85
+      ],
+      "angle_deg": 0.0,
+      "side": "F.Cu",
+      "locked": true,
+      "schematic_path": "/c1310000-1234-4a00-9000-00000000000c/c1310000-1234-4a00-9000-00000000023d",
+      "fields": [
+        "( property \"Reference\" \"J2\" ( at -5.55 -1.35 180 ) ( layer \"F.SilkS\" ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"USB Micro-B\" ( at 0 4.6 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 0 ) ( unlocked yes ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 0 ) ( unlocked yes ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"47346-0001\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "+5V",
+        "unconnected-(J2-D--Pad2)",
+        "unconnected-(J2-D+-Pad3)",
+        "unconnected-(J2-ID-Pad4)",
+        "GND",
+        "GND",
+        "GND",
+        "GND",
+        "GND",
+        "GND",
+        "GND"
+      ]
+    },
+    {
+      "ref": "J3",
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x12_P2.54mm_Vertical",
+      "geometry": "PinHeader_1x12_P2.54mm_Vertical-B-114978826ab4",
+      "at_mm": [
+        139.61,
+        99.5
+      ],
+      "angle_deg": 180.0,
+      "side": "B.Cu",
+      "locked": true,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000002/c1310000-1234-4a00-9000-00000000002d",
+      "fields": [
+        "( property \"Reference\" \"J3\" ( at 0 2.38 0 ) ( layer \"B.SilkS\" ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ( justify mirror ) ) )",
+        "( property \"Value\" \"LEFT\" ( at 0 -30.32 0 ) ( layer \"B.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ( justify mirror ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 0 ) ( layer \"B.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ( justify mirror ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 0 ) ( layer \"B.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ( justify mirror ) ) )",
+        "( property \"KiLib_Generator\" \"connector/pin_header_socket\" ( at 0 0 0 ) ( layer \"B.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ( justify mirror ) ) )",
+        "( property \"MPN\" \"M20-9991245\" ( at 0 0 0 ) ( layer \"B.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "GND",
+        "Net-(J3-Pin_2)",
+        "Net-(J3-Pin_3)",
+        "Net-(J3-Pin_4)",
+        "Net-(J3-Pin_5)",
+        "Net-(J3-Pin_6)",
+        "Net-(J3-Pin_7)",
+        "Net-(J3-Pin_8)",
+        "Net-(J3-Pin_9)",
+        "Net-(J3-Pin_10)",
+        "/Clock oscillators and reset/RESET",
+        "+3V3"
+      ]
+    },
+    {
+      "ref": "J4",
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x12_P2.54mm_Vertical",
+      "geometry": "PinHeader_1x12_P2.54mm_Vertical-B-114978826ab4",
+      "at_mm": [
+        157.39,
+        99.5
+      ],
+      "angle_deg": 180.0,
+      "side": "B.Cu",
+      "locked": true,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000002/c1310000-1234-4a00-9000-00000000003a",
+      "fields": [
+        "( property \"Reference\" \"J4\" ( at 0 2.38 0 ) ( layer \"B.SilkS\" ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ( justify mirror ) ) )",
+        "( property \"Value\" \"RIGHT\" ( at 0 -30.32 0 ) ( layer \"B.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ( justify mirror ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 0 ) ( layer \"B.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ( justify mirror ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 0 ) ( layer \"B.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ( justify mirror ) ) )",
+        "( property \"KiLib_Generator\" \"connector/pin_header_socket\" ( at 0 0 0 ) ( layer \"B.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ( justify mirror ) ) )",
+        "( property \"MPN\" \"M20-9991245\" ( at 0 0 0 ) ( layer \"B.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "GND",
+        "Net-(J4-Pin_2)",
+        "Net-(J4-Pin_3)",
+        "Net-(J4-Pin_4)",
+        "Net-(J4-Pin_5)",
+        "Net-(J4-Pin_6)",
+        "Net-(J4-Pin_7)",
+        "Net-(J4-Pin_8)",
+        "Net-(J4-Pin_9)",
+        "Net-(J4-Pin_10)",
+        "Net-(J4-Pin_11)",
+        "GND"
+      ]
+    },
+    {
+      "ref": "LM1",
+      "footprint": "Inductor_SMD:L_0201_0603Metric",
+      "geometry": "L_0201_0603Metric-F-be96334f6995",
+      "at_mm": [
+        149.15,
+        80.95
+      ],
+      "angle_deg": 0.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000008/c1310000-1234-4a00-9000-0000000001b7",
+      "fields": [
+        "( property \"Reference\" \"LM1\" ( at 0 -1.05 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"7.5nH\" ( at 0 1.05 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"LQP03TN7N5H02D\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        null,
+        null,
+        "Net-(U4-UBAL)",
+        "Net-(J1-In)"
+      ]
+    },
+    {
+      "ref": "LN1",
+      "footprint": "Inductor_SMD:L_0201_0603Metric",
+      "geometry": "L_0201_0603Metric-F-be96334f6995",
+      "at_mm": [
+        147.475,
+        89.5
+      ],
+      "angle_deg": 90.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000008/c1310000-1234-4a00-9000-000000000199",
+      "fields": [
+        "( property \"Reference\" \"LN1\" ( at 0 -1.05 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"0.8nH\" ( at 0 1.05 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"LQP03TN0N8B02D\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        null,
+        null,
+        "Net-(U1D-SUBG_ON)",
+        "Net-(CN2-Pad1)"
+      ]
+    },
+    {
+      "ref": "LN2",
+      "footprint": "Inductor_SMD:L_0201_0603Metric",
+      "geometry": "L_0201_0603Metric-F-be96334f6995",
+      "at_mm": [
+        147.475,
+        88.05
+      ],
+      "angle_deg": 90.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000008/c1310000-1234-4a00-9000-00000000019c",
+      "fields": [
+        "( property \"Reference\" \"LN2\" ( at 0 -1.05 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"0.9nH\" ( at 0 1.05 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"LQP03TN0N9B02D\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        null,
+        null,
+        "Net-(CN2-Pad1)",
+        "Net-(CD1-Pad1)"
+      ]
+    },
+    {
+      "ref": "LP1",
+      "footprint": "Inductor_SMD:L_0201_0603Metric",
+      "geometry": "L_0201_0603Metric-F-be96334f6995",
+      "at_mm": [
+        149.125,
+        89.5
+      ],
+      "angle_deg": 90.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000008/c1310000-1234-4a00-9000-0000000001a5",
+      "fields": [
+        "( property \"Reference\" \"LP1\" ( at 0 -1.05 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"0.8nH\" ( at 0 1.05 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"LQP03TN0N8B02D\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        null,
+        null,
+        "Net-(U1D-SUBG_OP)",
+        "Net-(CP2-Pad1)"
+      ]
+    },
+    {
+      "ref": "LP2",
+      "footprint": "Inductor_SMD:L_0201_0603Metric",
+      "geometry": "L_0201_0603Metric-F-be96334f6995",
+      "at_mm": [
+        149.125,
+        88.05
+      ],
+      "angle_deg": 90.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000008/c1310000-1234-4a00-9000-0000000001a8",
+      "fields": [
+        "( property \"Reference\" \"LP2\" ( at 0 -1.05 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"0.9nH\" ( at 0 1.05 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"LQP03TN0N9B02D\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        null,
+        null,
+        "Net-(CP2-Pad1)",
+        "Net-(CD1-Pad2)"
+      ]
+    },
+    {
+      "ref": "LR1",
+      "footprint": "Inductor_SMD:L_0201_0603Metric",
+      "geometry": "L_0201_0603Metric-F-be96334f6995",
+      "at_mm": [
+        150.0,
+        85.1
+      ],
+      "angle_deg": 90.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000008/c1310000-1234-4a00-9000-0000000001c0",
+      "fields": [
+        "( property \"Reference\" \"LR1\" ( at 0 -1.05 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"18nH\" ( at 0 1.05 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"LQP03HQ18NH02D\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        null,
+        null,
+        "Net-(U1D-SUBG_I)",
+        "Net-(J1-In)"
+      ]
+    },
+    {
+      "ref": "R1",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "geometry": "R_0402_1005Metric-F-04d6625b3430",
+      "at_mm": [
+        157.8,
+        93.0
+      ],
+      "angle_deg": 0.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000004/c1310000-1234-4a00-9000-00000000008f",
+      "fields": [
+        "( property \"Reference\" \"R1\" ( at 0 -1.17 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"10k\" ( at 0 1.17 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"RC0402FR-0710KL\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "/Clock oscillators and reset/RESET",
+        "+3V3"
+      ]
+    },
+    {
+      "ref": "R2",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "geometry": "R_0402_1005Metric-F-04d6625b3430",
+      "at_mm": [
+        148.4,
+        115.0
+      ],
+      "angle_deg": 0.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-00000000000a/c1310000-1234-4a00-9000-000000000211",
+      "fields": [
+        "( property \"Reference\" \"R2\" ( at 0 -1.17 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"10k\" ( at 0 1.17 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 0 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"RC0402FR-0710KL\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "Net-(U1E-PC03{slash}SPI_CS#)",
+        "+3V3"
+      ]
+    },
+    {
+      "ref": "R3",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "geometry": "R_0402_1005Metric-F-174531a20584",
+      "at_mm": [
+        154.1,
+        115.0
+      ],
+      "angle_deg": 180.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-00000000000a/c1310000-1234-4a00-9000-000000000214",
+      "fields": [
+        "( property \"Reference\" \"R3\" ( at 0 -1.17 180 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"10k\" ( at 0 1.17 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 180 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"RC0402FR-0710KL\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "Net-(U2-~{WP}{slash}SIO2)",
+        "+3V3"
+      ]
+    },
+    {
+      "ref": "R4",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "geometry": "R_0402_1005Metric-F-174531a20584",
+      "at_mm": [
+        154.4,
+        105.5
+      ],
+      "angle_deg": 180.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-00000000000a/c1310000-1234-4a00-9000-000000000217",
+      "fields": [
+        "( property \"Reference\" \"R4\" ( at 0 -1.17 180 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"10k\" ( at 0 1.17 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"SMD_2terminal_chip_molded\" ( at 0 0 180 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"RC0402FR-0710KL\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "Net-(U2-~{RESET}{slash}SIO3)",
+        "+3V3"
+      ]
+    },
+    {
+      "ref": "U1",
+      "footprint": "Compact:EFR32FG25_QFN56_EP4.8",
+      "geometry": "EFR32FG25_QFN56_EP4.8-F-5969d31e1592",
+      "at_mm": [
+        147.9,
+        94.5
+      ],
+      "angle_deg": 180.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000002/c1310000-1234-4a00-9000-00000000000e",
+      "fields": [
+        "( property \"Reference\" \"U1\" ( at 0 -4.5 180 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"EFR32FG25B222F1920IM56-B\" ( at 0 4.5 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"MPN\" \"EFR32FG25B222F1920IM56-B\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        "Net-(U1E-PC00{slash}SPI_MOSI)",
+        "Net-(U1E-PC01{slash}SPI_MISO)",
+        "Net-(U1E-PC02{slash}SPI_SCLK)",
+        "Net-(U1E-PC03{slash}SPI_CS#)",
+        "Net-(J4-Pin_2)",
+        "Net-(J4-Pin_3)",
+        "Net-(J4-Pin_4)",
+        "+3V3",
+        "Net-(J4-Pin_5)",
+        "Net-(J4-Pin_6)",
+        "Net-(J4-Pin_7)",
+        "unconnected-(U1B-HFCLKOUT-Pad12)",
+        "Net-(U1B-HFXTAL_I)",
+        "Net-(U1B-HFXTAL_O)",
+        "/Clock oscillators and reset/RESET",
+        "Net-(U1C-RFVDD)",
+        "GND",
+        "Net-(U1D-SUBG_I)",
+        "GND",
+        "Net-(U1D-SUBG_OP)",
+        "Net-(U1D-SUBG_ON)",
+        "Net-(U1C-PAVDD)",
+        "unconnected-(U1A-PB05-Pad23)",
+        "unconnected-(U1A-PB04-Pad24)",
+        "Net-(J3-Pin_2)",
+        "Net-(J3-Pin_3)",
+        "Net-(J3-Pin_4)",
+        "Net-(J3-Pin_5)",
+        "Net-(J3-Pin_6)",
+        "Net-(J3-Pin_7)",
+        "Net-(J3-Pin_8)",
+        "Net-(J3-Pin_9)",
+        "Net-(J3-Pin_10)",
+        "unconnected-(U1A-PA05-Pad34)",
+        "unconnected-(U1A-PA06-Pad35)",
+        "unconnected-(U1A-PA07-Pad36)",
+        "Net-(J4-Pin_10)",
+        "Net-(J4-Pin_11)",
+        "unconnected-(U1A-PA10-Pad39)",
+        "unconnected-(U1A-PA11-Pad40)",
+        "+3V3",
+        "Net-(U1C-DECOUPLE)",
+        "unconnected-(U1C-VREGSW-Pad43)",
+        "+3V3",
+        "GND",
+        "+3V3",
+        "+3V3",
+        "Net-(J4-Pin_8)",
+        "Net-(J4-Pin_9)",
+        "+3V3",
+        "unconnected-(U1A-PD05-Pad51)",
+        "unconnected-(U1A-PD04-Pad52)",
+        "unconnected-(U1A-PD03-Pad53)",
+        "unconnected-(U1A-PD02-Pad54)",
+        "Net-(U1B-PD01{slash}LFXTAL_I)",
+        "Net-(U1B-PD00{slash}LFXTAL_O)",
+        "GND"
+      ]
+    },
+    {
+      "ref": "U2",
+      "footprint": "Package_SO:JEITA_SOIC-8_3.9x4.9mm_P1.27mm",
+      "geometry": "JEITA_SOIC-8_3.9x4.9mm_P1.27mm-F-a9348a95fafa",
+      "at_mm": [
+        151.4,
+        110.7
+      ],
+      "angle_deg": 90.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-00000000000a/c1310000-1234-4a00-9000-000000000208",
+      "fields": [
+        "( property \"Reference\" \"U2\" ( at 0 -3.4 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"MX25R3235FM1IL0\" ( at 0 3.4 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"package/gullwing\" ( at 0 0 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"MX25R3235FM1IL0\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "Net-(U1E-PC03{slash}SPI_CS#)",
+        "Net-(U1E-PC01{slash}SPI_MISO)",
+        "Net-(U2-~{WP}{slash}SIO2)",
+        "GND",
+        "Net-(U1E-PC00{slash}SPI_MOSI)",
+        "Net-(U1E-PC02{slash}SPI_SCLK)",
+        "Net-(U2-~{RESET}{slash}SIO3)",
+        "+3V3"
+      ]
+    },
+    {
+      "ref": "U3",
+      "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+      "geometry": "SOT-23-5-F-41411d94b07f",
+      "at_mm": [
+        148.5,
+        121.1
+      ],
+      "angle_deg": 90.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-00000000000c/c1310000-1234-4a00-9000-000000000244",
+      "fields": [
+        "( property \"Reference\" \"U3\" ( at 0 -2.4 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"AP2112K-3.3TRG1\" ( at 0 2.4 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"package/gullwing\" ( at 0 0 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"AP2112K-3.3TRG1\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "+5V",
+        "GND",
+        "+5V",
+        "unconnected-(U3-NC-Pad4)",
+        "+3V3"
+      ]
+    },
+    {
+      "ref": "U4",
+      "footprint": "Compact:Johanson_0900BL15C050",
+      "geometry": "Johanson_0900BL15C050-F-ae89775a0c0a",
+      "at_mm": [
+        147.81,
+        82.9
+      ],
+      "angle_deg": 90.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000008/c1310000-1234-4a00-9000-000000000192",
+      "fields": [
+        "( property \"Reference\" \"U4\" ( at 0 0 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Value\" \"0900BL15C0050001E\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"MPN\" \"0900BL15C0050001E\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "Net-(U4-UBAL)",
+        "GND",
+        "Net-(U4-BAL_A)",
+        "Net-(U4-BAL_B)",
+        "GND",
+        "unconnected-(U4-NC-Pad6)"
+      ]
+    },
+    {
+      "ref": "X1",
+      "footprint": "Crystal:Crystal_SMD_2016-4Pin_2.0x1.6mm",
+      "geometry": "Crystal_SMD_2016-4Pin_2.0x1.6mm-F-735d4e5b9b16",
+      "at_mm": [
+        154.2,
+        90.65
+      ],
+      "angle_deg": 90.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000004/c1310000-1234-4a00-9000-000000000081",
+      "fields": [
+        "( property \"Reference\" \"X1\" ( at 0 -2 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"39 MHz / 10 pF\" ( at 0 2 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 90 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ) ) )",
+        "( property \"KiLib_Generator\" \"crystal_resonator_oscillator\" ( at 0 0 90 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"ECS-390-CDX-1932-TR3\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "Net-(U1B-HFXTAL_I)",
+        "GND",
+        "Net-(U1B-HFXTAL_O)",
+        "GND"
+      ]
+    },
+    {
+      "ref": "X2",
+      "footprint": "Crystal:Crystal_SMD_3215-2Pin_3.2x1.5mm",
+      "geometry": "Crystal_SMD_3215-2Pin_3.2x1.5mm-F-62af6c1ed5b4",
+      "at_mm": [
+        152.15,
+        100.15
+      ],
+      "angle_deg": 180.0,
+      "side": "F.Cu",
+      "locked": false,
+      "schematic_path": "/c1310000-1234-4a00-9000-000000000004/c1310000-1234-4a00-9000-000000000086",
+      "fields": [
+        "( property \"Reference\" \"X2\" ( at 0 -2 180 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Value\" \"32.768 kHz\" ( at 0 2 180 ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1 1 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Datasheet\" \"\" ( at 0 0 180 ) ( unlocked yes ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )",
+        "( property \"Description\" \"\" ( at 0 0 180 ) ( unlocked yes ) ( layer \"F.Fab\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )",
+        "( property \"MPN\" \"X1A000161000216\" ( at 0 0 0 ) ( layer \"F.SilkS\" ) ( hide yes ) ( effects ( font ( size 1.27 1.27 ) ( thickness 0.15 ) ) ) )"
+      ],
+      "pad_nets": [
+        "Net-(U1B-PD01{slash}LFXTAL_I)",
+        "Net-(U1B-PD00{slash}LFXTAL_O)"
+      ]
+    }
+  ]
+}

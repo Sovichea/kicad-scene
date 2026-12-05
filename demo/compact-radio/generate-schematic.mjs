@@ -2,14 +2,13 @@
 // Read the corrected M1 part inventory. No PCB placement or routing is performed.
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {openCompressedCatalogNode} from '../../packages/authoring/compressed-catalog-node.mjs';
-import {openCatalog} from '../../packages/authoring/catalog-node.mjs';
+import {openCatalog,openCatalogSource} from '../../packages/authoring/catalog-node.mjs';
 import {Sheet,uuidFactory,topNodes,tag,pt,effect,Q,projectFiles} from '../../packages/authoring/schematic.mjs';
 import {verifyNative,parse} from '../../packages/authoring/verify.mjs';
 import {renderLibraryObject} from '../../packages/renderer/dist/index.js';
 const [source,custom,dest,only]=process.argv.slice(2);
 if(!source||!custom||!dest)throw Error('usage: node generate-schematic.mjs <pinned catalog> <compiled local catalog api/v1> <output> [sheet]');
-const remote=await openCompressedCatalogNode(source),local=openCatalog(custom);
+const remote=await openCatalogSource(source),local=openCatalog(custom);
 const original=JSON.parse(await fs.readFile(new URL('M1-INTENT.json',import.meta.url),'utf8'));
 const alias=n=>n==='VMCU'?'+3V3':n==='USB_5V'?'+5V':n;
 const parts=original.parts.map(p=>({...p,pins:Object.fromEntries(Object.entries(p.pins).map(([k,n])=>[k,alias(n)]))}));

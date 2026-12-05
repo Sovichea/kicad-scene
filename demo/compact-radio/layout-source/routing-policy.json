@@ -1,0 +1,166 @@
+{
+  "schema": "compact-radio-redesign-routing-policy/1",
+  "status": "reviewed-routing-constraints",
+  "min_track_width_mm": 0.15,
+  "default": {
+    "width_mm": 0.15,
+    "active_layers": [
+      "F.Cu",
+      "B.Cu"
+    ],
+    "via_diameter_mm": 0.5,
+    "via_drill_mm": 0.2
+  },
+  "planes": {
+    "GND": "In1.Cu",
+    "+3V3": "In2.Cu"
+  },
+  "nets": {
+    "Net-(CD1-Pad1)": {
+      "width_mm": 0.15,
+      "active_layers": [
+        "F.Cu"
+      ],
+      "max_vias": 0
+    },
+    "Net-(CD1-Pad2)": {
+      "width_mm": 0.15,
+      "active_layers": [
+        "F.Cu"
+      ],
+      "max_vias": 0
+    },
+    "Net-(CN2-Pad1)": {
+      "width_mm": 0.15,
+      "active_layers": [
+        "F.Cu"
+      ],
+      "max_vias": 0
+    },
+    "Net-(CP2-Pad1)": {
+      "width_mm": 0.15,
+      "active_layers": [
+        "F.Cu"
+      ],
+      "max_vias": 0
+    },
+    "Net-(J1-In)": {
+      "width_mm": 0.27,
+      "active_layers": [
+        "F.Cu"
+      ],
+      "max_vias": 0
+    },
+    "Net-(U1D-SUBG_I)": {
+      "width_mm": 0.15,
+      "active_layers": [
+        "F.Cu"
+      ],
+      "max_vias": 0
+    },
+    "Net-(U1D-SUBG_ON)": {
+      "width_mm": 0.15,
+      "active_layers": [
+        "F.Cu"
+      ],
+      "max_vias": 0
+    },
+    "Net-(U1D-SUBG_OP)": {
+      "width_mm": 0.15,
+      "active_layers": [
+        "F.Cu"
+      ],
+      "max_vias": 0
+    },
+    "Net-(U4-BAL_A)": {
+      "width_mm": 0.15,
+      "active_layers": [
+        "F.Cu"
+      ],
+      "max_vias": 0
+    },
+    "Net-(U4-BAL_B)": {
+      "width_mm": 0.15,
+      "active_layers": [
+        "F.Cu"
+      ],
+      "max_vias": 0
+    },
+    "Net-(U4-UBAL)": {
+      "width_mm": 0.15,
+      "active_layers": [
+        "F.Cu"
+      ],
+      "max_vias": 0
+    },
+    "Net-(U1B-HFXTAL_I)": {
+      "width_mm": 0.15,
+      "active_layers": [
+        "F.Cu"
+      ],
+      "max_vias": 0
+    },
+    "Net-(U1B-HFXTAL_O)": {
+      "width_mm": 0.15,
+      "active_layers": [
+        "F.Cu"
+      ],
+      "max_vias": 0
+    },
+    "Net-(U1B-PD01{slash}LFXTAL_I)": {
+      "width_mm": 0.15,
+      "active_layers": [
+        "F.Cu"
+      ],
+      "max_vias": 0
+    },
+    "Net-(U1B-PD00{slash}LFXTAL_O)": {
+      "width_mm": 0.15,
+      "active_layers": [
+        "F.Cu"
+      ],
+      "max_vias": 0
+    },
+    "Net-(U1C-RFVDD)": {
+      "width_mm": 0.18
+    },
+    "Net-(U1C-PAVDD)": {
+      "width_mm": 0.18
+    },
+    "+5V": {
+      "width_mm": 0.25
+    },
+    "+3V3": {
+      "width_mm": 0.15
+    },
+    "GND": {
+      "width_mm": 0.15
+    },
+    "Net-(U1C-DECOUPLE)": {
+      "width_mm": 0.15
+    }
+  },
+  "critical_order": [
+    "TX matching and balanced launch",
+    "Balun, antenna and RX",
+    "HF/LF oscillators and return vias",
+    "SPI flash",
+    "Local MCU bypass and EP, USB/LDO supply",
+    "Reset and ordinary GPIO"
+  ],
+  "spi_nets": [
+    "Net-(U1E-PC00{slash}SPI_MOSI)",
+    "Net-(U1E-PC01{slash}SPI_MISO)",
+    "Net-(U1E-PC02{slash}SPI_SCLK)",
+    "Net-(U1E-PC03{slash}SPI_CS#)"
+  ],
+  "notes": [
+    "0.27 mm antenna feed is preliminary stackup-derived estimate; local necks must be >=0.15 mm and reviewed.",
+    "Use 0.18 mm RFVDD/PAVDD, 0.25 mm +5V and local supply/ground branches >=0.15 mm, preserving plane reference.",
+    "Placement gate before routing; review RF paired geometry, reference coverage, oscillator routing, and actual power loop lengths.",
+    "All 32 temporary escape and return via sites have verified 0.50 mm diameter and 0.20 mm drill. Preserve or revalidate these spaces when choosing actual M4 route checkpoints.",
+    "SPI SCLK via site is an escape option, not an instruction to change the critical path to B.Cu. The final clock route may remain on F.Cu."
+  ],
+  "fanout_reservations": "fanout-plan.json",
+  "min_via_center_distance_mm": 0.65
+}
