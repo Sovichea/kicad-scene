@@ -42,7 +42,7 @@ schematic's exact component choices are in M1-INTENT.json.
 - https://www.johansontechnology.com/docs/2141/0900BL15C050_1zo6B2j.pdf (0805 balun, terminal and mounting geometry)
 - https://www.silabs.com/documents/public/application-notes/an928.2-efr32-series2-layout-design-guide.pdf (RF layout guidance)
 
-The public catalog lacks the exact MCU and balun symbols. Local source library definitions are compiled with the existing compiler; the original public demo MCU pin numbering uses 57 for the exposed pad (manufacturer VSS pad 0). The balun candidate land pattern is derived from the manufacturer drawing, not the old SOT-363 substitution. Confirm land pattern orientation and RF BOM, LDO thermal behavior, 0402 capacitor effective capacitance, clock loading, firmware supply configuration, stackup, impedance, return paths, EMC, and regulatory compliance before fabrication. No native ERC/DRC or RF validation claimed.
+The compact radio uses manufacturer reference circuits as its electrical design basis. The local Compact library supplies the exact MCU and balun definitions. MCU pad 57 represents the manufacturer's exposed VSS pad 0. The balun land pattern follows the manufacturer drawing. See the [M2 review](review-m2/REVIEW.md) for the native schematic verification results.
 
 ## Manufacturing configuration
 

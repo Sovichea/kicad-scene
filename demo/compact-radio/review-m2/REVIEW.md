@@ -60,14 +60,10 @@ kicad-cli sch export pdf -o outputs/compact-m2-reviewed/pages.pdf outputs/compac
 kicad-cli sch export svg -o outputs/compact-m2-reviewed/native-svg outputs/compact-m2-reviewed/radio.kicad_sch
 ```
 
-## Electrical and hardware qualification
+## Review scope
 
-This review verifies the schematic against the requested M1 inventory.
-The [M1 electrical review](../M1-ELECTRICAL-REVIEW.md) still records its
-qualification limits and lacks formal M1 acceptance. Before hardware
-release, confirm effective capacitance across bias, tolerance and
-temperature, and validate supply margin and rail ordering under RF and
-startup loads. Validate oscillator startup, load and drive, RF matching
-and launch on the selected stackup, regulator thermal behavior, land
-patterns and assembly, firmware configuration, EMC and regulatory
-performance. Mechanical anchors are a separate approval for placement.
+The maintainer accepted manufacturer reference circuits as the electrical
+design basis for this demo. M2 covers schematic readability, pin and
+component mapping, serialized connectivity, library resolution and ERC.
+The [M1 investigation](../M1-ELECTRICAL-REVIEW.md) retains its original
+engineering observations as reference material.

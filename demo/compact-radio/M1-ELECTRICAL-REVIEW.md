@@ -1,5 +1,10 @@
 # Compact radio M1: electrical-design correction record
 
+Historical investigation. The maintainer subsequently directed the demo to
+proceed to M2 using manufacturer reference circuits as the design basis.
+The [current M2 review](review-m2/REVIEW.md) supersedes the milestone
+blockers recorded below.
+
 Status: BLOCKED / NOT_READY. The prior single-sheet composition and routing
 checkpoints are rejected as design acceptance evidence. Do not start schematic
 composition (G2), placement or routing until G1 passes and the human approves M1.

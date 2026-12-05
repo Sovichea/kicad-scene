@@ -1,7 +1,7 @@
 {
   "status": "AWAITING_HUMAN_APPROVAL",
   "stage": "M2",
-  "scope": "Schematic composition and verification against the requested M1 intent revision.",
+  "scope": "Reference-based demo schematic composition and verification against the requested M1 intent revision. Manufacturer reference circuits are the design basis; additional hardware qualification is outside the M2 gate.",
   "handoff_revision": "7bcc9cfad9bec63e4073efe71cda28482c6a5308",
   "candidate_source_revision": "e880619012b4837325330c311c63245f261b49a6",
   "source_sha256": "17dcb609fb9a3f730b4a3c9804be45664f55fc4d3b9ec6b64980bd13235b8f30",
