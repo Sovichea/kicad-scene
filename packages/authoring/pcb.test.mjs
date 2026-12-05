@@ -31,6 +31,12 @@ test('mixed courtyard bounds contain entire circle',()=>{
  const b=build();b.place(part,fp,[5,5],90);
  assert.deepEqual(b.model.parts[0].envelope.bounds,[3,4,7,9]);
 });
+test('courtyard arc bounds include extrema outside its three defining points',()=>{
+ const fp=structuredClone(object);
+ fp.geometry.graphics=[['fp_arc',['start',-1,0],['mid',0,1],['end',0,-1],['layer','F.CrtYd']]];
+ const b=build();b.place(part,fp,[5,5],90);
+ assert.deepEqual(b.model.parts[0].envelope.bounds,[4,4,6,6]);
+});
 test('plated oval drill keeps both dimensions and global angle',()=>{
  const fp=structuredClone(object);
  Object.assign(fp.geometry.pads[0],{type:'thru_hole',shape:'rect',at:[.5,0,90],size_mm:[3.5,1.5],layers:['*.Cu'],drill:['oval',3,1]});

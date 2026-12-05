@@ -74,6 +74,7 @@
     },
     "usb": {
       "id": "Connector:USB_B",
+      "pin_mapping": {"5": "SH"},
       "footprint": "Connector_USB:USB_B_Lumberg_2411_02_Horizontal",
       "source": "Connector.lib",
       "blob": "58694a26d8f8e361b5d6d85e423e107b7fba3d68",

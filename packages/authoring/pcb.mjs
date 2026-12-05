@@ -13,11 +13,32 @@ const get=(node,key)=>node.find(v=>Array.isArray(v)&&v[0]===key);
 const copperLayers=(layers,physical)=>physical.filter(l=>layers.includes(l)||layers.includes('*.Cu')||layers.includes('F&B.Cu')&&['F.Cu','B.Cu'].includes(l));
 const nodePoint=(n,k)=>{const a=get(n,k);if(!a)throw Error('missing '+k);return [Number(a[1]),Number(a[2])].map(finite)};
 const shapeBounds=s=>s.kind==='circle'?[s.at[0]-s.diameter/2,s.at[1]-s.diameter/2,s.at[0]+s.diameter/2,s.at[1]+s.diameter/2]:s.bounds;
+function arcExtrema(node){
+ const start=nodePoint(node,'start'),mid=nodePoint(node,'mid'),end=nodePoint(node,'end');
+ const [ux,uy]=mid.map((v,i)=>v-start[i]),[vx,vy]=end.map((v,i)=>v-start[i]);
+ const determinant=2*(ux*vy-uy*vx);
+ if(Math.abs(determinant)<1e-10)throw Error('degenerate courtyard arc');
+ const u2=ux*ux+uy*uy,v2=vx*vx+vy*vy;
+ const x=start[0]+(vy*u2-uy*v2)/determinant;
+ const y=start[1]+(ux*v2-vx*u2)/determinant;
+ const radius=Math.hypot(start[0]-x,start[1]-y);
+ const angle=([px,py])=>Math.atan2(py-y,px-x);
+ const turn=2*Math.PI,normalize=a=>(a%turn+turn)%turn;
+ const first=angle(start),last=angle(end);
+ const forward=normalize(angle(mid)-first)<=normalize(last-first);
+ const from=forward?first:last,to=forward?last:first;
+ const points=[start,mid,end];
+ for(const [at,point] of [[0,[x+radius,y]],[Math.PI/2,[x,y+radius]],[Math.PI,[x-radius,y]],[3*Math.PI/2,[x,y-radius]]]){
+  if(normalize(at-from)<=normalize(to-from)+1e-10)points.push(point);
+ }
+ return points;
+}
 function courtyard(object){
  const ps=[],circles=[];
  for(const n of object.geometry.graphics){
   if(get(n,'layer')?.[1]!=='F.CrtYd')continue;
   if(['fp_line','fp_rect'].includes(n[0]))ps.push(nodePoint(n,'start'),nodePoint(n,'end'));
+  else if(n[0]==='fp_arc')ps.push(...arcExtrema(n));
   else if(n[0]==='fp_circle'){
    const at=nodePoint(n,'center'),end=nodePoint(n,'end'),diameter=pos(2*Math.hypot(end[0]-at[0],end[1]-at[1]));
    circles.push({kind:'circle',at,diameter});
