@@ -18,6 +18,7 @@ from .geometry import (
     audit,
     clearance,
     constraint_layer,
+    hole_spacing,
     copper,
     digest,
     holes,
@@ -114,7 +115,7 @@ def run(base,i,kernel):
     npth={p['id'] for p in b['pads'] if p['drill_mm'] and not p['plated']}
     mechanical=[g for id,g,_ in holes(b) if id in npth]
     hc=max(b['rules']['hole_clearance_mm'],(b.get('constraints') or {}).get('hole_clearance_mm') or 0)
-    hh=max(hc,(b.get('constraints') or {}).get('hole_to_hole_mm') or 0)
+    hh=hole_spacing(b)
     def mark(g):return intersects_xy(g,xx,yy)
     masks=np.ones((3,H,W),np.uint8);vm=np.ones((H,W),np.uint8)
     for k,l in enumerate(active):

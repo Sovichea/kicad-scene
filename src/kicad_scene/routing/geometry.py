@@ -164,6 +164,13 @@ def smd_lands(b):
             if not p["drill_mm"] and not p["plated"]]
 
 
+def hole_spacing(board):
+    constraints = board.get("constraints") or {}
+    return max(board["rules"]["hole_clearance_mm"],
+               constraints.get("hole_clearance_mm") or 0,
+               constraints.get("hole_to_hole_mm") or 0)
+
+
 def audit(b):
     """Independent physical-contact connectivity; all nets, no attempt-log counts."""
     validate(b);out=copper(b);parent={};bridges={};term=defaultdict(list);findings=[];pad_findings=[];tol=1e-5
@@ -204,7 +211,7 @@ def audit(b):
                     rec=['short' if d<1e-7 else 'clearance',l,*sorted([id,id2])]
                     (pad_findings if kind==k2=='pad' else findings).append(rec)
     hs=holes(b);tree=STRtree([h[1] for h in hs]);hc=max(b['rules']['hole_clearance_mm'],c.get('hole_clearance_mm') or 0)
-    hh=max(hc,c.get('hole_to_hole_mm') or 0)
+    hh=hole_spacing(b)
     # Non-plated drills have no electrical connection, even if a pad has a net.
     # Check the actual drill envelope against copper on every layer.
     if strict:
