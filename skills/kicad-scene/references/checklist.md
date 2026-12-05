@@ -28,18 +28,58 @@ It applies equally to every agent and model.
   Never infer readability from ERC, quality from DRC, or hardware
   qualification from either. Do not lower engineering requirements just
   to pass a checker. If a bounded repair fails, report the exact blocker.
-- For the retained demo redesign trial, stop at each major gate and present
-  the actual evidence for maintainer acceptance before advancing. This
-  includes the circuit, schematic, placement, completed routing and
-  delivery gates. The maintainer may explicitly delegate a named gate
-  for a named scope; general permission to continue the task is not
-  blanket acceptance. Individual block/branch reviews remain agent-owned.
-  For other projects use the declared acceptance policy, always preserving
-  explicit mechanical/requirements approvals.
+- Human milestone approval is mandatory for new designs and substantial
+  redesigns, not just the demo trial. The agent may accept individual
+  functional blocks and bounded route transactions after checks, but may
+  never approve its own milestone. General authorization to do the design,
+  "continue", silence, a clean report or an agent's recommendation is not
+  approval of an identified milestone revision.
+- At a milestone, stop after preparing the review package, set
+  AWAITING_HUMAN_APPROVAL and request an explicit decision on that milestone
+  and candidate revision/digest. Do not initiate the next stage in the same
+  run before a human responds. A human may approve, request changes or reject.
+  Record the actual human response and its source/reference; never synthesize
+  an approval, substitute another AI reviewer or treat a provisional artifact
+  as approved. Human approval does not waive failed or pending mandatory
+  engineering checks. A rejected/revised artifact must be checked again.
 - Preserve accepted inputs and separate candidates. A material change
   invalidates the affected gate and dependent gates; re-review them
   against the new revision. Never relabel an old report or preview as
   evidence for a new artifact.
+
+## Human milestone schedule
+
+| Milestone | Gate | Required human approval before |
+| --- | --- | --- |
+| M1 Electrical design | G1 | Schematic composition |
+| M2 Completed schematic | G2b | PCB placement |
+| M3 Completed component placement | G3 | Any PCB routing |
+| M4 Completed critical-path routing | G4b | General/noncritical routing |
+| M5 Completed PCB routing | G4c | Final native delivery |
+| M6 Final delivery | G5 | Publication or acceptance as complete |
+
+Before G3, obtain explicit human approval of mechanical anchors, or preserve
+a reference whose applicable geometry has already been explicitly approved.
+For a small board on which all routes are critical, M4 and M5 may be
+presented together only after both gates are satisfied; the human must
+explicitly approve both. A design with no special critical structures must
+still present its critical-path classification and reference/return plan
+at M4, with justified N/A items, before general routing. Major milestones
+are not optional based on board size. The human can review a milestone
+without authorizing hardware manufacture.
+
+### Milestone review package
+
+Present the stage name, candidate revision/digest, completed checklist with
+actual evidence, unresolved limitations, concise engineering rationale,
+actual native/scene renders at a useful scale, and the next action that
+approval authorizes. Include relevant detailed close-ups and report links.
+For M4 present each declared critical path/group, its geometry and local
+return/reference structure, measurements and applicable group checks,
+remaining opens and protected copper. Give a precise decision request:
+approve milestone and revision, request changes, or reject.
+Do not ask the human to perform the agent's routine checks in lieu of
+completing them.
 
 ## G0. Preparation
 
@@ -64,7 +104,8 @@ Exit evidence: scope, baseline and capability record.
 - [ ] Explicit net/pin intent and unresolved qualification requirements recorded.
 
 Exit evidence: circuit intent, power/interface summary, calculations and
-source references. Accept design intent, not a hardware qualification claim.
+source references. M1 requires human approval of design intent, not a hardware
+qualification claim.
 
 ## G2. Schematic composition
 
@@ -111,8 +152,8 @@ or justified exceptions and PASS/FAIL/PENDING decision.
   not a schematic illustration, metric-only summary or link-only substitute.
 
 Exit evidence: reviewed sheets and close-ups, ERC and parity/netlist reports,
-block review record, maintainer decision for demo trial. No PCB placement or
-routing before G2 acceptance.
+block review record and explicit human M2 approval of the reviewed schematic.
+No PCB placement or routing before G2/M2 acceptance.
 
 ## G3. PCB placement
 
@@ -133,7 +174,10 @@ routing before G2 acceptance.
   parity passed; remaining ratsnest reviewed before choosing first route.
 
 Exit evidence: approved anchor manifest, placement and cluster views,
-constraint bundle, net policy, audit and parity report. No routing before G3.
+constraint bundle, net policy, audit and parity report. List all critical
+paths/groups and their acceptance constraints before the M3 review, so the
+scope of M4 cannot be selected after routing. No routing before human M3
+approval.
 
 ## G4. PCB routing
 
@@ -159,7 +203,34 @@ Exit evidence per checkpoint: parent/candidate digest, selected branch/group,
 report/review path, observed copper delta, observations, decision. Rejected
 or blocked candidates remain separate.
 
-### G4b. Complete routing gate
+### G4b. Critical-path routing milestone
+
+Route the critical set declared at G3 using G4a. Prioritize actual electrical
+topology: power and switching loops, supply/return connections, RF matching
+and feeds, clocks, differential groups, sensitive analog and any other
+design-specific constrained connections. Only directly necessary supporting
+escapes, vias and return copper belong in this phase; document them. Do not
+route ordinary nets to fill time while the critical milestone is unapproved.
+
+- [ ] Every declared critical path/group is closed and checked against
+  its electrical/geometry constraints; no unreviewed omissions.
+- [ ] Actual critical copper, vias, escape transitions, lengths/spacing,
+  loop geometry and reference/return structures inspected in close-ups
+  and layer views. Check group measurements and plane continuity as
+  applicable; distinguish provisional reference copper from final fill.
+- [ ] Intermediate audit and checkpoint DRC have no non-open findings or
+  unsupported coverage; remaining opens belong only to explicitly deferred
+  connections. Verify any provisional copper with the available checks.
+- [ ] Preserve accepted critical geometry and reference/return regions in
+  subsequent routing policy; changes that affect them reopen this milestone.
+- [ ] Present critical path inventory, measurements, actual renders,
+  checkpoint reports, remaining ratsnest and limitations to the human.
+
+Exit evidence: M4 review package and explicit human approval of the exact
+critical-path revision. No general routing before approval. Recheck the
+approved critical paths after final fill and ordinary routing.
+
+### G4c. Complete routing gate
 
 - [ ] All required physical links closed; final audit, parity and strict
   standalone DRC passed with authoritative coverage.
@@ -171,7 +242,8 @@ or blocked candidates remain separate.
 - [ ] No unapproved placement/requirement changes or bypassed route checks.
 
 Exit evidence: final board digest, checkpoint records, fill evidence,
-audit/DRC/parity/group reports and final layer renders.
+audit/DRC/parity/group reports and final layer renders. Human M5 approval
+required before final delivery.
 
 ## G5. Reproducible native delivery
 
@@ -189,7 +261,8 @@ audit/DRC/parity/group reports and final layer renders.
   manually assembled partial package. Use shared publication gate.
 - [ ] Record remaining electrical, thermal, SI/PI, RF, EMC and physical
   qualification items separately; do not claim production readiness
-  from geometric verification. Obtain required publication approval.
+  from geometric verification. Obtain explicit human M6 approval before
+  publication or marking delivery complete.
 
 Exit evidence: coherent package, source and artifact identities, native
 reports, viewed renders, manufacturing inventory and acceptance decision.
@@ -212,8 +285,11 @@ Actual viewed render paths / zoom regions:
 Concrete defects observed:
 Corrections and recheck results:
 Unresolved items / blockers:
-Decision: ACCEPTED / REJECTED / BLOCKED / AWAITING_APPROVAL
-Acceptance authority and exact revision (if required):
+Agent checklist decision: PASS / FAIL / BLOCKED
+Milestone state: NOT_READY / AWAITING_HUMAN_APPROVAL / APPROVED / CHANGES_REQUESTED / REJECTED
+Human decision (quote/reference to actual response):
+Approved milestone and revision/digest:
+Approver identity / response source:
 Next allowed action:
 ```
 
