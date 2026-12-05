@@ -11,49 +11,20 @@ from shapely.geometry import LineString
 
 from .. import drc
 from .geometry import audit, copper, digest, holes, shape
+from .ratsnest import remaining_vectors
 
 
 def ratsnest(board, state):
-    """Minimum spanning forest of the actual disconnected terminal groups.
-
-    Endpoints are real pad centers. Vectors are advisory, not assigned
-    routing layers, guaranteed paths, or copper reservations.
-    """
+    """Enrich the shared advisory forest with checkpoint presentation metadata."""
     pads = {p["id"]: p for p in board["pads"]}
     parts = {p["id"]: p for p in board["parts"]}
-    result = []
-    for net, row in sorted(state["nets"].items()):
-        groups = row["groups"]
-        if len(groups) < 2:
-            continue
-        edges = []
-        for i, left in enumerate(groups):
-            for j in range(i + 1, len(groups)):
-                length, a, b = min((math.dist(pads[a]["at"], pads[b]["at"]), a, b)
-                                   for a in left for b in groups[j])
-                edges.append((length, a, b, i, j))
-        parent = list(range(len(groups)))
-
-        def find(i):
-            while parent[i] != i:
-                parent[i] = parent[parent[i]]
-                i = parent[i]
-            return i
-
-        for length, a, b, i, j in sorted(edges):
-            x, y = find(i), find(j)
-            if x == y:
-                continue
-            parent[x] = y
-            result.append({
-                "net": net, "terminals": [a, b],
-                "points": [pads[a]["at"], pads[b]["at"]],
-                "length_mm": round(length, 6),
-                "endpoint_layers": [pads[a]["layers"], pads[b]["layers"]],
-                "sheet_instances": [parts[pads[p]["part"]].get("sheet_instance")
-                                    for p in (a, b)],
-            })
-    return result
+    return [
+        {**v, "length_mm": round(v["length_mm"], 6),
+         "endpoint_layers": [pads[p]["layers"] for p in v["terminals"]],
+         "sheet_instances": [parts[pads[p]["part"]].get("sheet_instance")
+                             for p in v["terminals"]]}
+        for v in remaining_vectors(board, state=state)
+    ]
 
 
 def _inventory(rows):

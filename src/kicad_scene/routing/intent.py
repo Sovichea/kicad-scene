@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from .geometry import digest
+from .lookahead import options as lookahead_options
 
 DEFAULT_COSTS = {
     "layer_weights": [1.0, 1.0, 1.65],
@@ -95,6 +96,7 @@ def normalize_board_intent(board: dict, intent: dict, bundle: dict,
             "groups": list(intent.get("groups") or []),
             "fanout": list(intent.get("fanout") or []),
             "repair_budget": intent.get("repair_budget", 8),
+            "lookahead": lookahead_options(intent.get("lookahead")),
         }
     else:
         raise ValueError(
