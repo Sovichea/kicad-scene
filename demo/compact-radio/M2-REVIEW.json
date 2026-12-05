@@ -1,0 +1,42 @@
+{
+  "status": "AWAITING_HUMAN_APPROVAL",
+  "stage": "M2",
+  "scope": "Schematic only. User authorized schematic composition; no PCB placement or routing.",
+  "native_erc": {
+    "version": "10.0.8",
+    "violations": 0,
+    "exit_code": 0
+  },
+  "standalone_erc": {
+    "exit_code": 0,
+    "status": "clean"
+  },
+  "native_netlist_comparison": {
+    "components": 56,
+    "physical_pins": 206,
+    "connected_pins": 188,
+    "partitions": 47,
+    "intentional_no_connects": 18,
+    "all_partitions_match": true,
+    "all_no_connects_match": true,
+    "dnp": [
+      "C26",
+      "C27"
+    ]
+  },
+  "render_review": {
+    "observed": "All seven native cropped SVG renders inspected. Corrected MCU labels, flash and crystal fields, ground pin collisions, redundant power flags, balun pin names and library serialization. Root is navigation plus explicit reset port; shared power nets use global power symbols.",
+    "limitations": "Reference-based design candidate, not hardware qualified. KiCad page plots were exported without drawing sheets; full page frame/title block not visually checked. M1 detailed component qualification remains deferred per user direction. Native symbol/footprint cache included."
+  },
+  "intent_parts_sha256": "42f558c6d4274167b74cb08f44aa1651a810e4cb9736e0016fa57b8f6054daba",
+  "schematic_sha256": {
+    "clock.kicad_sch": "2dbc38c9dc6b435e7fca36a8fe1aa0f2e64e55bf4bca86ed3fb6d52a66095925",
+    "flash.kicad_sch": "77a6aa77ca32e5b466f0dfe95adcffccd5626ada5a2d5120faa67398f3fb40ee",
+    "io.kicad_sch": "47f5eb12bc4da4252bfb6d50bd461ee867f45bd9b1ea149f6f6ac29db2239cbc",
+    "radio.kicad_sch": "94a43d72aba4641196ee78c5390f32b9ce34fede4098f57efdeecebe9b64bb56",
+    "rf.kicad_sch": "f8292994a7b06f5bc0765f68cee322680ebd3ab5104ffe23d12f67000fa5ae4f",
+    "supply.kicad_sch": "274536a64c89da7bf33d6592d1cd98ae8e103c67d9678457f999d0fe55235130",
+    "usb.kicad_sch": "2b5dd1c25681efc90ee4923362fc9e4dfc999c99ae04597b7316bf34cfcfbb7c"
+  },
+  "source_sha256": "2776303ca14213fd4c70414db4a9665a4e993f6634d78fda1643fcc342273203"
+}
