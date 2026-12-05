@@ -19,6 +19,7 @@ from .fanout import plan_fanout
 from .intent import DEFAULT_COSTS, plane_layers
 from .kernel import RoutingKernel, load_kernel
 from .transaction import run
+from .lookahead import options as lookahead_options, route_with_lookahead
 
 
 def _merged(defaults: dict, values: dict | None) -> dict:
@@ -219,6 +220,8 @@ def _route_pass(base: dict, planes: dict, policy: dict, priority=(),
     order = [net for net in board["nets"] if net not in planes and net not in grouped]
     rank = {net: index for index, net in enumerate(priority)}
     rf_nets = set(policy.get("rf_nets") or [])
+    lookahead = lookahead_options(policy.get("lookahead"))
+    excluded = grouped | set(planes) | rf_nets | set(policy.get("protected_nets", []))
     order.sort(key=lambda net: (
         (0, rank[net]) if net in rank else (1 if net in rf_nets else 2, net)
     ))
@@ -279,7 +282,12 @@ def _route_pass(base: dict, planes: dict, policy: dict, priority=(),
                     "region_mm": region,
                     "costs": settings["costs"],
                 }
-                candidate, report = run(board, intent, kernel)
+                if lookahead is not None and net not in excluded:
+                    candidate, report = route_with_lookahead(
+                        board, intent, kernel, lambda n: net_policy(policy, n),
+                        excluded, lookahead)
+                else:
+                    candidate, report = run(board, intent, kernel)
                 if report["status"] == "accepted":
                     board = candidate
                     ok = True
@@ -290,6 +298,7 @@ def _route_pass(base: dict, planes: dict, policy: dict, priority=(),
                 "terminals": [first, second],
                 "status": "accepted" if ok else "blocked",
                 "reason": report.get("reason"),
+                **({"lookahead": report["lookahead"]} if "lookahead" in report else {}),
             })
     for net, layers in plane_layers(planes).items():
         for layer in layers:

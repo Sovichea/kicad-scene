@@ -1,7 +1,7 @@
 # Critical order
 
 ## Engineering practice
-Reserve escape, references and critical topology before general routing; prioritize by actual electrical budgets.
+Reserve escape, references and critical topology before general routing; prioritize by actual electrical budgets. Recompute remaining ratsnest and crossing demand after every reviewed routing checkpoint. Protect future pad escapes and legal via sites; choose the next connection dynamically rather than freezing the entire routing order.
 
 ## Inspection and acceptance
 Check route availability and continuity after critical groups placed. For geometric observations use targeted kicad-scene queries and native objects; electrical conclusions require the appropriate independent evidence.
