@@ -544,3 +544,26 @@ and tries at most eight endpoint combinations. There are no synthetic pad
 aliases, and the final independent connectivity gate still uses the real
 physical pad IDs. The via mask and same-transaction via spacing now use
 the effective hole-to-hole minimum in addition to the board hole rule.
+
+## Experimental ratsnest-aware sequential routing
+
+Opt in with `"lookahead": {"max_neighbors": 2, "margin_mm": 5}` in
+`pcb-route-board/1`. Leave absent for unchanged ordinary routing.
+Remaining ratsnest vectors connect real audited disconnected copper groups
+using a minimum spanning forest. A new branch is evaluated against nearby
+future vectors on compatible layers, prioritizing constrained nets. The
+existing branch solver probes current-first and future-first copper on
+copies of the board; only the current branch survives. Choose a strict
+improvement in projected open links, then added via count, then added
+length. Grouped, plane, RF and protected nets are excluded from the
+ordinary lookahead. Normal alternate-order passes and repair remain
+available. No route-rule relaxation, kernel change, component motion or
+permanent speculative copper. This is a limited feasibility witness, not
+complete future-demand prediction or a global congestion solver.
+
+The per-branch neighbor budget is 1–4 (default 2), probe margin 0–30 mm
+(strictly positive, default 5). Worst case is 2+3*k branch calls for k
+neighbors. This can be expensive on dense boards; keep disabled by
+default. Placement-aware ratsnest ranking and spatial demand costs are
+not implemented in this prototype. Verify with the ordinary acceptance
+pipeline. See the research benchmark notes for measured scope.
