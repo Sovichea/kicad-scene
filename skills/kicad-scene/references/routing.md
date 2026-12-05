@@ -17,6 +17,14 @@ kicad-scene route board.json --audit --audit-review -o baseline-audit.json
 kicad-scene route board.json --checkpoint --intent next-branch.json --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed -o candidate-001.json --report candidate-001-report.json --format json
 ```
 
+For new designs and substantial redesigns, the [execution checklist](checklist.md)
+requires human approval of placement before routing, then a separate
+critical-path routing milestone before any general routing. Declare the
+critical set and its constraints at placement review. The agent accepts
+individual bounded checkpoints, not the milestone. Preserve approved
+critical copper and reference/return geometry; material changes reopen the
+milestone. Obtain final routing approval before native delivery.
+
 Before new routing or placement optimization, verify the approved
 [mechanical anchors](../../kicad-layout/references/placement/mechanical.md).
 Connectors and mounting holes are manually placed, not routing variables.
