@@ -93,6 +93,19 @@ checks remain mandatory.
 
 ## Required checkpoint workflow
 
+Set the default trace width to **0.20 mm** in routing intent. For
+impedance-controlled traces, use the width and spacing determined for
+the actual stackup and routing geometry. Carry explicit electrical,
+fabrication and project constraints into the checkpoint.
+
+Give each GND pin its own nearby via to the ground plane or reference
+layer. Use a short, direct connection from the pad to its via, and
+reserve that space during placement. Add vias for an individual pin
+when its return path requires higher transient current. A plated
+through-hole GND pin with a verified direct plane connection provides
+its own interlayer return. In review, verify the per-pin attachments
+and actual contact with the filled ground copper.
+
 For new PCB design and engineering repair, do **not** send the entire board
 to the unattended board planner. Maintain a persistent board intent and
 per-net electrical policy, but issue only one explicit branch, two-terminal
