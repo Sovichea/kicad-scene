@@ -2,8 +2,10 @@ import {Board,boardToScene} from '../../packages/authoring/pcb.mjs';
 import {Sheet,uuidFactory} from '../../packages/authoring/schematic.mjs';
 import {renderScene,renderLibraryObject} from '../../packages/renderer/dist/index.js';
 
-// Single electrical intent drives both previews. No native KiCad output.
-export async function buck(catalog){
+import {loadFabrication,applyFabrication,projectRules} from '../fabrication.mjs';
+
+// Single electrical intent drives the schematic and PCB candidate.
+export async function buck(catalog,fabrication=loadFabrication('JLC04161H-1080A')){
  const ids={u:'Regulator_Switching:LMR33630ADDA',r:'Device:R',c:'Device:C',l:'Device:L',j:'Connector_Generic:Conn_01x02'};
  const objects={},definitions={};for(const [k,id] of Object.entries(ids)){const s=await catalog.symbol(id);objects[k]=s.object;definitions[id]=s.definition;}
  const fp={u:objects.u.metadata.footprint,r:'Resistor_SMD:R_0603_1608Metric',small:'Capacitor_SMD:C_0603_1608Metric',big:'Capacitor_SMD:C_1210_3225Metric',l:'Inductor_SMD:L_Coilcraft_XAL6060-XXX',j:'TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal'};
@@ -34,7 +36,7 @@ export async function buck(catalog){
  w('GND',p('J2',2),[160,28],[160,44],[152,44],[140,44],[128,44],[116,44]);for(let i=5;i<=8;i++)w('GND',p('C'+i,2),[116+(i-5)*12,44]);s.powerSymbol('GND',[128,44]);
  const schematicReport=s.validate(),schematic=s.svg(renderLibraryObject),nativeSchematic=s.native();
 
- const board=new Board({title:'24 V to 3.3 V / 2 A buck',outline:[0,0,50,30],nets,rules:{clearance_mm:.2,hole_clearance_mm:.25,edge_clearance_mm:.3,net_clearance_mm:{}},catalogId:catalog.manifest.catalog_id,packageId:catalog.manifest.package_id});
+ const board=new Board({title:'24 V to 3.3 V / 2 A buck',outline:[0,0,50,30],nets,rules:projectRules(fabrication,{clearance_mm:.2,hole_clearance_mm:.25,edge_clearance_mm:.3,net_clearance_mm:{}}),catalogId:catalog.manifest.catalog_id,packageId:catalog.manifest.package_id});
  const place=(ref,at,angle=0,opts={})=>{const part=parts.find(c=>c.ref===ref),actual=objects[part.k].geometry.pin_numbers;if(actual.length!==Object.keys(part.pins).length||actual.some(n=>!(n in part.pins)))throw Error('symbol pin coverage '+ref);return board.place(part,Object.values(footprints).find(f=>f.id===part.footprint),at,angle,opts)};
  place('U1',[19,16],0,{referenceAt:[19,12.5]});
  place('J1',[5,7],0,{fixed:true,referenceAt:[7.5,3.7]});
@@ -68,6 +70,7 @@ export async function buck(catalog){
  for(let i=5;i<=8;i++)ground('C'+i,2,[33+4*(i-5),23.5],.5);
  const square=(x,y,r)=>[[x-r,y-r],[x+r,y-r],[x+r,y+r],[x-r,y+r]];
  board.region('GND','In1.Cu',[[.5,.5],[49.5,.5],[49.5,29.5],[.5,29.5]],[square(5,7,1.65),square(37,7,1.65)]);
+ applyFabrication(board.model,fabrication);
  const scene=boardToScene(board.model,board.objects,board.title);
- return {board:board.model,scene,parts,schematic,schematicReport,nativeSchematic,top:renderScene(scene,{layers:['F.Cu','F.SilkS','F.Fab','Edge.Cuts']}),plane:renderScene(scene,{layers:['In1.Cu','Edge.Cuts'],showFields:false})};
+ return {board:board.model,fabrication,scene,parts,schematic,schematicReport,nativeSchematic,top:renderScene(scene,{layers:['F.Cu','F.SilkS','F.Fab','Edge.Cuts']}),plane:renderScene(scene,{layers:['In1.Cu','Edge.Cuts'],showFields:false})};
 }

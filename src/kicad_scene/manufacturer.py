@@ -240,6 +240,39 @@ def _builtin_profiles():
     return profiles
 
 
+def _builtin_stackups():
+    """Small public-data subset for the production PCB demos.
+
+    Dielectric dimensions and Dk are from JLCPCB's published stackup
+    tables (also recorded in the supplied 2026-12-04 normalized catalog).
+    Copper and solder-mask thickness conventions match pcb_export.
+    These are nominal engineering selections, not an order confirmation.
+    """
+    def ply(kind, material, thickness, er):
+        return {"kind": kind, "material": material, "thickness": thickness, "er": er}
+
+    stackups = {}
+    for sid, outer, core, total in (
+        ("JLC04161H-1080", [0.0764], 1.265, 1.57916),
+        ("JLC04161H-1080A", [0.084, 0.0764], 1.065, 1.54716),
+    ):
+        stackups[sid] = {
+            "id": sid, "layers": 4, "nominal_mm": 1.6,
+            "copper_oz": [1, 0.5, 0.5, 1],
+            "copper_mm": [0.035, 0.0152, 0.0152, 0.035],
+            "mask_mm": 0.03048,
+            "gaps": [
+                [ply("prepreg", "FR-4 1080", value, 3.91) for value in outer],
+                [ply("core", "NP-155F FR-4 core", core, 4.43)],
+                [ply("prepreg", "FR-4 1080", value, 3.91) for value in reversed(outer)],
+            ],
+            "source": "https://jlcpcb.com/impedance",
+            "calculated_total_mm": total,
+            "provenance": "published dielectric stackup; copper/mask dimensions follow dataset convention",
+        }
+    return stackups
+
+
 def builtin_catalog() -> dict:
     return {
         "schema": SCHEMA,
@@ -248,9 +281,9 @@ def builtin_catalog() -> dict:
         "dataset_version": "builtin-2026-12-04",
         "source": "https://jlcpcb.com/capabilities/",
         "validation_status": "conservative_builtin",
-        "notice": "Not an official JLCPCB release. Conservative built-in subset; import the supplied dataset for all 115 profiles and 49 stackups.",
+        "notice": "Not an official JLCPCB release. Conservative built-in subset with two public four-layer stackups; import the supplied dataset for all 115 profiles and 49 stackups.",
         "profiles": _builtin_profiles(),
-        "stackups": {},
+        "stackups": _builtin_stackups(),
         "unsupported": [],
     }
 

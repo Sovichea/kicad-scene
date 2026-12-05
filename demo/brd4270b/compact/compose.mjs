@@ -1,4 +1,5 @@
 import {Board,boardToScene} from '../../../packages/authoring/pcb.mjs';
+import {loadFabrication,applyFabrication,projectRules} from '../../fabrication.mjs';
 import {Sheet,uuidFactory} from '../../../packages/authoring/schematic.mjs';
 import {renderLibraryObject,renderScene} from '../../../packages/renderer/dist/index.js';
 
@@ -7,7 +8,7 @@ export const headerSpacing=17.78;
 const rfParts=new Set(['LN1','LN2','LP1','LP2','LR1','LM1','CN2','CP2','CN4','CP4','CD1','CM1','CM2']);
 const ids={u:'Compact:EFR32FG25',bal:'Compact:BALUN_0900BL15C050',flash:'Memory_Flash:MX25R3235FM1xx0',ldo:'Regulator_Linear:AP2112K-3.3',r:'Device:R',c:'Device:C',l:'Device:L',bead:'Device:FerriteBead',hf:'Device:Crystal_GND24',lf:'Device:Crystal',usb:'Connector:USB_B_Micro',sma:'Connector:Conn_Coaxial',hdr:'Connector_Generic:Conn_01x12'};
 const fp={u:'Package_DFN_QFN:QFN-56-1EP_7x7mm_P0.4mm_EP3.2x3.2mm_ThermalVias',bal:'Compact:Johanson_0900BL15C050',flash:'Package_SO:JEITA_SOIC-8_3.9x4.9mm_P1.27mm',ldo:'Package_TO_SOT_SMD:SOT-23-5',r:'Resistor_SMD:R_0402_1005Metric',c:'Capacitor_SMD:C_0402_1005Metric',l:'Inductor_SMD:L_0402_1005Metric',bead:'Inductor_SMD:L_0402_1005Metric',cRF:'Capacitor_SMD:C_0201_0603Metric',lRF:'Inductor_SMD:L_0201_0603Metric',hf:'Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm',lf:'Crystal:Crystal_SMD_3215-2Pin_3.2x1.5mm',usb:'Connector_USB:USB_Micro-B_Molex_47346-0001',sma:'Connector_Coaxial:SMA_Amphenol_132134_Vertical',hdr:'Connector_PinHeader_2.54mm:PinHeader_1x12_P2.54mm_Vertical'};
-export async function compose(remote,local){
+export async function compose(remote,local,fabrication=loadFabrication('JLC04161H-1080A')){
  const objects={},definitions={},footprints={};
  for(const [k,id] of Object.entries(ids)){const s=await (id.startsWith('Compact:')?local:remote).symbol(id);objects[k]=s.object;definitions[id]=s.definition;}
  for(const [k,id] of Object.entries(fp))footprints[k]=await (id.startsWith('Compact:')?local:remote).footprint(id);
@@ -97,9 +98,10 @@ export async function compose(remote,local){
    sheet.connect(net,pin.at,end);sheet.label(net,end,pin.out[0]<0?'L':'R');
  }
  const schematicReport=sheet.validate(),schematic=sheet.svg(renderLibraryObject),nativeSchematic=sheet.native();
- const board=new Board({title:'Compact 915 MHz radio',outline,nets,rules:{clearance_mm:.1,hole_clearance_mm:.2,edge_clearance_mm:.25,net_clearance_mm:{},strict_pad_checks:true},catalogId:remote.manifest.catalog_id,packageId:remote.manifest.package_id});
+ const board=new Board({title:'Compact 915 MHz radio',outline,nets,rules:projectRules(fabrication,{clearance_mm:.1,hole_clearance_mm:.2,edge_clearance_mm:.25,net_clearance_mm:{},strict_pad_checks:true}),catalogId:remote.manifest.catalog_id,packageId:remote.manifest.package_id});
  for(const p of parts){const a=placements[p.ref];board.place(p,Object.values(footprints).find(f=>f.id===p.footprint),a.at,a.angle,a.opts);}
  const rfNets=nets.filter(n=>n.startsWith('RF_')||n==='ANT'||['HF_I','HF_O','LF_I','LF_O'].includes(n));
+ applyFabrication(board.model,fabrication);
  const scene=boardToScene(board.model,board.objects,board.title);
- return {board,parts,placements,rfNets,routePriority:['SWO','RESET','RF_P1','RFVDD','PA09'],header:{pitch:2.54,spacing:headerSpacing,rows:{J3:left,J4:right},mount:'underside',holes_per_side:2},schematicReport,schematic,nativeSchematic,scene,preview:renderScene(scene,{layers:['F.Cu','F.Fab','F.SilkS','Edge.Cuts']})};
+ return {board,fabrication,parts,placements,rfNets,routePriority:['SWO','RESET','RF_P1','RFVDD','PA09'],header:{pitch:2.54,spacing:headerSpacing,rows:{J3:left,J4:right},mount:'underside',holes_per_side:2},schematicReport,schematic,nativeSchematic,scene,preview:renderScene(scene,{layers:['F.Cu','F.Fab','F.SilkS','Edge.Cuts']})};
 }
