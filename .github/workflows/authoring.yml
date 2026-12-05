@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: python -m pip install -e '.[dev]'
+      - run: python -m pip install -e '.[routing,dev]'
       - name: Compile selected native library fixture
         run: kicad-scene library build --symbols demo/uno-compatible/input/symbols --footprints demo/uno-compatible/input/footprints --output outputs/authoring-catalog --source-version legacy-selected
       - run: kicad-scene library verify outputs/authoring-catalog
@@ -31,8 +31,12 @@ jobs:
       - name: Compressed catalog reader tests
         run: node --test packages/authoring/compressed-catalog.test.mjs
       - run: node demo/uno-compatible/verify.mjs
-      - name: Generate unrelated circuit from actual catalog
-        run: node demo/sensor-filter/generate.mjs outputs/authoring-catalog/api/v1 outputs/sensor-filter
+      - name: Generate and verify all retained schematic/PCB companions
+        run: |
+          status=0
+          python tools/build_demo.py sensor-filter --output outputs/sensor-filter || status=1
+          python tools/build_demo.py uno-compatible --output outputs/uno-compatible || status=1
+          exit "$status"
       - name: Read-only scene review (record findings, do not hide them)
         run: |
           kicad-scene build outputs/sensor-filter/sensor-filter.kicad_sch -o outputs/sensor-review || test -f outputs/sensor-review/scene.json
@@ -49,6 +53,7 @@ jobs:
             outputs/sensor-filter
             outputs/sensor-review
             outputs/uno-review
+            outputs/uno-compatible
             demo/uno-compatible/render
             demo/uno-compatible/composition-report.json
           if-no-files-found: warn

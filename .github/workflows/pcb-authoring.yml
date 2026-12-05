@@ -1,41 +1,32 @@
 name: Greenfield PCB benchmark
 on:
   workflow_dispatch:
-
 permissions:
   contents: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
-
 jobs:
-  geometry:
+  demos:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -e '.[routing]'
-      - run: node --test packages/authoring/pcb.test.mjs packages/renderer/tests/scene.test.mjs
-      - name: Rebuild renderer source
-        working-directory: packages/renderer
-        run: npm install --ignore-scripts --no-package-lock && npm run build
-      - run: node --test packages/renderer/tests/scene.test.mjs
-      - name: Retrieve pinned catalog and compose board
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install -e '.[routing,dev]'
+      - name: Reproduce and independently verify
         run: |
-          mkdir -p outputs
-          node demo/buck-converter/generate.mjs https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ outputs/buck
-      - name: Independent geometry gate
-        run: |
-          kicad-scene route outputs/buck/board.json --audit -o outputs/buck/audit.json
-          python demo/buck-converter/check.py outputs/buck/audit.json
+          status=0
+          python tools/build_demo.py buck-converter --output outputs/buck-converter || status=1
+          exit "$status"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: buck-geometry
-          path: outputs/buck/
+          name: greenfield-pcb-benchmark
+          path: outputs/
+          if-no-files-found: warn
