@@ -2,6 +2,33 @@
 
 A compact 915 MHz radio candidate inspired by the public BRD4270B reference. This revision uses a single electrical intent, actual catalog definitions, local compiled symbols for missing components, the Sheet and Board authoring APIs, the shared SVG renderer, bounded production routing and independent geometry audit. A native project can be exported after routing and filling.
 
+## Current schematic redesign (M2 candidate)
+
+The reference-based 915 MHz FSK-only redesign uses the reviewed hierarchical
+schematic generator [generate-schematic.mjs](generate-schematic.mjs),
+with [M1-INTENT.json](M1-INTENT.json) as its component and pin/net inventory.
+See [M2-REVIEW.json](M2-REVIEW.json) for the tested source and native sheet
+digests, standalone and KiCad 10.0.8 ERC results, and native netlist
+comparison. The candidate awaits explicit human M2 approval. No placement
+or routing has been authorized or changed for this candidate.
+
+Run with the same compatible checkout, pinned catalog and compiled local
+Compact library:
+
+```sh
+node demo/compact-radio/generate-schematic.mjs <pinned-catalog-directory> <compiled-local-catalog-api/v1> <new-output-directory>
+```
+
+The generator creates the five-unit MCU definition from the baseline
+Compact:EFR32FG25 symbol, preserving its verified pin identities and
+displaying the selected SPI, SWD and oscillator functions. It writes the
+native hierarchical schematic, scene previews and composition report
+without generating board geometry. For native ERC resolve the exact
+footprints and symbol libraries in the output, as in the locally tested
+review package. The existing board generator and checked-in export below
+remain historical candidates; do not use them as evidence of M2 approval
+or publish them as the new redesign.
+
 ## Design constraints
 
 - 21.4 × 53 mm, four copper layers, top SMA and bottom USB Micro-B power-only connector.
