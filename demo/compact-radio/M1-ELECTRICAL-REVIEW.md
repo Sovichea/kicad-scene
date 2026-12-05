@@ -9,6 +9,8 @@ This file records the candidate corrections; it is not a claim of acceptance.
 
 Baseline compose.mjs blob: d9d6323-era composition, current source blob
 63dfd7fbf05ac240dcbcc45c251783723c703033 (confirm against the current file).
+Confirmed scope (human decision, 2026-12-05): 915 MHz constant-envelope FSK
+only; OFDM is out of scope. Retain the 3.3 V direct-supply architecture.
 Existing scope: 915 MHz breadboard demonstration, USB Micro-B power only,
 3.3 V regulated rail, 21.4 x 53 mm nominal board, two 12-pin 2.54 mm headers
 17.78 mm apart, SMA, SWD and SPI flash. Preserve connector pin identities.
@@ -75,10 +77,10 @@ qualification. No prior human milestone approval is recorded.
   Do not treat the undifferentiated VMCU capacitor bank as evidence.
 - 3.3 V is inside the constant-envelope PA operating range (3.0–3.8 V).
   OFDM PA requires 3.45–3.8 V. Do not claim OFDM support on the existing
-  3.3 V architecture. Proposed scope is constant-envelope FSK demo
-  only, preserving existing 3.3 V connector supply. If OFDM is required,
-  design a suitable PA supply and reassess rail sequence/dependencies,
-  not a silent change to all rails. Human decision required.
+  3.3 V architecture. Human confirmed constant-envelope FSK only on 2026-12-05, preserving
+  existing 3.3 V connector supply. OFDM is explicitly excluded; no
+  additional PA rail is required for the confirmed modulation scope.
+  Verify actual PAVDD/RFVDD voltage margins under load.
 - AP2112K-3.3 pin map (VIN 1, GND 2, EN 3, output 5, unused 4)
   is compatible with current intent. Nominal 2 x 1 uF at each side
   must provide at least the required effective capacitance over bias
@@ -118,7 +120,7 @@ qualification. No prior human milestone approval is recorded.
 
 | Check | Result | Evidence |
 | --- | --- | --- |
-| Requirements and operating limits | PENDING | FSK vs OFDM, current/ambient and interface budgets not frozen |
+| Requirements and operating limits | PENDING | FSK-only scope confirmed by human; current/ambient and interface budgets not frozen |
 | Exact parts, pin functions, footprints and NCs | FAIL | U1 and bead mismatches identified; U1 candidate created, remaining selections not all verified |
 | Power tree, signal direction and functional circuits | PASS (architecture only) | Explicit rails/pins and RF/SPI/clock topology identified above |
 | Critical values and operating margins | PENDING | Partial calculations above; capacitor bias, supply transients, oscillator loading and RF BOM outstanding |
@@ -132,9 +134,9 @@ screenshot retrieval was incomplete; text and accessible manufacturer
 figures used. No schematic composition or routing undertaken in this pass.
 
 Agent decision: BLOCKED / NOT_READY. Do not request formal M1 acceptance
-until mandatory applicable checks pass. Resolve the actual design scope
-decision with human, finish exact selections and calculations, then submit
-M1. Recompose the schematic in functional multi-unit/hierarchical blocks
+until mandatory applicable checks pass. The FSK-only scope decision is resolved by the human. Finish exact part
+selections, operating budgets and calculations, then submit M1. This
+requirements decision is not milestone approval. Recompose the schematic in functional multi-unit/hierarchical blocks
 only after M1 approval. Review blocks individually and the whole sheet set
 before M2. Existing generator/export and old checkpoints are historical
 rejected candidates, not evidence of any accepted milestone.
