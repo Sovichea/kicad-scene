@@ -33,6 +33,18 @@ jobs:
         python: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.full_matrix && '["3.10","3.11","3.12","3.13"]' || '["3.12"]') }}
     steps:
       - uses: actions/checkout@v4
+      - name: Prepare redesign workspace archive
+        if: github.head_ref == 'review/demo-workspace-transfer'
+        run: |
+          mkdir -p "$RUNNER_TEMP/demo-workspace"
+          git archive --format=tar.gz --output "$RUNNER_TEMP/demo-workspace/source.tar.gz" HEAD
+          curl -fL --retry 2 --connect-timeout 15 'https://docs.arduino.cc/static/6bb7a3ca51ebee82a252f60c0b418787/A000066-cad-files.zip' -o "$RUNNER_TEMP/demo-workspace/A000066-cad-files.zip" || true
+      - uses: actions/upload-artifact@v4
+        if: github.head_ref == 'review/demo-workspace-transfer'
+        with:
+          name: redesign-workspace
+          path: ${{ runner.temp }}/demo-workspace/
+          retention-days: 1
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
