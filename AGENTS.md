@@ -27,6 +27,27 @@ immutable parent, then decide the next connection. Do not hand the full board
 to an unattended router unless an explicit batch workflow was requested.
 The agent owns the review loop; final strict verification is mandatory.
 
+## Engineering knowledge reuse and capture
+
+For every engineering design or review, consult
+`skills/kicad-engineering/references/knowledge/index.md` and relevant
+records before repeating an investigation. Compare exact parts, operating
+conditions, source revisions and design assumptions; recalculate for the
+current design and verify the original sources. Do not copy unqualified
+candidate values or inherit another project's approvals.
+
+Whenever engineering research, calculations, tests or design corrections
+produce reusable knowledge, the agent must preserve it in the knowledge
+collection and update its index, including when a stage is blocked.
+Record the source document/revision/section and URL, applicable scope,
+findings, equations with units and inputs, component choices, rejected
+approaches, actual verification evidence, limitations and pending checks.
+Distinguish manufacturer requirements, calculated estimates, tool results,
+measurements, simulations and proposals. Link to the exact underlying
+project revisions/artifacts; supersede incorrect findings explicitly.
+Keep full project intent and approval evidence in the project directory.
+This is required work, not an optional end-of-project summary.
+
 ## Mandatory design workflow: agent review and human milestones
 
 For new designs and substantial redesigns, follow the mandatory execution
