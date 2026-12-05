@@ -49,6 +49,10 @@ Use `route --checkpoint` for one branch or atomic group; inspect the actual
 copper delta, remaining ratsnest and review SVG before revising or selecting
 the next connection. Use a bounded invocation timeout where supported and
 retain every accepted checkpoint. Whole-board runs are explicit batch tasks.
+Review rendered circuit blocks before PCB placement; inspect unrouted
+engineering placement before routing. Follow the design guide's stage gates
+and record concrete review observations and decisions. Do not substitute
+per-pin labels, grid packing or batch routing for engineering design.
 Report artifacts, actual verification results and remaining engineering checks.
 ```
 

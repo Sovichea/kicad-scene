@@ -26,3 +26,11 @@ initial copper and ratsnest. Route one branch or atomic ordered group with
 immutable parent, then decide the next connection. Do not hand the full board
 to an unattended router unless an explicit batch workflow was requested.
 The agent owns the review loop; final strict verification is mandatory.
+
+For new designs and substantial redesigns, follow the stage acceptance gates
+in `skills/kicad-scene/references/design.md`: review actual schematic
+renders before placement, review engineering placement before routing,
+and record each checkpoint decision before selecting the next connection.
+For repository demos, follow `docs/DEMO-REDESIGN.md`; reproduce the
+reviewed design from source and publish through the shared export pipeline.
+Do not treat a batch-routed board or a partial export as a completed demo.

@@ -30,6 +30,8 @@ Load relevant electrical specialists only when the task needs them: [power](../k
 [simulation](../kicad-simulation/SKILL.md). The engineering coordinator links
 mechanical specialties. Do not load every reference or all catalog geometry.
 
+For new design or substantial redesign, follow the [design-stage acceptance gates](references/design.md). Review the actual schematic before placement and the actual placement before routing. A clean ERC or DRC does not substitute for either visual or engineering review.
+
 ## Work in a bounded feedback loop
 
 1. Identify the project, exact component definitions, requirements, baseline
