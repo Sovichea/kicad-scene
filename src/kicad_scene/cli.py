@@ -747,6 +747,8 @@ def _compact_route_report(report: dict) -> dict:
         "fanout": report.get("fanout"),
         "fill": report.get("fill"),
         "verification": report.get("verification"),
+        "checkpoint": report.get("checkpoint"),
+        "review_svg": report.get("review_svg"),
         "kernel": report.get("kernel"),
         "output": report.get("output"),
         "unsupported": report.get("unsupported", []),
@@ -768,6 +770,15 @@ def cmd_route(args) -> int:
     source = Path(args.input)
     intent_path = Path(args.intent) if args.intent else None
     output = Path(args.output)
+    review_svg = output.with_suffix(".review.svg") if args.checkpoint else None
+    if args.checkpoint:
+        if args.audit or args.no_verify or args.allow_partial or args.fill or not args.report or output.suffix.lower() != ".json":
+            print("route checkpoint requires a JSON output and report; incompatible with audit, no-verify, allow-partial and fill", file=sys.stderr)
+            return 2
+        targets = [output, Path(args.report), review_svg]
+        if len({p.resolve() for p in targets}) != len(targets) or any(p.exists() for p in targets):
+            print("route checkpoint requires distinct, new output/report/review paths", file=sys.stderr)
+            return 2
     if source.suffix.lower() != ".json":
         print("route currently requires a pcb-geometry/1 JSON input", file=sys.stderr)
         return 2
@@ -815,6 +826,13 @@ def cmd_route(args) -> int:
             stackup_id=args.stackup,
             dataset_path=args.dataset,
         )
+        if args.checkpoint:
+            from .routing.constraints import validate as validate_routing_constraints
+            validate_routing_constraints(raw, bundle)
+            if intent.get("schema") not in ("pcb-route-branch/1", "pcb-route-intent/1", "pcb-route-group/1"):
+                raise ValueError("checkpoint requires one explicit branch, two-terminal rebuild or ordered group; whole-board intent is not allowed")
+            if intent.get("baseline_digest") not in (digest(raw),):
+                raise ValueError("checkpoint requires the exact current input baseline_digest")
         constrained = apply(raw, bundle)
         if intent.get("baseline_digest") in (None, digest(raw)):
             intent["baseline_digest"] = digest(constrained)
@@ -822,9 +840,31 @@ def cmd_route(args) -> int:
         if intent.get("schema") == "pcb-route-board/1" or "rfNets" in intent:
             policy = normalize_board_intent(constrained, intent, bundle, constrained["constraints"])
             candidate, report = route_board(constrained, policy, kernel)
+        elif args.checkpoint and intent.get("schema") == "pcb-route-group/1":
+            from .routing.group import audit_group, group_nets, route_group
+            group = intent["group"]
+            if intent.get("constraints_fingerprint") not in (None, bundle["fingerprint"]):
+                raise ValueError("stale group constraint fingerprint")
+            pn, pl = intent.get("protected_nets", []), intent.get("protected_layers", [])
+            if not set(pn) <= set(constrained["nets"]) or not set(pl) <= set(constrained["layers"]):
+                raise ValueError("unknown group protected net or layer")
+            ref = (group.get("reference") or {}).get("net")
+            if ref in pn and group.get("transitions"):
+                raise ValueError("group would add vias to a protected reference net")
+            candidate, result = route_group(constrained, group, kernel, pn, pl)
+            if result["status"] == "accepted":
+                result = audit_group(candidate, group, result)
+            group_ok = result["status"] == "accepted" or (result["status"] == "incomplete" and not result.get("group_audit_issues") and "reference" in result)
+            report = {"schema": "pcb-route-report/1", "status": "accepted" if group_ok else "blocked",
+                      "baseline_digest": digest(constrained), "candidate_digest": digest(candidate),
+                      "constraints_fingerprint": bundle["fingerprint"], "groups": [result],
+                      "reason": result.get("reason"), "group_reference_pending": bool(group.get("reference") and result["status"] != "accepted")}
+            allowed_nets = group_nets(group) | ({ref} if ref and group.get("transitions") else set())
         else:
             branch = normalize_branch_intent(constrained, intent, bundle, constrained["constraints"])
             candidate, report = evaluate(constrained, branch, kernel)
+            allowed_nets = {branch["net"]}
+            report["terminals"] = branch["terminals"]
         report["kernel"] = kernel_info(kernel)
     except (ValueError, RoutingUnavailable, OSError, json.JSONDecodeError) as error:
         print(f"route: {error}", file=sys.stderr)
@@ -869,7 +909,31 @@ def cmd_route(args) -> int:
             report["status"] = "incomplete"
             report["reason"] = f"zone filling failed: {error}"
     verification = None
-    if not args.no_verify:
+    if args.checkpoint:
+        from .routing.checkpoint import checkpoint_state, verify_checkpoint
+        try:
+            if report.get("status") == "accepted":
+                verification = verify_checkpoint(candidate, constrained, allowed_nets=allowed_nets,
+                    allow_rebuild=intent.get("schema") == "pcb-route-intent/1",
+                    manufacturer=args.manufacturer, profile=args.profile,
+                    stackup=args.stackup, dataset=args.dataset)
+                report["checkpoint"] = verification.pop("checkpoint")
+            else:
+                report["checkpoint"] = checkpoint_state(constrained, constrained)
+                verification = {"status": "rejected", "reason": "routing transaction blocked", "final_acceptance": False}
+            report["checkpoint"]["input_digest"] = digest(raw)
+            report["checkpoint"]["group_reference_pending"] = report.get("group_reference_pending", False)
+            from .routing import audit
+            state = audit(candidate if report.get("status") == "accepted" else constrained)
+            report["audit"] = state
+            report["open_nets"] = {n: row["groups"] for n,row in state["nets"].items() if row["components"] > 1}
+            report["tracks"] = len(candidate["tracks"])
+            report["vias"] = len(candidate["vias"])
+            report["path_length_mm"] = report["checkpoint"]["track_length_mm"]["after"]
+        except Exception as error:
+            verification = {"status": "failed", "reason": f"checkpoint verification failed: {error}", "final_acceptance": False}
+        report["verification"] = verification
+    elif not args.no_verify:
         try:
             verification = verify_candidate(
                 candidate, raw,
@@ -887,6 +951,24 @@ def cmd_route(args) -> int:
         and verification is not None
         and verification.get("status") == "accepted"
     )
+    if args.checkpoint:
+        accepted = report.get("status") == "accepted" and verification.get("status") == "checkpoint-accepted"
+        if accepted:
+            from .routing.checkpoint import render_review
+            try:
+                svg = render_review(candidate, report["checkpoint"])
+                review_svg.parent.mkdir(parents=True, exist_ok=True)
+                review_svg.write_text(svg, encoding="utf-8")
+                report["review_svg"] = str(review_svg)
+                report["status"] = "checkpoint-accepted"
+            except Exception as error:
+                accepted = False
+                report["status"] = "rejected"
+                report["reason"] = f"checkpoint preview failed: {error}"
+                verification["status"] = "failed"
+        elif report.get("status") == "accepted":
+            report["status"] = "rejected"
+            report["reason"] = verification.get("reason")
     if report.get("status") == "accepted" and verification is None:
         accepted = True
     if report.get("status") == "blocked":
@@ -904,6 +986,8 @@ def cmd_route(args) -> int:
         f"{compact.get('tracks') or 0} tracks, {compact.get('vias') or 0} vias"
     )
     if args.report:
+        if args.checkpoint:
+            Path(args.report).parent.mkdir(parents=True, exist_ok=True)
         Path(args.report).write_text(json.dumps(compact, indent=1, sort_keys=True) + "\n",
                                      encoding="utf-8")
     print(text)
@@ -1401,6 +1485,8 @@ def build_parser() -> argparse.ArgumentParser:
     route.add_argument("--profile", help="manufacturer fabrication profile id")
     route.add_argument("--stackup", help="manufacturer physical stackup id")
     route.add_argument("--dataset", help="local manufacturer dataset directory or zip")
+    route.add_argument("--checkpoint", action="store_true",
+                       help="route one explicit branch/rebuild/group; verify intermediate progress and write a review SVG")
     route.add_argument("--fill", action="store_true",
                        help="fill provisional planes with the production zone filler")
     route.add_argument("--allow-partial", action="store_true",

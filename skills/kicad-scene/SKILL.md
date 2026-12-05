@@ -46,6 +46,7 @@ mechanical specialties. Do not load every reference or all catalog geometry.
 4. Express intent explicitly: net/pin identities, positions, constraints,
    allowed layers, route budgets and fixed objects. Use the deterministic
    authoring and routing interfaces rather than inventing geometry from names.
+   For PCB design use the [incremental routing loop](references/routing.md): one branch or atomic group, inspect report and review SVG, revise or accept the candidate, update the ratsnest, then choose the next connection. Unattended whole-board routing is only for explicitly authorized batch workflows.
 5. Evaluate a candidate on a separate artifact. Compare against the immutable
    baseline and check electrical connectivity as well as visual geometry.
 6. Accept only when required checks completed within declared scope. Revise

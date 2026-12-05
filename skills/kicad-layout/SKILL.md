@@ -18,7 +18,7 @@ Start with [kicad-scene](../kicad-scene/SKILL.md) and the relevant installed gui
 
 For routed work, resolve constraints first, keep the bundle fingerprint with the authored board, and reject a stale bundle before placement or routing. Verify that candidate track widths, via diameter/drill/ring and clearance match final DRC. Use `fill` with the same manufacturer profile and `--require-current-zones` for the final artifact. Export complete native footprints and symbols; native library mismatch warnings indicate an export defect, not an acceptable placeholder.
 
-Bounded routing is available through `kicad-scene route` and the `kicad_scene.routing` Python API. Put engineering policy in explicit routing intent, use `--fill` for final plane geometry, and require authoritative DRC acceptance; `--no-verify` and `--allow-partial` are diagnostic only. The router is not a general autorouter. See [docs/ROUTING.md](../../docs/ROUTING.md).
+For PCB design use agent-reviewed `kicad-scene route --checkpoint` transactions: one explicit branch, two-terminal rebuild or atomic group. Inspect the report and new-copper/ratsnest SVG, evaluate future escape and via access, revise from the same parent or promote a reviewed candidate, and only then choose the next connection. Do not automate this review loop away or default to whole-board autorouting. Bounded routing is available through `kicad-scene route` and the `kicad_scene.routing` Python API. Put engineering policy in explicit routing intent, use `--fill` for final plane geometry, and require authoritative DRC acceptance; `--no-verify` and `--allow-partial` are diagnostic only. The router is not a general autorouter. See [docs/ROUTING.md](../../docs/ROUTING.md).
 
 ## Evidence discipline
 
