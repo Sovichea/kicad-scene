@@ -33,16 +33,16 @@ kicad-scene drc path/to/project.kicad_pro --strict
 
 ## Demo gallery
 
-The previews come from the native KiCad boards in the linked export packages.
-Each package includes the schematic, copper layer plots, underside views,
-manufacturing files and verification reports.
+The previews come from the linked native KiCad projects. The verified export
+packages also include copper layer plots, underside views, manufacturing files
+and verification reports.
 
 | Demo | PCB outline | Native PCB preview | Package |
 | --- | --- | --- | --- |
 | [Sensor filter](demo/sensor-filter/README.md) | 40 × 24 mm | <img src="demo/sensor-filter/export/render/pcb-top-3d.png" alt="Sensor filter PCB, top 3D view" width="220"> | [Export](demo/sensor-filter/export/) · [Schematic](demo/sensor-filter/export/render/schematic.svg) |
 | [Buck converter](demo/buck-converter/README.md) | 50 × 30 mm | <img src="demo/buck-converter/export/render/pcb-top-3d.png" alt="Buck converter PCB, top 3D view" width="220"> | [Export](demo/buck-converter/export/) · [Schematic](demo/buck-converter/export/render/schematic.svg) |
-| [Compact radio](demo/compact-radio/README.md) | 21.4 × 53 mm | | Pending verification |
-| [Uno-inspired controller](demo/uno-compatible/README.md) | 100 × 78 mm | | Pending verification |
+| [Compact radio](demo/compact-radio/README.md) | 21.4 × 53 mm | <img src="demo/compact-radio/export/render/pcb-top-3d.png" alt="Compact radio PCB, top 3D view" width="220"> | [Routed project](demo/compact-radio/export/) |
+| [Uno-inspired controller](demo/uno-compatible/README.md) | 100 × 78 mm | <img src="demo/uno-compatible/export/render/pcb-top-3d.png" alt="Uno-compatible controller placement, top 3D view" width="220"> | [Unrouted placement preview](demo/uno-compatible/export/) |
 Circular courtyards and plated/non-plated oval slots are represented in the authoring and routing contracts; native footprint definitions preserve their geometry. The original BRD4270B native demonstration and research experiments have
 been retired from the active tree. Historical results remain in
 [Git history](https://github.com/Sovichea/kicad-scene/tree/763074c41009474c68cbe4b74331b8c760f1caef).
