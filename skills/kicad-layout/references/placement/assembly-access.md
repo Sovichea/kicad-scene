@@ -1,7 +1,7 @@
 # Assembly access
 
 ## Engineering practice
-Reserve courtyard, nozzle, connector insertion, service/rework and test access.
+Reserve courtyard, nozzle, connector insertion, service/rework and test access. For manually placed connectors and mounting holes, record the actual cable approach, mating/unmating, terminal screw and fastener tool swept envelopes, board side, enclosure constraints and access tolerances. Preserve these restrictions during routing-aware placement; electrical clearance alone is not assembly clearance. See [mechanical](mechanical.md).
 
 ## Inspection and acceptance
 Review STEP and assembler/fixture requirements. For geometric observations use targeted kicad-scene queries and native objects; electrical conclusions require the appropriate independent evidence.

@@ -2,7 +2,7 @@
 
 ## Engineering practice
 
-Record the source revision and baseline fingerprint, exact net/terminal identities, applicable hard constraints, preferences, mobility authorization, search budget and the agent's evidence sources. Inspect supported schema and configuration files rather than inventing options. Current `layout-negotiation/1` is a local repair adapter, not a universal optimizer API. Explicitly enumerate trial scopes, exact spur endpoints and authorized full-net rebuilds; preserve all undeclared objects. Reject stale or ambiguous intent.
+Record the source revision and baseline fingerprint, exact net/terminal identities, applicable hard constraints, preferences, mobility authorization, search budget and the agent's evidence sources. Inspect supported schema and configuration files rather than inventing options. Current `layout-negotiation/1` is a local repair adapter, not a universal optimizer API. Explicitly enumerate trial scopes, exact spur endpoints and authorized full-net rebuilds; preserve all undeclared objects. Reject stale or ambiguous intent. Reference the approved manual mechanical placement manifest and freeze anchor identities, poses and keepouts. Explicitly exclude all connectors and mounting holes from movable/search/trial sets, regardless of estimated routing benefit.
 
 ## Inspection and acceptance
 

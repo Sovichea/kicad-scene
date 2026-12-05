@@ -2,6 +2,12 @@
 
 ## Engineering practice
 
+Manually establish connector positions and orientations against the
+approved panel/board datums before PCB automatic placement or routing.
+Align actual mating or wire-entry faces, not footprint origins. Freeze
+the approved connector interface; a change in pose or body projection
+requires coordinated mechanical approval. See the
+[PCB mechanical placement gate](../../../kicad-layout/references/placement/mechanical.md).
 Use exact connector mating envelope and tolerance, body projection, plug overmold and insertion/removal direction. Include panel thickness, chamfer and cable bend space; avoid transmitting repeated insertion force into unsupported PCB.
 
 ## Inspection and acceptance

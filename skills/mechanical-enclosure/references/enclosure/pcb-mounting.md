@@ -2,6 +2,11 @@
 
 ## Engineering practice
 
+Define mounting-hole centers, diameter/type and locating pattern manually
+in the approved PCB/enclosure coordinate system before PCB automatic
+placement or routing. Preserve the approved pattern through PCB
+optimization; changes require coordinated mechanical approval and
+re-verification. See the [PCB mechanical placement gate](../../../kicad-layout/references/placement/mechanical.md).
 Choose fixed and floating locating features where required to accommodate tolerance and expansion. Provide standoff contact only at allowed regions, underside clearance, screw head/tool space and electrical isolation. Avoid imposing bending through non-coplanar bosses.
 
 ## Inspection and acceptance
