@@ -454,13 +454,13 @@
       "ref": "C1",
       "k": "c",
       "value": "1u",
-      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
       "pins": {
         "1": "RFVDD",
         "2": "GND"
       },
       "unit": 1,
-      "mpn": "GRM188R71C105KE15D",
+      "mpn": "C2012X7R1H105K125AB",
       "role": "U1.16 RFVDD post-filter bulk",
       "symbol": "Device:C"
     },
@@ -530,7 +530,7 @@
         "2": "GND"
       },
       "unit": 1,
-      "mpn": "GRM188R71H104KA93D",
+      "mpn": "GRM188R72A104KA35D",
       "role": "U1.42 DECOUPLE HF",
       "symbol": "Device:C"
     },
@@ -538,13 +538,13 @@
       "ref": "C7",
       "k": "c",
       "value": "1u",
-      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
       "pins": {
         "1": "DECOUPLE",
         "2": "GND"
       },
       "unit": 1,
-      "mpn": "GRM188R71C105KE15D",
+      "mpn": "C2012X7R1H105K125AB",
       "role": "U1.42 DECOUPLE bulk",
       "symbol": "Device:C"
     },
@@ -558,7 +558,7 @@
         "2": "GND"
       },
       "unit": 1,
-      "mpn": "GRM188R71H104KA93D",
+      "mpn": "GRM188R72A104KA35D",
       "role": "U1.8 IOVDD0 HF",
       "symbol": "Device:C"
     },
@@ -566,13 +566,13 @@
       "ref": "C9",
       "k": "c",
       "value": "1u",
-      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
       "pins": {
         "1": "VMCU",
         "2": "GND"
       },
       "unit": 1,
-      "mpn": "GRM188R71C105KE15D",
+      "mpn": "C2012X7R1H105K125AB",
       "role": "U1.8 IOVDD0 bulk",
       "symbol": "Device:C"
     },
@@ -586,7 +586,7 @@
         "2": "GND"
       },
       "unit": 1,
-      "mpn": "GRM188R71H104KA93D",
+      "mpn": "GRM188R72A104KA35D",
       "role": "U1.41 IOVDD1 HF",
       "symbol": "Device:C"
     },
@@ -594,13 +594,13 @@
       "ref": "C11",
       "k": "c",
       "value": "1u",
-      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
       "pins": {
         "1": "VMCU",
         "2": "GND"
       },
       "unit": 1,
-      "mpn": "GRM188R71C105KE15D",
+      "mpn": "C2012X7R1H105K125AB",
       "role": "U1.41 IOVDD1 bulk",
       "symbol": "Device:C"
     },
@@ -614,7 +614,7 @@
         "2": "GND"
       },
       "unit": 1,
-      "mpn": "GRM188R71H104KA93D",
+      "mpn": "GRM188R72A104KA35D",
       "role": "U1.46 DVDD HF",
       "symbol": "Device:C"
     },
@@ -628,7 +628,7 @@
         "2": "GND"
       },
       "unit": 1,
-      "mpn": "GRM21BR71A106KE51K",
+      "mpn": "GRM21BR71A106KA73K",
       "role": "U1.46 DVDD bulk",
       "symbol": "Device:C"
     },
@@ -650,13 +650,13 @@
       "ref": "C15",
       "k": "c",
       "value": "1u",
-      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
       "pins": {
         "1": "VMCU",
         "2": "GND"
       },
       "unit": 1,
-      "mpn": "GRM188R71C105KE15D",
+      "mpn": "C2012X7R1H105K125AB",
       "role": "U1.47 AVDD bulk",
       "symbol": "Device:C"
     },
@@ -670,7 +670,7 @@
         "2": "GND"
       },
       "unit": 1,
-      "mpn": "GRM188R71H104KA93D",
+      "mpn": "GRM188R72A104KA35D",
       "role": "U1.50 IOVDD2 HF",
       "symbol": "Device:C"
     },
@@ -678,13 +678,13 @@
       "ref": "C17",
       "k": "c",
       "value": "1u",
-      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
       "pins": {
         "1": "VMCU",
         "2": "GND"
       },
       "unit": 1,
-      "mpn": "GRM188R71C105KE15D",
+      "mpn": "C2012X7R1H105K125AB",
       "role": "U1.50 IOVDD2 bulk",
       "symbol": "Device:C"
     },
@@ -698,7 +698,7 @@
         "2": "GND"
       },
       "unit": 1,
-      "mpn": "GRM188R71H104KA93D",
+      "mpn": "GRM188R72A104KA35D",
       "role": "U2.8 SPI flash local bypass",
       "symbol": "Device:C"
     },
@@ -712,7 +712,7 @@
         "2": "GND"
       },
       "unit": 1,
-      "mpn": "GRM188R71H104KA93D",
+      "mpn": "GRM188R72A104KA35D",
       "role": "U1.44 VREGVDD HF",
       "symbol": "Device:C"
     },
@@ -726,7 +726,7 @@
         "2": "GND"
       },
       "unit": 1,
-      "mpn": "GRM21BR71A106KE51K",
+      "mpn": "GRM21BR71A106KA73K",
       "role": "U1.44 VREGVDD bulk",
       "symbol": "Device:C"
     },
@@ -734,13 +734,13 @@
       "ref": "C21",
       "k": "c",
       "value": "1u",
-      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
       "pins": {
         "1": "USB_5V",
         "2": "GND"
       },
       "unit": 1,
-      "mpn": "GRM188R71C105KE15D",
+      "mpn": "C2012X7R1H105K125AB",
       "role": "U3.1 LDO input bulk 1",
       "symbol": "Device:C"
     },
@@ -748,13 +748,13 @@
       "ref": "C22",
       "k": "c",
       "value": "1u",
-      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
       "pins": {
         "1": "USB_5V",
         "2": "GND"
       },
       "unit": 1,
-      "mpn": "GRM188R71C105KE15D",
+      "mpn": "C2012X7R1H105K125AB",
       "role": "U3.1 LDO input bulk 2",
       "symbol": "Device:C"
     },
@@ -762,13 +762,13 @@
       "ref": "C23",
       "k": "c",
       "value": "1u",
-      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
       "pins": {
         "1": "VMCU",
         "2": "GND"
       },
       "unit": 1,
-      "mpn": "GRM188R71C105KE15D",
+      "mpn": "C2012X7R1H105K125AB",
       "role": "U3.5 LDO output bulk 1",
       "symbol": "Device:C"
     },
@@ -776,13 +776,13 @@
       "ref": "C24",
       "k": "c",
       "value": "1u",
-      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
       "pins": {
         "1": "VMCU",
         "2": "GND"
       },
       "unit": 1,
-      "mpn": "GRM188R71C105KE15D",
+      "mpn": "C2012X7R1H105K125AB",
       "role": "U3.5 LDO output bulk 2",
       "symbol": "Device:C"
     },
@@ -796,7 +796,7 @@
         "2": "GND"
       },
       "unit": 1,
-      "mpn": "GRM188R71H104KA93D",
+      "mpn": "GRM188R72A104KA35D",
       "role": "U1.15 RESETn filter",
       "symbol": "Device:C"
     },
@@ -884,11 +884,114 @@
     }
   ],
   "pending": [
-    "effective capacitance under voltage and temperature including DECOUPLE 0.75–2.75 uF and LDO min 1 uF; exact bias curves not yet obtained",
-    "manufacturer land-pattern/orientation comparison of new HF crystal and balun and assembly/EP mask/paste/via plan",
-    "RF passive exact manufacturer lifecycle and frequency models/Q/tolerances; reference match topology not final RF qualification",
-    "relative PAVDD/RFVDD margin under load; verify rail ordering with reference design and measured transient/actual load conditions",
-    "DNP support for LF tuning positions in authoring/export; no schematic or routing before M1",
-    "connector mechanical acceptance at M3; proposed package only"
+    "Measure or obtain exact vendor DC bias/temperature capacitance curves and bound effective capacitance including DECOUPLE 0.75–2.75 uF, DVDD minimum 2.7 uF and LDO input/output minimum 1 uF; replacement nominal values alone insufficient.",
+    "Validate steady-state and dynamic PAVDD >= RFVDD, and IOVDD2 >= IOVDD0 without USB; derive rail load and impedance bounds or propose deliberate RFVDD supply separation.",
+    "Complete vendor drawing comparison and assembly decisions for corrected MCU, crystals and balun; no pin-number-only acceptance.",
+    "Confirm every RF MPN lifecycle, Q/SRF/tolerance and reference applicability. Later conducted RF/clock/thermal qualification is a separate gate.",
+    "DNP serialization and output BOM treatment required for M2/delivery; preserve candidate pins.",
+    "Human mechanical acceptance deferred to M3; no prior milestone approval."
+  ],
+  "supersedes_candidate": "2ce260a5f955f9706401a410b345e04ec15a0cfa",
+  "lifecycle_corrections": [
+    {
+      "ref": "C1",
+      "old": "GRM188R71C105KE15D",
+      "new": "C2012X7R1H105K125AB"
+    },
+    {
+      "ref": "C6",
+      "old": "GRM188R71H104KA93D",
+      "new": "GRM188R72A104KA35D"
+    },
+    {
+      "ref": "C7",
+      "old": "GRM188R71C105KE15D",
+      "new": "C2012X7R1H105K125AB"
+    },
+    {
+      "ref": "C8",
+      "old": "GRM188R71H104KA93D",
+      "new": "GRM188R72A104KA35D"
+    },
+    {
+      "ref": "C9",
+      "old": "GRM188R71C105KE15D",
+      "new": "C2012X7R1H105K125AB"
+    },
+    {
+      "ref": "C10",
+      "old": "GRM188R71H104KA93D",
+      "new": "GRM188R72A104KA35D"
+    },
+    {
+      "ref": "C11",
+      "old": "GRM188R71C105KE15D",
+      "new": "C2012X7R1H105K125AB"
+    },
+    {
+      "ref": "C12",
+      "old": "GRM188R71H104KA93D",
+      "new": "GRM188R72A104KA35D"
+    },
+    {
+      "ref": "C13",
+      "old": "GRM21BR71A106KE51K",
+      "new": "GRM21BR71A106KA73K"
+    },
+    {
+      "ref": "C15",
+      "old": "GRM188R71C105KE15D",
+      "new": "C2012X7R1H105K125AB"
+    },
+    {
+      "ref": "C16",
+      "old": "GRM188R71H104KA93D",
+      "new": "GRM188R72A104KA35D"
+    },
+    {
+      "ref": "C17",
+      "old": "GRM188R71C105KE15D",
+      "new": "C2012X7R1H105K125AB"
+    },
+    {
+      "ref": "C18",
+      "old": "GRM188R71H104KA93D",
+      "new": "GRM188R72A104KA35D"
+    },
+    {
+      "ref": "C19",
+      "old": "GRM188R71H104KA93D",
+      "new": "GRM188R72A104KA35D"
+    },
+    {
+      "ref": "C20",
+      "old": "GRM21BR71A106KE51K",
+      "new": "GRM21BR71A106KA73K"
+    },
+    {
+      "ref": "C21",
+      "old": "GRM188R71C105KE15D",
+      "new": "C2012X7R1H105K125AB"
+    },
+    {
+      "ref": "C22",
+      "old": "GRM188R71C105KE15D",
+      "new": "C2012X7R1H105K125AB"
+    },
+    {
+      "ref": "C23",
+      "old": "GRM188R71C105KE15D",
+      "new": "C2012X7R1H105K125AB"
+    },
+    {
+      "ref": "C24",
+      "old": "GRM188R71C105KE15D",
+      "new": "C2012X7R1H105K125AB"
+    },
+    {
+      "ref": "C25",
+      "old": "GRM188R71H104KA93D",
+      "new": "GRM188R72A104KA35D"
+    }
   ]
 }
