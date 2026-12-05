@@ -123,7 +123,7 @@ jobs:
         run: |
           wheel-venv/bin/python -m kicad_scene --help
           wheel-venv/bin/python -m kicad_scene lint tests/fixtures/native/minimal.kicad_pro --no-fail
-          wheel-venv/bin/python -m kicad_scene nearest tests/fixtures/native/minimal.kicad_pcb --ref C12 --layer F.Cu --limit 5
+          wheel-venv/bin/python -m kicad_scene nearest tests/fixtures/native/minimal.kicad_pcb --ref R1 --layer F.Cu --limit 5
           cd "$RUNNER_TEMP"
           "$GITHUB_WORKSPACE/wheel-venv/bin/python" -m kicad_scene capabilities --format json
           "$GITHUB_WORKSPACE/wheel-venv/bin/python" -m kicad_scene guide start
