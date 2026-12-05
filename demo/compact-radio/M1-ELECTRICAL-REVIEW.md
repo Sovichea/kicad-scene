@@ -116,27 +116,114 @@ qualification. No prior human milestone approval is recorded.
   matching/tuning; do not claim equivalent performance. Preserve
   50-ohm feed and calibrated conducted testing requirement.
 
+## FSK-only correction pass: candidate electrical intent
+
+Candidate: [M1-INTENT.json](M1-INTENT.json), commit
+`2ce260a5f955f9706401a410b345e04ec15a0cfa`. The full candidate part array
+has canonical sorted-key compact JSON SHA-256
+`11599eae30a5f41c3328d7db2399a172024c062768c55107261dfadebe64e4b8`.
+The GitHub content was cross-checked against the locally checked candidate.
+It is proposed electrical intent, not the schematic generator's input yet.
+The rejected compose.mjs remains unchanged.
+
+### Agent-selected operating envelope (proposal, not measured rating)
+
+- Dedicated current-limited 4.75–5.25 V source, USB Micro-B power only.
+- Indoor lab, 0–40 °C ambient; 3.3 V rail, internal DC/DC disabled.
+- 150 mA total rail design budget: MCU/radio 120 mA, flash 15 mA,
+  combined external GPIO/header loading 10 mA, reserve 5 mA.
+  These are allocations to validate, not guaranteed device current maxima.
+  Do not reuse DC/DC-enabled TX current figures as direct-supply maxima.
+- FSK only. Conducted commissioning into a 50-ohm load, initially at
+  0 and 12 dBm settings; 16 dBm is a device capability target, not
+  an output power guarantee. No unqualified on-air or compliance claim.
+- VMCU pin is output/reference only. No back-powering. 3.3 V logic;
+  debugger reset open-drain; no separate high-voltage interface claim.
+
+At the allocated 150 mA and an assumed minimum 3.23 V LDO output,
+5.25 V input and 80 uA quiescent current give approximately 0.303 W.
+Using the datasheet's reference 184 °C/W thermal resistance gives an
+estimated 95.8 °C junction at 40 °C ambient, not a PCB thermal result.
+FB2 maximum DCR 0.09 ohm gives at most 13.5 mV drop at that allocation.
+With 100 mV separately allocated for copper/connector/transient losses,
+the PAVDD screening estimate is 3.1165 V, above the 3.0 V constant-envelope
+minimum. The 3.23 V assumption and 100 mV allowance are design targets,
+not proven dynamic limits. Relative RFVDD <= PAVDD is still unresolved:
+using separate beads from the same supply does not prove the inequality
+through every load transition. Resolve this without silently adding a
+new supply architecture; reference topology and actual rail validation
+remain required.
+
+### Component and topology corrections
+
+- Candidate exact package choices and pin intent recorded for all 56
+  instances. U1 uses the corrected device-specific 4.8 mm exposed-pad
+  footprint. Preserve the existing B222 clock-out package variant,
+  which supports FSK; firmware must not select OFDM.
+- FB1, FB2 and LR1 use 0201 footprints. X1 now specifies the ECS 39 MHz,
+  10 pF, 35 ohm max ESR 2016 crystal. Its ESR is below the FG25 60 ohm
+  limit at 39 MHz/10 pF. X2 specifies the Epson 9 pF, 50 kohm max
+  through 85 °C crystal; FG25 LFXO gain 1 supports 6–10 pF and
+  100 kohm ESR. C26/C27 are DNP tuning positions, not fitted 12 pF
+  capacitors. Tune internal load capacitors in firmware; verify land
+  geometry, startup, parasitics and frequency in subsequent checks.
+- Map each bypass capacitor to its actual pin. IOVDD0/1/2 get 100 nF
+  and 1 uF per group; DVDD and VREGVDD get local 100 nF and proposed
+  10 uF bulk parts (short their rails as required); AVDD gets 10 nF
+  and 1 uF; DECOUPLE gets 100 nF and 1 uF; flash gets C18 locally.
+  Use 0603 for most bypass caps, 0805 for 10 uF, rather than presume
+  0402 effective capacitance. Candidate exact parts are in the JSON.
+  Vendor DC-bias/lifecycle confirmation remains pending.
+- R2 is 10 kohm instead of 330 kohm. With 2 uA leakage, 10 kohm
+  drops 20 mV compared to 660 mV across 330 kohm. Preserve the 10 kohm
+  reset pull-up and 100 nF filter (nominal 1 ms time constant).
+  Single-SPI flash only with WP# and RESET# pull-ups; verify firmware
+  timing and logic levels. Candidate MPN is MX25R3235FM1IL0.
+- Additional primary reference: Silicon Labs AN923.2 Rev 0.8 section 5,
+  figure 5.3 expressly recommends the 915 MHz ceramic-balun topology.
+  https://www.silabs.com/documents/public/application-notes/an923-2-series-2-subghz-matching-guide.pdf
+  This supports the alternate ceramic-balun architecture, but does
+  not demonstrate equivalent RF performance on this compact board.
+  Keep the nominal ladder values; selected exact RF part candidates
+  are recorded. Check Q, SRF, tolerance, lifecycle and mounting
+  recommendations before claiming final part acceptance. Some reference
+  PDF screenshots were unavailable. No RF simulation or measurement
+  was performed.
+
+### Actual local checks on candidate component inventory
+
+Source baseline blob matches the GitHub compose.mjs blob. Executed the
+repository's `kicad-scene part` checks for 16 distinct symbol/footprint
+combinations using the resolved native symbol definitions from the existing
+export, KiCad 10.0.8 Lite stock footprints, and local Compact library.
+
+- All 56 component instances have exact matching intended pin, symbol
+  pin and numbered footprint pad sets.
+- 14 of 16 combinations returned clean status (54 instances).
+- J1 (four pads numbered 2) and J2 (six pads numbered SH) returned
+  info-only repeated-pad notices. Their pin sets match. Retain these
+  notices; do not claim all CLI exits were zero.
+- All 57 U1 symbol pin names match the Clock Out package pin table
+  including the explicit internal 57-to-manufacturer-0 ground land
+  convention. SWD and LF crystal pin functions checked against table 6.3.
+- The candidate preserves 47 named nets and 18 intentional no-connect
+  pin identities; there are no singleton nets.
+- These tests do not check supplier land dimensions, actual schematic
+  layout, native ERC/DRC or physical RF/thermal functionality.
+
 ## G1 checklist status
 
 | Check | Result | Evidence |
 | --- | --- | --- |
-| Requirements and operating limits | PENDING | FSK-only scope confirmed by human; current/ambient and interface budgets not frozen |
-| Exact parts, pin functions, footprints and NCs | FAIL | U1 and bead mismatches identified; U1 candidate created, remaining selections not all verified |
-| Power tree, signal direction and functional circuits | PASS (architecture only) | Explicit rails/pins and RF/SPI/clock topology identified above |
-| Critical values and operating margins | PENDING | Partial calculations above; capacitor bias, supply transients, oscillator loading and RF BOM outstanding |
-| Net/pin intent and qualification limitations | PENDING | Existing intent inspected; corrected exact part/net inventory not yet frozen |
+| Requirements and operating limits | PASS for proposal | Human-confirmed FSK-only scope; explicit bounded lab, current and interface assumptions above |
+| Exact parts, pin functions, footprints and NCs | PENDING | Candidate inventory, actual 56/56 pin-set matches and corrected footprints; manufacturer land geometry and full part/lifecycle review still open |
+| Power tree, signal direction and functional circuits | PASS (architecture only) | Explicit rail/pin associations, manufacturer matching and filtering references |
+| Critical values and operating margins | PENDING | Preliminary power/thermal and oscillator checks; effective capacitance, relative RFVDD/PAVDD, RF parts and load verification not closed |
+| Net/pin intent and qualification limitations | PASS for candidate | Explicit candidate JSON, unchanged 47-net / 18-NC intent and recorded restrictions |
 
-G0 tooling: local source workspace, Node, pinned catalog and KiCad 10.0.8
-CLI were exercised. Candidate local library build and verify passed; 57
-copper pad identities match symbol. Native board ERC/DRC not rerun, because
-no accepted circuit or new board exists at this stage. Reference PDF
-screenshot retrieval was incomplete; text and accessible manufacturer
-figures used. No schematic composition or routing undertaken in this pass.
-
-Agent decision: BLOCKED / NOT_READY. Do not request formal M1 acceptance
-until mandatory applicable checks pass. The FSK-only scope decision is resolved by the human. Finish exact part
-selections, operating budgets and calculations, then submit M1. This
-requirements decision is not milestone approval. Recompose the schematic in functional multi-unit/hierarchical blocks
-only after M1 approval. Review blocks individually and the whole sheet set
-before M2. Existing generator/export and old checkpoints are historical
-rejected candidates, not evidence of any accepted milestone.
+Agent decision: BLOCKED / NOT_READY. The next work is the remaining
+supplier land and capacitor/RF evidence, including relative supply-voltage
+constraints. Do not submit M1 as a completed milestone yet. Do not start
+schematic composition, placement or routing before mandatory G1 checks
+pass and explicit human M1 approval is recorded. Old exports and routing
+checkpoints are rejected historical candidates, not milestone evidence.
