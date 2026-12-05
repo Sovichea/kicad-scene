@@ -331,7 +331,7 @@ def _pad_ring(pad) -> float:
         return math.inf
     if _is_slot(pad) and pad.geometry is not None and pad.drill_geometry is not None:
         if not pad.geometry.covers(pad.drill_geometry):
-            return -math.inf
+            return -max(1e-6, pad.drill_geometry.difference(pad.geometry).area ** 0.5)
         return pad.geometry.boundary.distance(pad.drill_geometry)
     width, height = pad.size
     if width <= 0 or height <= 0:

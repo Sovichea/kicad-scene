@@ -3,7 +3,7 @@
 Run with KiCad's bundled Python (it provides pcbnew):
 
     "C:/Program Files/KiCad/10.0/bin/python.exe" tools/validate_project.py \
-        --project demo/brd4270b/brd4270b.kicad_pro \
+        --project tests/fixtures/native/minimal.kicad_pro \
         --output outputs/validation-demo
 
 The report prints geometry error, DRC agreement and SVG text-overlap

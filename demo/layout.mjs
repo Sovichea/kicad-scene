@@ -22,7 +22,7 @@ export async function openDemoCatalog(source){
 export async function layout(catalog,{title,parts,outline,poses,planes,nets={},priority=[],groups=[],rules={clearance_mm:.15,hole_clearance_mm:.25,edge_clearance_mm:.3,net_clearance_mm:{}}}){
  const fabrication=loadFabrication('JLC04161H-1080A');
  const names=[...new Set(parts.flatMap(p=>Object.values(p.pins)).filter(Boolean))];
- const board=new Board({title,outline,nets:names,rules:projectRules(fabrication,rules),catalogId:catalog.manifest.catalog_id,packageId:catalog.manifest.package_id});
+ const board=new Board({title,outline,nets:names,rules:projectRules(fabrication,{...rules,strict_pad_checks:true}),catalogId:catalog.manifest.catalog_id,packageId:catalog.manifest.package_id});
  if(Object.keys(poses).length!==parts.length)throw Error('placement table does not cover all physical parts');
  const mechanical=[];
  for(const part of parts){
@@ -33,7 +33,7 @@ export async function layout(catalog,{title,parts,outline,poses,planes,nets={},p
   if(fixed)mechanical.push({ref:part.ref,footprint:part.footprint,origin:[x,y],angle,side:'F',approval:'reference demo proposal; enclosure fit unverified'});
  }
  applyFabrication(board.model,fabrication);
- const routingIntent={schema:'pcb-route-board/1',planes,defaults:{active_layers:['F.Cu','B.Cu'],width_mm:.18,grid_mm:.1,max_length_mm:180,via_diameter_mm:.55,via_drill_mm:.25,max_vias:6,max_cells:500000,margins_mm:[4,12,100],costs:{layer_weights:[1,1.2],via:28,secondary_via_extra:12,bend:5,extra_turn:3}},nets,priority,groups,protected_nets:[],protected_layers:[],max_passes:4,plane_escape:{diameter_mm:.55,drill_mm:.25,layer:'F.Cu'}};
+ const routingIntent={schema:'pcb-route-board/1',planes,defaults:{active_layers:['F.Cu','B.Cu'],width_mm:.18,grid_mm:.1,max_length_mm:180,via_diameter_mm:.55,via_drill_mm:.25,max_vias:6,max_cells:500000,margins_mm:[4,12,100],costs:{layer_weights:[1,1],via:28,secondary_via_extra:12,bend:5,extra_turn:3}},nets,priority,groups,protected_nets:[],protected_layers:[],max_passes:4,plane_escape:{diameter_mm:.55,drill_mm:.25,layer:'F.Cu'}};
  const scene=boardToScene(board.model,board.objects,board.title);
  return {board,scene,fabrication,routingIntent,mechanical};
 }

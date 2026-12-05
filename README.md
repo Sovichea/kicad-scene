@@ -51,7 +51,7 @@ to have passed final verification until its own acceptance run succeeds.
 
 The two PCB images show actual previous audited revisions, **not the new
 stackup-aware routing results**. See [image provenance](docs/images/README.md).
-The original BRD4270B native demonstration and research experiments have
+Circular courtyards and plated/non-plated oval slots are represented in the authoring and routing contracts; native footprint definitions preserve their geometry. The original BRD4270B native demonstration and research experiments have
 been retired from the active tree. Historical results remain in
 [Git history](https://github.com/Sovichea/kicad-scene/tree/763074c41009474c68cbe4b74331b8c760f1caef).
 

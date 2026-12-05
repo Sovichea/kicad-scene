@@ -1,5 +1,7 @@
 # Standalone PCB verification and DRC
 
+> Historical evidence: measurements and commands referring to the retired original radio or experiments apply to the [archived revision](https://github.com/Sovichea/kicad-scene/tree/763074c41009474c68cbe4b74331b8c760f1caef), not the current demo layouts. Use `tools/build_demo.py` for current validation.
+
 `kicad-scene` verifies PCB geometry, physical copper connectivity and design
 rules without running KiCad. KiCad is an optional differential oracle, not a
 runtime requirement. The only added runtime dependency is `shapely>=2,<3` for

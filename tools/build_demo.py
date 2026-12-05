@@ -131,11 +131,11 @@ def main():
         cli("native export", "export-native", routed, "-o", pcb,
             "--schematic", sch, "--project", native / (stem + ".kicad_pro"),
             *flags, "--format", "json", stdout=out / "native-export.json")
-        # Refill the serialized native board in a fresh file; keep the
-        # associated project stem identical for the final checks.
+        # The filled board must have the same basename as its project.
         filled = native / (stem + "-filled.kicad_pcb")
         cli("serialized native fill", "fill", pcb, "-o", filled, *flags,
             "--report", out / "native-fill.json")
+        # Explicitly use the project to resolve its authored rules for DRC.
         cli("serialized native parity", "parity", native / (stem + ".kicad_sch"),
             "--board", filled, "--strict", stdout=out / "native-parity.txt")
         cli("serialized native DRC", "drc", filled, *flags, "--strict",
