@@ -47,6 +47,33 @@ It applies equally to every agent and model.
   against the new revision. Never relabel an old report or preview as
   evidence for a new artifact.
 
+## Mandatory agent review and correction loop
+
+For every functional block, routing checkpoint and major stage:
+
+1. Author a candidate within the accepted scope.
+2. Render and inspect the actual candidate; run the applicable checks.
+3. Evaluate every checklist item independently against current evidence.
+   Actively look for defects, including defects not covered by automated
+   checks. A successful command or plausible metric is not a review.
+4. If any item fails, diagnose the cause, correct the candidate and repeat
+   steps 2–3. Recheck affected items and inspect the revised artifact.
+   Keep concise evidence of defects, changes and outcomes. Do not defer
+   routine corrections to the human reviewer.
+5. When every mandatory applicable item passes, perform a final integrated
+   review of the whole stage, not merely the last modified block.
+6. Only then mark the stage READY_FOR_REVIEW, freeze its candidate revision
+   and prepare the milestone package. The agent's checklist decision is
+   separate from human approval.
+
+A blocked or exhausted correction loop is reported as BLOCKED, with the
+specific failed checks, attempted corrections and evidence. Request human
+input only for a genuine decision, missing requirement, approval or blocker;
+do not present a known-defective candidate as a completed milestone.
+If human feedback requests changes, repeat the same internal review and
+correction loop before resubmitting. Do not make the human conduct
+incremental routine quality control.
+
 ## Human milestone schedule
 
 | Milestone | Gate | Required human approval before |
@@ -286,7 +313,7 @@ Concrete defects observed:
 Corrections and recheck results:
 Unresolved items / blockers:
 Agent checklist decision: PASS / FAIL / BLOCKED
-Milestone state: NOT_READY / AWAITING_HUMAN_APPROVAL / APPROVED / CHANGES_REQUESTED / REJECTED
+Milestone state: NOT_READY / READY_FOR_REVIEW / AWAITING_HUMAN_APPROVAL / APPROVED / CHANGES_REQUESTED / REJECTED
 Human decision (quote/reference to actual response):
 Approved milestone and revision/digest:
 Approver identity / response source:
