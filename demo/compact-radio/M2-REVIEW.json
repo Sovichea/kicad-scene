@@ -1,6 +1,13 @@
 {
-  "status": "AWAITING_HUMAN_APPROVAL",
+  "status": "APPROVED",
   "stage": "M2",
+  "human_approval": {
+    "wording": "i approve.",
+    "channel": "conversation",
+    "review_medium": "KiCad Schematic Editor",
+    "native_artifact": "outputs/compact-m2-reviewed/radio.kicad_sch",
+    "candidate_source_revision": "e880619012b4837325330c311c63245f261b49a6"
+  },
   "scope": "Reference-based demo schematic composition and verification against the requested M1 intent revision. Manufacturer reference circuits are the design basis; additional hardware qualification is outside the M2 gate.",
   "handoff_revision": "7bcc9cfad9bec63e4073efe71cda28482c6a5308",
   "candidate_source_revision": "e880619012b4837325330c311c63245f261b49a6",

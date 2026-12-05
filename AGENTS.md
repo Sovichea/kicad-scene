@@ -111,10 +111,18 @@ approved reference. Declare critical nets/groups and their constraints at M3,
 complete and review them at M4, and protect their accepted geometry during
 general routing. Follow the detailed checklist for each milestone.
 
-Present the completed checklist, actual renders, engineering rationale,
-verification reports, unresolved limitations and exact candidate revision
-or digest. Set AWAITING_HUMAN_APPROVAL and stop. Only explicit human
-approval of that milestone and candidate authorizes the next stage.
+For milestones with native KiCad artifacts, open the exact frozen candidate
+in the appropriate KiCad editor for human review. At M2, open the root
+schematic so the reviewer can navigate all child sheets. Provide the native
+project path and candidate revision or digest. The completed checklist,
+renders, engineering rationale, verification reports and unresolved
+limitations support the review in KiCad.
+
+Set AWAITING_HUMAN_APPROVAL and stop. Accept explicit verbal or written
+approval given in the conversation for the presented milestone and
+candidate. Record the approval wording, milestone, candidate revision or
+digest and native artifact path in the project review record before
+advancing.
 General permission to continue, silence, clean reports, or another AI's
 review is not human approval. The agent may accept individual checked
 blocks and routing transactions, but never its own milestones.

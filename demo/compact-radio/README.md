@@ -10,7 +10,7 @@ with [M1-INTENT.json](M1-INTENT.json) as its component and pin/net inventory.
 The [M2 checklist and reproduction commands](review-m2/REVIEW.md),
 [seven-sheet native KiCad plot](review-m2/native-schematic.pdf), and
 [candidate manifest](M2-REVIEW.json) record the local verification.
-The candidate is `AWAITING_HUMAN_APPROVAL` at M2.
+The maintainer approved this M2 candidate after native KiCad review.
 
 Run with the same compatible checkout, pinned catalog and compiled local
 Compact library:

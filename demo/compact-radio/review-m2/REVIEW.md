@@ -1,8 +1,10 @@
 # Compact radio schematic review
 
-**M2 · AWAITING_HUMAN_APPROVAL**
+**M2 · APPROVED**
 
 Candidate source revision `e880619012b4837325330c311c63245f261b49a6`.
+The maintainer said “i approve.” in the conversation after the exact root
+schematic was opened in KiCad Schematic Editor for review.
 The [candidate manifest](../M2-REVIEW.json) records the seven schematic
 digests, project and library digests, and tool and catalog identities.
 The [native KiCad plot](native-schematic.pdf) contains all seven complete
