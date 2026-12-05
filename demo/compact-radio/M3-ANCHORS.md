@@ -2,14 +2,17 @@
 
 **AWAITING_HUMAN_APPROVAL**
 
-Review `outputs/compact-m3-anchors/radio-anchors.kicad_pcb` in KiCad PCB
+Review `outputs/compact-m3-anchors/radio-anchors-worksheet.kicad_pcb` in KiCad PCB
 Editor. SHA-256
-`5811ff6a66cf145b2d680482ab2e2e8f379eef7e51bc69b338d3ebf45d898665`.
+`68624a41d35042521cf768dfef5320f671006678527f42a2a581c1ccb09cc9ba`.
 This proposal follows the approved [M2 schematic](M2-REVIEW.json).
 
 All dimensions are in millimetres, viewed from the front of the PCB.
-The outline runs from (0, 0) at the upper left to (21.40, 53.00) at the
-lower right. X increases rightward and Y downward.
+On the A4 worksheet, the outline runs from (137.80, 78.50) at the upper
+left to (159.20, 131.50) at the lower right. The table uses coordinates
+relative to the board's upper-left corner. X increases rightward and Y
+downward. Native readback confirmed every pad retained its board-relative
+coordinates after translation.
 
 | Anchor | Part | Side | Origin X, Y | KiCad angle | Mating direction |
 | --- | --- | --- | --- | --- | --- |
