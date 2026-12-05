@@ -18,6 +18,15 @@ mixed-evidence knowledge, not an approved or electrically qualified design.
 
 ## Source registry
 
+For the Molex 47346-0001, the PCB front edge and connector mating face
+are separate datums 0.70 mm apart. In the pinned KiCad 10.0.8 footprint,
+these are local Y = 2.65 and 3.35 mm with 0° front-side orientation.
+Use the PCB datum to derive the origin from Edge.Cuts and evaluate cable
+access from the mating face. The
+[compact radio anchor proposal](../../../../demo/compact-radio/M3-ANCHORS.md)
+records the checked nominal geometry.
+[Molex SD-47346-001, sheet 1](https://www.molex.com/content/dam/molex/molex-dot-com/products/automated/en-us/salesdrawingpdf/473/47346/473460001_sd.pdf?inline=#page=1)
+
 Consult original vendor documents for the actual design. Earlier PDF visual
 access was incomplete. The review records the following sources:
 
