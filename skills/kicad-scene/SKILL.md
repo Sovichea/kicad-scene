@@ -30,7 +30,7 @@ Load relevant electrical specialists only when the task needs them: [power](../k
 [simulation](../kicad-simulation/SKILL.md). The engineering coordinator links
 mechanical specialties. Do not load every reference or all catalog geometry.
 
-For new design or substantial redesign, follow the [design-stage acceptance gates](references/design.md). Review the actual schematic before placement and the actual placement before routing. A clean ERC or DRC does not substitute for either visual or engineering review.
+For new design or substantial redesign, use the [engineering execution checklist](references/checklist.md) as the mandatory stage-transition protocol, together with the [design-stage acceptance gates](references/design.md). Record evidence and stop for explicit human approval of the exact milestone revision: electrical design, schematic, placement, critical-path routing, complete routing and delivery. The agent owns individual block and route reviews, not milestone approval. Do not proceed with failed or pending mandatory checks. A clean ERC or DRC does not substitute for visual or engineering review.
 
 ## Work in a bounded feedback loop
 
