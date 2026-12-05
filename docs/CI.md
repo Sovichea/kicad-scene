@@ -31,12 +31,11 @@ Manual runs have separate concurrency groups.
 
 ## Specialist validation
 
-All specialist workflows are manual. Their original acceptance steps
-and artifacts remain available:
+All specialist workflows are manual. Their current acceptance workflows use the shared demo builder; the historical artifacts remain available in Git history:
 
 | Workflow | Scope |
 | --- | --- |
-| authoring.yml | Full schematic generation and review |
+| authoring.yml | Schematic tests plus sensor and Uno PCB generation/verification |
 | renderer.yml | Renderer build and reproducibility |
 | pcb-authoring.yml | Greenfield buck geometry |
 | compact-radio.yml | Compact radio route, fill, render and acceptance |

@@ -1,6 +1,6 @@
 # Compact 915 MHz breadboard radio candidate
 
-A distinct compact revision of the public BRD4270B-inspired demo. The original native demo remains a regression baseline. This revision uses a single electrical intent, actual catalog definitions, local compiled symbols for missing components, the Sheet and Board authoring APIs, the shared SVG renderer, bounded production routing and independent geometry audit. A native project can be exported after routing and filling.
+A compact 915 MHz radio candidate inspired by the public BRD4270B reference. This revision uses a single electrical intent, actual catalog definitions, local compiled symbols for missing components, the Sheet and Board authoring APIs, the shared SVG renderer, bounded production routing and independent geometry audit. A native project can be exported after routing and filling.
 
 ## Design constraints
 
@@ -19,17 +19,33 @@ A distinct compact revision of the public BRD4270B-inspired demo. The original n
 
 The public catalog lacks the exact MCU and balun symbols. Local source library definitions are compiled with the existing compiler; the original public demo MCU pin numbering uses 57 for the exposed pad (manufacturer VSS pad 0). The balun candidate land pattern is derived from the manufacturer drawing, not the old SOT-363 substitution. Confirm land pattern orientation and RF BOM, LDO thermal behavior, 0402 capacitor effective capacitance, clock loading, firmware supply configuration, stackup, impedance, return paths, EMC, and regulatory compliance before fabrication. No native ERC/DRC or RF validation claimed.
 
+## Manufacturing configuration
+
+All PCB candidates select JLCPCB `fr4-4l-o1-i0.5-standard-color-routed` and physical stackup
+`JLC04161H-1080A`: four layers, nominal 1.6 mm FR4, 1 oz outer copper and
+0.5 oz inner copper. The normalized physical sum is 1.54716 mm, including
+the catalog copper and mask conventions. The built-in subset derives
+from public JLCPCB data; `--dataset` accepts the full local normalized
+archive. A profile is not a confirmed order or assembly quote.
+
+The generator writes `board.json`, `fabrication.json` and PCB previews.
+Mechanical positions are explicitly authored and locked reference-design
+proposals, not user-approved enclosure fits. Routing, fill, native export
+and strict verification must pass on the exact generated candidate.
+
+The routing intent uses a 0.12 mm dense-signal/local RF width, distinct
+supply and ground widths, and a stackup-derived preliminary 50-ohm
+microstrip width for ANT. The formula does not qualify matching networks,
+launches, solder mask or final controlled impedance.
+
 ## Reproduce
 
 ```sh
-python -m pip install -e . numpy 'shapely>=2,<3'
-kicad-scene library build --symbols demo/brd4270b/compact/library/symbols --footprints demo/brd4270b/compact/library/footprints --output outputs/radio-local --source-version compact-radio-local
-python -m pip install -e ".[routing]"
-node demo/brd4270b/compact/generate.mjs https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ outputs/radio-local/api/v1 outputs/radio
-kicad-scene route outputs/radio/board.json --intent outputs/radio/routing-intent.json `
-  -o outputs/radio/routed.json --report outputs/radio/routing-report.json `
-  --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed --fill
-node demo/brd4270b/compact/generate.mjs https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ outputs/radio-local/api/v1 outputs/radio render
+python -m pip install -e ".[routing,dev]"
+python tools/build_demo.py compact-radio --output outputs/radio
 ```
 
-The report preserves blocked branches and geometry findings. No partial route may be called accepted. All outputs are SVG and structured JSON, not native board files.
+Previous geometry-only closure is recorded in the historical
+[CI artifact](https://github.com/Sovichea/kicad-scene/actions/runs/47072704797).
+Re-run the revised manufacturing and width policy before making new
+connectivity, RF or fabrication claims.
