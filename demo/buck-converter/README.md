@@ -32,3 +32,15 @@ python tools/build_demo.py buck-converter --output outputs/buck
 The following measured acceptance predates this refactor:
 
 Commit `e70a319` was tested by the [Greenfield PCB benchmark](https://github.com/Sovichea/kicad-scene/actions/runs/47062949121). The artifact `buck-geometry` contains the exact schematic/top/ground-plane SVGs, board model, scene snapshot, intent, and independent audit. All seven named nets are single connected components, with 36/36 required pad links, zero modeled geometry findings, zero source-pad observations, and zero fixed placement overlaps. The schematic has 35 physical pins, 34 connected and one deliberate NC, 57 wire segments and zero crossings. Both PCB views report zero renderer warnings. See `report.json` for identities and SVG hashes. The renderer reproducibility gate initially failed because the checked-in generated module was not byte-identical to TypeScript output; the generated files have been synchronized without changing their rendering semantics.
+
+## Checked-in export
+
+See [export/](export/). Generate and publish a complete verified package:
+
+```sh
+python tools/build_demo.py buck-converter --output outputs/buck-converter --publish
+```
+
+Requires KiCad 10 for native ERC/DRC/parity and Gerber, drill, BOM and
+placement export. If verification fails, the previous checked-in export
+is preserved; inspect the candidate in the output directory.

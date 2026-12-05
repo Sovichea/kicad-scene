@@ -80,6 +80,40 @@ available evidence; it must not be represented as a successful board.
 Native KiCad verification, electrical qualification, procurement and
 manufacturing release remain separate requirements.
 
+## Native project and manufacturing exports
+
+Each demo has a tracked `export/` directory. Populate it with a complete
+verified candidate using KiCad 10 and the shared builder:
+
+```sh
+python tools/build_demo.py sensor-filter --output outputs/sensor-filter --publish
+python tools/build_demo.py buck-converter --output outputs/buck --publish
+python tools/build_demo.py compact-radio --output outputs/radio --publish
+python tools/build_demo.py uno-compatible --output outputs/uno --publish
+```
+
+The `--publish` option replaces the demo's export directory only after
+standalone checks, serialized zone fill, native ERC/DRC/parity and native
+manufacturing export all succeed. It does not commit automatically.
+Use `--manufacturing` instead to produce the package only under the
+chosen output directory. Set `--kicad-cli` or `KICAD_CLI` if KiCad is not
+on PATH. The ordinary standalone demo build does not require KiCad.
+
+A populated export contains the matching .kicad_pro, .kicad_sch,
+.kicad_pcb, hierarchical sheets and local libraries; manufacturing/
+contains all copper, mask, silk, paste and outline Gerbers, Excellon
+drill files including slots, a Gerber/drill ZIP, BOM and SMT placement
+CSVs, fabrication selection and hashed manifest. verification/ holds
+the reports for that exact PCB. BOM and placement are engineering
+interchange files; verify supplier identifiers, assembly conventions,
+through-hole assembly, mechanical fit and electrical performance before
+ordering. A native-verified candidate is not manufacturing approval.
+
+An export README marked pending is not a generated project. No stale
+Gerbers or placeholder drill files are committed. The manual
+**Demo manufacturing exports** workflow runs one selected demo or all
+four in a single job and uploads the generated evidence for review.
+
 ### Manufacturing defaults
 
 All four demos use the same explicit physical stackup:

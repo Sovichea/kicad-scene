@@ -29,3 +29,15 @@ The earlier schematic-only fixture had three pin partitions and eight
 intentional no-connects. The new physical layout, actual footprint
 mapping, routing closure and native board must be verified afresh.
 This is not a qualified ADC front end.
+
+## Checked-in export
+
+See [export/](export/). Generate and publish a complete verified package:
+
+```sh
+python tools/build_demo.py sensor-filter --output outputs/sensor-filter --publish
+```
+
+Requires KiCad 10 for native ERC/DRC/parity and Gerber, drill, BOM and
+placement export. If verification fails, the previous checked-in export
+is preserved; inspect the candidate in the output directory.

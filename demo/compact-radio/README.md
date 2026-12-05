@@ -49,3 +49,15 @@ Previous geometry-only closure is recorded in the historical
 [CI artifact](https://github.com/Sovichea/kicad-scene/actions/runs/47072704797).
 Re-run the revised manufacturing and width policy before making new
 connectivity, RF or fabrication claims.
+
+## Checked-in export
+
+See [export/](export/). Generate and publish a complete verified package:
+
+```sh
+python tools/build_demo.py compact-radio --output outputs/compact-radio --publish
+```
+
+Requires KiCad 10 for native ERC/DRC/parity and Gerber, drill, BOM and
+placement export. If verification fails, the previous checked-in export
+is preserved; inspect the candidate in the output directory.

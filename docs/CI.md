@@ -62,3 +62,9 @@ If branch protection requires old matrix or specialist checks, update
 the required check to the surviving baseline
 `tests (ubuntu-latest, Python 3.12)`. Do not treat skipped specialist
 jobs as evidence of validation.
+
+The manual `demo-export.yml` workflow installs KiCad 10, generates a
+selected demo or all four and uploads candidate exports. It does not run
+on push/PR and has read-only repository permissions. Review each
+acceptance manifest before copying the corresponding export into the
+repository.

@@ -68,3 +68,15 @@ USB pair spacing, skew, return path and impedance still need qualification.
 The candidate must not be described as electrically or mechanically
 compatible with Arduino shields merely because its schematic is inspired
 by the Uno. Revised board acceptance is pending execution.
+
+## Checked-in export
+
+See [export/](export/). Generate and publish a complete verified package:
+
+```sh
+python tools/build_demo.py uno-compatible --output outputs/uno-compatible --publish
+```
+
+Requires KiCad 10 for native ERC/DRC/parity and Gerber, drill, BOM and
+placement export. If verification fails, the previous checked-in export
+is preserved; inspect the candidate in the output directory.

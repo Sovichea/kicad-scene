@@ -12,6 +12,10 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import shutil
+import tempfile
+
+from demo_manufacturing import export_manufacturing, sha256
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = "https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/"
@@ -29,6 +33,9 @@ def main():
     parser.add_argument("--catalog", default=CATALOG)
     parser.add_argument("--dataset", default=os.environ.get("JLCPCB_DATASET"))
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--kicad-cli", help="path to KiCad 10 CLI")
+    parser.add_argument("--manufacturing", action="store_true", help="require native checks and export manufacturing files")
+    parser.add_argument("--publish", action="store_true", help="copy a successful complete export into demo/<name>/export; implies --manufacturing")
     args = parser.parse_args()
     out = args.output.resolve()
     if out.exists():
@@ -64,6 +71,9 @@ def main():
 
     status = "incomplete"
     reason = None
+    native_status = "not run"
+    manufacturing_status = "not generated"
+    export = out / "export"
     try:
         generate = ["node", str(source / "generate.mjs"), args.catalog]
         if args.demo == "compact-radio":
@@ -125,33 +135,78 @@ def main():
             "-o", out / "drc.json", "--format", "json")
         if args.demo != "buck-converter":
             run("render exact routed board", [*generate, "render"])
-        native = out / "native"
+        native = export
         native.mkdir()
+        verification = native / "verification"
+        verification.mkdir()
         pcb = native / (stem + ".kicad_pcb")
         cli("native export", "export-native", routed, "-o", pcb,
             "--schematic", sch, "--project", native / (stem + ".kicad_pro"),
             *flags, "--format", "json", stdout=out / "native-export.json")
-        # The filled board must have the same basename as its project.
-        filled = native / (stem + "-filled.kicad_pcb")
-        cli("serialized native fill", "fill", pcb, "-o", filled, *flags,
+        # Refill in place so the verified, opened and plotted board is
+        # the exact same file and shares its project basename and rules.
+        cli("serialized native fill", "fill", pcb, "-o", pcb, "--force", *flags,
             "--report", out / "native-fill.json")
-        # Explicitly use the project to resolve its authored rules for DRC.
-        cli("serialized native parity", "parity", native / (stem + ".kicad_sch"),
-            "--board", filled, "--strict", stdout=out / "native-parity.txt")
-        cli("serialized native DRC", "drc", filled, *flags, "--strict",
+        project = native / (stem + ".kicad_pro")
+        cli("serialized native parity", "parity", project,
+            "--strict", stdout=out / "native-parity.txt")
+        cli("serialized native DRC", "drc", project, *flags, "--strict",
             "--require-current-zones", "--format", "json",
             "-o", out / "native-drc.json")
+        for name in ("fabrication.json", "constraints.json", "audit.json",
+                     "erc.txt", "parity.txt", "drc.json", "native-export.json",
+                     "native-fill.json", "native-parity.txt", "native-drc.json",
+                     "routing-report.json", "fill-report.json", "mechanical-placement.json"):
+            if (out/name).is_file():
+                shutil.copyfile(out/name, verification/name)
         status = "standalone-candidate-accepted"
+        if args.manufacturing or args.publish:
+            options = ["--kicad-cli", args.kicad_cli] if args.kicad_cli else []
+            native_status = "failed or unavailable"
+            cli("native KiCad verification", "verify", project, "--native",
+                "--parity", "--strict", "--format", "json", *options,
+                stdout=verification/"native-verification.json")
+            from demo_manufacturing import check_native_report
+            check_native_report(json.loads((verification/"native-verification.json").read_text(encoding="utf-8")))
+            native_status = "clean"
+            manufacturing_status = "failed or incomplete"
+            export_manufacturing(export, stem, run, args.kicad_cli)
+            manufacturing_status = "generated"
+            status = "native-verified-manufacturing-candidate"
     except (OSError, ValueError, RuntimeError, KeyError) as error:
+        status = "incomplete"
         reason = str(error)
         print(reason, file=sys.stderr)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "acceptance.json").write_text(json.dumps({
+    acceptance = {
         "demo": args.demo, "status": status, "reason": reason, "steps": steps,
-        "native_kicad": "not run", "electrical_qualification": "not established",
-        "manufacturing_release": False,
-    }, indent=2) + "\n", encoding="utf-8")
-    return int(status != "standalone-candidate-accepted")
+        "native_kicad": native_status, "manufacturing": manufacturing_status,
+        "electrical_qualification": "not established", "manufacturing_release": False,
+    }
+    if (export/(stem+".kicad_pcb")).is_file():
+        acceptance["pcb_sha256"] = sha256(export/(stem+".kicad_pcb"))
+    (out/"acceptance.json").write_text(json.dumps(acceptance,indent=2)+"\n",encoding="utf-8")
+    if export.is_dir():
+        verification = export/"verification"
+        verification.mkdir(exist_ok=True)
+        shutil.copyfile(out/"acceptance.json",verification/"acceptance.json")
+    if args.publish and status == "native-verified-manufacturing-candidate":
+        # Stage the replacement beside the destination. Never delete an
+        # earlier verified export before a complete replacement exists.
+        target = source/"export"
+        with tempfile.TemporaryDirectory(prefix=".export-stage-",dir=source) as tmp:
+            staged,previous = Path(tmp)/"new",Path(tmp)/"old"
+            shutil.copytree(export,staged)
+            if target.exists():
+                target.rename(previous)
+            try:
+                staged.rename(target)
+            except OSError:
+                if previous.exists():
+                    previous.rename(target)
+                raise
+        print(f"Published candidate to {target}; review and commit the export directory.")
+    return int(status not in ("standalone-candidate-accepted","native-verified-manufacturing-candidate"))
 
 
 if __name__ == "__main__":
