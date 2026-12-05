@@ -34,7 +34,12 @@ python tools/verify_authoring_native.py --schematic demo/uno-compatible/uno-comp
 
 The checker uses a temporary project copy, native ERC and native XML netlist export. It reports exact physical terminal partition mismatches; it cannot declare success when KiCad is unavailable. It does not replace the structural verifier's intentional no-connect geometry check. The current fixture passes with 0 ERC violations and 54/54 netlist partitions. Historical native SVG export and scene lint are preserved in [Git history](https://github.com/Sovichea/kicad-scene/blob/763074c41009474c68cbe4b74331b8c760f1caef/experiments/native-schematic-acceptance/README.md).
 
-## Physical PCB companion
+## Official mechanical redesign target (pending implementation)
+
+The maintainer selected the official Arduino UNO through-hole Rev3e (A000066)
+PCB layout as the mechanical authority. The extracted [reference placement](reference/uno-rev3e-placement.json) records exact outline segments, four 3.2 mm holes, original component origins, connector and critical pad locations and reference mapping. It contains no original routing. The old 100 × 78 mm board below is historical and is not the accepted target. Match the official outline, mounting holes, shield/ICSP pin centers and pin ordering, and connector mating faces. Use the original component layout as the baseline; account explicitly for package and circuit differences, including discrete resistors versus arrays. Independently route all copper using the reviewed checkpoint workflow. The replacement board has not yet been built or verified.
+
+## Historical physical PCB companion
 
 The explicit 100 × 78 mm placement is an Uno-inspired, non-shield-compatible
 mechanical proposal. Multi-unit symbols are merged by physical reference

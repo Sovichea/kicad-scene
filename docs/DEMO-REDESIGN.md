@@ -69,9 +69,13 @@ Reject arbitrary grid packing. Use the applicable specialists:
   filtering, feedback/Kelvin routing, ground/reference and thermal copper.
 - Radio: MCU power/decoupling, crystals, RF matching/balun/antenna launch,
   stackup-derived RF geometry, return paths and ground continuity.
-- Uno: approved connector/mounting alignment, power and protection, MCU
-  decoupling, clock, USB differential pair if applicable, coherent
-  signal groups and return paths.
+- Uno: use official Arduino UNO through-hole Rev3e (A000066) board outline,
+  mounting holes, connector positions/pin order and functional component
+  layout as the approved mechanical baseline. The extracted reference in
+  `demo/uno-compatible/reference/` supersedes the oversized historical
+  proposal. Account for footprint and circuit differences; create all
+  copper independently. Review power, protection, MCU decoupling, clock,
+  USB differential pair and return paths.
 
 These are review prompts, not blanket claims about the existing circuits.
 Verify applicability from each demo's actual design.
