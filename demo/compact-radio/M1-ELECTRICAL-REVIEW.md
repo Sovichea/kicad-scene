@@ -227,3 +227,158 @@ constraints. Do not submit M1 as a completed milestone yet. Do not start
 schematic composition, placement or routing before mandatory G1 checks
 pass and explicit human M1 approval is recorded. Old exports and routing
 checkpoints are rejected historical candidates, not milestone evidence.
+
+## Second correction pass: lifecycle, bias screening and supply dependencies
+
+Candidate: [M1-INTENT.json](M1-INTENT.json), revision
+`2a1d2438653c5c4451d84bc3aeaab921e377b794`; canonical sorted-key compact
+parts SHA-256
+`42f558c6d4274167b74cb08f44aa1651a810e4cb9736e0016fa57b8f6054daba`.
+This supersedes the prior candidate parts array; preserve old review
+results as historical evidence, not approval of the new candidate.
+
+### Lifecycle corrections
+
+Distributor evidence identifies three obsolete capacitor part numbers.
+Replaced 20 instances as follows, preserving capacitance and pin/net intent:
+
+| Previous candidate | Replacement candidate | Instances | Footprint |
+| --- | --- | ---: | --- |
+| GRM188R71H104KA93D | GRM188R72A104KA35D | 8 | 0603 |
+| GRM188R71C105KE15D | TDK C2012X7R1H105K125AB | 10 | 0805 instead of 0603 |
+| GRM21BR71A106KE51K | GRM21BR71A106KA73K | 2 | 0805 |
+
+Evidence: DigiKey obsolete-part pages [100 nF](https://www.digikey.com/en/products/detail/murata-electronics/GRM188R71H104KA93D/587854),
+[1 uF](https://www.digikey.com/en/products/detail/murata-electronics/GRM188R71C105KE15D/4905375),
+[10 uF](https://www.digikey.com/en/products/detail/murata-electronics/GRM21BR71A106KE51K/2546939).
+TDK [exact 1 uF product](https://product.tdk.com/en/search/capacitor/ceramic/mlcc/info?part_no=C2012X7R1H105K125AB)
+is listed in production, 50 V X7R 10%, 0805.
+Murata [10 uF characteristic model](https://ds.murata.com/simsurfing/mlcc.html?partnumbers=%5B%22GRM21BR71A106KA73%22%5D)
+is available as a product-family model; order-code and stock confirmation
+must not be inferred from model availability.
+Original 470 nF GRM188R71C474KA88D is listed active
+(https://www.digikey.com/en/products/detail/murata-electronics/GRM188R71C474KA88D/702559).
+Replacement lifecycle/availability and full RF BOM screening remain
+candidate-level; no procurement guarantee.
+
+### Effective-capacitance calculation
+
+For preliminary sensitivity only, take multiplicative non-bias factors
+0.90 initial tolerance, 0.85 temperature, 0.95 aging allocation:
+f = 0.72675. The aging allocation is a proposed margin, not an exact
+manufacturer guarantee. If b is the retained fraction due to bias,
+C_eff_screen = C_nom * f * b. Real simultaneous voltage/temperature
+effects may differ. Calculate the required b, do not invent a vendor curve.
+
+| Circuit | Nominal | Required minimum | Required retained bias fraction |
+| --- | ---: | ---: | ---: |
+| LDO input/output, each bank | 2 x 1 uF | 1 uF | 68.80% |
+| DVDD bulk (credit bulk alone) | 10 uF | 2.7 uF | 37.15% |
+| DECOUPLE (equal retention assumption for both capacitors) | 1.1 uF | 0.75 uF | 93.82% |
+
+For DECOUPLE upper bound, the no-bias screening calculation is
+1.1 * 1.10 * 1.15 = 1.3915 uF, below 2.75 uF; it is not a complete
+guaranteed upper bound. If the 100 nF part is not credited, the 1 uF
+part alone cannot meet the lower limit under these assumed non-bias
+factors. DECOUPLE must use the actual internal-regulator output voltage,
+not automatically 3.3 V. Verify the two exact parts independently under
+their operating conditions. Do not fit arbitrary extra capacitance
+without checking the maximum and the device regulator stability.
+
+The TDK characterization sheet is
+https://product.tdk.com/system/files/dam/doc/product/capacitor/ceramic/mlcc/charasheet/c2012x7r1h105k125ab.pdf
+(2016-01-03); numerical graph access failed in this session.
+Murata dynamic model access did not return numerical bias data.
+No capacitance PASS is claimed; these thresholds define the missing
+evidence. The next correction, if the DECOUPLE lower bound is missed,
+must select a verified part/value within the allowed effective window,
+not loosen the requirement.
+
+### Supply relationships and LDO check
+
+Rechecked Silicon Labs data sheet table 4.2 / section 4.1:
+RFVDD operating range 1.71 V to PAVDD; constant-envelope PAVDD
+3.0–3.8 V; OFDM 3.45–3.8 V; DVDD >= DECOUPLE; DVDD and VREGVDD
+short in no-DCDC mode; IOVDD2 >= IOVDD0 when USB is not used.
+The latter requires the same rail and attention to physical voltage
+drops. Source: EFR32FG25 datasheet and
+https://docs.rs-online.com/9a6b/A700000009967413.pdf (table 4.2 mirror);
+AN0002.2 section 2.3 and 2.8 also explicitly require PAVDD >= RFVDD.
+The direct-supply manufacturer circuit is the topology reference.
+
+For separate ferrites, ignoring dynamics, V_PA - V_RF =
+I_RF*R_FB1 - I_PA*R_FB2 plus differences in distribution drops.
+At an illustrative PA current 100 mA and RF current approaching zero,
+the 0.09 ohm PA bead alone can create a negative 9 mV difference.
+This is a counterexample to proving compliance from a common nominal
+supply and independent max DCRs; it is not a measured operating state.
+Establish valid rail-specific current bounds, bead min/max impedance,
+startup/shutdown and transient conditions. If the reference arrangement
+cannot be justified, evaluate a lower dedicated RFVDD rail, e.g. 2.5 V
+within the source range, with explicit sequencing and return analysis.
+This is an alternative for investigation, not an approved change or
+an addition to the current 56-part inventory.
+
+AP2112-3.3 DS39724 Rev 2-2 p.8 visual table inspected. Output accuracy
+±1.5% under listed input/load conditions, load regulation maximum
+1%/A, line regulation maximum 0.1%/V, dropout maximum 200 mV at
+300 mA, 80 uA max no-load IQ at specified input. At minimum USB input,
+nominal input-output difference 1.45 V is comfortably above the
+listed dropout point; actual input wiring/transient budget remains
+separate. Prior 3.23 V screening output assumption is plausible but
+not an unconditional datasheet guarantee. Previous 0.30342 W and
+95.83 C screening calculations remain scoped estimates, not board
+thermal qualification.
+
+### Supplier confirmation and actual candidate recheck
+
+Johanson manufacturer Rev 3.0 (2025), document 36S0022A, confirms
+0900BL15C0050001E is the new exact designation of legacy
+0900BL15C050, 800–1000 MHz, 50:50 impedance, maximum insertion
+loss 1.2 dB, operating temperature -40 to 85 C. Pin mapping
+1 unbalanced, 2 ground or DC feed, 3/4 balanced, 5 ground, 6 NC
+matches intent (ground pin 2). Source:
+https://www.johansontechnology.com/docs/4422/Balun-0900BL15C0050001E.pdf.
+ECS specification rev 2 (2023-01-25) confirms 39 MHz, 10 pF CL,
+35 ohm max ESR, 100 uW drive level, ±8 ppm initial tolerance,
+±13 ppm temperature stability, ±3 ppm five-year aging.
+Epson specification (2025-06-11) confirms 9 pF CL, 50 kohm ESR max
+through 85 C, 60 kohm through 105 C, 0.5 uW max drive.
+Recheck layout-dependent tuning, drive and startup later.
+
+Extracted actual stock land geometry:
+X1 2016: centers (+/-0.70,+/-0.55) mm, pads 0.90 x 0.80 mm;
+X2 3215: centers +/-1.25 mm, pads 1.00 x 1.80 mm;
+0805 capacitor: centers +/-0.95 mm, pads 1.00 x 1.45 mm.
+The TDK recommended reflow geometry ranges are available on its
+product page (PA 0.90–1.20, PB 0.70–0.90, PC 0.90–1.20 mm);
+compare the manufacturer's dimensional definitions and assembly
+process before accepting the stock geometry. Crystal/balun vendor
+drawing screenshots failed; no claim of full land-pattern comparison.
+
+Reran actual local repository `kicad-scene part --format json` for
+all 16 distinct symbol/footprint combinations using resolved symbols,
+KiCad 10.0.8 Lite library footprints and the corrected local QFN
+footprint. All 56 candidate pin sets match the returned symbol and
+numbered copper pad sets. 14 clean exits; 2 repeated-ground/shield
+info-only exits (J1/J2). Connectivity unchanged, 47 named nets and
+18 intentional no-connects. MPN-only replacement does not constitute
+a physical supplier-geometry or lifecycle verification.
+
+### Current M1 decision
+
+| G1 mandatory item | Result |
+| --- | --- |
+| Requirements / operating envelope | PASS for defined design proposal, FSK-only confirmed |
+| Exact part, package, pin functions, NCs | PENDING: structural checks pass; RF MPN and supplier land evidence incomplete |
+| Power tree and functional circuits | PASS as architecture proposal, not rail-ordering proof |
+| Critical values and operating margins | PENDING: effective capacitance and rail-ordering bounds unresolved |
+| Net/pin intent and qualification limitations | PASS for corrected candidate |
+
+**BLOCKED / NOT_READY**. The correction pass removes obsolete choices,
+quantifies remaining design constraints and records actual rechecks.
+It does not finish all M1 requirements. Numerical capacitor curves,
+supplier geometry and rail-voltage validation remain substantive
+blockers. No human milestone approval requested for an incomplete
+candidate; do not compose schematic or route. Hardware qualification
+remains distinct from schematic-stage engineering calculations.
