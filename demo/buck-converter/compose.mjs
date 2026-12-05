@@ -18,11 +18,11 @@ export async function buck(catalog,fabrication=loadFabrication('JLC04161H-1080A'
  two('C1','c','10u / 50V','big','VIN_24V','GND');two('C2','c','220n / 50V','small','VIN_24V','GND');
  two('C3','c','100n','small','BOOT','SW');two('C4','c','1u','small','VCC','GND');
  two('L1','l','6.8uH','l','SW','VOUT_3V3');two('R1','r','100k','r','VOUT_3V3','FB');two('R2','r','43.2k','r','FB','GND');
- for(let i=5;i<=8;i++)two('C'+i,'c','22u / 10V','big','VOUT_3V3','GND');
+ for(let i=5;i<=8;i++)two('C'+i,'c','22u/10V','big','VOUT_3V3','GND');
  const nets=[...new Set(parts.flatMap(p=>Object.values(p.pins)).filter(Boolean))];
  let powerCount=0;const uuid=uuidFactory(),rootId=uuid(),s=new Sheet({id:'buck',title:'24 V to 3.3 V / 2 A synchronous buck',parts,objects,definitions,rootId,fileId:rootId,project:'buck',uuid,powerReference:()=> '#PWR'+String(++powerCount).padStart(4,'0')});
  const put=(ref,x,y,angle=0,mirror=null,fx=x,fy=y-6,anchor='middle')=>{s.placeSymbol(ref,x,y,angle,1,{mirror});s.placeField(ref,'Reference',[fx,fy],anchor);s.placeField(ref,'Value',[fx,fy+1.5],anchor)};
- put('J1',16,24,0,'y',16,16);put('U1',60,28,0,null,60,17);put('C1',32,33,0,null,34.5,36.5,'start');put('C2',42,33,0,null,39.5,32,'end');
+ put('J1',16,24,0,'y',16,16);put('U1',60,28,0,null,60,17);put('C1',32,33,0,null,29.5,32,'end');put('C2',42,33,0,null,44.5,32,'start');
  put('C3',80,18,270,null,80,12);put('C4',47,40,0,null,49.5,39,'start');put('L1',96,26,270,null,96,20);
  put('R1',104,37,0,null,106.5,36,'start');put('R2',104,51,0,null,106.5,50,'start');
  for(let i=5;i<=8;i++)put('C'+i,116+(i-5)*12,36,0,null,118.5+(i-5)*12,35,'start');
