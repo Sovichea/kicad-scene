@@ -60,6 +60,7 @@ Review rendered circuit blocks before PCB placement; inspect unrouted
 engineering placement before routing. Follow the design guide's stage gates
 and record concrete review observations and decisions. Do not substitute
 per-pin labels, grid packing or batch routing for engineering design.
+Consult the engineering knowledge index at kicad-engineering/references/knowledge/index.md before design investigations. Reuse only applicable evidence, recalculate, and record new reusable findings, sources, calculations, failures and limitations even if blocked. Keep the knowledge index current.
 Report artifacts, actual verification results and remaining engineering checks.
 ```
 
