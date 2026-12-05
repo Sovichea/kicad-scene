@@ -5,7 +5,8 @@ approximately 318 Hz pole for a low-impedance source and high-impedance
 load. The 40 × 24 mm PCB uses two six-pin 2.54 mm headers and 0603
 resistors/capacitor. Four pins on each header remain intentionally unused.
 The generator places both connectors manually and locks their poses,
-then routes signals and independent same-net inner ground planes.
+then replays fixed top-layer signal and ground branches through checkpoint
+acceptance. Both inner layers are dedicated ground planes.
 
 ## Manufacturing configuration
 
@@ -32,7 +33,9 @@ This is not a qualified ADC front end.
 
 ## Checked-in export
 
-See [export/](export/). Generate and publish a complete verified package:
+The inherited [export/](export/) predates this redesign. See
+[design review](DESIGN-REVIEW.md). Validate in a new output directory first.
+Publish only after all checks and actual render review:
 
 ```sh
 python tools/build_demo.py sensor-filter --output outputs/sensor-filter --publish

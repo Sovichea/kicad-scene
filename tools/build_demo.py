@@ -106,7 +106,15 @@ def main():
         cli("schematic parity", "parity", sch, "--board", board, "--strict",
             stdout=out / "parity.txt")
         routed = out / "routed.json"
-        if args.demo == "buck-converter":
+        if args.demo == "sensor-filter":
+            prefill = out / "reviewed-prefill.json"
+            run("replay exact authored routing checkpoints", [sys.executable,
+                str(ROOT / "tools/replay_demo_route.py"), str(board), "--plan",
+                str(out / "route-plan.json"), "--constraints", str(out / "constraints.json"),
+                "--output", str(prefill), "--evidence", str(out / "checkpoints"), *flags])
+            cli("fill reviewed sensor geometry", "fill", prefill, "-o", routed,
+                *flags, "--report", out / "fill-report.json")
+        elif args.demo == "buck-converter":
             # Preserve explicitly authored power-loop copper; do not
             # replace it with an unconstrained automatic route.
             cli("fill authored power layout", "fill", board, "-o", routed,
@@ -173,6 +181,10 @@ def main():
                      "routing-report.json", "fill-report.json", "mechanical-placement.json"):
             if (out/name).is_file():
                 shutil.copyfile(out/name, verification/name)
+        if args.demo == "sensor-filter":
+            shutil.copytree(out / "checkpoints", verification / "checkpoints")
+            shutil.copyfile(out / "route-plan.json", verification / "route-plan.json")
+            shutil.copyfile(source / "DESIGN-REVIEW.md", verification / "design-review.md")
         status = "standalone-candidate-accepted"
         if args.manufacturing or args.publish:
             options = ["--kicad-cli", args.kicad_cli] if args.kicad_cli else []
