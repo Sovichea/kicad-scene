@@ -1,11 +1,13 @@
 # Compact radio PCB placement
 
-**M3 · AWAITING_HUMAN_APPROVAL**
+**M3 · APPROVED**
 
 Open `outputs/compact-m3-work/candidate/radio.kicad_pcb` in KiCad PCB
 Editor. The exact editable project and its checks are also in
 [m3-placement.zip](m3-placement.zip). Board SHA-256
 `cdcc005eb3c60998c91197b725c9252caf6fdb639e5cae93c21e1e2003c5e53d`.
+The maintainer reviewed this placement in KiCad and approved it in the
+conversation: “I approve of the placement”.
 
 ## Placement review
 
