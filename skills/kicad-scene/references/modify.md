@@ -20,6 +20,12 @@ Use supported UUID-scoped authoring edits where available; keep unrelated
 objects and bytes. Do not assume arbitrary native PCB editing or native
 template patch export is supported by the production router.
 
+Preserve connectors, mounting holes and other mechanical anchors exactly.
+Report alignment/access defects without silently moving them. For a
+mechanical redesign, obtain approved manual poses and an updated anchor
+manifest before moving anchors and rerouting affected copper. See the
+[mechanical placement gate](../../kicad-layout/references/placement/mechanical.md).
+
 After an authorized edit, rebuild to a different snapshot and compare:
 ```sh
 kicad-scene review outputs/baseline/scene.json outputs/candidate/scene.json --changed

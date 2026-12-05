@@ -38,15 +38,20 @@ mechanical specialties. Do not load every reference or all catalog geometry.
 2. Retrieve compact findings, netlist subsets, selected objects and local
    geometry. Save full JSON on disk, not in model context. Use build/index,
    lint, zoom, nearest, distance, space and review as appropriate.
-3. Express intent explicitly: net/pin identities, positions, constraints,
+3. Complete the [manual mechanical placement gate](../kicad-layout/references/placement/mechanical.md)
+   before automated PCB placement or routing. Connectors and mounting holes
+   require explicitly approved manual poses and physical alignment datums.
+   Freeze anchors; an agent-generated fixed flag is not approval.
+   Request missing mechanical decisions rather than self-approving a layout.
+4. Express intent explicitly: net/pin identities, positions, constraints,
    allowed layers, route budgets and fixed objects. Use the deterministic
    authoring and routing interfaces rather than inventing geometry from names.
-4. Evaluate a candidate on a separate artifact. Compare against the immutable
+5. Evaluate a candidate on a separate artifact. Compare against the immutable
    baseline and check electrical connectivity as well as visual geometry.
-5. Accept only when required checks completed within declared scope. Revise
+6. Accept only when required checks completed within declared scope. Revise
    or report blocked/incomplete; do not silently weaken a rule or use
    `--no-verify`, `--allow-partial` or placeholder footprints as production shortcuts.
-6. Export complete native files, verify the final serialized artifact, and
+7. Export complete native files, verify the final serialized artifact, and
    record remaining engineering checks. A clean ERC/DRC is not proof of
    electrical function, SI/PI, thermal, EMC or fabrication acceptance.
 

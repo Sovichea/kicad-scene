@@ -10,10 +10,10 @@ Use the production bounded router when available; discover it with `kicad-scene 
 ## Workflow
 
 1. Discover actual installed capabilities, baseline revision, input schema, help and version reports. Read `kicad-scene guide routing` and the production routing documentation and intent configuration. Never assume an operation or unified intent schema exists.
-2. Extract sheet membership and electrical terminal identity; classify component mobility, protected copper, critical topology, per-net permissions and optimization objectives. Make every proposed exception explicit.
+2. Verify the [manual mechanical placement gate](../kicad-layout/references/placement/mechanical.md). Connectors and mounting holes require approved manual poses and immutable anchor constraints before optimization. Extract sheet membership and electrical terminal identity; classify critical and flexible mobility, protected copper, critical topology, per-net permissions and objectives. Changes to anchors need new manual approval, never a routing exception.
 3. Plan coherent groups, reserve legal escapes and route critical blocks before inter-group signals. Compare alternatives using actual geometry. Protect unrelated routes.
-4. For a blocked local route, authorize only specific affected nets, spur segments and permissible poses. Use a copy of the fingerprinted baseline and restore every displaced connection before acceptance. Current negotiation uses explicit trial lists and bounded corridor searches.
-5. Independently audit the candidate, compare per-net connectivity and geometry, preserve baseline objects outside scope, report unsuccessful trials and roll back regressions. Treat an exhausted search as blocked, not proof of impossibility.
+4. For a blocked local route, authorize only specific affected nets, spur segments and permissible flexible poses. Exclude connectors and mounting holes from all movable/search/trial lists and rip-up displacement. Use a copy of the fingerprinted baseline and restore every displaced connection before acceptance. Current negotiation uses explicit trial lists and bounded corridor searches.
+5. Independently audit the candidate, compare per-net connectivity and geometry, verify approved anchor poses and keepouts, preserve baseline objects outside scope, report unsuccessful trials and roll back regressions. Treat an exhausted search as blocked, not proof of impossibility.
 6. Have the engineering agent review the electrical tradeoffs, including SI, PI and EMC, and use appropriate independent tools. Standalone authoring, export and final ERC/DRC/parity remain separate; native verification is optional independent evidence. Do not claim fabrication readiness.
 
 ## Select references
@@ -27,7 +27,7 @@ Use the production bounded router when available; discover it with `kicad-scene 
 
 ## Current capability boundary
 
-Bounded routing is a supported production capability at `kicad_scene.routing` and `kicad-scene route`. Use explicit routing intent and the authoritative constraint bundle; accepted candidates are checked by standalone DRC. The historical experiment remains under `experiments/routing-aware-layout/` for evidence only. Automatic blocker selection, generic hierarchical floorplanning, arbitrary topology rerouting, differential-pair-aware routing and unrestricted component relocation are not implemented.
+Bounded routing is a supported production capability at `kicad_scene.routing` and `kicad-scene route`. Use explicit routing intent and the authoritative constraint bundle; accepted candidates are checked by standalone DRC. The historical experiment remains under `experiments/routing-aware-layout/` for evidence only. The bounded production placement-optimize command compares authorized SMD poses using actual route trials and preserves existing copper/connectivity. Differential group routing and explicit outer-layer transitions are supported within documented limits. Discover installed capabilities and see [routing documentation](../../docs/ROUTING.md). Do not assume global floorplanning, unrestricted movement or a built-in mechanical approval validator.
 
 ## Native candidate export
 

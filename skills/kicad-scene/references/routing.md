@@ -13,6 +13,15 @@ kicad-scene constraints board.json --manufacturer jlcpcb --profile fr4-4l-o1-i0.
 kicad-scene route board.json --intent routing-intent.json --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed --fill -o routed.json --report route-report.json --format json
 ```
 
+Before new routing or placement optimization, verify the approved
+[mechanical anchors](../../kicad-layout/references/placement/mechanical.md).
+Connectors and mounting holes are manually placed, not routing variables.
+Exclude them from movable/search/trial lists, preserve their poses,
+footprints and keepouts, and compare every accepted candidate to the
+approved manifest. A routing deadlock does not authorize anchor movement.
+For scoped existing-board repairs, preserve the source anchor geometry
+and report unverified mechanical approval separately.
+
 Read the small report before any board geometry. Specify allowed layers,
 protected nets, terminal IDs, per-net widths, via budgets, search budgets and
 plane intent. Resolve stale fingerprints by regenerating constraints and

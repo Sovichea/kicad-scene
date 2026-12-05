@@ -17,14 +17,22 @@ The Python wheel alone does not supply the JavaScript authoring APIs.
    `kicad-scene netlist project.kicad_sch --strict -o netlist.json`.
    Resolve findings before layout.
 4. Select appropriate manufacturing profile and stackup; confirm layers,
-   weights and process. Plan fixed mechanical anchors, critical loops,
-   decoupling, reference planes and protected regions. Use the checkout's
+   weights and process. Complete the
+   [manual mechanical placement gate](../../kicad-layout/references/placement/mechanical.md).
+   Obtain manually specified, approved connector and mounting-hole poses,
+   physical mating/access datums and mounting pattern. Present a dimensioned
+   proposal if approval is needed. Freeze approved anchors, record
+   mechanical keepouts and do not invent missing positions.
+5. Place engineering-critical clusters around the anchors and authorize
+   only bounded flexible-part optimization. Plan loops, decoupling,
+   reference planes and protected regions. Use the checkout's
    `packages/authoring/pcb.mjs` Board API to compose a pcb-geometry/1 board.
    Retain complete selected native footprint definitions and hashes.
-5. Resolve effective constraints, verify schematic-to-PCB parity, and route
-   with explicit intent (see [routing](routing.md)). Use the same profile for
-   every candidate and final DRC.
-6. Follow [delivery](delivery.md), including final serialized-board checks.
+6. Resolve effective constraints, verify schematic-to-PCB parity and
+   mechanical anchor poses, then route with explicit intent (see
+   [routing](routing.md)). Preserve the anchors in every candidate and
+   use the same profile for final DRC.
+7. Follow [delivery](delivery.md), including final serialized-board checks.
 
 For a reproducible example, from the compatible checkout run:
 ```sh

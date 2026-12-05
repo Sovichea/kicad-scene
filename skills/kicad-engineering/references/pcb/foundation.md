@@ -19,8 +19,8 @@ Maintain an engineering constraint table: scope (net/pin/group/layer/region), qu
 
 ## Placement sequence
 
-1. Fix outline, mounting holes, height/edge/connector constraints, antenna keepout, chassis contacts and safety isolation.
-2. Place connectors, protection and filters according to current-flow order. Keep dirty external paths away from protected internal circuits.
+1. Complete the [manual mechanical placement gate](../../../kicad-layout/references/placement/mechanical.md): approved outline, manually positioned mounting holes and connectors, physical mating/access datums, height/edge constraints, antenna keepout, chassis contacts and safety isolation. Freeze the approved anchors.
+2. Place protection and filters according to current-flow order around locked connectors. Keep dirty external paths away from protected internal circuits.
 3. Place critical ICs with orientation optimized for escape, power pins, return path, matching/filter network and sensitive nodes. Reserve space for actual routing, assembly, test and thermal dissipation.
 4. Place critical passives against the specific pads, not merely close to the body: bypass pin pair, RF matching, switch-loop capacitor, oscillator, feedback, termination, reference and sense components.
 5. Place functional clusters so noisy and sensitive current loops do not share impedance or couple unnecessarily. Avoid digital/switching copper under susceptible blocks; preserve return continuity.
@@ -39,4 +39,4 @@ Fill zones before final checks. Verify intended net/layer, actual filled continu
 
 Use the actual native layout and project rules, including filled zones, to establish topology and connectivity. Scene geometry is useful for distances, extents, pad/track/via relationships, placement alternatives and changes; do not infer current density, electrical length, continuous fill or electromagnetic behavior from bounding boxes. Existing engine has explicit gaps in connectivity and zone-fill analysis. Native KiCad verifies applicable connectivity and geometric fabrication rules, not SI/PI/EMC.
 
-Before routing: constraints sourced or explicitly open, critical clusters and reference plan reviewed. Before release: fill and native checks complete; scene regression review; relevant simulations/calculations and mechanical review recorded; unresolved conditions remain visible.
+Before routing: mechanical placement approved and frozen, constraints sourced or explicitly open, critical clusters and reference plan reviewed. Before release: fill and native checks complete; scene regression review; relevant simulations/calculations and mechanical review recorded; unresolved conditions remain visible.

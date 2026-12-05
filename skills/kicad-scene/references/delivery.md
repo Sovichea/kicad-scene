@@ -19,6 +19,14 @@ schematic and local library tables. Keep the generated fill evidence sidecar
 beside the exact board it verifies. If a different output stem is used,
 explicitly verify the final matching project and associated files; do not
 assume naming is automatic. Preserve complete native libraries and provenance.
+Compare the final serialized board to the approved mechanical placement
+manifest: connector mating/access face alignment, orientation, mounting
+hole geometry, outline, datums and keepouts. Record deviations and approval
+revision. Native locks, where supported, supplement the actual pose check.
+Mechanical acceptance remains open if evidence is missing, even when
+routing and DRC pass. See the
+[mechanical placement gate](../../kicad-layout/references/placement/mechanical.md).
+
 Inspect actual renders and warnings. Run optional native ERC/DRC on the
 final coherent project when available. Refill after relevant changes.
 Report the final artifact paths, connectivity, rule coverage, native status
