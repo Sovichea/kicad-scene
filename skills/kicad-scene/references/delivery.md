@@ -5,6 +5,24 @@ footprint definitions; missing assets must fail export, not be hidden with
 placeholder pads. Keep the selected manufacturer profile, dataset, stackup
 and project rules consistent across all operations.
 
+## PCB worksheet position
+
+When converting a kicad-scene board into a new `.kicad_pcb`, place the
+entire board inside the selected KiCad worksheet with clearance from the
+frame and title block. Centre it in the usable sheet area by default.
+Treat a scene origin of `(0, 0)` as a board-local datum. Preserve an
+explicitly required KiCad coordinate datum.
+
+Apply one translation to the complete board geometry, including the outline,
+footprints, holes, copper, zones and keepouts. Record the offset from scene
+coordinates to KiCad coordinates and use it when comparing approved anchors.
+Apply the translation before final fill and verification. Inspect the
+exported board in PCB Editor or a native plot with the worksheet frame
+visible, and confirm that the board dimensions and relative geometry agree
+with the source.
+
+## Export and verification
+
 For an authored internal board, the following is an example using a four-layer
 profile. Replace it with the actual verified selection. Use one output stem
 for coherent schematic, board and project files.

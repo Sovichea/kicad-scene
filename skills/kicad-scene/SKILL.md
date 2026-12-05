@@ -54,7 +54,9 @@ For new design or substantial redesign, use the [engineering execution checklist
 6. Accept only when required checks completed within declared scope. Revise
    or report blocked/incomplete; do not silently weaken a rule or use
    `--no-verify`, `--allow-partial` or placeholder footprints as production shortcuts.
-7. Export complete native files, verify the final serialized artifact, and
+7. Export complete native files. Position newly exported PCBs inside the
+   KiCad worksheet using the [native delivery guide](references/delivery.md).
+   Verify the final serialized artifact and
    record remaining engineering checks. A clean ERC/DRC is not proof of
    electrical function, SI/PI, thermal, EMC or fabrication acceptance.
 
