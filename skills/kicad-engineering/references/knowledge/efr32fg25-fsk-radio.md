@@ -94,6 +94,13 @@ placement checks found no mask findings on the revised candidate. Copper,
 paste and exposed-pad geometry were preserved.
 [M3 placement evidence](../../../../demo/compact-radio/M3-PLACEMENT.md)
 
+Compact radio M4 found that the checkpoint placement audit projects
+courtyards onto a single plane. It rejected four front-to-back
+projected overlaps despite clean native KiCad placement DRC. An
+opposite-side courtyard projection and a physical lead, drill or
+copper clearance violation are separate checks.
+[M4 routing evidence](../../../../demo/compact-radio/M4-ROUTING.md)
+
 BLM03AG700SN1D and BLM03PG330SN1D require 0201, not 0402. Recorded
 maximum DCRs 0.4 and 0.09 ohm, current ratings 200 and 750 mA. Verify
 actual bias, transient behavior and vendor ratings for the new design.

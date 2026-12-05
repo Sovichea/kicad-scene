@@ -6,7 +6,7 @@ for reuse in related designs. It is not a library of approved circuits.
 
 | Record | Applicable tasks | Evidence status |
 | --- | --- | --- |
-| [EFR32FG25 915 MHz FSK](efr32fg25-fsk-radio.md) | Sub-GHz radio, direct supply, decoupling, RF matching, LDO/ferrite budgets, oscillator selection, QFN land patterns and mask web, SPI flash, Micro-B mating datum | Manufacturer references, design calculations, native schematic verification and checked PCB placement. |
+| [EFR32FG25 915 MHz FSK](efr32fg25-fsk-radio.md) | Sub-GHz radio, direct supply, decoupling, RF matching, LDO/ferrite budgets, oscillator selection, QFN mask web, SPI flash, connector placement | Manufacturer references, design calculations, verified placement and a routing audit limitation for opposite-side parts. |
 
 ## Reuse and contribution protocol
 
