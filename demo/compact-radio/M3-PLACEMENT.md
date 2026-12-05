@@ -3,8 +3,7 @@
 **M3 · APPROVED**
 
 Open `outputs/compact-m3-work/candidate/radio.kicad_pcb` in KiCad PCB
-Editor. The exact editable project and its checks are also in
-[m3-placement.zip](m3-placement.zip). Board SHA-256
+Editor. The historical editable project and its checks remain in Git history. The current reviewed design is recovered from explicit source data as described in [README](README.md). Board SHA-256
 `cdcc005eb3c60998c91197b725c9252caf6fdb639e5cae93c21e1e2003c5e53d`.
 The maintainer reviewed this placement in KiCad and approved it in the
 conversation: “I approve of the placement”.

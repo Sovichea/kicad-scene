@@ -2,30 +2,26 @@
 
 A compact 915 MHz radio candidate inspired by the public BRD4270B reference. This revision uses a single electrical intent, actual catalog definitions, local compiled symbols for missing components, the Sheet and Board authoring APIs, the shared SVG renderer, bounded production routing and independent geometry audit. A native project can be exported after routing and filling.
 
-## Current schematic redesign (M2 candidate)
+## Reviewed source-only design
 
-The reference-based 915 MHz FSK-only redesign uses the reviewed hierarchical
-schematic generator [generate-schematic.mjs](generate-schematic.mjs),
-with [M1-INTENT.json](M1-INTENT.json) as its component and pin/net inventory.
-The [M2 checklist and reproduction commands](review-m2/REVIEW.md),
-[seven-sheet native KiCad plot](review-m2/native-schematic.pdf), and
-[candidate manifest](M2-REVIEW.json) record the local verification.
-The maintainer approved this M2 candidate after native KiCad review.
+The final reviewed 21.4 × 53 mm candidate has 56 footprints, 401 track
+segments, 88 through vias and two inner-plane outlines. The schematic is
+composed explicitly by `generate-schematic.mjs` using the authoring API.
+`layout-source/placement.json` records actual positions, angles, sides,
+fields, hierarchical paths and pad-net assignments. Reusable local footprint
+geometry in `layout-source/footprints/` preserves the reviewed land patterns,
+including the underside header variant and mask/silkscreen changes.
+`layout-source/copper.json` records explicit reviewed track, via and zone
+geometry; `author-layout.py` materializes it without a prior native PCB or
+archive. It does not run an autorouter or claim to reproduce its decisions.
 
-Run with the same compatible checkout, pinned catalog and compiled local
-Compact library:
-
-```sh
-node demo/compact-radio/generate-schematic.mjs <pinned-catalog-directory> <compiled-local-catalog-api/v1> <new-output-directory>
-```
-
-The generator creates the five-unit MCU definition from the baseline
-Compact:EFR32FG25 symbol, preserving its verified pin identities and
-displaying the selected SPI, SWD and oscillator functions. It writes the
-native hierarchical schematic, project-local symbol and footprint caches,
-scene previews and composition report. The existing board generator and
-checked-in export below describe historical PCB candidates. The current
-schematic's exact component choices are in M1-INTENT.json.
+The local library contains custom input symbols/footprints and a minimal
+recovered subset of the KiCad 10.0.8 library definitions needed by the
+schematic. The stock flash definition is recovered by reversing the known
+presentation-only modification of the cached symbol. All seven schematic
+S-expressions regenerate identically. The source-only PCB has an exact
+canonical match to reviewed geometry, except derived fills and board object
+UUIDs. No native project snapshots are needed as build inputs.
 
 ## Design constraints
 
@@ -53,36 +49,35 @@ the catalog copper and mask conventions. The built-in subset derives
 from public JLCPCB data; `--dataset` accepts the full local normalized
 archive. A profile is not a confirmed order or assembly quote.
 
-The generator writes `board.json`, `fabrication.json` and PCB previews.
-Mechanical positions are explicitly authored and locked reference-design
-proposals, not user-approved enclosure fits. Routing, fill, native export
-and strict verification must pass on the exact generated candidate.
+The reviewed placement has locked mechanical anchors. Final routing uses 0.15 mm minimum width, 0.50 mm vias with 0.20 mm drills, and distinct supply and RF widths. The 0.27 mm antenna feed estimate does not qualify matching networks, launches, solder mask or controlled impedance.
 
-The routing intent uses a 0.12 mm dense-signal/local RF width, distinct
-supply and ground widths, and a stackup-derived preliminary 50-ohm
-microstrip width for ANT. The formula does not qualify matching networks,
-launches, solder mask or final controlled impedance.
+## Author and verify the design
 
-## Reproduce
+From the repository root (Python dependencies installed with `pip install -e
+".[dev]"`, Node 22 or newer), use a fresh output directory. Each command is
+an explicit stage, rather than a generic demo builder.
 
 ```sh
-python -m pip install -e ".[routing,dev]"
-python tools/build_demo.py compact-radio --output outputs/radio
+kicad-scene library build --symbols demo/compact-radio/library/pinned/symbols --footprints demo/compact-radio/library/pinned/footprints --output outputs/radio-pinned --source-version compact-radio-pinned
+kicad-scene library build --symbols demo/compact-radio/library/symbols --footprints demo/compact-radio/library/footprints --output outputs/radio-local --source-version compact-radio-local
+node demo/compact-radio/generate-schematic.mjs outputs/radio-pinned/api/v1 outputs/radio-local/api/v1 outputs/radio
+python demo/compact-radio/author-layout.py outputs/radio
+python demo/compact-radio/verify-authored-layout.py outputs/radio
+kicad-scene erc outputs/radio/radio.kicad_pro --strict
+kicad-scene parity outputs/radio/radio.kicad_pro --strict
+kicad-scene drc outputs/radio/radio.kicad_pro --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed --stackup JLC04161H-1080A --refill-zones --strict
 ```
 
-Previous geometry-only closure is recorded in the historical
-[CI artifact](https://github.com/Sovichea/kicad-scene/actions/runs/47072704797).
-Re-run the revised manufacturing and width policy before making new
-connectivity, RF or fabrication claims.
-
-## Checked-in export
-
-See [export/](export/). Generate and publish a complete verified package:
+Regenerate native zone fills and independently validate with KiCad 10.0.8:
 
 ```sh
-python tools/build_demo.py compact-radio --output outputs/compact-radio --publish
+kicad-cli sch erc --exit-code-violations outputs/radio/radio.kicad_sch
+kicad-cli pcb drc --refill-zones --save-board --schematic-parity --exit-code-violations outputs/radio/radio.kicad_pcb
 ```
 
-Requires KiCad 10 for native ERC/DRC/parity and Gerber, drill, BOM and
-placement export. If verification fails, the previous checked-in export
-is preserved; inspect the candidate in the output directory.
+The prior reviewed native board passed DRC with zero unconnected items and
+zero parity issues. The regenerated design has passed standalone ERC, parity
+and manufacturer-aware DRC with an in-memory refill, but native KiCad
+verification of the regenerated files remains pending. Native fills are not
+committed. RF/EM, reference return, thermal/assembly and manufacturing
+qualification remain separate engineering work.

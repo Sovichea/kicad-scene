@@ -7,7 +7,7 @@ The maintainer said “i approve.” in the conversation after the exact root
 schematic was opened in KiCad Schematic Editor for review.
 The [candidate manifest](../M2-REVIEW.json) records the seven schematic
 digests, project and library digests, and tool and catalog identities.
-The [native KiCad plot](native-schematic.pdf) contains all seven complete
+The native KiCad plot (historical artifact retained in Git history) contains all seven complete
 A4 pages, including their frames and title blocks.
 
 ## G2a · Functional blocks

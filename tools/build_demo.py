@@ -24,7 +24,6 @@ CATALOG = "https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.
 DEMOS = {
     "sensor-filter": "sensor-filter",
     "buck-converter": "buck",
-    "compact-radio": "radio",
     "uno-compatible": "uno-compatible",
 }
 
@@ -80,15 +79,6 @@ def main():
     export = out / "export"
     try:
         generate = ["node", str(source / "generate.mjs"), args.catalog]
-        if args.demo == "compact-radio":
-            local = out.with_name(out.name + "-local-library")
-            if local.exists():
-                raise ValueError("local library output already exists")
-            cli("compile local radio library", "library", "build",
-                "--symbols", source / "library/symbols",
-                "--footprints", source / "library/footprints",
-                "--output", local, "--source-version", "compact-radio-local")
-            generate.append(str(local / "api/v1"))
         generate.append(str(out))
         run("compose schematic and PCB", generate)
         fab = json.loads((out / "fabrication.json").read_text(encoding="utf-8"))

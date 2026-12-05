@@ -41,7 +41,7 @@ and verification reports.
 | --- | --- | --- | --- |
 | [Sensor filter](demo/sensor-filter/README.md) | 40 × 24 mm | <img src="demo/sensor-filter/export/render/pcb-top-3d.png" alt="Sensor filter PCB, top 3D view" width="220"> | [Export](demo/sensor-filter/export/) · [Schematic](demo/sensor-filter/export/render/schematic.svg) |
 | [Buck converter](demo/buck-converter/README.md) | 50 × 30 mm | <img src="demo/buck-converter/export/render/pcb-top-3d.png" alt="Buck converter PCB, top 3D view" width="220"> | [Export](demo/buck-converter/export/) · [Schematic](demo/buck-converter/export/render/schematic.svg) |
-| [Compact radio](demo/compact-radio/README.md) | 21.4 × 53 mm | <img src="demo/compact-radio/export/render/pcb-top-3d.png" alt="Compact radio PCB, top 3D view" width="220"> | [Routed project](demo/compact-radio/export/) |
+| [Compact radio](demo/compact-radio/README.md) | 21.4 × 53 mm | Regenerate locally | [Reviewed design sources](demo/compact-radio/layout-source/) |
 | [Uno-inspired controller](demo/uno-compatible/README.md) | 100 × 78 mm | <img src="demo/uno-compatible/export/render/pcb-top-3d.png" alt="Uno-compatible controller placement, top 3D view" width="220"> | [Unrouted placement preview](demo/uno-compatible/export/) |
 Circular courtyards and plated/non-plated oval slots are represented in the authoring and routing contracts; native footprint definitions preserve their geometry. The original BRD4270B native demonstration and research experiments have
 been retired from the active tree. Historical results remain in
@@ -52,13 +52,13 @@ been retired from the active tree. Historical results remain in
 ```sh
 python tools/build_demo.py sensor-filter --output outputs/sensor-filter
 python tools/build_demo.py buck-converter --output outputs/buck
-python tools/build_demo.py compact-radio --output outputs/radio
 python tools/build_demo.py uno-compatible --output outputs/uno
 ```
 
+The compact radio uses separate explicit schematic and layout authoring stages described in its [source-only workflow](demo/compact-radio/README.md).
+
 Each invocation creates a new output directory. A local compiled or
-compressed component catalog can be selected with `--catalog` (the buck
-and radio expect their pinned compressed package). The default uses the
+compressed component catalog can be selected with `--catalog` (the buck expects its pinned compressed package). The default uses the
 pinned public library. Use `--dataset path/to/jlcpcb-kicad.zip` to resolve
 the full local manufacturing dataset consistently throughout generation
 and verification. No external autorouter or KiCad GUI is required.
@@ -74,14 +74,13 @@ manufacturing release remain separate requirements.
 
 ## Native project and manufacturing exports
 
-Each demo has a tracked `export/` directory. Populate it with a complete
+The legacy demo exports are tracked temporarily; the compact radio is source-only. Populate it with a complete
 verified candidate using KiCad 10, its component 3D models, a rasterizer
 (`rsvg-convert` or CairoSVG), and the shared builder:
 
 ```sh
 python tools/build_demo.py sensor-filter --output outputs/sensor-filter --publish
 python tools/build_demo.py buck-converter --output outputs/buck --publish
-python tools/build_demo.py compact-radio --output outputs/radio --publish
 python tools/build_demo.py uno-compatible --output outputs/uno --publish
 ```
 

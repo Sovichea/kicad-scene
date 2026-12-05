@@ -8,7 +8,6 @@ on:
         options:
           - sensor-filter
           - buck-converter
-          - compact-radio
           - uno-compatible
           - all
         default: sensor-filter
@@ -41,8 +40,8 @@ jobs:
           DEMO: ${{ inputs.demo }}
         run: |
           case "$DEMO" in
-            all) demos="sensor-filter buck-converter compact-radio uno-compatible";;
-            sensor-filter|buck-converter|compact-radio|uno-compatible) demos="$DEMO";;
+            all) demos="sensor-filter buck-converter uno-compatible";;
+            sensor-filter|buck-converter|uno-compatible) demos="$DEMO";;
             *) exit 2;;
           esac
           status=0

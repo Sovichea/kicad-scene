@@ -143,7 +143,4 @@ opens, zero native DRC violations and zero schematic parity issues.
 Board SHA-256
 `a185722df6f4a8b6dfeab6b2254afa046751f2911b4a06784d299a36a3255c7b`.
 
-The editable native project, library caches, DRC report and routing
-checkpoint are preserved in [m4-routing.zip](m4-routing.zip). Extract the
-archive and open `radio.kicad_pro` in KiCad. This snapshot captures the
-wider M4 work before the requested return to the 21.40 mm outline.
+The historical wider M4 snapshot remains in Git history. It is superseded by the source-authored 21.40 mm routed candidate described in [README](README.md).
