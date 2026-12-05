@@ -31,6 +31,10 @@ Start with [kicad-scene](../kicad-scene/SKILL.md) or `kicad-scene guide start`. 
 
 For an enclosure or product assembly, establish PCB/enclosure interface control before placement: board revision, outline, thickness, datums, mounting features, component/connector envelopes on both sides, plug/cable swept volumes, antenna keepouts, thermal paths, isolation and assembly access. Use populated KiCad STEP export with explicit coordinate transform and model-coverage audit; check native CAD solids and worst-case tolerances. Do not infer 3D fit from scene bounding boxes. Select exact production process/material and validate actual parts. Keep mechanical tools and optional solver dependencies separate from the scene engine.
 
+## Reusable engineering knowledge
+
+Before selecting components or repeating an engineering investigation, consult the [engineering knowledge index](references/knowledge/index.md). Load relevant records only, recheck their scope and primary sources, and recalculate for the actual design. Preserve new findings, equations, corrections, negative results and verification limits in the knowledge collection, even when a stage is blocked. Knowledge does not replace project-specific milestone approval.
+
 ## Reference routing
 
 - [Foundation](references/pcb/foundation.md): stackup, return paths, functional placement, routing order, copper, geometry and validation.
