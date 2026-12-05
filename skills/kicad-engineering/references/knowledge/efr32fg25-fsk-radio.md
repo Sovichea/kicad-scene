@@ -94,11 +94,14 @@ placement checks found no mask findings on the revised candidate. Copper,
 paste and exposed-pad geometry were preserved.
 [M3 placement evidence](../../../../demo/compact-radio/M3-PLACEMENT.md)
 
-Compact radio M4 found that the checkpoint placement audit projects
-courtyards onto a single plane. It rejected four front-to-back
+Compact radio M4 found that the original checkpoint placement audit
+projected courtyards onto a single plane. It rejected four front-to-back
 projected overlaps despite clean native KiCad placement DRC. An
 opposite-side courtyard projection and a physical lead, drill or
-copper clearance violation are separate checks.
+copper clearance violation are separate checks. With side-aware courtyard
+checks, the same approved board and TX launch passed the checkpoint and
+native DRC. The regression test also detects a short between a back-side
+pad and a plated through-hole land.
 [M4 routing evidence](../../../../demo/compact-radio/M4-ROUTING.md)
 
 BLM03AG700SN1D and BLM03PG330SN1D require 0201, not 0402. Recorded
