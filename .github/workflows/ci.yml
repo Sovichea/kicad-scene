@@ -45,6 +45,45 @@ jobs:
           name: redesign-workspace
           path: ${{ runner.temp }}/demo-workspace/
           retention-days: 1
+      - name: Cache exact demo component catalog shards
+        if: github.head_ref == 'review/demo-workspace-transfer'
+        env:
+          OUT_DIR: ${{ runner.temp }}/demo-catalog
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs/promises';
+          import path from 'node:path';
+          import {createHash} from 'node:crypto';
+          import {brotliDecompressSync} from 'node:zlib';
+          import {openCompressedCatalog,createHttpSource} from './packages/authoring/compressed-catalog.mjs';
+          const root=process.env.OUT_DIR;
+          const remote=createHttpSource('https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/');
+          const source={async bytes(rel){
+            const file=path.join(root,rel);
+            try{return new Uint8Array(await fs.readFile(file));}catch(e){if(e.code!=='ENOENT')throw e;}
+            const raw=await remote.bytes(rel);
+            await fs.mkdir(path.dirname(file),{recursive:true});
+            await fs.writeFile(file,raw);
+            return raw;
+          }};
+          const catalog=await openCompressedCatalog(source,{decompress:b=>new Uint8Array(brotliDecompressSync(b)),sha256:b=>createHash('sha256').update(b).digest('hex')});
+          const symbols=new Set(['Device:R','Device:C','Device:L','Regulator_Switching:LMR33630ADDA','Connector_Generic:Conn_01x02','Connector_Generic:Conn_01x06']);
+          const footprints=new Set(['Resistor_SMD:R_0603_1608Metric','Capacitor_SMD:C_0603_1608Metric','Capacitor_SMD:C_1210_3225Metric','Inductor_SMD:L_Coilcraft_XAL6060-XXX','TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal','Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical','MountingHole:MountingHole_3.2mm_M3']);
+          const radio=await fs.readFile('demo/compact-radio/compose.mjs','utf8');
+          for(const match of radio.match(/^const ids=\{.*\};/m)[0].matchAll(/'([^']+:[^']+)'/g))if(!match[1].startsWith('Compact:'))symbols.add(match[1]);
+          for(const match of radio.match(/^const fp=\{.*\};/m)[0].matchAll(/'([^']+:[^']+)'/g))if(!match[1].startsWith('Compact:'))footprints.add(match[1]);
+          const uno=JSON.parse(await fs.readFile('demo/uno-compatible/circuit-intent.json','utf8'));
+          for(const sheet of uno.sheets)for(const part of sheet.parts)footprints.add(part.footprint);
+          for(const id of symbols){const a=await catalog.symbol(id);if(id==='Regulator_Switching:LMR33630ADDA')footprints.add(a.object.metadata.footprint);console.log('symbol',id);}
+          for(const id of footprints){await catalog.footprint(id);console.log('footprint',id);}
+          console.log('verified package',catalog.manifest.package_id);
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: github.head_ref == 'review/demo-workspace-transfer' && always()
+        with:
+          name: pinned-demo-catalog
+          path: ${{ runner.temp }}/demo-catalog/
+          retention-days: 1
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
