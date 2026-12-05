@@ -1,0 +1,66 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-05T16:25:45",
+    "ignored_checks": [
+        {
+            "description": "Global label only appears once in the schematic",
+            "key": "single_global_label"
+        },
+        {
+            "description": "Four connection points are joined together",
+            "key": "four_way_junction"
+        },
+        {
+            "description": "SPICE model issue",
+            "key": "simulation_model_issue"
+        },
+        {
+            "description": "Assigned footprint doesn't match footprint filters",
+            "key": "footprint_filter"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning"
+    ],
+    "kicad_version": "10.0.8",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/c1310000-1234-4a00-9000-000000000001",
+            "violations": []
+        },
+        {
+            "path": "/GPIO and debug headers/",
+            "uuid_path": "/c1310000-1234-4a00-9000-000000000001/c1310000-1234-4a00-9000-000000000002",
+            "violations": []
+        },
+        {
+            "path": "/Clock oscillators and reset/",
+            "uuid_path": "/c1310000-1234-4a00-9000-000000000001/c1310000-1234-4a00-9000-000000000004",
+            "violations": []
+        },
+        {
+            "path": "/MCU direct supply and pin-local bypass/",
+            "uuid_path": "/c1310000-1234-4a00-9000-000000000001/c1310000-1234-4a00-9000-000000000006",
+            "violations": []
+        },
+        {
+            "path": "/915 MHz differential matching and antenna/",
+            "uuid_path": "/c1310000-1234-4a00-9000-000000000001/c1310000-1234-4a00-9000-000000000008",
+            "violations": []
+        },
+        {
+            "path": "/SPI flash memory/",
+            "uuid_path": "/c1310000-1234-4a00-9000-000000000001/c1310000-1234-4a00-9000-00000000000a",
+            "violations": []
+        },
+        {
+            "path": "/USB 5 V input and 3.3 V regulator/",
+            "uuid_path": "/c1310000-1234-4a00-9000-000000000001/c1310000-1234-4a00-9000-00000000000c",
+            "violations": []
+        }
+    ],
+    "source": "radio.kicad_sch"
+}

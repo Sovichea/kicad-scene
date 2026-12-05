@@ -1,0 +1,15 @@
+{
+  "status": "pass",
+  "native_tool": "Eeschema 10.0.8",
+  "intent_sha256": "9bf761300e4b70f132a480a9e9c87df2f7d8ffec1ccabba057cdb3bc2df03ebb",
+  "components": 56,
+  "physical_pins": 206,
+  "connected_pins": 188,
+  "partitions": 47,
+  "intentional_no_connects": 18,
+  "dnp": [
+    "C26",
+    "C27"
+  ],
+  "errors": []
+}

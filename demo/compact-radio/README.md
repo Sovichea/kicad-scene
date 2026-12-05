@@ -7,10 +7,10 @@ A compact 915 MHz radio candidate inspired by the public BRD4270B reference. Thi
 The reference-based 915 MHz FSK-only redesign uses the reviewed hierarchical
 schematic generator [generate-schematic.mjs](generate-schematic.mjs),
 with [M1-INTENT.json](M1-INTENT.json) as its component and pin/net inventory.
-See [M2-REVIEW.json](M2-REVIEW.json) for the tested source and native sheet
-digests, standalone and KiCad 10.0.8 ERC results, and native netlist
-comparison. The candidate awaits explicit human M2 approval. No placement
-or routing has been authorized or changed for this candidate.
+The [M2 checklist and reproduction commands](review-m2/REVIEW.md),
+[seven-sheet native KiCad plot](review-m2/native-schematic.pdf), and
+[candidate manifest](M2-REVIEW.json) record the local verification.
+The candidate is `AWAITING_HUMAN_APPROVAL` at M2.
 
 Run with the same compatible checkout, pinned catalog and compiled local
 Compact library:
@@ -22,12 +22,10 @@ node demo/compact-radio/generate-schematic.mjs <pinned-catalog-directory> <compi
 The generator creates the five-unit MCU definition from the baseline
 Compact:EFR32FG25 symbol, preserving its verified pin identities and
 displaying the selected SPI, SWD and oscillator functions. It writes the
-native hierarchical schematic, scene previews and composition report
-without generating board geometry. For native ERC resolve the exact
-footprints and symbol libraries in the output, as in the locally tested
-review package. The existing board generator and checked-in export below
-remain historical candidates; do not use them as evidence of M2 approval
-or publish them as the new redesign.
+native hierarchical schematic, project-local symbol and footprint caches,
+scene previews and composition report. The existing board generator and
+checked-in export below describe historical PCB candidates. The current
+schematic's exact component choices are in M1-INTENT.json.
 
 ## Design constraints
 

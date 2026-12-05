@@ -36,6 +36,35 @@ access was incomplete. The review records the following sources:
   [Murata BLM03 model list](https://www.murata.com/-/media/webrenewal/tool/library/common-pdf/static-model/component-list-fb-s-2602.ashx?cvid=20260515010000000000&la=en-sg).
   Exact capacitor and RF passive MPN candidates are in the intent.
 
+## Native schematic reproduction
+
+At [e880619](https://github.com/Sovichea/kicad-scene/tree/e880619012b4837325330c311c63245f261b49a6/demo/compact-radio),
+KiCad 10.0.8 confirmed 56 components, 206 physical pins, 47 connected
+partitions and 18 explicit no-connects against the current M1 inventory.
+C26 and C27 retain their electrical connections and emit actual native
+DNP properties. The local flash symbol offsets the ground pin from the
+long RESET/SIO3 field while preserving the stock pinout and electrical
+types. Full-page plotting exposed RF drawing-frame crowding that earlier
+cropped plots missed.
+
+For portable native ERC, ship both project-local library tables with exact
+resolved definitions. Embedded symbols alone left footprint-link findings
+on this checkout. The reviewed build caches 15 exact native footprints
+from the pinned catalogs and checks numbered pad identities for all 56
+parts. Compare KiCad XML by pin partition, with explicit checks for
+no-connect types, DNP properties and scoped interface names. KiCad exports
+the reset net as `/Clock oscillators and reset/RESET`.
+
+For the Clock Out QFN56 variant, the Rev 1.2 datasheet tables 6.2 and 6.3
+support PA01/SWCLK (30), PA02/SWDIO (31), PA03/SWV (32, shown as SWO),
+PD01/LFXTAL_I (55) and PD00/LFXTAL_O (56). The SPI wiring uses PC00 to
+PC03 (1 to 4) following the BRD4270B serial-flash mapping and requires
+matching firmware configuration. [EFR32FG25 datasheet](https://www.silabs.com/documents/public/data-sheets/efr32fg25-datasheet.pdf)
+[BRD4270B UG536, section 5.4](https://www.silabs.com/documents/public/user-guides/ug536-brd4270b-user-guide.pdf#page=22)
+
+These checks establish schematic and library interoperability. The
+electrical margins and hardware checks below remain open.
+
 ## Package and component selection
 
 Source-derived: QFN56 7 x 7 mm, 0.4 mm pitch, recommended EP land

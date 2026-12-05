@@ -1,42 +1,96 @@
 {
   "status": "AWAITING_HUMAN_APPROVAL",
   "stage": "M2",
-  "scope": "Schematic only. User authorized schematic composition; no PCB placement or routing.",
-  "native_erc": {
-    "version": "10.0.8",
-    "violations": 0,
-    "exit_code": 0
+  "scope": "Schematic composition and verification against the requested M1 intent revision.",
+  "handoff_revision": "7bcc9cfad9bec63e4073efe71cda28482c6a5308",
+  "candidate_source_revision": "e880619012b4837325330c311c63245f261b49a6",
+  "source_sha256": "17dcb609fb9a3f730b4a3c9804be45664f55fc4d3b9ec6b64980bd13235b8f30",
+  "intent_sha256": "9bf761300e4b70f132a480a9e9c87df2f7d8ffec1ccabba057cdb3bc2df03ebb",
+  "tools": {
+    "kicad_cli": "10.0.8",
+    "node": "24.19.0",
+    "python": "3.12.10",
+    "kicad_scene": "0.1.0",
+    "typescript": "5.8.3"
+  },
+  "catalog": {
+    "source_version": "kicad-10.0.8-installed",
+    "package_id": "2775124082b4807012d6111788fac5283e4b1179f059afcdbffa5057322c3810",
+    "catalog_id": "f057384abc6dd7526a3b84edc27645fd60c4169f3021938c3ffa9619831f4208",
+    "compact_catalog_id": "5ef5bf7cac7df73ca0e6a3e328cc62e0e7ee006515ff1f5d2f959c6219bf8224"
   },
   "standalone_erc": {
     "exit_code": 0,
-    "status": "clean"
+    "status": "clean",
+    "profile": "scene-erc-v2",
+    "violations": 0,
+    "unsupported": [],
+    "report_sha256": "bd4e4b3f0a6243b1ef984a612744ac7833c6400cdd434a62f5848697a87003b9"
+  },
+  "native_erc": {
+    "exit_code": 0,
+    "violations": 0,
+    "sheets": 7,
+    "report": "review-m2/native-erc.json"
   },
   "native_netlist_comparison": {
+    "status": "pass",
+    "native_tool": "Eeschema 10.0.8",
+    "intent_sha256": "9bf761300e4b70f132a480a9e9c87df2f7d8ffec1ccabba057cdb3bc2df03ebb",
     "components": 56,
     "physical_pins": 206,
     "connected_pins": 188,
     "partitions": 47,
     "intentional_no_connects": 18,
-    "all_partitions_match": true,
-    "all_no_connects_match": true,
     "dnp": [
       "C26",
       "C27"
-    ]
+    ],
+    "errors": []
   },
-  "render_review": {
-    "observed": "All seven native cropped SVG renders inspected. Corrected MCU labels, flash and crystal fields, ground pin collisions, redundant power flags, balun pin names and library serialization. Root is navigation plus explicit reset port; shared power nets use global power symbols.",
-    "limitations": "Reference-based design candidate, not hardware qualified. KiCad page plots were exported without drawing sheets; full page frame/title block not visually checked. M1 detailed component qualification remains deferred per user direction. Native symbol/footprint cache included."
-  },
-  "intent_parts_sha256": "42f558c6d4274167b74cb08f44aa1651a810e4cb9736e0016fa57b8f6054daba",
-  "schematic_sha256": {
-    "clock.kicad_sch": "2dbc38c9dc6b435e7fca36a8fe1aa0f2e64e55bf4bca86ed3fb6d52a66095925",
-    "flash.kicad_sch": "77a6aa77ca32e5b466f0dfe95adcffccd5626ada5a2d5120faa67398f3fb40ee",
-    "io.kicad_sch": "47f5eb12bc4da4252bfb6d50bd461ee867f45bd9b1ea149f6f6ac29db2239cbc",
+  "render_review": "review-m2/REVIEW.md",
+  "native_pdf_sha256": "9848c6e45835dc81713a8b436e03ec78e2fbe9414bd197e8ce833d6f1059a613",
+  "generated_files_sha256": {
+    "clock.kicad_sch": "1e550d46a0c6ee2809c4a68d388f08e43517f3ba919ea43a77a7563c7a336e25",
+    "composition-report.json": "f322a355fc868e2b832c95b1dd0e035de9c67549e3ba0b3b63e1be2d3605734c",
+    "flash.kicad_sch": "7ae0e7b39a899d690025e925d706f6261424809d2dd9b454bf31762358721ad6",
+    "footprint-cache/Capacitor_SMD.pretty/C_0201_0603Metric.kicad_mod": "e04df915acfb6a05952b8564af2ade49b4f4c1b5a9b7250c78e783efc35f7fbb",
+    "footprint-cache/Capacitor_SMD.pretty/C_0402_1005Metric.kicad_mod": "3d8a1dc70b71dbc3a5786560f7f9d0cabe99f1182653b072cde5046e4e3f6fc4",
+    "footprint-cache/Capacitor_SMD.pretty/C_0603_1608Metric.kicad_mod": "d45eebd5cb9faace255d4ec95a0f9484efde898359507b02e2ba9bbb3ef6d857",
+    "footprint-cache/Capacitor_SMD.pretty/C_0805_2012Metric.kicad_mod": "e890bdf55fa18fc6df6878eb1b5251a991e1b93985509175eb269d3d002880b4",
+    "footprint-cache/Compact.pretty/EFR32FG25_QFN56_EP4.8.kicad_mod": "2b624701af66826216ce66407b844041039d9ca332a7eac70adb83fb6c938d89",
+    "footprint-cache/Compact.pretty/Johanson_0900BL15C050.kicad_mod": "c8f63b009912c47d57df5006fbfa798cf3b6ce8111d421df028efb6e56a2fe68",
+    "footprint-cache/Connector_Coaxial.pretty/SMA_Amphenol_132134_Vertical.kicad_mod": "12539961e153f9f9c87d24a6f7839d9da0b41602fb1ea783ccffd50ab6c992d2",
+    "footprint-cache/Connector_PinHeader_2.54mm.pretty/PinHeader_1x12_P2.54mm_Vertical.kicad_mod": "b3c0bd73d37e7665307e246e279841e09a16249ce886c41d0afea87f8120d8df",
+    "footprint-cache/Connector_USB.pretty/USB_Micro-B_Molex_47346-0001.kicad_mod": "e3cdbe8019f1903c7bc706b473e8a643ba03a862cfb6e130e086cbf20f4a4ae7",
+    "footprint-cache/Crystal.pretty/Crystal_SMD_2016-4Pin_2.0x1.6mm.kicad_mod": "2e2c4a00ddab45537abaa0c440b3b582366ca0fd5ad2967dae50baa80fedb130",
+    "footprint-cache/Crystal.pretty/Crystal_SMD_3215-2Pin_3.2x1.5mm.kicad_mod": "240d8edfd4b4452e4cbe2f32776625306e7f9a3dc168cd28022f87506eea95a4",
+    "footprint-cache/Inductor_SMD.pretty/L_0201_0603Metric.kicad_mod": "7926a79fe3111cb82716b541d259d51e80287a7e25a6f1bd634ffcde30bcbe8f",
+    "footprint-cache/Package_SO.pretty/JEITA_SOIC-8_3.9x4.9mm_P1.27mm.kicad_mod": "0b645ae0b21777d706529d5d635649b98da49b57bbb94adbb3a9c1ae80d7e2c4",
+    "footprint-cache/Package_TO_SOT_SMD.pretty/SOT-23-5.kicad_mod": "684a94089f59798a46492dac8dd0242edfa4d915e76a210abdca369e4faa4f9b",
+    "footprint-cache/Resistor_SMD.pretty/R_0402_1005Metric.kicad_mod": "6ed88b70926af431471c0ccaf6a55485f8cedab01cce4d1d4f3298a6cb6cef2c",
+    "fp-lib-table": "b389a52b24a59d82f2cc00fa774fbf83e482adccf316fd3d36b9e3a59f1a3a13",
+    "intent.json": "3178cececf8c9c3cc4ccf9c308ddc1e874957daea8dc593eef752e8e5902af0a",
+    "io.kicad_sch": "1d219f6a5344db005d6421261d6f618e4bd4c732ef2423ad379c4d9d508c1cdf",
+    "radio.kicad_pro": "ea6b80200f99a7782fb0e4b6eac40743bac3813528e52b85c0098936909886d3",
     "radio.kicad_sch": "94a43d72aba4641196ee78c5390f32b9ce34fede4098f57efdeecebe9b64bb56",
-    "rf.kicad_sch": "f8292994a7b06f5bc0765f68cee322680ebd3ab5104ffe23d12f67000fa5ae4f",
-    "supply.kicad_sch": "274536a64c89da7bf33d6592d1cd98ae8e103c67d9678457f999d0fe55235130",
-    "usb.kicad_sch": "2b5dd1c25681efc90ee4923362fc9e4dfc999c99ae04597b7316bf34cfcfbb7c"
+    "render/clock.svg": "0baa454e244edf5cfd811abf054bba6fbf446fcb923aab67e8c35ae1ba5e04b3",
+    "render/flash.svg": "37ca6f8c5d7839b87ff12ed58c91d565bbde742fe5f724fb920c8ef8155cc69c",
+    "render/io.svg": "d9fcb9974ba7ebfc6efd9869082e83fc490c2401490d2d002dae4e168f2c7513",
+    "render/rf.svg": "1823469d223e2217fc0b0ef3be8142b7d06bfe0c056b249fbc3b82d405ec682b",
+    "render/supply.svg": "991aed1c6bafe95c559bfd2ae499548e9938b7faf8fc7579323c2da9bbc9cbac",
+    "render/usb.svg": "196816548c45ac321a3bc4d4b888e1e089f0f40e41f3838f2c3ae755dd5837d4",
+    "rf.kicad_sch": "f38b36ef1b0afb929ceef0d9a89b3a18f8d2d300deea2e4411d4b91459a3ca0f",
+    "supply.kicad_sch": "2a5f1e5628dbb40fcfbb15d915243cb8c70ec90ce9b37b3a5e666385ac847995",
+    "sym-lib-table": "f94ada032e6b5da8a1d273afd41d0029e0c3a9082ad36073e4af2d440780ad39",
+    "symbol-cache/Compact.kicad_sym": "7249cd0d040bb3e96d53e9f914571a4aa575faf173969b2b86e687f1ee94beb2",
+    "symbol-cache/Connector.kicad_sym": "8f2c90a756ea52a8a369110718365ddaf01116708ba023c85aceb023a5981d10",
+    "symbol-cache/Connector_Generic.kicad_sym": "aebe080d78ed2993c66e254abfb6fc25af7f90bd56d7138ee0fb249079a9a428",
+    "symbol-cache/Device.kicad_sym": "0f032208d49d983bd88b63dfd75b1867f189c0983586e107493d62e3f36adfad",
+    "symbol-cache/power.kicad_sym": "d8db3b89a5a741e64d323c3640ce72126c8f408565f50808360f6bf7586a0c49",
+    "symbol-cache/Regulator_Linear.kicad_sym": "977148dc84cb17cf17e8c472a37191a6d7cde7de079fa759159a787e78bb48d9",
+    "usb.kicad_sch": "43d98d724869c886047608f8d6617cae0f1f296a5661e87b9aef273390e5b162"
   },
-  "source_sha256": "2776303ca14213fd4c70414db4a9665a4e993f6634d78fda1643fcc342273203"
+  "regeneration": "Byte-identical generator output in two independently generated directories; dated KiCad reports and plots are separately bound to the reviewed candidate.",
+  "local_output": "outputs/compact-m2-reviewed"
 }
