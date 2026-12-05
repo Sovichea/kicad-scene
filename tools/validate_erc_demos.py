@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter, defaultdict
-import importlib.util
 import json
 from pathlib import Path
 import subprocess
@@ -58,15 +57,6 @@ NORMALIZED = {
     "bus_to_bus_conflict": "bus_to_bus_conflict",
     "bus_to_net_conflict": "bus_to_net_conflict",
 }
-
-
-def original_intent():
-    path = ROOT / "demo" / "brd4270b" / "parts.py"
-    spec = importlib.util.spec_from_file_location("brd4270b_parts", path)
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return [{"ref": part.ref, "pins": part.nets} for part in module.PARTS]
 
 
 def physical(ref):
@@ -223,7 +213,9 @@ def main():
                         help="fail when native comparison is unavailable")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    cases = [(ROOT / "demo/brd4270b/brd4270b.kicad_sch", original_intent())]
+    cases = []
+    if args.buck is None and args.compact is None:
+        parser.error("provide at least one generated demo with --buck or --compact")
     for directory, name in ((args.buck, "buck"), (args.compact, "radio")):
         if directory is not None:
             intent = json.loads((directory / "intent.json").read_text(encoding="utf-8"))

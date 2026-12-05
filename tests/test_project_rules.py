@@ -98,9 +98,8 @@ class ProjectRuleTests(unittest.TestCase):
         self.assertIn("alpha.kicad_pro", sources["clearance"])
 
     def test_demo_project_maps_supported_rules(self):
-        demo = Path(__file__).parents[1] / "demo" / "brd4270b" / "brd4270b.kicad_pro"
-        if not demo.exists():
-            self.skipTest("demo project unavailable")
+        demo = Path(__file__).parents[1] / "tests" / "fixtures" / "native" / "minimal.kicad_pro"
+        self.assertTrue(demo.exists())
         values, _, warnings, _ = project.design_rules(demo)
         self.assertAlmostEqual(values["clearance"], 0.1)
         self.assertAlmostEqual(values["copper_edge"], 0.3)

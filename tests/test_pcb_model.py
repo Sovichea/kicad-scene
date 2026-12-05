@@ -10,13 +10,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_native_board_model_has_expected_copper_and_rules():
-    board = pcb_model.load(ROOT / "demo/brd4270b/brd4270b.kicad_pcb")
+    board = pcb_model.load(ROOT / "tests/fixtures/native/minimal.kicad_pcb")
     assert board.schema == "kicad-pcb"
     assert board.copper_layers == ("F.Cu", "In1.Cu", "In2.Cu", "B.Cu")
-    assert len(board.pads) == 212
-    assert len(board.tracks) == 463
-    assert len(board.vias) == 80
-    assert len(board.silk) == 140
+    assert len(board.pads) == 2
+    assert len(board.tracks) == 1
+    assert len(board.vias) == 1
+    assert len(board.silk) == 2
     assert board.outline is not None and board.outline_closed
     assert board.rules["pad_to_mask_clearance"] == 0.0
     assert board.rules["allow_soldermask_bridges_in_footprints"] is False
@@ -25,7 +25,8 @@ def test_native_board_model_has_expected_copper_and_rules():
 
 
 def test_zone_fills_keep_their_declared_layer():
-    board = pcb_model.load(ROOT / "demo/brd4270b/brd4270b.kicad_pcb")
+    board = pcb_model.load(ROOT / "tests/fixtures/native/minimal.kicad_pcb")
+    assert board.zones
     for zone in board.zones:
         if zone.is_keepout:
             continue
@@ -185,7 +186,8 @@ def test_oval_pads_do_not_collapse(tmp_path):
 
 
 def test_vias_are_layer_aware_and_have_hole_geometry():
-    board = pcb_model.load(ROOT / "demo/brd4270b/brd4270b.kicad_pcb")
+    board = pcb_model.load(ROOT / "tests/fixtures/native/minimal.kicad_pcb")
+    assert board.vias
     assert all(len(via.layers) == 4 for via in board.vias)
     assert all(via.drill_geometry is not None for via in board.vias)
     assert all(via.status == "exact" for via in board.vias)

@@ -54,8 +54,8 @@ jobs:
       - name: Smoke test without KiCad
         run: |
           python -m kicad_scene --help
-          python -m kicad_scene lint demo/brd4270b/brd4270b.kicad_pro --no-fail
-          python -m kicad_scene nearest demo/brd4270b/brd4270b.kicad_pcb --ref C12 --layer F.Cu --limit 5
+          python -m kicad_scene lint tests/fixtures/native/minimal.kicad_pro --no-fail
+          python -m kicad_scene nearest tests/fixtures/native/minimal.kicad_pcb --ref R1 --layer F.Cu --limit 5
       - uses: actions/setup-node@v4
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
         with:
@@ -122,8 +122,8 @@ jobs:
       - name: Smoke test the wheel
         run: |
           wheel-venv/bin/python -m kicad_scene --help
-          wheel-venv/bin/python -m kicad_scene lint demo/brd4270b/brd4270b.kicad_pro --no-fail
-          wheel-venv/bin/python -m kicad_scene nearest demo/brd4270b/brd4270b.kicad_pcb --ref C12 --layer F.Cu --limit 5
+          wheel-venv/bin/python -m kicad_scene lint tests/fixtures/native/minimal.kicad_pro --no-fail
+          wheel-venv/bin/python -m kicad_scene nearest tests/fixtures/native/minimal.kicad_pcb --ref C12 --layer F.Cu --limit 5
           cd "$RUNNER_TEMP"
           "$GITHUB_WORKSPACE/wheel-venv/bin/python" -m kicad_scene capabilities --format json
           "$GITHUB_WORKSPACE/wheel-venv/bin/python" -m kicad_scene guide start
