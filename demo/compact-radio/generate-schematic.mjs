@@ -15,6 +15,21 @@ const alias=n=>n==='VMCU'?'+3V3':n==='USB_5V'?'+5V':n;
 const parts=original.parts.map(p=>({...p,pins:Object.fromEntries(Object.entries(p.pins).map(([k,n])=>[k,alias(n)]))}));
 const by=Object.fromEntries(parts.map(p=>[p.ref,p])),objects={},definitions={};
 for(const c of parts){if(objects[c.k])continue;const s=await (c.symbol.startsWith('Compact:')?local:remote).symbol(c.symbol);objects[c.k]=s.object;definitions[c.symbol]=s.definition;}
+// Give the stock flash GND pin name room below RESET/SIO3. Keep the pin map
+// and footprint, and use a distinct project-local symbol name.
+const flash=objects[by.U2.k],flashName='MX25R3235FM1xx0_CompactRadio';
+const flashId='Compact:'+flashName;
+definitions[flashId]=definitions[flash.id].replaceAll(flash.id,flashId)
+ .replaceAll(/MX25R3235FM1xx0(?=_[01]_1")/g,flashName)
+ .replace(/\(end\s+7\.62 -10\.16\)/,'(end 7.62 -15.24)')
+ .replace(/\(at\s+0 -12\.7 90\)/,'(at 0 -17.78 90)');
+objects[by.U2.k]={...flash,id:flashId,geometry:{...flash.geometry,groups:flash.geometry.groups.map(group=>({
+ ...group,
+ graphics:group.graphics.map(graphic=>graphic[0]==='rectangle'
+  ?graphic.map(item=>item[0]==='end'?['end','7.62','-15.24']:item):graphic),
+ pins:group.pins.map(pin=>pin.number==='4'?{...pin,at:[0,-17.78,90]}:pin),
+}))}};
+by.U2.symbol=flashId;
 // The exact device is unavailable in the stock catalog. Preserve its original
 // verified pin names, numbers and electrical types, reorganize only geometry.
 // Screen coordinates below: [pin number, x, y, native pin angle].
@@ -63,17 +78,18 @@ const unitPart=i=>({...by.U1,unit:i+1,pins:Object.fromEntries(unitDefs[i].pins.m
 const display={J2:'USB Micro-B',J3:'LEFT',J4:'RIGHT',X1:'39 MHz / 10 pF',X2:'32.768 kHz',U4:'0900BL15C0050001E',FB1:'70R ferrite',FB2:'33R ferrite',C26:'12p (DNP)',C27:'12p (DNP)'};
 for(const c of parts)if(display[c.ref])c.value=display[c.ref];
 const u=uuidFactory(),root=u(),project='radio',sheets=[],sheetIds={},reports={};let powerCount=0;
-function make(id,title,refs,unit=null,ports=[],paper='A4'){
+function make(id,title,refs,unit=null,ports=[],paper='A4',offsetX=0){
  const sheetId=u();sheetIds[id]=sheetId;
  const ps=refs.map(r=>by[r]);if(unit!==null)ps.unshift(unitPart(unit));
  const s=new Sheet({id,title,paper,parts:ps,objects,definitions,rootId:root,sheetId,fileId:u(),project,ports,uuid:u,powerReference:()=>`#PWR${String(++powerCount).padStart(4,'0')}`});
- const p=(r,n)=>s.pin(r,n,r==='U1'?unit+1:1);
+ const shift=([x,y])=>[x+offsetX,y];
+ const p=(r,n)=>{const [x,y]=s.pin(r,n,r==='U1'?unit+1:1);return [x-offsetX,y];};
  const put=(r,x,y,a=0,fx=x,fy=y-5,anchor='middle',mirror=null)=>{
- const un=r==='U1'?unit+1:1;s.placeSymbol(r,x,y,a,un,{mirror});s.placeField(r,'Reference',[fx,fy],anchor,un);s.placeField(r,'Value',[fx,fy+1.5],anchor,un);};
+ const un=r==='U1'?unit+1:1;s.placeSymbol(r,...shift([x,y]),a,un,{mirror});s.placeField(r,'Reference',shift([fx,fy]),anchor,un);s.placeField(r,'Value',shift([fx,fy+1.5]),anchor,un);};
  const v=(r,x,y,a=0,side='R')=>put(r,x,y,a,x+(side==='R'?2.5:-2.5),y-.75,side==='R'?'start':'end');
  const h=(r,x,y,a=270)=>put(r,x,y,a,x,y-4,'middle');
- const w=(n,...ps)=>s.connect(n,...ps),g=(at)=>s.powerSymbol('GND',at),pw=(n,at)=>s.powerSymbol(n,at),nc=(r,n)=>s.noConnect(r,n,r==='U1'?unit+1:1);
- const label=(n,at,side='R',kind='local')=>s.label(n,at,side,kind);
+ const w=(n,...ps)=>s.connect(n,...ps.map(shift)),g=(at)=>s.powerSymbol('GND',shift(at)),pw=(n,at)=>s.powerSymbol(n,shift(at)),nc=(r,n)=>s.noConnect(r,n,r==='U1'?unit+1:1);
+ const label=(n,at,side='R',kind='local')=>s.label(n,shift(at),side,kind);
  const ground=(r,n,x,y)=>{w('GND',p(r,n),[x,y]);g([x,y]);};
  const done=()=>{reports[id]=s.validate();if(reports[id].crossings)throw Error(id+' crossings '+reports[id].crossings);sheets.push(s);};
  return {s,p,put,v,h,w,g,pw,nc,label,ground,done};
@@ -135,7 +151,7 @@ if(!only||only==='supply'){
 }
 // RF matching: symmetric differential ladder and explicit bridge and shunt returns.
 if(!only||only==='rf'){
- const {p,put,v,h,w,g,nc,done}=make('rf','915 MHz differential matching and antenna',['LN1','LN2','CN2','LP1','LP2','CP2','CD1','CN4','CP4','U4','CM1','LM1','CM2','LR1','J1'],3);
+ const {p,put,v,h,w,g,nc,done}=make('rf','915 MHz differential matching and antenna',['LN1','LN2','CN2','LP1','LP2','CP2','CD1','CN4','CP4','U4','CM1','LM1','CM2','LR1','J1'],3,[],'A4',34);
  put('U1',20,40,0,20,22);put('U4',96,40,0,96,30,'middle','y');
  function ladder(k,y,cy,pin){
  const n0='RF_'+k,n1=n0+'1',n2=n0+'2',nb='RF_B'+k;
@@ -177,7 +193,7 @@ if(!only||only==='usb'){
  for(const [r,x] of [['C21',43],['C22',55],['C23',96],['C24',108]])w('GND',p(r,2),[x,52]);w('GND',p('U3',2),[76,52]);w('GND',[43,52],[55,52],[76,52],[96,52],[108,52]);g([76,52]);done();
 }
 const files={};for(const s of sheets){
- let native=s.native();
+ let native=s.native().replace('(rev "PoC")','(rev "M2 candidate")');
  // Actual KiCad DNP status and exact candidate MPN, not just drawing text.
  for(const n of topNodes(native).filter(n=>tag(n)==='symbol')){
  const ref=parse(n).find(x=>Array.isArray(x)&&x[0]==='property'&&x[1]==='Reference')?.[2],c=by[ref];
@@ -201,6 +217,25 @@ if(!only){
  nodes.push(`(wire (pts (xy ${pt([68,80])}) (xy ${pt([90,80])})) (stroke (width 0.254) (type default)) (uuid ${Q(u())}))`);
  files['radio.kicad_sch']=`(kicad_sch (version 20260306) (generator "kicad_scene_author") (generator_version "0.1") (uuid ${Q(root)}) (paper "A4") (title_block (title "Compact 915 MHz FSK radio") (rev "M2 candidate")) (lib_symbols) ${nodes.join('\n')} (sheet_instances (path "/" (page "1"))) (embedded_fonts no))\n`;
  Object.assign(files,projectFiles(files,project));
+ const libraries=new Set(),footprintPins=new Map();
+ for(const id of new Set(parts.map(part=>part.footprint))){
+  const [library,name]=id.split(':');
+  const catalog=library==='Compact'?local:remote;
+  const footprint=await catalog.footprint(id);
+  if(!footprint.native?.text)throw Error('missing native footprint '+id);
+  files[`footprint-cache/${library}.pretty/${name}.kicad_mod`]=footprint.native.text;
+  footprintPins.set(id,new Set(footprint.geometry.pads.filter(pad=>
+   pad.number&&pad.layers.some(layer=>layer.endsWith('.Cu'))
+  ).map(pad=>pad.number)));
+  libraries.add(library);
+ }
+ for(const part of parts){
+  const pads=footprintPins.get(part.footprint),pins=Object.keys(part.pins);
+  if(pads.size!==pins.length||pins.some(pin=>!pads.has(pin)))throw Error('footprint pad mismatch: '+part.ref);
+ }
+ files['fp-lib-table']='(fp_lib_table\n'+[...libraries].sort().map(library=>
+  `  (lib (name ${Q(library)})(type "KiCad")(uri "\${KIPRJMOD}/footprint-cache/${library}.pretty")(options "")(descr "Pinned project footprint"))`
+ ).join('\n')+'\n)\n';
  const nets={},nc=[];
  for(const c of parts)for(const [n,net] of Object.entries(c.pins)){const t=c.ref+'.'+n;if(net===null)nc.push(t);else(nets[net]??=[]).push(t);}
  reports.native=verifyNative(files,'radio.kicad_sch',nets,nc);
