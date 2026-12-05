@@ -91,6 +91,35 @@ def test_non_open_violation_not_deferred():
     assert r["shorts"] or r["non_open_findings"]
 
 
+def test_checkpoint_courtyards_use_mounting_side():
+    b = board()
+    parts = {part["id"]: part for part in b["parts"]}
+    front = parts["R1"]
+    back = parts["R4"]
+    back["envelope"] = copy.deepcopy(front["envelope"])
+    overlap = ["placement", "R1", "R4"]
+    assert audit(b)["fixed_overlap"] == [overlap]
+
+    back["layer"] = "B.Cu"
+    pads = {pad["id"]: pad for pad in b["pads"]}
+    pads["R4:1:0"]["layers"] = ["B.Cu"]
+    candidate = copy.deepcopy(b)
+    candidate["tracks"] = [
+        {"id": "a", "net": "A", "layer": "F.Cu", "a": [2, 2], "b": [10, 2], "width_mm": .3}
+    ]
+    assert audit(b)["fixed_overlap"] == []
+    result = verify_checkpoint(candidate, b, allowed_nets={"A"})
+    assert result["status"] == "checkpoint-accepted", result
+
+    front["layer"] = "B.Cu"
+    assert audit(b)["fixed_overlap"] == [overlap]
+    front["layer"] = "F.Cu"
+    plated = pads["R1:1:0"]
+    plated.update(plated=True, drill_mm=.2, layers=b["layers"])
+    pads["R4:1:0"].update(at=plated["at"], shape=copy.deepcopy(plated["shape"]))
+    assert ["short", "B.Cu", "R1:1:0", "R4:1:0"] in audit(b)["baseline_pad_findings"]
+
+
 def test_ratsnest_updates_using_real_connectivity():
     b=board()
     r=checkpoint_state(b,b)

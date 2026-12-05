@@ -243,8 +243,12 @@ def audit(b):
     for i,geom in enumerate(envelopes):
         for j in placement_index.query(geom):
             j=int(j)
-            if j<=i or geom.intersection(envelopes[j]).area<=1e-6:continue
+            if j<=i:continue
             a,z=parts[i],parts[j]
+            # Courtyards describe assembly space on a mounting side. Copper
+            # and drill checks above still apply across the board thickness.
+            if {a.get('layer','F.Cu'),z.get('layer','F.Cu')}=={'F.Cu','B.Cu'}:continue
+            if geom.intersection(envelopes[j]).area<=1e-6:continue
             rec=['placement',*sorted([a['id'],z['id']])];(fixed if a['fixed'] and z['fixed'] else findings).append(rec)
     nets={}
     for n in b['nets']:

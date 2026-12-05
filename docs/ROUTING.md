@@ -232,6 +232,11 @@ Independent geometry audit:
 kicad-scene route board.json --audit -o audit.json
 ```
 
+Set each footprint's mounting side with `parts[].layer` (`F.Cu` or
+`B.Cu`). Legacy entries without a layer default to `F.Cu`. The
+courtyard audit compares footprints on the same side. Copper and drill
+clearance checks still use the actual pad layers and hole geometry.
+
 The output board is not written unless the candidate is accepted, or
 `--allow-partial` is passed for inspection. The input is never overwritten.
 `--no-verify` skips authoritative DRC and is intended only for diagnostics.
