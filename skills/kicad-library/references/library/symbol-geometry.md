@@ -14,6 +14,20 @@ them. Do not replace named pins with anonymous `Passive` blocks. The
 schematic must let a reviewer distinguish pin 1 from pin 8 and a power pin
 from a signal pin without opening the datasheet.
 
+### Functional label typography
+
+Use the [symbol pin naming rules](symbol-pins.md). Size the body from the
+longest required pin labels on opposing sides, not from the pin count
+alone. Put names inside the body and physical numbers outside for ordinary
+custom rectangular IC symbols. Use a positive pin-name offset (for example
+20 mil / 0.508 mm) and readable consistent type (start with 50 mil /
+1.27 mm names and 40–50 mil numbers). These are custom-symbol starting
+points, not global overrides of stock definitions. Enlarge the body or
+split into meaningful units rather than shrinking text, truncating names
+or letting opposite labels overlap. Leave space for pin number, name,
+body edge and neighboring fields. Inspect the actual rendered symbols in
+the schematic at normal reading scale.
+
 ## Inspection and acceptance
 Check native symbol geometry, pin-pad parity, ERC and a selective schematic
 render. Confirm that the symbol is the stock object or that the custom object
