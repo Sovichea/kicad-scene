@@ -1,0 +1,8 @@
+(sym_lib_table
+  (lib (name "Compact") (type "KiCad") (uri "${KIPRJMOD}/radio-Compact.kicad_sym") (options "") (descr "kicad-scene exported symbols"))
+  (lib (name "Connector") (type "KiCad") (uri "${KIPRJMOD}/radio-Connector.kicad_sym") (options "") (descr "kicad-scene exported symbols"))
+  (lib (name "Connector_Generic") (type "KiCad") (uri "${KIPRJMOD}/radio-Connector_Generic.kicad_sym") (options "") (descr "kicad-scene exported symbols"))
+  (lib (name "Device") (type "KiCad") (uri "${KIPRJMOD}/radio-Device.kicad_sym") (options "") (descr "kicad-scene exported symbols"))
+  (lib (name "Memory_Flash") (type "KiCad") (uri "${KIPRJMOD}/radio-Memory_Flash.kicad_sym") (options "") (descr "kicad-scene exported symbols"))
+  (lib (name "Regulator_Linear") (type "KiCad") (uri "${KIPRJMOD}/radio-Regulator_Linear.kicad_sym") (options "") (descr "kicad-scene exported symbols"))
+)
