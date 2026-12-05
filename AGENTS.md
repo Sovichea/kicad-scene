@@ -27,7 +27,13 @@ immutable parent, then decide the next connection. Do not hand the full board
 to an unattended router unless an explicit batch workflow was requested.
 The agent owns the review loop; final strict verification is mandatory.
 
-For new designs and substantial redesigns, follow the stage acceptance gates
+For new designs and substantial redesigns, follow the mandatory execution
+checklist in `skills/kicad-scene/references/checklist.md`. Maintain an evidence
+record; stop and obtain explicit human approval of each milestone revision:
+electrical design, completed schematic, placement, critical-path routing,
+completed routing and final delivery. The agent reviews individual blocks
+and route transactions; it cannot approve its own milestones. General
+permission to continue is not milestone approval. Follow the stage acceptance gates
 in `skills/kicad-scene/references/design.md`: review actual schematic
 renders before placement, review engineering placement before routing,
 and record each checkpoint decision before selecting the next connection.
