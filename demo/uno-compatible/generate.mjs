@@ -1,7 +1,6 @@
 // PCB companion to the existing verified hierarchical schematic fixture.
 // Mechanical interfaces use a documented authored proposal, not an
-// Arduino shield geometry claim. The DC barrel jack is replaced by a
-// three-pin input header to avoid unsupported plated slot routing.
+// Arduino shield geometry claim. Preserve the original plated-slot barrel jack.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {openDemoCatalog,layout,writeLayout} from '../layout.mjs';
@@ -19,14 +18,12 @@ for(const sheet of plan.sheets)for(const part of sheet.parts){
   physical.pins[pin]=net;
  }
 }
-const old=byRef.get('J1').footprint,replacement='Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical';
-byRef.get('J1').footprint=replacement;byRef.get('J1').value='DC input header';
 const parts=[...byRef.values()];
 const poses={
- J1:[5,8],J2:[86,38],J3:[22,30,180],J4:[44,38],
+ J1:[16,8],J2:[86,38],J3:[22,30,180],J4:[44,38],
  J5:[51,5,270],J6:[20,5,270],J7:[75,72,270],J8:[46,72,270],
  U1:[67,23],U2:[34,29],U3:[17,11],U4:[27,11],U5:[29,52],Q1:[22,51],
- D1:[10,8,90],C1:[9,17],C2:[19,20],C3:[22,8],C4:[31,11],
+ D1:[23,6,90],C1:[9,19],C2:[19,20],C3:[22,11],C4:[31,11],
  R1:[13,48],R2:[13,53],R3:[9,60],D2:[9,64],C5:[29,47],
  Y1:[61,46],R4:[61,50],R5:[61,19],D3:[56,19],SW1:[55,61],
  C6:[55,24],C7:[62,31],C8:[80,43],C9:[80,49],
@@ -44,15 +41,10 @@ const pcb=await layout(catalog,{title:'Uno-inspired controller (non-shield layou
 if(mode!=='render'){
  await fs.mkdir(dest,{recursive:false});
  for(const n of [plan.name+'.kicad_sch',...plan.sheets.map(s=>s.id+'.kicad_sch')]){
-  let file=await read(n);
-  if(n==='power.kicad_sch'){
-   if(!file.includes(old))throw Error('DC connector footprint not found in schematic');
-   file=file.replaceAll(old,replacement).replaceAll('"DC input"','"DC input header"');
-  }
-  await fs.writeFile(path.join(dest,n),file);
+  await fs.writeFile(path.join(dest,n),await read(n));
  }
  for(const n of [plan.name+'.kicad_pro','sym-lib-table'])await fs.writeFile(path.join(dest,n),await read(n));
  await fs.cp(new URL('symbol-cache/',import.meta.url),path.join(dest,'symbol-cache'),{recursive:true});
- await fs.writeFile(path.join(dest,'intent.json'),JSON.stringify({parts,changes:[{ref:'J1',from:old,to:replacement,reason:'round-hole input header; mechanical substitution pending review'}]},null,2)+'\n');
+ await fs.writeFile(path.join(dest,'intent.json'),JSON.stringify({parts},null,2)+'\n');
 }
 await writeLayout(pcb,dest,mode);

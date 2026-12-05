@@ -544,3 +544,19 @@ and tries at most eight endpoint combinations. There are no synthetic pad
 aliases, and the final independent connectivity gate still uses the real
 physical pad IDs. The via mask and same-transaction via spacing now use
 the effective hole-to-hole minimum in addition to the board hole rule.
+
+### Circular courtyards and slotted pads
+
+The authoring adapter supports a single circular courtyard as a circle;
+mixed line, rectangle and circle primitives use a conservative bounding
+rectangle. Circular anchors participate in the normal geometry audit.
+Plated and non-plated slots use the optional pad field
+`drill_slot: {"size_mm": [1, 3], "angle_deg": 90}`. Its dimensions are
+the original local drill axes; its angle is clockwise in board
+coordinates. Set `drill_mm` to the smaller dimension. Native parsing,
+routing hole masks and independent hole clearance checks use the same
+capsule geometry. DRC uses the actual slot width and physical annular
+ring, not a bounding-box aspect ratio. The original native footprint is
+required for slot export; no round-hole fallback is permitted. Offset
+drills remain unsupported by the authoring adapter. Preview drill labels
+may show minimum width rather than complete slot geometry.

@@ -16,3 +16,31 @@ test('resolved constraints gate authoring geometry',()=>{
  const loose=build();assert.doesNotThrow(()=>loose.track('A','F.Cu',.12,[1,1],[2,1]));
  assert.throws(()=>strict.place(part,object,[20,20]));
 });
+
+test('circular courtyard retains its shape and transforms its local center',()=>{
+ const fp=structuredClone(object);
+ fp.geometry.graphics=[['fp_circle',['center',.5,0],['end',2.5,0],['layer','F.CrtYd']]];
+ const b=build();b.place(part,fp,[5,5],90,{fixed:true});
+ assert.deepEqual(b.model.parts[0].envelope,{kind:'circle',at:[5,5.5],diameter:4});
+ assert.deepEqual(b.model.parts[0].reference_at,[5,2.7]);
+ assert.equal(boardToScene(b.model,b.objects).schema,'kicad-scene/2');
+});
+test('mixed courtyard bounds contain entire circle',()=>{
+ const fp=structuredClone(object);
+ fp.geometry.graphics.push(['fp_circle',['center',2,0],['end',2,2],['layer','F.CrtYd']]);
+ const b=build();b.place(part,fp,[5,5],90);
+ assert.deepEqual(b.model.parts[0].envelope.bounds,[3,4,7,9]);
+});
+test('plated oval drill keeps both dimensions and global angle',()=>{
+ const fp=structuredClone(object);
+ Object.assign(fp.geometry.pads[0],{type:'thru_hole',shape:'rect',at:[.5,0,90],size_mm:[3.5,1.5],layers:['*.Cu'],drill:['oval',3,1]});
+ const b=build();b.place(part,fp,[5,5],180);
+ assert.deepEqual(b.model.pads[0].drill_slot,{size_mm:[3,1],angle_deg:90});
+ assert.equal(b.model.pads[0].drill_mm,1);
+ assert.equal(b.model.pads[0].plated,true);
+ assert.deepEqual(b.model.pads[0].layers,['F.Cu','B.Cu']);
+ const np=structuredClone(fp);np.geometry.pads[0].type='np_thru_hole';np.geometry.pads[0].number='';
+ const c=build();c.place({...part,pins:{}},np,[5,5]);
+ assert.equal(c.model.pads[0].net,null);assert.equal(c.model.pads[0].plated,false);
+ fp.geometry.pads[0].drill=['oval',1,0];assert.throws(()=>build().place(part,fp,[5,5]));
+});

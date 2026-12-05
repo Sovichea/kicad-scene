@@ -43,4 +43,10 @@ Run the `Schematic authoring` workflow or reproduce its commands. The standalone
 
 ## SVG-first PCB composition (Task D increment)
 
-`pcb.mjs` exposes `Board` and `boardToScene`: verified catalog footprint placement, numbered pad coverage, cardinal rotation, explicit tracks/vias/regions and a `pcb-geometry/1` to `kicad-scene/2` adapter. Roundrect/oval pad envelopes are conservative. Unsupported pad and courtyard shapes fail explicitly. The independent geometry audit is required. No automatic routing or native PCB export is provided.
+`pcb.mjs` exposes `Board` and `boardToScene`: verified catalog footprint placement, numbered pad coverage, cardinal rotation, explicit tracks/vias/regions and a `pcb-geometry/1` to `kicad-scene/2` adapter. Roundrect/oval copper pad envelopes are conservative. Single circular
+courtyards retain a circular envelope, and mixed supported courtyard
+primitives use conservative bounding boxes. Plated and non-plated oval
+drills preserve both axis dimensions and board rotation in drill_slot.
+The scalar drill_mm is the smaller dimension. Offset drills and other
+unsupported geometry fail explicitly. Slot export requires the original
+native footprint. The independent geometry audit is required. No automatic routing or native PCB export is provided.

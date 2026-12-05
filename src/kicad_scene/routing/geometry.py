@@ -15,6 +15,7 @@ from collections import defaultdict
 
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.strtree import STRtree
+from ..drill_geometry import internal_drill
 
 SCHEMA='pcb-geometry/1'
 
@@ -106,6 +107,7 @@ def validate(b):
     for p in b['pads']:
         if p['part'] not in refs or not isinstance(p['pin'],str):raise ValueError('unknown pad owner/pin')
         shape(p['shape']);xy(p['at']);positive(p['drill_mm'],True)
+        if p.get('drill_slot') is not None:internal_drill(p)
         if type(p['plated']) is not bool or p['plated'] and not p['drill_mm']:raise ValueError('invalid plating')
         if not p['layers'] or not set(p['layers'])<=set(ls) or len(set(p['layers']))!=len(p['layers']):raise ValueError('invalid pad layers')
         if p['net'] is not None and p['net'] not in ns:raise ValueError('unknown pad net')
@@ -136,7 +138,7 @@ def validate(b):
 
 def copper(b):
     """Layer-specific shapes; plated pads and vias bridge only their declared layers.
-    Unplated/unnamed pads are obstacles, not connections. Circular drills are approximations.
+    Unplated/unnamed pads are obstacles, not connections. Round and oval drills use tessellated physical envelopes.
     """
     out=defaultdict(list)
     for p in b['pads']:
@@ -150,7 +152,7 @@ def copper(b):
     return out
 
 def holes(b):
-    return [(p['id'],Point(*p['at']).buffer(p['drill_mm']/2,quad_segs=24),'pad') for p in b['pads'] if p['drill_mm']]+[(v['id'],Point(*v['at']).buffer(v['drill_mm']/2,quad_segs=24),'via') for v in b['vias']]
+    return [(p['id'],internal_drill(p)[0],'pad') for p in b['pads'] if p['drill_mm']]+[(v['id'],Point(*v['at']).buffer(v['drill_mm']/2,quad_segs=24),'via') for v in b['vias']]
 
 def smd_drill_policy(b):
     """Optional physical hole-to-SMD-land rule, independent of electrical net."""
@@ -247,4 +249,4 @@ def audit(b):
                 # Non-plated multi-layer pads require explicit bridge, otherwise unsupported.
                 if len({find(x) for x in nodes})!=1:raise ValueError('unbridged multi-layer terminal')
         tt=sum(map(len,groups.values()));nets[n]={'terminals':tt,'components':len(groups),'joined':tt-len(groups),'required':max(0,tt-1),'groups':sorted(sorted(g) for g in groups.values())}
-    return {'schema':'pcb-geometry-audit/1','digest':digest(b),'nets':nets,'findings':sorted(findings),'baseline_pad_findings':sorted(pad_findings),'fixed_overlap':sorted(fixed),'joined_links':sum(x['joined'] for x in nets.values()),'required_links':sum(x['required'] for x in nets.values()),'limitations':['Extracted pad shapes and circular drill geometry; no native rule parity, fabrication, SI/PI or EMC acceptance.','Pad-only findings, source holes and fixed overlaps are not release approval.']}
+    return {'schema':'pcb-geometry-audit/1','digest':digest(b),'nets':nets,'findings':sorted(findings),'baseline_pad_findings':sorted(pad_findings),'fixed_overlap':sorted(fixed),'joined_links':sum(x['joined'] for x in nets.values()),'required_links':sum(x['required'] for x in nets.values()),'limitations':['Extracted pad shapes and round/oval drill geometry; no native rule parity, fabrication, SI/PI or EMC acceptance.','Pad-only findings, source holes and fixed overlaps are not release approval.']}

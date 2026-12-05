@@ -39,12 +39,10 @@ The checker uses a temporary project copy, native ERC and native XML netlist exp
 The explicit 100 × 78 mm placement is an Uno-inspired, non-shield-compatible
 mechanical proposal. Multi-unit symbols are merged by physical reference
 and exact pin identity. Every connector, reset button and user-facing
-indicator is locked. For this candidate J1 is deliberately substituted
-with a three-pin 2.54 mm DC input header (pin 1 PWRIN, pin 2 GND, pin 3 NC),
-because the original barrel-jack footprint uses plated slots that the
-current internal routing authoring model does not support. The generated
-schematic records the same footprint substitution. This is not an approved
-drop-in mechanical replacement. The actual selected catalog must pass
+indicator is locked. The original DC barrel-jack footprint and its plated slots are retained.
+The internal model records the slot dimensions and orientation; native
+export preserves the source footprint. The mechanical proposal still
+requires fit review. The actual selected catalog must pass
 pin/pad and drill geometry checks; no pad-only placeholder is allowed.
 
 ## Manufacturing configuration

@@ -62,6 +62,8 @@ def _outline(board: pcb_model.Board) -> str:
 
 
 def _pad(pad: dict, layers: tuple[str, ...], net_ids: dict[str, int]) -> str:
+    if pad.get("drill_slot") is not None:
+        raise ValueError("slot export requires the original native footprint definition")
     shape = pad.get("shape", {})
     kind = shape.get("kind")
     at = pad.get("at", [0, 0])
