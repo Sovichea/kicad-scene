@@ -85,6 +85,15 @@ paste apertures give 9(1.2^2)/(4.8^2) = 56.25% paste coverage.
 Mask/paste/via plan still requires assembly verification. Do not confuse
 correct pad identities with approved land pattern or thermal behavior.
 
+The compact radio M3 placement's PCB-local QFN uses 0.035 mm perimeter
+mask expansion. The prior 0.06 mm expansion yielded 0.060 mm web and
+triggered 51 manufacturer-aware mask web findings. With the same 0.4 mm
+pitch and 0.22 mm pad width, the revised nominal web is 0.110 mm against
+the selected JLCPCB profile's 0.100 mm minimum. Native and standalone
+placement checks found no mask findings on the revised candidate. Copper,
+paste and exposed-pad geometry were preserved.
+[M3 placement evidence](../../../../demo/compact-radio/M3-PLACEMENT.md)
+
 BLM03AG700SN1D and BLM03PG330SN1D require 0201, not 0402. Recorded
 maximum DCRs 0.4 and 0.09 ohm, current ratings 200 and 750 mA. Verify
 actual bias, transient behavior and vendor ratings for the new design.
