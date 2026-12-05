@@ -48,6 +48,21 @@ project revisions/artifacts; supersede incorrect findings explicitly.
 Keep full project intent and approval evidence in the project directory.
 This is required work, not an optional end-of-project summary.
 
+## Custom symbol authoring
+
+Reuse an exact suitable stock symbol first. When generating a custom MCU,
+SoC or multiplexed-pin symbol, retain the datasheet pin identity and
+physical number, and display the verified selected functional role on the
+pin itself (e.g. PA01 / SWCLK). A GPIO identifier alone is insufficient
+for a pin assigned a specific peripheral. Generic or unassigned GPIOs may
+retain their port names. Verify the exact device mux and project assignment;
+never guess functions or rely solely on external net labels. For reusable
+symbols preserve canonical identities and use supported native alternates;
+keep project-specific mappings local. Group pins by function, size the body
+for readable names, and inspect every actual rendered unit before acceptance.
+Follow `skills/kicad-library/references/library/symbol-pins.md` and
+`skills/kicad-library/references/library/symbol-geometry.md`.
+
 ## Mandatory design workflow: agent review and human milestones
 
 For new designs and substantial redesigns, follow the mandatory execution
