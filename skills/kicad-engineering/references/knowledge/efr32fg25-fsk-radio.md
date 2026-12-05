@@ -145,3 +145,54 @@ land geometry/assembly, DNP export, and hardware thermal/clock/RF
 qualification. Consult current project review for later evidence.
 A new design must recheck applicability, regenerate calculations and
 independently satisfy its own human milestones.
+
+## Superseding correction pass (2026-12-05)
+
+See [second correction pass and explicit calculations](https://github.com/Sovichea/kicad-scene/blob/275ab081378a9aee0a86671115fa8d12d34863ad/demo/compact-radio/M1-ELECTRICAL-REVIEW.md#second-correction-pass-lifecycle-bias-screening-and-supply-dependencies)
+and [revised component intent](https://github.com/Sovichea/kicad-scene/blob/2a1d2438653c5c4451d84bc3aeaab921e377b794/demo/compact-radio/M1-INTENT.json).
+The new canonical parts array digest is
+42f558c6d4274167b74cb08f44aa1651a810e4cb9736e0016fa57b8f6054daba.
+Prior MPN selections are superseded: GRM188R71H104KA93D ->
+GRM188R72A104KA35D (100 nF); GRM188R71C105KE15D ->
+TDK C2012X7R1H105K125AB (1 uF, now 0805, listed in production);
+GRM21BR71A106KE51K -> GRM21BR71A106KA73K (10 uF).
+Three old part numbers are listed obsolete. Replacement status is not
+a blanket supplier/assembly acceptance. Actual 16-pair / 56-instance
+pin-pad checks reran; 14 clean exits and two connector repeated-pad info
+notices. All intended pin identities still match.
+
+Reusable capacitance screening: if f is the non-bias derating factor
+and b is the bias-retention fraction, C_eff_screen = C_nom*f*b.
+For assumed factors 0.90 tolerance, 0.85 temperature, 0.95 aging,
+f=0.72675. Required b: LDO 2 uF -> 1 uF, 68.80%; DVDD 10 uF ->
+2.7 uF, 37.15%; DECOUPLE 1.1 uF -> 0.75 uF, 93.82% (equal
+retention assumption). DECOUPLE no-bias upper screen 1.3915 uF,
+not a guaranteed bound. Do not extrapolate these screening margins
+to an exact part without actual voltage/temperature characteristics.
+Use actual internal regulator output voltage for DECOUPLE.
+Vendor numeric bias curves were not recovered, so capacitance remains
+open. TDK [characterization sheet](https://product.tdk.com/system/files/dam/doc/product/capacitor/ceramic/mlcc/charasheet/c2012x7r1h105k125ab.pdf)
+and Murata [model family](https://ds.murata.com/simsurfing/mlcc.html?partnumbers=%5B%22GRM21BR71A106KA73%22%5D)
+are starting points.
+
+Voltage dependency: RFVDD allowed range 1.71 V to PAVDD; PAVDD >= RFVDD,
+DVDD >= DECOUPLE, IOVDD2 >= IOVDD0 when USB is unused. From separate
+beads on the same upstream rail, V_PA - V_RF = I_RF R_RF - I_PA R_PA
+plus distribution-drop differences, ignoring dynamics. For example,
+100 mA PA current and approaching-zero RF current would create a
+negative 9 mV difference through 0.09 ohm PA bead; this is a mathematical
+counterexample, not an observed operating mode. Need real current bounds,
+min/max component impedance, startup/shutdown and transients. A lower
+dedicated RF rail is an alternative, not the currently accepted topology.
+AP2112 3.3 V electrical-table screenshot verified: 1.5% accuracy under
+listed conditions, load regulation max 1%/A, line max 0.1%/V, dropout
+max 200 mV at 300 mA, max 80 uA IQ at no load and specified input.
+Do not combine these into an unconditional guaranteed output bound.
+
+Johanson 36S0022A Rev 3.0 (2025) confirms legacy mapping and pin functions,
+800–1000 MHz 1:1 50 ohm balun, 1.2 dB maximum insertion loss.
+ECS Rev 2 confirms ±8 ppm initial, ±13 ppm temperature, ±3 ppm five-year
+aging; 100 uW drive. Epson 2025-06-11 confirms 50 kohm max ESR through
+85 C, 60 kohm through 105 C, 0.5 uW max drive. Manufacturer dimensions
+still need visual supplier land-pattern comparison; no fresh RF
+simulation, hardware or thermal qualification. M1 remains BLOCKED.
