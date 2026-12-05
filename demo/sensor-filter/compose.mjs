@@ -9,6 +9,8 @@ export async function sensor(catalog,api,render,verifyNative){
   {ref:"R2",k:"r",unit:1,value:"10k",footprint:"",pins:{"1":"OUT","2":"GND"}},
   {ref:"C1",k:"c",unit:1,value:"100n",footprint:"",pins:{"1":"OUT","2":"GND"}}
  ];
+ const fp={j:"Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical",r:"Resistor_SMD:R_0603_1608Metric",c:"Capacitor_SMD:C_0603_1608Metric"};
+ for(const part of parts)part.footprint=fp[part.k];
  const uuid=api.uuidFactory(),rootId=uuid(),s=new api.Sheet({id:"sensor",title:"Passive sensor attenuator / low-pass filter",parts,objects,definitions,rootId,fileId:rootId,project:"sensor-filter",uuid,powerReference:()=>"#PWR0001"});
  const put=(ref,x,y,angle,mirror,fx,fy,anchor="middle")=>{s.placeSymbol(ref,x,y,angle,1,{mirror});s.placeField(ref,"Reference",[fx,fy],anchor);s.placeField(ref,"Value",[fx,fy+1.5],anchor)};
  put("J1",15,24,0,"y",15,16);put("J2",64,24,0,null,64,16);put("R1",32,20,270,null,32,16);
@@ -20,5 +22,5 @@ export async function sensor(catalog,api,render,verifyNative){
  for(const j of ["J1","J2"])for(const n of [3,4,5,6])s.noConnect(j,n);
  const root="sensor-filter.kicad_sch",intended={IN:["J1.1","R1.1"],OUT:["R1.2","R2.1","C1.1","J2.1"],GND:["J1.2","J2.2","R2.2","C1.2"]},nc=parts.flatMap(c=>Object.entries(c.pins).filter(([,n])=>n===null).map(([n])=>c.ref+"."+n));
  const files={[root]:s.native(),"sensor-filter.svg":s.svg(render)};Object.assign(files,api.projectFiles(files,"sensor-filter"));const report=verifyNative(files,root,intended,nc);
- return {files,root,intended,nc,report,sheet:s};
+ return {files,root,intended,nc,report,sheet:s,parts};
 }
