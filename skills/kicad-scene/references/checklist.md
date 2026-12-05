@@ -145,6 +145,12 @@ at the end.
 
 - [ ] Circuit topology is immediately recognizable; pins and symbol
   orientations support conventional signal and power flow.
+- [ ] Custom multiplexed-pin symbols show both canonical pin identity and
+  selected, verified peripheral function for every assigned functional pin;
+  physical numbers remain visible. Check against device pin-mux sources and
+  design intent; inspect each actual rendered unit for legible pin names,
+  adequate body width and absence of collisions. Generic GPIO/NC pins may
+  retain canonical names. Do not substitute external net labels for names.
 - [ ] Local connections use short orthogonal wires and aligned endpoints;
   parallel branches share rails and junctions. Labels are meaningful
   interfaces, not substitutes for local wiring.
