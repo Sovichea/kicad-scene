@@ -1,0 +1,5 @@
+(fp_lib_table
+  (lib (name "Capacitor_SMD") (type "KiCad") (uri "${KIPRJMOD}/sensor-filter-Capacitor_SMD.pretty") (options "") (descr "kicad-scene exported footprints"))
+  (lib (name "Connector_PinHeader_2.54mm") (type "KiCad") (uri "${KIPRJMOD}/sensor-filter-Connector_PinHeader_2.54mm.pretty") (options "") (descr "kicad-scene exported footprints"))
+  (lib (name "Resistor_SMD") (type "KiCad") (uri "${KIPRJMOD}/sensor-filter-Resistor_SMD.pretty") (options "") (descr "kicad-scene exported footprints"))
+)

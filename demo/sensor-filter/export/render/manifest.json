@@ -1,0 +1,121 @@
+{
+  "status": "complete",
+  "kicad_version": "10.0.8",
+  "pcb_sha256": "5cc3fc8eb9f7d8a36e039ef8777c5850c3b161aa02c9f0b39e71254d74a89153",
+  "project_sources": {
+    "fp-lib-table": "18697f40437f1e680a2462d91b98e23e613fb91e712899cddc9dd704a3544a18",
+    "sensor-filter-Capacitor_SMD.pretty/C_0603_1608Metric.kicad_mod": "25f3d729420513dab94a4103aecf807fe654e709fe91607b52aaf40946a3487f",
+    "sensor-filter-Connector_Generic.kicad_sym": "062f34f5c09c3cccc6c5dd49a2cb57adecdd4d1904bf94081541403e758f351c",
+    "sensor-filter-Connector_PinHeader_2.54mm.pretty/PinHeader_1x06_P2.54mm_Vertical.kicad_mod": "250cb9a5a83148b1a007ca92aaa7dbbeeb4c8412c4fb99b0ddae2160a67c0c8a",
+    "sensor-filter-Device.kicad_sym": "eb8b8e6e987237765d974fc074946a0d83c69564e99098d0dfbe00d7e681b19a",
+    "sensor-filter-power.kicad_sym": "2b13df0f2e35942050122d439364967138202ff89c8af248d52f7b3e4928c905",
+    "sensor-filter-Resistor_SMD.pretty/R_0603_1608Metric.kicad_mod": "8cfc1b9a8069075db2f8d99a58baccc029d2e72f64ee8539a89c9f7db69cd84f",
+    "sensor-filter.kicad_pcb": "5cc3fc8eb9f7d8a36e039ef8777c5850c3b161aa02c9f0b39e71254d74a89153",
+    "sensor-filter.kicad_pro": "20272fec61c3aef874251bf6580cf4f5a32845029ecf3eb287d9fa956e3445bc",
+    "sensor-filter.kicad_sch": "a5f8ea04538e71636f262e3657147d28f11db340f5fbed97323133edba3ad205",
+    "sym-lib-table": "b7631e2ec6b68d14790955c1bf2ccf18fe3f12434fac7b186dd50d377d734f33"
+  },
+  "schematic_sheet_count": 1,
+  "schematic_root": "schematic.svg",
+  "schematic_sheets": [
+    "schematic-sheets/sensor-filter.svg"
+  ],
+  "pcb_views": {
+    "pcb-top": "F.Cu,F.Paste,F.SilkS,Edge.Cuts",
+    "pcb-bottom": "B.Cu,B.Paste,B.SilkS,Edge.Cuts",
+    "pcb-all-layers": "F.Cu,In1.Cu,In2.Cu,B.Cu,F.SilkS,B.SilkS,Edge.Cuts",
+    "pcb-inner1": "In1.Cu,Edge.Cuts",
+    "pcb-inner2": "In2.Cu,Edge.Cuts"
+  },
+  "notes": [
+    "Bottom copper plot is mirrored for underside viewing.",
+    "All-layer plot overlays copper; use individual layers to inspect obscured traces.",
+    "3D previews depend on installed component models; not mechanical fit evidence."
+  ],
+  "files": {
+    "pcb-all-layers.png": {
+      "sha256": "96c5d90ebe1278717fffd01e8157874a370d5cddd57e684cc4dc0a62dbb55673",
+      "pixels": [
+        2200,
+        1319
+      ]
+    },
+    "pcb-all-layers.svg": {
+      "sha256": "e703467eb907309385dec9152b51e896e643fb14ddf917edc54d9f236fee2204"
+    },
+    "pcb-bottom-3d.png": {
+      "sha256": "b2241eba6c47060a6ae906028e2cb82d9ccb2b6429f9ba2ae12d9c79b8bea33b",
+      "pixels": [
+        1992,
+        1568
+      ]
+    },
+    "pcb-bottom.png": {
+      "sha256": "442cdcac24aa991ce8cd065a49b0c391fa153ecd91c8d394e4e8b45bb003a71b",
+      "pixels": [
+        2200,
+        1319
+      ]
+    },
+    "pcb-bottom.svg": {
+      "sha256": "4adb5cd326686f2e54e3e2468e8211bae00ff3ea9f86b03494ee1eaf01c477e9"
+    },
+    "pcb-inner1.png": {
+      "sha256": "3b2945ff5ad74ea5812dd504ad216da97010149068b04c066c726906f348f21f",
+      "pixels": [
+        2200,
+        1319
+      ]
+    },
+    "pcb-inner1.svg": {
+      "sha256": "3e43f505d1c2181be2ef9152ad06ae28c87d9ad39c274af297739dcb4ac98e4c"
+    },
+    "pcb-inner2.png": {
+      "sha256": "aa7b6ddc5dd8abe86cb9006dbd203381d67f22fe2addaccdc835a06bc62a49b0",
+      "pixels": [
+        2200,
+        1319
+      ]
+    },
+    "pcb-inner2.svg": {
+      "sha256": "06304759521376efee2271274f35cd5b317d7d620ec86fad3d105c22341ff724"
+    },
+    "pcb-top-3d.png": {
+      "sha256": "13da31c72b1774d3f587fd6b95c184d162ca3be75fe5d05238eac2294d504ab6",
+      "pixels": [
+        1992,
+        1568
+      ]
+    },
+    "pcb-top.png": {
+      "sha256": "14c9760769acba94a0e6722c86f483bdb542c626e5a8f463b49d5ca7a156bf4d",
+      "pixels": [
+        2200,
+        1319
+      ]
+    },
+    "pcb-top.svg": {
+      "sha256": "071bf26555c064b94d5f252495d8877ea163df367b172f03f08f7ce5efea83f9"
+    },
+    "schematic-sheets/sensor-filter.png": {
+      "sha256": "b7b2c5b1fb7ff4743006ce3dfc3a506793f70b29f4eaee57e6567a360f468a0a",
+      "pixels": [
+        2800,
+        1980
+      ]
+    },
+    "schematic-sheets/sensor-filter.svg": {
+      "sha256": "c1d61ec906a3933632a6961d53a2643e472a5670c1e38da56172c4c4491811dc"
+    },
+    "schematic.png": {
+      "sha256": "b7b2c5b1fb7ff4743006ce3dfc3a506793f70b29f4eaee57e6567a360f468a0a",
+      "pixels": [
+        2800,
+        1980
+      ]
+    },
+    "schematic.svg": {
+      "sha256": "c1d61ec906a3933632a6961d53a2643e472a5670c1e38da56172c4c4491811dc"
+    }
+  }
+}

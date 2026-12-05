@@ -1,0 +1,5 @@
+(sym_lib_table
+  (lib (name "Connector_Generic") (type "KiCad") (uri "${KIPRJMOD}/sensor-filter-Connector_Generic.kicad_sym") (options "") (descr "kicad-scene exported symbols"))
+  (lib (name "Device") (type "KiCad") (uri "${KIPRJMOD}/sensor-filter-Device.kicad_sym") (options "") (descr "kicad-scene exported symbols"))
+  (lib (name "power") (type "KiCad") (uri "${KIPRJMOD}/sensor-filter-power.kicad_sym") (options "") (descr "kicad-scene exported symbols"))
+)

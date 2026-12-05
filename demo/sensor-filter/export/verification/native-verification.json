@@ -1,0 +1,110 @@
+{
+ "project": "sensor-filter",
+ "documents": 2,
+ "items": 207,
+ "findings": 0,
+ "errors": 0,
+ "rules": {
+  "values": {
+   "clearance": 0.15,
+   "copper_edge": 0.3,
+   "hole_clearance": 0.25,
+   "hole_to_hole": 0.2,
+   "min_drill": 0.2,
+   "min_silk_text": 0.0,
+   "min_silk_thickness": 0.08
+  },
+  "sources": {
+   "clearance": "sensor-filter.kicad_pro:netclass Default",
+   "copper_edge": "sensor-filter.kicad_pro:board rules",
+   "hole_clearance": "sensor-filter.kicad_pro:board rules",
+   "hole_to_hole": "sensor-filter.kicad_pro:board rules",
+   "min_drill": "sensor-filter.kicad_pro:board rules",
+   "min_silk_text": "default",
+   "min_silk_thickness": "default"
+  },
+  "warnings": [],
+  "unsupported": [
+   "rule:min_track_width",
+   "rule:min_via_diameter",
+   "rule:min_via_drill",
+   "rule:min_via_annular_width"
+  ]
+ },
+ "pin_endpoints": {
+  "visible": 19,
+  "matched": 19
+ },
+ "pin_match_ratio": 1.0,
+ "boards": [
+  {
+   "name": "board",
+   "footprints": 5,
+   "pads": 18
+  }
+ ],
+ "parse_errors": [],
+ "analysis": {
+  "status": "approximate",
+  "complete": true,
+  "parse_errors": 0,
+  "errors": [],
+  "approximations": [],
+  "unsupported": [
+   "rule:min_track_width",
+   "rule:min_via_diameter",
+   "rule:min_via_drill",
+   "rule:min_via_annular_width"
+  ]
+ },
+ "native": {
+  "cli": "C:\\Program Files\\KiCad\\10.0\\bin\\kicad-cli.exe",
+  "version": "10.0.8",
+  "available": true,
+  "clean": true,
+  "diagnostic": null,
+  "erc": [],
+  "drc": [],
+  "parity": [],
+  "checks": {
+   "erc": {
+    "source": "erc",
+    "status": "clean",
+    "completed": true,
+    "diagnostic": null,
+    "returncode": 0,
+    "collections": [
+     "violations"
+    ],
+    "count": 0,
+    "findings": []
+   },
+   "drc": {
+    "source": "drc",
+    "status": "clean",
+    "completed": true,
+    "diagnostic": null,
+    "returncode": 0,
+    "collections": [
+     "violations",
+     "unconnected_items",
+     "schematic_parity"
+    ],
+    "count": 0,
+    "findings": []
+   },
+   "parity": {
+    "source": "parity",
+    "status": "clean",
+    "completed": true,
+    "diagnostic": null,
+    "returncode": 0,
+    "collections": [
+     "schematic_parity"
+    ],
+    "count": 0,
+    "findings": []
+   }
+  }
+ }
+}
