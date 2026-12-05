@@ -82,21 +82,97 @@ export async function compose(remote,local,fabrication=loadFabrication('JLC04161
  two('C26','c','12p','LF_I','GND',[16.3,24.05],90);
  two('C27','c','12p','LF_O','GND',[16.3,26.15],90);
  const nets=[...new Set(parts.flatMap(p=>Object.values(p.pins)).filter(Boolean))];
- // Label-driven schematic, same explicit intent as PCB.
+ // Functional schematic: local circuit topology is wired; only real interfaces
+ // use labels. Geometry comes from the same frozen symbol definitions as PCB.
  const uuid=uuidFactory(),rootId=uuid(),sheet=new Sheet({id:'radio',title:'Compact 915 MHz radio / breadboard breakout',paper:'A2',parts,objects,definitions,rootId,fileId:rootId,project:'radio',uuid,powerReference:()=> '#PWR0001'});
- function put(p,x,y,a=0,fieldY=y-8){sheet.placeSymbol(p.ref,x,y,a);sheet.placeField(p.ref,'Reference',[x,fieldY]);sheet.placeField(p.ref,'Value',[x,fieldY+1.5]);}
  const named=Object.fromEntries(parts.map(p=>[p.ref,p]));
- put(named.U1,62,52,0,17);put(named.J3,136,34,0,14);put(named.J4,182,34,0,14);
- put(named.U2,240,35,0,20);put(named.U3,300,35,0,24);put(named.U4,360,35,0,24);
- put(named.J1,410,34,0,23);put(named.J2,410,70,0,52);
- put(named.X1,245,76,0,65);put(named.X2,300,76,0,65);
- const remaining=parts.filter(p=>!['U1','U2','U3','U4','J1','J2','J3','J4','X1','X2'].includes(p.ref));
- for(const [i,p] of remaining.entries())put(p,37+(i%8)*51,112+Math.floor(i/8)*25,270,106+Math.floor(i/8)*25);
- for(const p of parts)for(const [n,net] of Object.entries(p.pins)){
-   if(net===null){sheet.noConnect(p.ref,n);continue}
-   const pin=sheet.pinRecord(p.ref,n),end=pin.at.map((v,i)=>v+pin.out[i]*3);
-   sheet.connect(net,pin.at,end);sheet.label(net,end,pin.out[0]<0?'L':'R');
+ const put=(ref,x,y,a=0,fx=x,fy=y-6,anchor='middle',mirror=null)=>{
+  sheet.placeSymbol(ref,x,y,a,1,{mirror});sheet.placeField(ref,'Reference',[fx,fy],anchor);sheet.placeField(ref,'Value',[fx,fy+1.5],anchor);
+ };
+ const h=(r,x,y)=>put(r,x,y,270,x,y-6);
+ const v=(r,x,y,a=0)=>put(r,x,y,a,x+3,y-1,'start');
+ const p=(r,n)=>sheet.pin(r,n),w=(n,...ps)=>sheet.connect(n,...ps);
+ const lab=(n,at,side='R')=>sheet.label(n,at,side);
+ const nc=(r,n)=>sheet.noConnect(r,n);
+ const block=(title,x1,y1,x2,y2)=>sheet.block(title,x1,y1,x2,y2);
+ // High-pin-count interfaces keep named pin access; discrete circuits are
+ // drawn below. Each label here corresponds to a real inter-block net.
+ put('U1',62,52,0,62,17);put('J3',136,34,0,136,14);put('J4',182,34,0,182,14);
+ put('U2',240,35,0,240,20);put('X1',300,35,0,300,25);put('J2',410,38,0,410,20);
+ for(const ref of ['U1','J3','J4','U2','X1','J2'])for(const [n,net] of Object.entries(named[ref].pins)){
+  if(net===null){nc(ref,n);continue}
+  const pin=sheet.pinRecord(ref,n),end=pin.at.map((z,i)=>z+pin.out[i]*3);
+  w(net,pin.at,end);lab(net,end,pin.out[0]<0?'L':'R');
  }
+ // RF balanced ladder, real parallel branches, differential bridge, balun
+ // and unbalanced antenna network. Each ground return is visibly connected.
+ block('915 MHz matching, balun and antenna',12,85,249,170);
+ function ladder(prefix,y,capY){
+  const l1='L'+prefix+'1',l2='L'+prefix+'2',cap='C'+prefix+'2',dc='C'+prefix+'4';
+  const n0='RF_'+prefix,n1=n0+'1',n2=n0+'2',nb='RF_B'+prefix;
+  h(l1,34,y);h(l2,58,y);h(cap,58,capY);h(dc,100,y);
+  w(n0,[21,y],p(l1,1));lab(n0,[21,y],'L');
+  w(n1,p(l1,2),[44,y],p(l2,1));w(n1,[44,y],[44,capY],p(cap,1));
+  w(n2,p(l2,2),[72,y],[78,y],p(dc,1));w(n2,p(cap,2),[72,capY],[72,y]);
+  w(nb,p(dc,2),[114,y],[114,p('U4',prefix==='N'?3:4)[1]],p('U4',prefix==='N'?3:4));
+ }
+ put('U4',130,130,0,130,118,'middle','y');
+ ladder('N',110,97);ladder('P',150,163);
+ v('CD1',78,130);w('RF_N2',[78,110],p('CD1',1));w('RF_P2',[78,150],p('CD1',2));nc('U4',6);
+ v('CM1',156,143);h('LM1',178,128);v('CM2',198,143);h('LR1',218,145);
+ put('J1',238,128,0,238,120);
+ w('RF_UB',p('U4',1),[156,128],p('LM1',1));w('RF_UB',[156,128],p('CM1',1));
+ w('ANT',p('LM1',2),[198,128],[225,128],p('J1',1));w('ANT',[198,128],p('CM2',1));
+ w('ANT',p('LR1',2),[225,145],[225,128]);w('RF_RX',[207,145],p('LR1',1));lab('RF_RX',[207,145],'L');
+ w('GND',p('U4',2),[130,160],[142,160],[156,160],[198,160],[238,160],p('J1',2));
+ w('GND',p('U4',5),[142,132],[142,160]);w('GND',p('CM1',2),[156,160]);w('GND',p('CM2',2),[198,160]);lab('GND',[130,160],'L');
+ // USB-powered LDO: enable tied to VIN, both input and output banks
+ // connected directly around the regulator.
+ block('USB power and 3.3 V regulator',258,85,420,144);
+ put('U3',330,105,0,330,94);
+ for(const [r,x] of [['C21',286],['C22',306],['C23',354],['C24',374]])v(r,x,118);
+ w('USB_5V',[273,103],[286,103],[306,103],[318,103],p('U3',1));lab('USB_5V',[273,103],'L');
+ w('USB_5V',p('U3',3),[318,105],[318,103]);for(const [r,x] of [['C21',286],['C22',306]])w('USB_5V',[x,103],p(r,1));
+ w('VMCU',p('U3',5),[354,103],[374,103],[390,103]);lab('VMCU',[390,103]);for(const [r,x] of [['C23',354],['C24',374]])w('VMCU',[x,103],p(r,1));
+ nc('U3',4);w('GND',p('C21',2),[286,134],[306,134],[330,134],[354,134],[374,134],p('C24',2));
+ for(const [r,x] of [['C22',306],['C23',354]])w('GND',p(r,2),[x,134]);w('GND',p('U3',2),[330,134]);lab('GND',[286,134],'L');
+ // Two actual ferrite-filter circuits, not per-pin labels.
+ block('RF and PA supply filters',258,150,420,196);
+ function beadFilter(ref,net,x,caps){
+  h(ref,x,163);w('VMCU',[x-11,163],p(ref,1));lab('VMCU',[x-11,163],'L');
+  const xs=caps.map((_,i)=>x+15+i*16);
+  w(net,p(ref,2),...xs.map(q=>[q,163]),[xs.at(-1)+8,163]);lab(net,[xs.at(-1)+8,163]);
+  for(const [i,r] of caps.entries()){v(r,xs[i],175);w(net,[xs[i],163],p(r,1));w('GND',p(r,2),[xs[i],187]);}
+  if(xs.length>1)w('GND',...xs.map(q=>[q,187]));lab('GND',[xs[0],187],'L');
+ }
+ beadFilter('FB1','RFVDD',280,['C1','C2']);beadFilter('FB2','PAVDD',365,['C5']);
+ // Bypass banks grouped by the associated rail/function, with actual wires.
+ block('MCU supply bypass and local bulk capacitance',12,178,248,291);
+ function bank(rail,refs,x,y){
+  const xs=refs.map((_,i)=>x+i*16);
+  w(rail,[x-8,y],...xs.map(q=>[q,y]));lab(rail,[x-8,y],'L');
+  for(const [i,r] of refs.entries()){v(r,xs[i],y+11);w(rail,[xs[i],y],p(r,1));w('GND',p(r,2),[xs[i],y+23]);}
+  if(xs.length>1)w('GND',...xs.map(q=>[q,y+23]));lab('GND',[x,y+23],'L');
+ }
+ bank('VMCU',['C3','C4'],30,191);bank('DECOUPLE',['C6','C7'],90,191);
+ bank('VMCU',['C8','C9'],150,191);bank('VMCU',['C10','C11'],210,191);
+ bank('VMCU',['C12','C13'],30,226);bank('VMCU',['C14','C15'],90,226);
+ bank('VMCU',['C16','C17'],150,226);bank('VMCU',['C18'],210,226);
+ bank('VMCU',['C19','C20'],30,261);
+ // Reset, flash straps and the low-frequency crystal.
+ block('Reset and SPI flash pull-ups',258,202,420,249);
+ v('R1',273,218,180);v('C25',273,237);
+ w('VMCU',[273,209],p('R1',2));lab('VMCU',[273,209],'L');
+ w('RESET',p('R1',1),[273,228],p('C25',1));w('RESET',[273,228],[286,228]);lab('RESET',[286,228]);
+ w('GND',p('C25',2),[273,245]);lab('GND',[273,245],'L');
+ const pulls=[['R2','FLASH_CS',314],['R3','FLASH_WP',352],['R4','FLASH_RESET',390]];
+ w('VMCU',[304,209],...pulls.map(([, ,x])=>[x,209]));lab('VMCU',[304,209],'L');
+ for(const [r,net,x] of pulls){v(r,x,218,180);w('VMCU',[x,209],p(r,2));w(net,p(r,1),[x,235]);lab(net,[x,235]);}
+ block('32.768 kHz crystal and load capacitors',258,252,368,290);
+ put('X2',310,264,0,310,257);v('C26',291,277);v('C27',329,277);
+ w('LF_I',[278,264],[291,264],p('X2',1));lab('LF_I',[278,264],'L');w('LF_I',[291,264],p('C26',1));
+ w('LF_O',p('X2',2),[329,264],[342,264]);lab('LF_O',[342,264]);w('LF_O',[329,264],p('C27',1));
+ w('GND',p('C26',2),[291,286],[329,286],p('C27',2));lab('GND',[291,286],'L');
  const schematicReport=sheet.validate(),schematic=sheet.svg(renderLibraryObject),nativeSchematic=sheet.native();
  const board=new Board({title:'Compact 915 MHz radio',outline,nets,rules:projectRules(fabrication,{clearance_mm:.1,hole_clearance_mm:.2,edge_clearance_mm:.25,net_clearance_mm:{},strict_pad_checks:true}),catalogId:remote.manifest.catalog_id,packageId:remote.manifest.package_id});
  for(const p of parts){const a=placements[p.ref];board.place(p,Object.values(footprints).find(f=>f.id===p.footprint),a.at,a.angle,a.opts);}
