@@ -62,9 +62,11 @@ python demo/uno-compatible/source/build-routed-preview.py --output outputs/uno-r
 The command regenerates the corrected schematic, reconstructs the native
 placement parent, replays the reviewed copper, fills the zones, writes
 `outputs/uno-routed/routed/uno-compatible.review.html` and publishes the PNG
-previews. The editable KiCad project and filled copper stay under the ignored
-`outputs/` directory. This is exact geometry replay, not autonomous routing.
-KiCad 10 and CairoSVG are required for the native renders.
+previews. The four mounting holes use the installed KiCad 10
+`MountingHole_3.2mm_M3` NPTH footprint as the equivalent of the older name in
+the placement record. The editable KiCad project and filled copper stay under
+the ignored `outputs/` directory. This is exact geometry replay, not
+autonomous routing. KiCad 10 and CairoSVG are required for the native renders.
 
 ## Manufacturing configuration
 

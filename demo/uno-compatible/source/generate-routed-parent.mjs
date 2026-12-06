@@ -12,6 +12,8 @@ if (!catalogSource || !destination) {
 }
 const source = path.dirname(fileURLToPath(import.meta.url));
 const read = async (name) => JSON.parse(await fs.readFile(path.join(source, name), 'utf8'));
+// The placement record names an older NPTH footprint. This is the installed
+// KiCad 10 equivalent with the same 3.2 mm drill and no annular copper.
 const MOUNTING_HOLE = `(footprint "MountingHole_3.2mm_M3"
   (version 20240108)
   (generator kicad_scene)
