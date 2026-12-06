@@ -53,31 +53,21 @@ The reviewed placement has locked mechanical anchors. Final routing uses 0.15 mm
 
 ## Author and verify the design
 
-From the repository root (Python dependencies installed with `pip install -e
-".[dev]"`, Node 22 or newer), use a fresh output directory. Each command is
-an explicit stage, rather than a generic demo builder.
+From the repository root, install the Python dependencies with
+`pip install -e ".[dev]"` and use Node 22 or newer. Build into a new directory.
 
 ```sh
-kicad-scene library build --symbols demo/compact-radio/library/pinned/symbols --footprints demo/compact-radio/library/pinned/footprints --output outputs/radio-pinned --source-version compact-radio-pinned
-kicad-scene library build --symbols demo/compact-radio/library/symbols --footprints demo/compact-radio/library/footprints --output outputs/radio-local --source-version compact-radio-local
-node demo/compact-radio/generate-schematic.mjs outputs/radio-pinned/api/v1 outputs/radio-local/api/v1 outputs/radio
-python demo/compact-radio/author-layout.py outputs/radio
-python demo/compact-radio/verify-authored-layout.py outputs/radio
-kicad-scene erc outputs/radio/radio.kicad_pro --strict
-kicad-scene parity outputs/radio/radio.kicad_pro --strict
-kicad-scene drc outputs/radio/radio.kicad_pro --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed --stackup JLC04161H-1080A --refill-zones --strict
+python demo/compact-radio/build-project.py outputs/radio
 ```
 
-Regenerate native zone fills and independently validate with KiCad 10.0.8:
+Open `outputs/radio/export/project/radio.kicad_pro`. The build compiles the
+pinned and local libraries, generates all seven schematic sheets, reproduces
+and checks the reviewed PCB geometry and project rules, fills the planes,
+and runs strict standalone ERC, parity, and DRC.
+
+To check the generated files independently with KiCad 10:
 
 ```sh
-kicad-cli sch erc --exit-code-violations outputs/radio/radio.kicad_sch
-kicad-cli pcb drc --refill-zones --save-board --schematic-parity --exit-code-violations outputs/radio/radio.kicad_pcb
+kicad-cli sch erc --exit-code-violations outputs/radio/export/project/radio.kicad_sch
+kicad-cli pcb drc --schematic-parity --exit-code-violations outputs/radio/export/project/radio.kicad_pcb
 ```
-
-The prior reviewed native board passed DRC with zero unconnected items and
-zero parity issues. The regenerated design has passed standalone ERC, parity
-and manufacturer-aware DRC with an in-memory refill, but native KiCad
-verification of the regenerated files remains pending. Native fills are not
-committed. RF/EM, reference return, thermal/assembly and manufacturing
-qualification remain separate engineering work.
