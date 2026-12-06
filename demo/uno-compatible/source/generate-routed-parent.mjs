@@ -12,6 +12,15 @@ if (!catalogSource || !destination) {
 }
 const source = path.dirname(fileURLToPath(import.meta.url));
 const read = async (name) => JSON.parse(await fs.readFile(path.join(source, name), 'utf8'));
+const MOUNTING_HOLE = `(footprint "MountingHole_3.2mm_M3"
+  (version 20240108)
+  (generator kicad_scene)
+  (layer "F.Cu")
+  (property "Reference" "REF**" (at 0 -4.15 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
+  (property "Value" "MountingHole_3.2mm_M3" (at 0 4.15 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))
+  (attr exclude_from_pos_files exclude_from_bom)
+  (pad "" np_thru_hole circle (at 0 0) (size 3.2 3.2) (drill 3.2) (layers "*.Cu" "*.Mask"))
+)`;
 const placement = await read('layout-source/placement.json');
 const plan = await read('circuit-intent.json');
 
@@ -57,6 +66,23 @@ const result = await layout(catalog, {
   priority: ['USB_DP', 'USB_DM', 'U_DP', 'U_DM', 'XTAL1', 'XTAL2', 'USB_XTAL1', 'USB_XTAL2'],
 });
 result.board.model.outline = placement.outline;
+for (const item of placement.parts.filter((part) => /^H\d+$/.test(part.reference))) {
+  result.board.model.parts.push({
+    id: item.reference,
+    origin: item.origin,
+    angle: item.angle,
+    fixed: true,
+    sheet_instance: '/',
+    footprint: 'MountingHole:MountingHole_3.2mm_M3',
+    value: 'MountingHole_3.2mm_M3',
+    reference_at: [item.origin[0], item.origin[1] - 4.15],
+    pins: {},
+    footprint_native: MOUNTING_HOLE,
+    footprint_sha256: null,
+    footprint_source: null,
+    catalog_id: result.board.model.catalog_id,
+  });
+}
 await fs.mkdir(destination, {recursive: false});
 await fs.writeFile(path.join(destination, 'board.json'), JSON.stringify(result.board.model, null, 2) + '\n');
 await fs.writeFile(path.join(destination, 'fabrication.json'), JSON.stringify(result.fabrication, null, 2) + '\n');
