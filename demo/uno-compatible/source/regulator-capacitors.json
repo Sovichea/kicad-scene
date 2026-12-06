@@ -1,0 +1,25 @@
+{
+  "source": "https://www.ti.com/lit/ds/symlink/lp2985.pdf",
+  "revision": "SLVS522S, May 2025, sections 5.3, 7.1.1 and 7.1.2",
+  "U4": {
+    "value": "LP2985-3.3",
+    "silicon": "legacy or new; procurement must identify actual variant"
+  },
+  "C4": {
+    "nominal_uF": 4.7,
+    "dielectric": "X7R",
+    "voltage_rating_V": 16,
+    "package": "0805",
+    "effective_min_uF": 2.2,
+    "bias_V": 3.3
+  },
+  "C15": {
+    "nominal_uF": 2.2,
+    "dielectric": "X7R",
+    "voltage_rating_V": 16,
+    "package": "0805",
+    "effective_min_uF": 1.0,
+    "bias_V": 5.0
+  },
+  "qualification": "Select exact MPN and verify combined tolerance, aging, DC bias, temperature and ESR against applicable silicon; nominal values do not establish worst-case effective capacitance. Place C15 within 10 mm of U4 VIN with short ground path. No hardware qualification."
+}

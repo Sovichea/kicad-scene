@@ -1,0 +1,1047 @@
+{
+  "schema": "uno-rev3e-placement-record/1",
+  "units": "mm",
+  "source_revision": "23b6b48f3083597aaebf907ebad9874b4a12d368",
+  "native_parent_sha256": "06d8abd544c843ae73cb62ba70e5754169520192efde4522c8e39c172c3bb680",
+  "outline": {
+    "kind": "polygon",
+    "outer": [
+      [
+        64.516,
+        0.0
+      ],
+      [
+        66.04,
+        1.524
+      ],
+      [
+        66.04,
+        12.954
+      ],
+      [
+        68.58,
+        15.494
+      ],
+      [
+        68.58,
+        48.26
+      ],
+      [
+        66.04,
+        50.8
+      ],
+      [
+        66.04,
+        52.34
+      ],
+      [
+        66.03619475881175,
+        52.42715576317109
+      ],
+      [
+        66.02480786526155,
+        52.51364822278296
+      ],
+      [
+        66.00592598064968,
+        52.59881911774092
+      ],
+      [
+        65.97969280779245,
+        52.68202024487438
+      ],
+      [
+        65.94630799735488,
+        52.76261839216377
+      ],
+      [
+        65.90602562838578,
+        52.84000015787555
+      ],
+      [
+        65.85915227461899,
+        52.91357661892859
+      ],
+      [
+        65.80604467125782,
+        52.982787812963
+      ],
+      [
+        65.74710699999953,
+        53.04710699999988
+      ],
+      [
+        65.68278781296273,
+        53.106044671258246
+      ],
+      [
+        65.61357661892838,
+        53.15915227461949
+      ],
+      [
+        65.5400001578754,
+        53.206025628386364
+      ],
+      [
+        65.46261839216366,
+        53.24630799735556
+      ],
+      [
+        65.38202024487431,
+        53.279692807793225
+      ],
+      [
+        65.29881911774089,
+        53.30592598065056
+      ],
+      [
+        65.21364822278295,
+        53.32480786526252
+      ],
+      [
+        65.12715576317109,
+        53.33619475881282
+      ],
+      [
+        65.04,
+        53.34000000000119
+      ],
+      [
+        1.0,
+        53.34
+      ],
+      [
+        0.912844236828928,
+        53.33619475881186
+      ],
+      [
+        0.8263517772170603,
+        53.324807865261754
+      ],
+      [
+        0.7411808822591059,
+        53.30592598064997
+      ],
+      [
+        0.6579797551256525,
+        53.279692807792784
+      ],
+      [
+        0.5773816078362639,
+        53.246307997355245
+      ],
+      [
+        0.4999998421245056,
+        53.20602562838615
+      ],
+      [
+        0.4264233810714927,
+        53.159152274619366
+      ],
+      [
+        0.35721218703712265,
+        53.10604467125818
+      ],
+      [
+        0.29289300000029816,
+        53.04710699999986
+      ],
+      [
+        0.23395532874201153,
+        52.982787812963004
+      ],
+      [
+        0.1808477253808649,
+        52.91357661892861
+      ],
+      [
+        0.13397437161411585,
+        52.84000015787557
+      ],
+      [
+        0.09369200264506028,
+        52.76261839216379
+      ],
+      [
+        0.060307192207570415,
+        52.68202024487438
+      ],
+      [
+        0.03407401935043086,
+        52.598819117740916
+      ],
+      [
+        0.015192134738683749,
+        52.513648222782955
+      ],
+      [
+        0.0038052411886262405,
+        52.42715576317108
+      ],
+      [
+        5.292433158388121e-13,
+        52.34
+      ],
+      [
+        0.0,
+        1.0
+      ],
+      [
+        0.003805241188111652,
+        0.9128442368289009
+      ],
+      [
+        0.015192134738187146,
+        0.8263517772170037
+      ],
+      [
+        0.03407401934995535,
+        0.7411808822590171
+      ],
+      [
+        0.060307192207118776,
+        0.6579797551255304
+      ],
+      [
+        0.09369200264463529,
+        0.5773816078361076
+      ],
+      [
+        0.13397437161371983,
+        0.4999998421243137
+      ],
+      [
+        0.18084772538049987,
+        0.426423381071265
+      ],
+      [
+        0.23395532874167901,
+        0.35721218703685964
+      ],
+      [
+        0.29289299999999985,
+        0.29289300000000007
+      ],
+      [
+        0.35721218703685975,
+        0.2339553287416789
+      ],
+      [
+        0.42642338107126476,
+        0.1808477253805001
+      ],
+      [
+        0.4999998421243134,
+        0.13397437161371994
+      ],
+      [
+        0.5773816078361077,
+        0.09369200264463518
+      ],
+      [
+        0.6579797551255302,
+        0.06030719220711889
+      ],
+      [
+        0.7411808822590173,
+        0.03407401934995535
+      ],
+      [
+        0.8263517772170029,
+        0.015192134738187257
+      ],
+      [
+        0.9128442368289007,
+        0.003805241188111652
+      ],
+      [
+        1.0000000000000002,
+        0.0
+      ]
+    ],
+    "holes": []
+  },
+  "parts": [
+    {
+      "id": "J1",
+      "reference": "J1",
+      "footprint": "Connector_BarrelJack:BarrelJack_Horizontal",
+      "value": "DC input",
+      "origin": [
+        11.684,
+        45.0342
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": true
+    },
+    {
+      "id": "D1",
+      "reference": "D1",
+      "footprint": "Diode_SMD:D_SMA",
+      "value": "M7",
+      "origin": [
+        16.0,
+        43.5
+      ],
+      "angle": 90.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "U3",
+      "reference": "U3",
+      "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
+      "value": "NCP1117-5.0",
+      "origin": [
+        11.5,
+        35.0
+      ],
+      "angle": 270.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "C1",
+      "reference": "C1",
+      "footprint": "Capacitor_SMD:CP_Elec_6.3x5.4",
+      "value": "47u",
+      "origin": [
+        21.5,
+        47.0
+      ],
+      "angle": 90.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "C2",
+      "reference": "C2",
+      "footprint": "Capacitor_SMD:CP_Elec_6.3x5.4",
+      "value": "47u",
+      "origin": [
+        19.0,
+        35.0
+      ],
+      "angle": 90.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "C3",
+      "reference": "C3",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "value": "100n",
+      "origin": [
+        10.5,
+        29.5
+      ],
+      "angle": 180.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "U4",
+      "reference": "U4",
+      "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+      "value": "LP2985-3.3",
+      "origin": [
+        34.3,
+        44.0
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "C4",
+      "reference": "C4",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "value": "4.7u",
+      "origin": [
+        38.7,
+        43.05
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "C15",
+      "reference": "C15",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "value": "2.2u",
+      "origin": [
+        30.5,
+        44.0
+      ],
+      "angle": 90.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "R1",
+      "reference": "R1",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "value": "10k",
+      "origin": [
+        22.6,
+        41.0
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "R2",
+      "reference": "R2",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "value": "10k",
+      "origin": [
+        26.2,
+        41.0
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "U5",
+      "reference": "U5",
+      "footprint": "Package_SO:MSOP-8_3x3mm_P0.65mm",
+      "value": "LMV358",
+      "origin": [
+        24.8,
+        37.0
+      ],
+      "angle": 270.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "Q1",
+      "reference": "Q1",
+      "footprint": "Package_TO_SOT_SMD:SOT-23",
+      "value": "FDN340P",
+      "origin": [
+        3.1,
+        28.0
+      ],
+      "angle": 270.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "R3",
+      "reference": "R3",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "value": "1k",
+      "origin": [
+        56.0,
+        16.8
+      ],
+      "angle": 90.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "D2",
+      "reference": "D2",
+      "footprint": "LED_SMD:LED_0603_1608Metric",
+      "value": "Green",
+      "origin": [
+        58.42,
+        16.764
+      ],
+      "angle": 90.0,
+      "layer": "F.Cu",
+      "fixed": true
+    },
+    {
+      "id": "C5",
+      "reference": "C5",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "value": "100n",
+      "origin": [
+        25.9,
+        32.0
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "U1",
+      "reference": "U1",
+      "footprint": "Package_DIP:DIP-28_W7.62mm",
+      "value": "ATmega328P-PU",
+      "origin": [
+        62.865,
+        33.147
+      ],
+      "angle": 90.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "Y1",
+      "reference": "Y1",
+      "footprint": "Crystal:Resonator_SMD_Murata_CSTxExxV-3Pin_3.0x1.1mm",
+      "value": "16MHz",
+      "origin": [
+        41.3,
+        28.7
+      ],
+      "angle": 180.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "R4",
+      "reference": "R4",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "value": "1M",
+      "origin": [
+        41.3,
+        25.8
+      ],
+      "angle": 180.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "R5",
+      "reference": "R5",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "value": "10k",
+      "origin": [
+        58.8,
+        29.2
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "D3",
+      "reference": "D3",
+      "footprint": "Diode_SMD:D_SOD-123",
+      "value": "1N4148W",
+      "origin": [
+        54.3,
+        29.2
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "SW1",
+      "reference": "SW1",
+      "footprint": "Button_Switch_SMD:SW_Push_1TS009xxxx-xxxx-xxxx_6x6x5mm",
+      "value": "Reset",
+      "origin": [
+        6.35,
+        3.937
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": true
+    },
+    {
+      "id": "C6",
+      "reference": "C6",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "value": "100n",
+      "origin": [
+        50.5,
+        26.5
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "C7",
+      "reference": "C7",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "value": "100n",
+      "origin": [
+        46.3,
+        29.7
+      ],
+      "angle": 180.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "C8",
+      "reference": "C8",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "value": "100n",
+      "origin": [
+        42.5,
+        44.0
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "C9",
+      "reference": "C9",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "value": "100n",
+      "origin": [
+        46.4,
+        44.0
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "J2",
+      "reference": "J2",
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_2x03_P2.54mm_Vertical",
+      "value": "MCU ICSP",
+      "origin": [
+        63.627,
+        22.86
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": true
+    },
+    {
+      "id": "J3",
+      "reference": "J3",
+      "footprint": "Connector_USB:USB_B_Lumberg_2411_02_Horizontal",
+      "value": "USB-B",
+      "origin": [
+        8.52,
+        16.49
+      ],
+      "angle": 180.0,
+      "layer": "F.Cu",
+      "fixed": true
+    },
+    {
+      "id": "F1",
+      "reference": "F1",
+      "footprint": "Fuse:Fuse_1812_4532Metric",
+      "value": "500mA",
+      "origin": [
+        8.2,
+        26.0
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "R6",
+      "reference": "R6",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "value": "22R",
+      "origin": [
+        13.0,
+        18.2
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "R7",
+      "reference": "R7",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "value": "22R",
+      "origin": [
+        13.0,
+        16.1
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "U2",
+      "reference": "U2",
+      "footprint": "Package_DFN_QFN:QFN-32-1EP_5x5mm_P0.5mm_EP3.1x3.1mm",
+      "value": "ATmega16U2-MU",
+      "origin": [
+        20.0,
+        18.0
+      ],
+      "angle": 270.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "Y2",
+      "reference": "Y2",
+      "footprint": "Crystal:Crystal_HC49-U_Vertical",
+      "value": "16MHz",
+      "origin": [
+        17.0,
+        27.2
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "C10",
+      "reference": "C10",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "value": "22p",
+      "origin": [
+        13.7,
+        22.5
+      ],
+      "angle": 90.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "C11",
+      "reference": "C11",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "value": "22p",
+      "origin": [
+        23.2,
+        22.5
+      ],
+      "angle": 90.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "R8",
+      "reference": "R8",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "value": "1M",
+      "origin": [
+        16.8,
+        23.2
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "C12",
+      "reference": "C12",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "value": "1u",
+      "origin": [
+        15.7,
+        15.7
+      ],
+      "angle": 270.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "C13",
+      "reference": "C13",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "value": "100n",
+      "origin": [
+        20.4,
+        22.7
+      ],
+      "angle": 90.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "C14",
+      "reference": "C14",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "value": "100n",
+      "origin": [
+        15.4,
+        20.0
+      ],
+      "angle": 90.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "R9",
+      "reference": "R9",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "value": "10k",
+      "origin": [
+        24.4,
+        14.4
+      ],
+      "angle": 90.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "R10",
+      "reference": "R10",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "value": "1k",
+      "origin": [
+        32.0,
+        20.2
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "R11",
+      "reference": "R11",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "value": "1k",
+      "origin": [
+        27.0,
+        22.9
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "R12",
+      "reference": "R12",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "value": "1k",
+      "origin": [
+        27.0,
+        25.2
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "J4",
+      "reference": "J4",
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_2x03_P2.54mm_Vertical",
+      "value": "USB ICSP",
+      "origin": [
+        20.828,
+        5.842
+      ],
+      "angle": 90.0,
+      "layer": "F.Cu",
+      "fixed": true
+    },
+    {
+      "id": "R13",
+      "reference": "R13",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "value": "1k",
+      "origin": [
+        31.7,
+        17.8
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "D6",
+      "reference": "D6",
+      "footprint": "LED_SMD:LED_0603_1608Metric",
+      "value": "Yellow",
+      "origin": [
+        27.94,
+        19.05
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": true
+    },
+    {
+      "id": "R14",
+      "reference": "R14",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "value": "1k",
+      "origin": [
+        31.7,
+        15.0
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "D7",
+      "reference": "D7",
+      "footprint": "LED_SMD:LED_0603_1608Metric",
+      "value": "Yellow",
+      "origin": [
+        27.94,
+        16.764
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "J5",
+      "reference": "J5",
+      "footprint": "Connector_PinSocket_2.54mm:PinSocket_1x08_P2.54mm_Vertical",
+      "value": "Digital 0-7",
+      "origin": [
+        63.5,
+        2.54
+      ],
+      "angle": 90.0,
+      "layer": "F.Cu",
+      "fixed": true
+    },
+    {
+      "id": "J6",
+      "reference": "J6",
+      "footprint": "Connector_PinSocket_2.54mm:PinSocket_1x10_P2.54mm_Vertical",
+      "value": "Digital 8-13 + I2C",
+      "origin": [
+        41.656,
+        2.54
+      ],
+      "angle": 90.0,
+      "layer": "F.Cu",
+      "fixed": true
+    },
+    {
+      "id": "J7",
+      "reference": "J7",
+      "footprint": "Connector_PinSocket_2.54mm:PinSocket_1x06_P2.54mm_Vertical",
+      "value": "Analog",
+      "origin": [
+        50.8,
+        50.8
+      ],
+      "angle": 270.0,
+      "layer": "F.Cu",
+      "fixed": true
+    },
+    {
+      "id": "J8",
+      "reference": "J8",
+      "footprint": "Connector_PinSocket_2.54mm:PinSocket_1x08_P2.54mm_Vertical",
+      "value": "Power",
+      "origin": [
+        27.94,
+        50.8
+      ],
+      "angle": 270.0,
+      "layer": "F.Cu",
+      "fixed": true
+    },
+    {
+      "id": "R15",
+      "reference": "R15",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "value": "1k",
+      "origin": [
+        31.6,
+        11.2
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": false
+    },
+    {
+      "id": "D8",
+      "reference": "D8",
+      "footprint": "LED_SMD:LED_0603_1608Metric",
+      "value": "Yellow",
+      "origin": [
+        27.94,
+        11.176
+      ],
+      "angle": 90.0,
+      "layer": "F.Cu",
+      "fixed": true
+    },
+    {
+      "id": "H1",
+      "reference": "H1",
+      "footprint": "MountingHole:MountingHole_3.2mm_NPTH_NoHardware",
+      "value": "Mounting hole 3.2 mm",
+      "origin": [
+        66.04,
+        17.78
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": true
+    },
+    {
+      "id": "H2",
+      "reference": "H2",
+      "footprint": "MountingHole:MountingHole_3.2mm_NPTH_NoHardware",
+      "value": "Mounting hole 3.2 mm",
+      "origin": [
+        66.04,
+        45.72
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": true
+    },
+    {
+      "id": "H3",
+      "reference": "H3",
+      "footprint": "MountingHole:MountingHole_3.2mm_NPTH_NoHardware",
+      "value": "Mounting hole 3.2 mm",
+      "origin": [
+        15.24,
+        2.54
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": true
+    },
+    {
+      "id": "H4",
+      "reference": "H4",
+      "footprint": "MountingHole:MountingHole_3.2mm_NPTH_NoHardware",
+      "value": "Mounting hole 3.2 mm",
+      "origin": [
+        13.97,
+        50.8
+      ],
+      "angle": 0.0,
+      "layer": "F.Cu",
+      "fixed": true
+    }
+  ],
+  "approved_fixed_overlaps": [
+    [
+      "placement",
+      "H3",
+      "J4"
+    ],
+    [
+      "placement",
+      "H3",
+      "J6"
+    ],
+    [
+      "placement",
+      "H4",
+      "J1"
+    ],
+    [
+      "placement",
+      "J3",
+      "SW1"
+    ],
+    [
+      "placement",
+      "J4",
+      "J6"
+    ]
+  ]
+}

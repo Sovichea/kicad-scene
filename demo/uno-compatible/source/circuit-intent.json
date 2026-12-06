@@ -92,11 +92,22 @@
         {
           "ref": "C4",
           "k": "c",
-          "value": "1u",
+          "value": "4.7u",
           "unit": 1,
-          "footprint": "Capacitor_SMD:C_0603_1608Metric",
+          "footprint": "Capacitor_SMD:C_0805_2012Metric",
           "pins": {
             "1": "+3V3",
+            "2": "GND"
+          }
+        },
+        {
+          "ref": "C15",
+          "k": "c",
+          "value": "2.2u",
+          "unit": 1,
+          "footprint": "Capacitor_SMD:C_0805_2012Metric",
+          "pins": {
+            "1": "+5V",
             "2": "GND"
           }
         },
