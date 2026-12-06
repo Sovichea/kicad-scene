@@ -1,7 +1,7 @@
 # Layer planning
 
 ## Engineering practice
-Choose layers from escape, reference, power, impedance and manufacturing needs; assign reference per signal layer.
+Choose layers from escape, reference, power, impedance and manufacturing needs; assign reference per signal layer. Apply the existing CT200h-style policy where selected: equal F.Cu/B.Cu base costs, protected In1.Cu ground reference, penalized In2.Cu. Prefer a continuous ground reference for each outer signal layer; a second ground plane is supported. Do not allocate In2.Cu to a supply by default merely to simplify power routing. Justify any different plane allocation and obtain project-specific authorization for changed layer permissions.
 
 ## Inspection and acceptance
 Inspect actual stackup and critical net routes. For geometric observations use targeted kicad-scene queries and native objects; electrical conclusions require the appropriate independent evidence.

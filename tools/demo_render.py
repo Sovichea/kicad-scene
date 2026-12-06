@@ -148,8 +148,6 @@ def export_renders(export, stem, run, explicit_cli=None, explicit_rasterizer=Non
         args = ["pcb", "export", "svg", "--mode-single", "--fit-page-to-board",
                 "--exclude-drawing-sheet", "--layers", layers,
                 "--output", str(svg)]
-        if name == "pcb-bottom":
-            args.append("--mirror")
         native("plot " + name, *args, board)
         png(svg, 2200)
     for side in ("top", "bottom"):
@@ -173,7 +171,8 @@ def export_renders(export, stem, run, explicit_cli=None, explicit_rasterizer=Non
         "schematic_root": "schematic.png",
         "schematic_sheets": [p.relative_to(pending).as_posix() for p in page_images],
         "pcb_views": PCB_VIEWS,
-        "notes": ["Bottom copper plot is mirrored for underside viewing.",
+        "pcb_view_orientation": "top",
+        "notes": ["All 2D PCB layer plots use the same top-view orientation; bottom 3D is the physical underside.",
                   "All-layer plot overlays copper; use individual layers to inspect obscured traces.",
                   "3D previews depend on installed component models; not mechanical fit evidence."],
         "files": files,
@@ -194,6 +193,8 @@ def verify_renders(export, stem):
     if (manifest.get("status") != "complete" or manifest["project_sources"] != sources
             or manifest["pcb_sha256"] != sources[stem+".kicad_pcb"]):
         raise RuntimeError("stale rendered project")
+    if manifest.get("pcb_view_orientation") != "top" or manifest.get("pcb_views") != PCB_VIEWS:
+        raise RuntimeError("invalid PCB layer view orientation or inventory")
     expected = sheet_count(project/(stem+".kicad_sch"))
     sheets = manifest["schematic_sheets"]
     if len(set(sheets)) != expected or len(sheets) != expected or manifest["schematic_sheet_count"] != expected:

@@ -76,6 +76,8 @@ Reject arbitrary grid packing. Use the applicable specialists:
   separation, component placement following the actual signal path.
 - Buck: input bypass, switching hot loop, switch node, inductor/output
   filtering, feedback/Kelvin routing, ground/reference and thermal copper.
+  Start from the exact manufacturer/package reference layout; show the
+  comparison and justify deviations.
 - Radio: MCU power/decoupling, crystals, RF matching/balun/antenna launch,
   stackup-derived RF geometry, return paths and ground continuity.
 - Uno: use official Arduino UNO through-hole Rev3e (A000066) board outline,
@@ -121,9 +123,12 @@ authorized batch experiments; it is not a checkpoint scheduler.
 
 An intentionally authored critical power polygon or other direct geometry
 must be independently audited as a scoped change with electrical rationale;
-it is not a bypass for the checkpoint workflow. Final plane fill is after
-routing closure. Retain accepted parent/candidate geometry and review
-evidence, and record rejected alternatives and why. Never fabricate a
+it is not a bypass for the checkpoint workflow. Prefer intentionally shaped,
+nonuniform power polygons with explicit necks and expansions; inspect actual
+current paths, including pad escapes and via banks, and record required
+PDN/thermal qualification. Do not replace this review with a broad supply
+pour. Final plane fill is after routing closure. Retain accepted parent/candidate
+geometry and review evidence, and record rejected alternatives and why. Never fabricate a
 checkpoint history from an already batch-routed board.
 
 ### 4. Reproducible implementation
@@ -173,7 +178,8 @@ All complete local exports use the same contract:
   .kicad_pcb, actual project-local symbol and footprint libraries/tables
   and fill evidence.
 - render/: PNG plots of the root and every schematic sheet; top/bottom and individual
-  copper layer PNG views; all-copper overlay and top/bottom 3D views;
+  copper layer PNG views in a common top-view orientation; all-copper overlay
+  and physical top/bottom 3D views;
   manifest identifying the exact source revision/files.
 - manufacturing/: native Gerbers, plated and non-plated Excellon drills
   including slots where used, manufacturing ZIP, BOM, assembly positions,

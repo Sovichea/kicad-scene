@@ -1,7 +1,7 @@
 # Power planes
 
 ## Engineering practice
-Design supply copper for resistance, dynamic impedance and thermal capacity; avoid necks.
+Design supply copper for resistance, dynamic impedance and thermal capacity. Prefer [explicit power polygons](../routing/power-polygons.md) for long power paths; a dedicated power plane must be justified against reference-plane and PDN needs. Intentional necks are allowed when qualified; unintended constrictions must be reviewed.
 
 ## Inspection and acceptance
 Evaluate DC drop and PDN including vias and actual load pins. For geometric observations use targeted kicad-scene queries and native objects; electrical conclusions require the appropriate independent evidence.

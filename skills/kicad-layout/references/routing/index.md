@@ -11,4 +11,5 @@ Select only relevant topics. Each entry is a focused checklist, not a universal 
 - [tuning](tuning.md)
 - [fanout](fanout.md)
 - [copper pours](copper-pours.md)
+- [power polygons](power-polygons.md)
 - [autorouting](autorouting.md)

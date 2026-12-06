@@ -1,7 +1,7 @@
 # Pdn validation
 
 ## Engineering practice
-Use DC IR-drop, AC impedance and load-step simulations with geometry-derived parasitics and actual load/regulator behavior.
+Use DC IR-drop, AC impedance and load-step simulations with geometry-derived parasitics and actual load/regulator behavior as applicable. Model the actual conducting polygons/fills, pads, via barrels, layer transitions and return path. Include deliberate necks and expansions; evaluate current crowding and shared loads. Record source/load scenarios, material/temperature, boundary conditions, convergence, acceptance limits and results. Missing required analysis remains pending, not a geometric pass.
 
 ## Inspection and acceptance
 Check convergence, tolerance and bench measurement where required; record evidence and assumptions. Inspect actual pin, net, layer and route geometry with targeted scene/native queries as applicable; distinguish measured geometry from modeled electrical behavior.

@@ -1,7 +1,7 @@
 # Copper pours
 
 ## Engineering practice
-Set net, priority, keepout and thermal policy; refill after edits; check actual islands and necks.
+Set net, priority, keepout and thermal policy; refill after edits; check actual islands and necks. Prefer [deliberately shaped polygons](power-polygons.md) for routed power paths. Do not use a board-wide supply pour simply to connect all pads; broad ground reference pours and intentional local power or thermal regions remain appropriate.
 
 ## Inspection and acceptance
 Inspect filled copper and native unconnected results. For geometric observations use targeted kicad-scene queries and native objects; electrical conclusions require the appropriate independent evidence.

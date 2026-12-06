@@ -62,7 +62,13 @@ def test_complete_native_render_package(tmp_path,monkeypatch,multi):
     assert report["pcb_sha256"]==demo_render.sha256(project/"test.kicad_pcb")
     assert (export/"render"/"schematic.png").is_file()
     assert (export/"render"/"pcb-bottom-3d.png").is_file()
-    assert any("--mirror" in cmd and "B.Cu,B.Paste,B.SilkS,Edge.Cuts" in cmd for cmd in commands)
+    plots = [cmd for cmd in commands if cmd[1:4] == ["pcb", "export", "svg"]]
+    assert len(plots) == len(demo_render.PCB_VIEWS)
+    assert all("--mirror" not in cmd for cmd in plots)
+    assert any("B.Cu,B.Paste,B.SilkS,Edge.Cuts" in cmd for cmd in plots)
+    assert report["pcb_view_orientation"] == "top"
+    assert any(cmd[1:3] == ["pcb", "render"] and cmd[cmd.index("--side")+1] == "bottom"
+               for cmd in commands)
     assert demo_render.verify_renders(export,"test")==report
     (export/"render"/"pcb-top.png").unlink()
     with pytest.raises(RuntimeError,match="inventory"):
@@ -86,3 +92,14 @@ def test_reject_changed_project(tmp_path,monkeypatch):
     (project/"child.kicad_sch").write_text("(kicad_sch (version 20250101))")
     with pytest.raises(RuntimeError,match="stale rendered project"):
         demo_render.verify_renders(export,"test")
+
+
+def test_reject_wrong_layer_orientation(tmp_path, monkeypatch):
+    export, project, run, _ = fixture(tmp_path, monkeypatch)
+    demo_render.export_renders(export, "test", run, explicit_rasterizer="rsvg-convert")
+    path = export/"render"/"manifest.json"
+    report = json.loads(path.read_text())
+    report["pcb_view_orientation"] = "mirrored"
+    path.write_text(json.dumps(report))
+    with pytest.raises(RuntimeError, match="orientation"):
+        demo_render.verify_renders(export, "test")
