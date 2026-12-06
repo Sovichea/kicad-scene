@@ -7,6 +7,7 @@ value keeps the rule, source and condition that produced it.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import copy
 import fnmatch
 import json
 from pathlib import Path
@@ -14,6 +15,21 @@ from pathlib import Path
 from . import manufacturer
 
 SCHEMA = "kicad-scene-constraints/1"
+PROJECT_CONTEXT_SCHEMA = "kicad-scene-project-rule-context/1"
+
+
+def validate_project_context(context):
+    """Reject malformed portable project snapshots; never fall back silently."""
+    if (not isinstance(context, dict) or context.get("schema") != PROJECT_CONTEXT_SCHEMA
+            or not isinstance(context.get("project"), dict)
+            or not isinstance(context.get("board_rules"), dict)
+            or not isinstance(context.get("manufacturer"), dict)
+            or not isinstance(context.get("custom_rules"), list)
+            or not all(isinstance(rule, dict) and rule.get("origin") == "project"
+                       for rule in context["custom_rules"])
+            or not all(isinstance(context.get(key), list) and all(isinstance(item, str) for item in context[key])
+                       for key in ("warnings", "unsupported"))):
+        raise ValueError("invalid portable project rule context")
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,7 +61,7 @@ class Effective:
 class ConstraintResolver:
     def __init__(self, input_path=None, *, catalog: dict | None = None, profile: dict | None = None,
                  stackup: dict | None = None, overrides: dict | None = None,
-                 board_rules: dict | None = None):
+                 board_rules: dict | None = None, project_context: dict | None = None):
         self.input_path = Path(input_path) if input_path is not None else None
         self.catalog = catalog
         self.profile = profile
@@ -54,12 +70,39 @@ class ConstraintResolver:
         self.extra_rules = dict(board_rules or {})
         self.unsupported: list[str] = []
         self.warnings: list[str] = []
-        self.project_path = self._project_path()
-        self.project = self._load_project()
+        self.project_context = project_context
+        if project_context is not None:
+            validate_project_context(project_context)
+            if self.extra_rules != project_context["board_rules"]:
+                raise ValueError("portable project context does not match board setup")
+            # The immutable snapshot must be used even in a temporary directory
+            # where the original .kicad_pro and .kicad_dru are unavailable.
+            self.project_path = None
+            self.project = copy.deepcopy(project_context["project"])
+            self.warnings.extend(project_context["warnings"])
+            self.unsupported.extend(project_context["unsupported"])
+        else:
+            self.project_path = self._project_path()
+            self.project = self._load_project()
         self.classes, self.default_class = self._netclasses()
         self.board_rules = self._board_rules()
         self._condition_cache = {}
         self.rules = self._collect_rules()
+
+    def snapshot(self, manufacturer_selection: dict) -> dict:
+        """Capture the rule inputs, not flattened effective minima or live paths."""
+        board = self.project.get("board", {})
+        design = board.get("design_settings", {}) if isinstance(board, dict) else {}
+        return copy.deepcopy({
+            "schema": PROJECT_CONTEXT_SCHEMA,
+            "board_rules": self.extra_rules,
+            "project": {"board": {"design_settings": design},
+                        "net_settings": self.project.get("net_settings", {})},
+            "custom_rules": [rule for rule in self.rules if rule.get("origin") == "project"],
+            "warnings": self.warnings,
+            "unsupported": self.unsupported,
+            "manufacturer": manufacturer_selection,
+        })
 
     def _project_path(self):
         if self.input_path is None:
@@ -152,7 +195,9 @@ class ConstraintResolver:
     def _collect_rules(self):
         rules = []
         rules.extend(self._profile_rules())
-        if self.project_path is not None:
+        if self.project_context is not None:
+            rules.extend(copy.deepcopy(self.project_context["custom_rules"]))
+        elif self.project_path is not None:
             dru = self.project_path.with_suffix(".kicad_dru")
             if dru.is_file():
                 parsed, issues = manufacturer.parse_dru(dru, f"project:{dru.name}")

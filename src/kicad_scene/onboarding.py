@@ -115,6 +115,7 @@ def capabilities(commands, repo=None, probe_routing=False):
         routing = kernel_info(prefer="auto" if probe_routing else "python")
     except (ImportError, OSError, RuntimeError) as exc:
         routing = {"status": "unavailable", "reason": str(exc)}
+    routing["native_preparation"] = "route --prepare"
     routing["probe"] = "auto" if probe_routing else "python_only"
     routing["native_backend"] = "probed" if probe_routing else "not_probed"
     return {

@@ -47,6 +47,14 @@ def fingerprint(board: pcb_model.Board, resolver: constraints.ConstraintResolver
             net: list(resolver.netclass_for(net)) for net in board.nets
         },
     }
+    # Native setup rules alone omit the .kicad_pro board minima. Include
+    # them when distinct, while retaining existing JSON-only fingerprints.
+    if resolver.board_rules != board.rules:
+        payload["resolved_board_rules"] = resolver.board_rules
+    assertions = [(rule.get("name", ""), rule["assertion"]) for rule in resolver.rules
+                  if rule.get("assertion")]
+    if assertions:
+        payload["assertions"] = sorted(assertions)
     return sha256(
         json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
     ).hexdigest()
@@ -194,13 +202,34 @@ def resolver_context(input_path, *, manufacturer_name=None, profile_id=None,
     board_file, project_path = drc._resolve(source, board_path)
     board = pcb_model.load(board_file)
     catalog, profile, stackup, _selection = drc._manufacturer(
-        source, project_path, manufacturer_name, profile_id, stackup_id, dataset_path
+        source, project_path, manufacturer_name, profile_id, stackup_id, dataset_path,
+        project_context=board.project_context,
     )
     resolver = constraints.ConstraintResolver(
         project_path or source, catalog=catalog, profile=profile, stackup=stackup,
-        overrides=overrides or {}, board_rules=board.rules,
+        overrides=overrides or {}, board_rules=board.rules, project_context=board.project_context,
     )
     return board, resolver
+
+
+def snapshot_context(input_path, resolver, dataset_path=None):
+    """Preserve effective project inputs across temporary routing files."""
+    from . import drc, project_config
+
+    source = Path(input_path)
+    _, project_path = drc._resolve(source, None)
+    selection = (resolver.project_context["manufacturer"] if resolver.project_context is not None
+                 else project_config.manufacturer_selection(project_path or source))
+    chosen = {}
+    if resolver.profile:
+        chosen.update(name=resolver.catalog["manufacturer"], profile=resolver.profile["id"])
+    if resolver.stackup:
+        chosen["stackup"] = resolver.stackup["id"]
+    dataset = dataset_path or selection.get("dataset")
+    if dataset:
+        base = project_path.parent if project_path else source.parent
+        chosen["dataset"] = str((base / Path(dataset)).resolve())
+    return resolver.snapshot(chosen)
 
 
 def load_context(input_path, **kwargs) -> tuple[pcb_model.Board, dict]:

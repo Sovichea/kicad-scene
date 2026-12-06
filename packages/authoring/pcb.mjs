@@ -110,7 +110,12 @@ export class Board{
    }
    if((p.type==='thru_hole'||p.type==='np_thru_hole')!==Boolean(dia))throw Error('drill/type mismatch '+part.ref);
    if(p.type==='smd'&&ls.length!==1)throw Error('multilayer SMD pad unsupported');
-   pads.push({id:part.ref+':'+p.number+':'+i,part:part.ref,pin:p.number,at:center,net,shape:padShape(p,center,angle),drill_mm:dia,...(slot?{drill_slot:slot}:{}),plated:p.type==='thru_hole',layers:ls});
+   const margin=get(p.geometry_options||[],'solder_mask_margin')??get(object.geometry.attributes||[],'solder_mask_margin');
+   const mask=p.layers.filter(l=>l==='F.Mask'||l==='B.Mask');
+   if(p.layers.includes('*.Mask'))mask.push('F.Mask','B.Mask');
+   pads.push({id:part.ref+':'+p.number+':'+i,part:part.ref,pin:p.number,at:center,net,shape:padShape(p,center,angle),drill_mm:dia,...(slot?{drill_slot:slot}:{}),plated:p.type==='thru_hole',layers:ls,
+    ...(margin?{mask_margin_mm:finite(Number(margin[1]))}:{}),
+    ...(mask.length?{mask_layers:[...new Set(mask)]}:{}),pad_type:p.type});
   }
   const record={id:part.ref,origin:at,angle,fixed:!!fixed,sheet_instance:'/',envelope:env,footprint:object.id,value:part.value,reference_at:referenceAt?point(referenceAt):[at[0],round(envBounds[1]-.8)],pins:{...part.pins},footprint_native:object.native?.text||null,footprint_sha256:object.native?.sha256||null,footprint_source:object.native?.source||null,catalog_id:this.model.catalog_id};
   this.model.parts.push(record);this.model.pads.push(...pads);this.objects.set(part.ref,object);return this;

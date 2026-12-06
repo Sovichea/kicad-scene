@@ -192,6 +192,7 @@ class Pad:
     drill_offset: tuple[float, float] = (0.0, 0.0)
     drill_size_mm: tuple[float, float] = (0.0, 0.0)
     mask_margin: float | None = None
+    mask_layers: tuple[str, ...] | None = None
     zone_connect: int = -1
     thermal_gap: float | None = None
     thermal_bridge_width: float | None = None
@@ -330,6 +331,7 @@ class Board:
     thickness_mm: float = 0.0
     material: str = ""
     constraints_fingerprint: str | None = None
+    project_context: dict | None = None
 
     def copper_objects(self) -> list[CopperObject]:
         return [item for item in self.copper if item.geometry is not None]
@@ -565,15 +567,17 @@ def _pad_from_kicad(node, part, origin, angle, layers, nets, statuses, unsupport
             drill_geometry = slot_geometry(center, drill_size, -pad_angle)
         else:
             unsupported.append(f"pad {part}.{number}: unsupported drill geometry")
-    pad_layers = _copper_layers([str(value) for value in sexpr.values(node, "layers")], layers)
+    declared_layers = [str(value) for value in sexpr.values(node, "layers")]
+    pad_layers = _copper_layers(declared_layers, layers)
     if not pad_layers:
         return None
     if pad_type == "np_thru_hole" and not drill:
         unsupported.append(f"NPTH pad {part}.{number} has no drill")
     net = pcb._net_name(node, nets)
-    raw_mask = sexpr.floats(node, "solder_mask_margin")
-    mask_margin = _mm(raw_mask[0]) if raw_mask else None
     defaults = footprint_defaults or {}
+    mask_margin = _node_optional_mm(node, "solder_mask_margin", defaults.get("mask_margin"))
+    mask_layers = tuple(layer for layer in ("F.Mask", "B.Mask")
+                        if layer in declared_layers or "*.Mask" in declared_layers)
     zone_connect = _node_int(node, "zone_connect", defaults.get("zone_connect", -1))
     thermal_gap = _node_optional_mm(node, "thermal_gap", defaults.get("thermal_gap"))
     thermal_bridge = _node_optional_mm(
@@ -602,6 +606,7 @@ def _pad_from_kicad(node, part, origin, angle, layers, nets, statuses, unsupport
         drill_offset=offset,
         drill_size_mm=drill_size,
         mask_margin=mask_margin,
+        mask_layers=mask_layers,
         zone_connect=zone_connect,
         thermal_gap=thermal_gap,
         thermal_bridge_width=thermal_bridge,
@@ -628,6 +633,12 @@ def _from_pcb_geometry(data: dict, path: Path) -> Board:
         statuses = []
         if shape_status != "exact":
             statuses.append(f"pad {entry.get('id', index)}: {shape_status}")
+        pad_type = entry.get("pad_type", "thru_hole" if entry.get("plated") else "smd" if drill == 0 else "np_thru_hole")
+        if pad_type not in ("smd", "thru_hole", "np_thru_hole", "connect"):
+            raise ValueError(f"unsupported pad type: {pad_type}")
+        mask_layers = entry.get("mask_layers")
+        if mask_layers is not None and (not isinstance(mask_layers, list) or not set(mask_layers) <= {"F.Mask", "B.Mask"}):
+            raise ValueError("invalid pad mask layers")
         pads.append(Pad(
             id=str(entry.get("id", f"pad{index}")),
             part=str(entry.get("part", "")),
@@ -640,11 +651,16 @@ def _from_pcb_geometry(data: dict, path: Path) -> Board:
             drill_geometry=drill_geometry,
             drill_size_mm=drill_size,
             plated=bool(entry.get("plated", False)),
-            pad_type="thru_hole" if entry.get("plated") else "smd" if drill == 0 else "np_thru_hole",
-            shape=str(entry.get("shape", {}).get("kind", "")),
-            angle=0.0,
-            size=_shape_size(entry.get("shape", {})),
-            status=shape_status,
+            pad_type=pad_type,
+            shape=str(entry.get("pad_shape", entry.get("shape", {}).get("kind", ""))),
+            angle=float(entry.get("angle_deg", 0.0)),
+            size=tuple(_mm(v) for v in entry.get("size_mm", _shape_size(entry.get("shape", {})))),
+            status=entry.get("geometry_status", shape_status) if shape_status == "exact" else shape_status,
+            mask_margin=_mm(entry["mask_margin_mm"]) if entry.get("mask_margin_mm") is not None else None,
+            mask_layers=tuple(mask_layers) if mask_layers is not None else None,
+            pinfunction=str(entry.get("pinfunction", "")),
+            pintype=str(entry.get("pintype", "")),
+            drill_offset=tuple(entry.get("drill_offset_mm", (0.0, 0.0))),
             zone_connect=_int(entry.get("zone_connect"), -1),
             thermal_gap=_mm(entry["thermal_gap"]) if entry.get("thermal_gap") is not None else None,
             thermal_bridge_width=(
@@ -752,6 +768,10 @@ def _from_pcb_geometry(data: dict, path: Path) -> Board:
         record.setdefault("reference", record.get("id", ""))
         record.setdefault("library", record.get("footprint", ""))
         parts.append(record)
+    context = data.get("project_context")
+    if context is not None:
+        from .constraints import validate_project_context
+        validate_project_context(context)
     return Board(
         path=path,
         schema="pcb-geometry/1",
@@ -770,7 +790,10 @@ def _from_pcb_geometry(data: dict, path: Path) -> Board:
         holes=holes,
         net_ties=[],
         approximations=[outline_status] if outline_status != "exact" else [],
-        rules=dict(data.get("rules", {})) if isinstance(data.get("rules", {}), dict) else {},
+        # The search aliases are not native project rules. Keep the original
+        # board setup distinct when checking an imported routing candidate.
+        rules=dict(context["board_rules"] if context is not None else data.get("rules", {})),
+        project_context=context,
         stackup=list(data.get("stackup", [])) if isinstance(data.get("stackup", []), list) else [],
         thickness_mm=_mm(data.get("thickness_mm", 0.0)),
         material=str(data.get("material", "")),
@@ -834,6 +857,7 @@ def _from_kicad(tree: list, path: Path) -> Board:
                     "thermal_gap": _node_optional_mm(node, "thermal_gap"),
                     "thermal_bridge_width": _node_optional_mm(node, "thermal_bridge_width"),
                     "clearance": _node_optional_mm(node, "clearance"),
+                    "mask_margin": _node_optional_mm(node, "solder_mask_margin"),
                 }
                 groups = []
                 tie_node = sexpr.child(node, "net_tie_pad_groups")

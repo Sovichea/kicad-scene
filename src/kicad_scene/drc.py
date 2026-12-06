@@ -182,8 +182,9 @@ def _resolve(input_path, board_path):
     return Path(board_path), project_path
 
 
-def _manufacturer(input_path, project_path, name, profile_id, stackup_id, dataset_path):
-    selection = project_config.manufacturer_selection(project_path or input_path)
+def _manufacturer(input_path, project_path, name, profile_id, stackup_id, dataset_path, *, project_context=None):
+    selection = (project_context["manufacturer"] if project_context is not None
+                 else project_config.manufacturer_selection(project_path or input_path))
     name = name or selection.get("name")
     profile_id = profile_id or selection.get("profile")
     stackup_id = stackup_id or selection.get("stackup")
@@ -761,14 +762,24 @@ def _mask_margin(board, pad) -> float:
     return float(value) if isinstance(value, (int, float)) else 0.0
 
 
+def _mask_sides(pad):
+    # Legacy authoring records did not carry mask layers. Infer outer pad
+    # apertures only for those records, not for native/explicitly masked pads.
+    if pad.mask_layers is not None:
+        return {layer.replace(".Mask", ".Cu") for layer in pad.mask_layers}
+    return set(pad.layers) & {"F.Cu", "B.Cu"}
+
+
 def _check_mask(board, resolver, builder):
     bridge = resolver.minimum("mask_bridge")
     to_copper = resolver.minimum("mask_to_copper")
     if bridge is None and to_copper is None:
         return
     builder.check("mask")
-    pads = [pad for pad in board.pads if pad.geometry is not None and pad.pad_type != "np_thru_hole"]
+    pads = [pad for pad in board.pads if pad.geometry is not None and pad.pad_type != "np_thru_hole"
+            and _mask_sides(pad)]
     openings = {pad.id: pad.geometry.buffer(_mask_margin(board, pad)) for pad in pads}
+    pads = [pad for pad in pads if not openings[pad.id].is_empty]
     if bridge is not None and len(pads) > 1:
         tree = STRtree([openings[pad.id] for pad in pads])
         for index, pad in enumerate(pads):
@@ -777,7 +788,7 @@ def _check_mask(board, resolver, builder):
                 if other_index <= index:
                     continue
                 other = pads[other_index]
-                if not (set(pad.layers) & set(other.layers)):
+                if not (_mask_sides(pad) & _mask_sides(other)):
                     continue
                 if pad.net is not None and pad.net == other.net:
                     continue
@@ -798,7 +809,7 @@ def _check_mask(board, resolver, builder):
             return
         for pad in pads:
             opening = openings[pad.id]
-            sides = {layer for layer in pad.layers if layer in ("F.Cu", "B.Cu")}
+            sides = _mask_sides(pad)
             for index in tree.query(opening.buffer(to_copper.value), predicate="intersects"):
                 item = copper[int(index)]
                 if item.id == pad.id or item.net == pad.net:
@@ -865,11 +876,12 @@ def check(input_path, *, board_path=None, manufacturer_name=None, profile_id=Non
     board_file, project_path = _resolve(input_path, board_path)
     board = pcb_model.load(board_file)
     catalog, profile, stackup, selection = _manufacturer(
-        Path(input_path), project_path, manufacturer_name, profile_id, stackup_id, dataset_path
+        Path(input_path), project_path, manufacturer_name, profile_id, stackup_id, dataset_path,
+        project_context=board.project_context,
     )
     resolver = constraints.ConstraintResolver(
         project_path or input_path, catalog=catalog, profile=profile, stackup=stackup,
-        overrides=overrides or {}, board_rules=board.rules,
+        overrides=overrides or {}, board_rules=board.rules, project_context=board.project_context,
     )
     fill_report = None
     if refill_zones:
@@ -891,6 +903,7 @@ def check(input_path, *, board_path=None, manufacturer_name=None, profile_id=Non
     builder.unsupported.update(board.unsupported)
     builder.unsupported.update(connectivity.unsupported)
     builder.unsupported.update(resolver.unsupported)
+    builder.unsupported.update(resolver.warnings)
     constraints_freshness = None
     if board.constraints_fingerprint:
         from . import constraint_bundle

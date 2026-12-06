@@ -4,6 +4,8 @@
 
 ### Added
 
+- Read-only `route --prepare` for supported native PCB/project geometry and portable project-rule context.
+
 - Standalone `scene-erc-v2` schematic connectivity and ERC: buses, aliases,
   hierarchical and repeated sheets, multi-unit and stacked pins, jumper
   semantics, power symbols, no-connects, configurable pin matrix, project
@@ -17,6 +19,9 @@
   model trials remain deferred.
 
 ### Fixed
+
+- Preserve effective project rules and pad mask metadata in independent routing verification.
+- Keep same-net zone fills within their own outlines and preserve shared-net connectivity during island filtering. Minimum-width operations cannot expand the legal fill region.
 
 - Schematic pin transforms now match KiCad's rotation-then-mirror matrix for
   every orientation, including mirrored rotated symbols.

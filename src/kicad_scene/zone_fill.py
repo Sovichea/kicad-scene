@@ -19,7 +19,7 @@ from shapely.strtree import STRtree
 from . import constraints, pcb_model, zone_contours
 
 SCHEMA = "kicad-scene-zone-fill/2"
-ALGORITHM = "thermal-priority-width/3"
+ALGORITHM = "thermal-priority-width/4"
 TOL = 1e-6
 GUARD = 1e-3
 
@@ -289,7 +289,7 @@ def _connect_solid(fill_geometry, pad):
     return fill_geometry
 
 
-def _island_filter(board, zone, layer, geometry, report):
+def _island_filter(board, zone, layer, geometry, report, connected_zones=None):
     polygons = _polygons(geometry)
     if not polygons:
         return geometry
@@ -298,9 +298,10 @@ def _island_filter(board, zone, layer, geometry, report):
         item.geometry for item in board.copper_objects()
         if item.kind != "zone" and layer in item.layers and item.net == zone.net
     ])
+    anchors = _union([same_net, connected_zones])
     kept = []
     for polygon in polygons:
-        connected = same_net is not None and polygon.buffer(TOL).intersects(same_net)
+        connected = anchors is not None and polygon.buffer(TOL).intersects(anchors)
         if mode == 1:
             kept.append(polygon)
         elif mode == 2:
@@ -318,13 +319,16 @@ def _island_filter(board, zone, layer, geometry, report):
             report.notes.append(
                 f"zone {zone.name or zone.id} removed an unconnected island on {layer}"
             )
-    return _union(kept)
+    result = _union(kept)
+    return result if result is not None else GeometryCollection()
 
 
 def _apply_minimum_width(geometry, width, report, zone, layer):
     if width <= TOL:
         return geometry
-    opened = geometry.buffer(-width / 2, join_style=1).buffer(width / 2, join_style=1)
+    # Morphological opening is anti-extensive in exact arithmetic. GEOS
+    # approximates curved offsets, so enforce that property explicitly.
+    opened = geometry.buffer(-width / 2, join_style=1).buffer(width / 2, join_style=1).intersection(geometry)
     if opened.is_empty:
         report.findings.append(FillFinding(
             "ZONE-MIN-WIDTH", "error",
@@ -458,6 +462,7 @@ def fill(board: pcb_model.Board, resolver: constraints.ConstraintResolver, *,
             for zone in ordered
         )
         higher = []
+        shared_nets = {zone.net for zone in ordered if sum(other.net == zone.net for other in ordered) > 1}
         for zone in ordered:
             if zone.outline is None:
                 report.unsupported.append(f"zone {zone.name or zone.id} has no valid outline")
@@ -485,9 +490,8 @@ def fill(board: pcb_model.Board, resolver: constraints.ConstraintResolver, *,
                 ))
             obstacle_union = _union(obstacles)
             filled = region.difference(obstacle_union) if obstacle_union is not None else region
-            same_net_higher = [geometry for net, geometry in higher if net == zone.net]
-            if same_net_higher:
-                filled = _union([filled, *same_net_higher])
+            # Same-net zones may physically touch, but each zone owns only
+            # its own copper. Never copy another zone into this outline.
             pads = [
                 pad for pad in board.pads
                 if pad.geometry is not None and pad.net == zone.net and layer in pad.layers
@@ -556,7 +560,7 @@ def fill(board: pcb_model.Board, resolver: constraints.ConstraintResolver, *,
                             zone=zone.name or zone.id, layer=layer,
                         ))
                         filled = before
-            if remove_islands:
+            if remove_islands and zone.net not in shared_nets:
                 before = filled
                 filled = _island_filter(board, zone, layer, filled, report)
                 if _structure_changed(before, filled, connected_pads):
@@ -575,8 +579,25 @@ def fill(board: pcb_model.Board, resolver: constraints.ConstraintResolver, *,
                             zone=zone.name or zone.id, layer=layer,
                         ))
                         filled = before
+            filled = filled.intersection(region)
             report.fills.setdefault(zone.id, {})[layer] = filled
             higher.append((zone.net, filled))
+        # Resolve shared-net islands after all outlines have been filled. A
+        # component may reach a real pad/track/via through a later zone, but
+        # only its own clipped copper is stored in each zone. Different-net
+        # priority remains conservative: discarded higher-priority copper is
+        # not reclaimed by lower-priority zones in this pass.
+        if remove_islands:
+            for net in sorted(shared_nets, key=str):
+                members = [z for z in ordered if z.net == net and layer in report.fills.get(z.id, {})]
+                anchors = _union([item.geometry for item in board.copper_objects()
+                                  if item.kind != "zone" and layer in item.layers and item.net == net])
+                combined = _union([anchors, *(report.fills[z.id][layer] for z in members)])
+                connected = _union([p for p in _polygons(combined)
+                                    if anchors is not None and p.buffer(TOL).intersects(anchors)])
+                for zone in members:
+                    report.fills[zone.id][layer] = _island_filter(
+                        board, zone, layer, report.fills[zone.id][layer], report, connected)
     verify(board, report, resolver)
     return report
 

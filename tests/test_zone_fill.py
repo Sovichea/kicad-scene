@@ -319,3 +319,52 @@ def test_zone_fill_removes_islands_without_same_net_copper(tmp_path):
     assert len(polygons) == 1
     same = next(pad for pad in board.pads if pad.net == "A")
     assert fill.intersects(same.geometry)
+
+
+def test_same_net_disjoint_zones_stay_in_their_own_outlines(tmp_path):
+    data = board_data(tracks=[], vias=[])
+    data["regions"] = [
+        {"id": "high", "net": "A", "layer": "F.Cu", "priority": 1,
+         "shape": {"kind": "rect", "bounds": [0.5, 0.5, 4, 4]}, "min_thickness": 0.2},
+        {"id": "low", "net": "A", "layer": "F.Cu",
+         "shape": {"kind": "rect", "bounds": [8, 0.5, 12, 4]}, "min_thickness": 0.2},
+    ]
+    path = tmp_path / "disjoint.json"
+    path.write_text(json.dumps(data))
+    board = pcb_model.load(path)
+    report = zone_fill.fill(board, resolver_for(path, board))
+    assert report.status == "complete", report.to_dict()
+    for zone in board.zones:
+        fill = report.fills[zone.id]["F.Cu"]
+        assert fill.area > 0
+        assert zone.outline.buffer(1e-8).covers(fill)
+    assert not report.fills["high"]["F.Cu"].intersects(report.fills["low"]["F.Cu"])
+
+
+def test_same_net_zone_can_reach_pad_through_later_zone(tmp_path):
+    data = board_data(tracks=[], vias=[])
+    data["regions"] = [
+        {"id": "high", "net": "A", "layer": "F.Cu", "priority": 1,
+         "shape": {"kind": "rect", "bounds": [3, 1, 6, 3]}, "min_thickness": 0.2},
+        {"id": "low", "net": "A", "layer": "F.Cu",
+         "shape": {"kind": "rect", "bounds": [1, 1, 4, 3]}, "min_thickness": 0.2},
+    ]
+    path = tmp_path / "shared.json"
+    path.write_text(json.dumps(data))
+    board = pcb_model.load(path)
+    report = zone_fill.fill(board, resolver_for(path, board))
+    assert report.status == "complete", report.to_dict()
+    assert report.fills["high"]["F.Cu"].area > 5
+    for zone in board.zones:
+        assert zone.outline.buffer(1e-8).covers(report.fills[zone.id]["F.Cu"])
+
+
+def test_minimum_width_never_expands_legal_polygon(tmp_path):
+    from shapely.geometry import Polygon
+    from types import SimpleNamespace
+    legal = Polygon([(0, 0), (5, 0), (5, 3), (2, 1), (0, 3)])
+    report = zone_fill.FillReport()
+    result = zone_fill._apply_minimum_width(legal, 0.25, report,
+                                             SimpleNamespace(name="test", id="test"), "F.Cu")
+    assert legal.buffer(1e-8).covers(result)
+    assert result.area > 0

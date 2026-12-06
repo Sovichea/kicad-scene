@@ -50,3 +50,17 @@ test('plated oval drill keeps both dimensions and global angle',()=>{
  assert.equal(c.model.pads[0].net,null);assert.equal(c.model.pads[0].plated,false);
  fp.geometry.pads[0].drill=['oval',1,0];assert.throws(()=>build().place(part,fp,[5,5]));
 });
+
+test('mask aperture layers and pad-local margin survive authoring',()=>{
+ const fp=structuredClone(object);
+ fp.geometry.attributes=[['solder_mask_margin',0.04]];
+ fp.geometry.pads[0].layers=['F.Cu','F.Mask'];
+ fp.geometry.pads[0].geometry_options=[['solder_mask_margin',0.08]];
+ const b=build();b.place(part,fp,[5,5]);
+ assert.equal(b.model.pads[0].mask_margin_mm,0.08);
+ assert.deepEqual(b.model.pads[0].mask_layers,['F.Mask']);
+ assert.equal(b.model.pads[0].pad_type,'smd');
+ delete fp.geometry.pads[0].geometry_options;
+ const c=build();c.place(part,fp,[5,5]);
+ assert.equal(c.model.pads[0].mask_margin_mm,0.04);
+});

@@ -54,6 +54,33 @@ board. Stale board, bundle or intent fingerprints are rejected. Conditional
 rules that cannot be represented by a compact search value use a conservative
 effective value and remain subject to authoritative DRC acceptance.
 
+## Prepare an existing native board
+
+```sh
+kicad-scene route project.kicad_pro --prepare -o placement.json \
+  --manufacturer jlcpcb --profile YOUR_PROFILE --stackup YOUR_STACKUP
+kicad-scene route placement.json --audit --audit-review -o placement-audit.json
+```
+
+Preparation is read-only and requires a new output path. It preserves board-space
+pad/courtyard geometry, component poses and locks, pad mask apertures and margins,
+straight tracks, full-stack vias, and project/manufacturer rule inputs. The
+`project_context` snapshot keeps independent DRC consistent in temporary
+checkpoint directories. Do not edit that context to weaken a requirement;
+regenerate the snapshot after changing the native project, rules or dataset.
+External manufacturer datasets must remain accessible at the recorded path.
+Previously recorded fingerprints may be stale after upgrading the resolver.
+
+Preparation is a routing adapter, not a native-project exporter. It does not
+preserve silkscreen or 3D graphics in the routing representation. It rejects
+unsupported native features (including offset drills, arc tracks, blind/buried
+vias, net ties, copper graphics, footprint-local zones, partial keepouts,
+invalid/multipart courtyards and pre-existing zone fills). Zone outlines are
+provisional until actual fill and verification. Mask-specific constraints are
+checked by authoritative DRC; candidate search may still propose a route that
+fails those checks. Native interoperability verification remains separate.
+
+
 ## Board intent
 
 ```json

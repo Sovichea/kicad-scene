@@ -653,11 +653,12 @@ def cmd_export_native(args) -> int:
 
     board = pcb_model.load(args.input)
     catalog, profile, stackup, _selection = drc_mod._manufacturer(
-        Path(args.input), None, args.manufacturer, args.profile, args.stackup, args.dataset
+        Path(args.input), None, args.manufacturer, args.profile, args.stackup, args.dataset,
+        project_context=board.project_context,
     )
     resolver = constraints.ConstraintResolver(
         args.input, catalog=catalog, profile=profile, stackup=stackup,
-        board_rules=board.rules,
+        board_rules=board.rules, project_context=board.project_context,
     )
     if args.fill:
         report = zone_fill.fill(board, resolver)
@@ -784,8 +785,29 @@ def cmd_route(args) -> int:
         if len({p.resolve() for p in targets}) != len(targets) or any(p.exists() for p in targets):
             print("route checkpoint requires distinct, new output/report/review paths", file=sys.stderr)
             return 2
+    if args.prepare:
+        if (args.intent or args.audit or args.checkpoint or args.audit_review or args.fill
+                or args.no_verify or args.allow_partial or args.report
+                or output.suffix.lower() != ".json" or output.exists()):
+            print("route --prepare requires a native input and a new JSON output; no routing or audit flags", file=sys.stderr)
+            return 2
+        try:
+            from .routing.native_input import prepare_native
+            raw = prepare_native(source, manufacturer_name=args.manufacturer, profile_id=args.profile,
+                                 stackup_id=args.stackup, dataset_path=args.dataset)
+            output.parent.mkdir(parents=True, exist_ok=True)
+            with output.open("x", encoding="utf-8") as stream:
+                stream.write(json.dumps(raw, indent=2, allow_nan=False) + "\n")
+        except (ValueError, OSError, json.JSONDecodeError) as error:
+            print(f"route --prepare: {error}", file=sys.stderr)
+            return 2
+        print(json.dumps({"status": "prepared", "output": str(output), "digest": digest(raw),
+                          "constraints_fingerprint": raw["constraints_fingerprint"],
+                          "parts": len(raw["parts"]), "pads": len(raw["pads"]),
+                          "limitations": raw["native_source"]["limitations"]}, indent=1))
+        return 0
     if source.suffix.lower() != ".json":
-        print("route currently requires a pcb-geometry/1 JSON input", file=sys.stderr)
+        print("route requires pcb-geometry/1 JSON; use route --prepare for native PCB/project input", file=sys.stderr)
         return 2
     if args.audit:
         from .routing import audit
@@ -832,13 +854,15 @@ def cmd_route(args) -> int:
     try:
         raw = json.loads(source.read_text(encoding="utf-8"))
         intent = json.loads(intent_path.read_text(encoding="utf-8"))
-        _board, bundle = constraint_bundle.load_context(
+        _board, resolver = constraint_bundle.resolver_context(
             source,
             manufacturer_name=args.manufacturer,
             profile_id=args.profile,
             stackup_id=args.stackup,
             dataset_path=args.dataset,
         )
+        context = constraint_bundle.snapshot_context(source, resolver, args.dataset)
+        bundle = constraint_bundle.build(_board, resolver)
         if args.checkpoint:
             from .routing.constraints import validate as validate_routing_constraints
             validate_routing_constraints(raw, bundle)
@@ -847,6 +871,9 @@ def cmd_route(args) -> int:
             if intent.get("baseline_digest") != digest(raw):
                 raise ValueError("checkpoint requires the exact current input baseline_digest")
         constrained = apply(raw, bundle)
+        constrained["project_context"] = context
+        # The dataset path was resolved relative to the original project.
+        args.dataset = context["manufacturer"].get("dataset")
         if intent.get("baseline_digest") in (None, digest(raw)):
             intent["baseline_digest"] = digest(constrained)
         kernel = load_kernel(args.kernel, prefer=args.kernel_backend)
@@ -949,7 +976,7 @@ def cmd_route(args) -> int:
     elif not args.no_verify:
         try:
             verification = verify_candidate(
-                candidate, raw,
+                candidate, constrained,
                 manufacturer=args.manufacturer, profile=args.profile,
                 stackup=args.stackup, dataset=args.dataset,
             )
@@ -1029,11 +1056,12 @@ def cmd_fill(args) -> int:
         output = board_file.with_name(board_file.stem + "-filled" + board_file.suffix)
     board = pcb_model.load(board_file)
     catalog, profile, stackup, selection = drc_mod._manufacturer(
-        source, project_path, args.manufacturer, args.profile, args.stackup, args.dataset
+        source, project_path, args.manufacturer, args.profile, args.stackup, args.dataset,
+        project_context=board.project_context,
     )
     resolver = constraints.ConstraintResolver(
         project_path or source, catalog=catalog, profile=profile, stackup=stackup,
-        overrides={}, board_rules=board.rules,
+        overrides={}, board_rules=board.rules, project_context=board.project_context,
     )
     report = zone_fill.fill(board, resolver)
     zone_fill.compare(board, report)
@@ -1491,7 +1519,9 @@ def build_parser() -> argparse.ArgumentParser:
     constraints.set_defaults(func=cmd_constraints)
 
     route = sub.add_parser("route", help="evaluate bounded board or branch routing")
-    route.add_argument("input", help="pcb-geometry/1 JSON board")
+    route.add_argument("input", help="pcb-geometry/1 JSON board, or native PCB/project with --prepare")
+    route.add_argument("--prepare", action="store_true",
+                       help="prepare a read-only, constraint-bound routing snapshot from native KiCad")
     route.add_argument("--intent", help="routing intent JSON; not used with --audit")
     route.add_argument("--audit", action="store_true",
                        help="write the independent routing geometry audit")
