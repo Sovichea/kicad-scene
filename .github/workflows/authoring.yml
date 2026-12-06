@@ -43,8 +43,8 @@ jobs:
           kicad-scene lint outputs/sensor-filter/sensor-filter.kicad_sch
           kicad-scene zoom outputs/sensor-filter/sensor-filter.kicad_sch --near R1 --radius 12
           kicad-scene nearest outputs/sensor-filter/sensor-filter.kicad_sch --ref R1 --limit 5
-          kicad-scene build demo/uno-compatible/uno-compatible.kicad_sch -o outputs/uno-review || test -f outputs/uno-review/scene.json
-          kicad-scene lint demo/uno-compatible/uno-compatible.kicad_sch
+          kicad-scene build demo/uno-compatible/preview/uno-compatible.kicad_sch -o outputs/uno-review || test -f outputs/uno-review/scene.json
+          kicad-scene lint demo/uno-compatible/preview/uno-compatible.kicad_sch
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -54,6 +54,6 @@ jobs:
             outputs/sensor-review
             outputs/uno-review
             outputs/uno-compatible
-            demo/uno-compatible/render
-            demo/uno-compatible/composition-report.json
+            demo/uno-compatible/preview/render
+            demo/uno-compatible/preview/composition-report.json
           if-no-files-found: warn

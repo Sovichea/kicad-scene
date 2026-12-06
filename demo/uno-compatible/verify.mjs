@@ -26,7 +26,7 @@ for(const [name,prefix] of [['removedWire','(wire '],['removedNoConnect','(no_co
 }
 out.files['composition-report.json']=JSON.stringify(out.report,null,2)+'\n';
 for(const [n,d] of Object.entries(out.files)){
- const f=new URL(n,import.meta.url);
+ const f=new URL(n.startsWith('input/') ? n : 'preview/'+n,import.meta.url);
  if(process.argv.includes('--write')){
   if(n.startsWith('input/')&&fs.existsSync(f)&&sameText(fs.readFileSync(f,'utf8'),d))continue;
   fs.mkdirSync(new URL('./',f),{recursive:true});fs.writeFileSync(f,d);
