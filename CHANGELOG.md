@@ -39,6 +39,11 @@
 
 ### Changed
 
+- Publish the Uno Rev3e routed preview and add a one-command replay build that
+  reconstructs the placement parent, fills the zones and writes the viewer;
+  generated KiCad projects remain under ignored `outputs/`.
+- Focus the root README on users with viewer and PDN screenshots, move
+  developer records under `docs/`, and document the provisional skill coverage.
 - Engineering skill installation guidance now uses the toolchain manager, and
   the KiCad library skills require stock symbol/footprint reuse before custom
   objects, visible pin names and numbers on custom ICs, a 100 mil symbol grid,

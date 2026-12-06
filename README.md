@@ -1,12 +1,20 @@
 # kicad-scene
 
-**Agent-native PCB engineering framework for schematic authoring, routing-aware placement, constraint-driven routing, standalone verification and editable KiCad project generation.**
+**Agent-native PCB engineering for KiCad.** Review native projects, route
+bounded connections, solve DC power distribution, and open a single-file
+review viewer.
 
-Use deterministic geometry and independent checks to design or review
-KiCad projects. The Python CLI works without KiCad; the authoring API and
-renderer use Node.js. Existing project review is read-only.
+[![CI](https://github.com/Sovichea/kicad-scene/actions/workflows/ci.yml/badge.svg)](https://github.com/Sovichea/kicad-scene/actions/workflows/ci.yml)
+[![Python 3.10-3.13](https://img.shields.io/badge/python-3.10--3.13-blue)](https://www.python.org/)
+[![License MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-[Quick start](#quick-start) · [Demos](#demo-gallery) · [Engineering skills](#engineering-agent-skills) · [Command cookbook](#command-cookbook) · [Library catalog](https://sovichea.github.io/kicad-scene-library/)
+kicad-scene combines a deterministic Python geometry and verification engine
+with a JavaScript authoring API. It reads existing KiCad projects without
+changing them, generates editable native projects from reviewed source, and
+keeps engineering intent separate from geometry and solver results. KiCad is
+optional for review and standalone checks; the authoring renderer uses Node.js.
+
+<img src="docs/images/viewer-pdn.png" alt="kicad-scene single-file project viewer with DC PDN heatmap" width="100%">
 
 ## Quick start
 
@@ -18,190 +26,178 @@ kicad-scene --help
 kicad-scene capabilities
 ```
 
-Python 3.10–3.13 and Node.js 22 are the development targets.
-[Installation and first review](docs/QUICKSTART.md) explains environment
-setup and the optional native KiCad CLI.
+Python 3.10 to 3.13 and Node.js 22 are the development targets. See
+[installation and first review](docs/QUICKSTART.md) for environment setup and
+the optional native KiCad CLI.
 
 Inspect an existing project without changing it:
 
 ```sh
-kicad-scene build path/to/project.kicad_pro -o outputs/review
+kicad-scene viewer path/to/project
 kicad-scene erc path/to/project.kicad_pro --strict
 kicad-scene parity path/to/project.kicad_pro --strict
 kicad-scene drc path/to/project.kicad_pro --strict
 ```
 
+## What it does
+
+| Area | Commands |
+| --- | --- |
+| Native review | `build`, `lint`, `zoom`, `map`, `nearest`, `distance` |
+| Candidate evaluation | `space`, `probe`, `suggest`, `review` |
+| Electrical checks | `erc`, `netlist`, `parity`, `drc` |
+| Placement and routing | `route`, `placement-optimize`, `group-audit`, `pair-audit` |
+| DC power integrity | `pdn validate`, `pdn solve`, `pdn status` |
+| Review viewer | `viewer` |
+| Delivery | `fill`, `export-native`, `verify` |
+
 ## Demo gallery
 
-The previews come from the linked native KiCad projects. The verified export
-packages include PNG copper plots and underside views alongside verification reports.
+The previews below are generated from the committed demo sources. Each demo
+README records the exact build command, native checks and remaining
+limitations. A preview is evidence, not manufacturing or electrical approval.
 
-| Demo | PCB outline | Native PCB preview | Package |
+| Demo | Board | Preview | Links |
 | --- | --- | --- | --- |
 | [Sensor filter](demo/sensor-filter/README.md) | 40 × 24 mm | <img src="demo/sensor-filter/export/render/pcb-top-3d.png" alt="Sensor filter PCB, top 3D view" width="220"> | [Export](demo/sensor-filter/export/) · [Schematic](demo/sensor-filter/export/render/schematic.png) |
 | [Buck converter](demo/buck-converter/README.md) | 50 × 30 mm | <img src="demo/buck-converter/export/render/pcb-top-3d.png" alt="Buck converter PCB, top 3D view" width="220"> | [Export](demo/buck-converter/export/) · [Schematic](demo/buck-converter/export/render/schematic.png) |
 | [Compact radio](demo/compact-radio/README.md) | 21.4 × 53 mm | <img src="demo/compact-radio/export/render/pcb-top-3d.png" alt="Compact radio PCB, top 3D view" width="220"> | [Export](demo/compact-radio/export/) · [Schematic](demo/compact-radio/export/render/schematic.png) |
-| [Uno-inspired controller](demo/uno-compatible/README.md) | 68.58 × 53.34 mm diagnostic placement | <img src="demo/uno-compatible/export/render/pcb-top-3d.png" alt="Uno-compatible diagnostic placement, top 3D view" width="220"> | [Unrouted diagnostic placement](demo/uno-compatible/export/) |
-Circular courtyards and plated/non-plated oval slots are represented in the authoring and routing contracts; native footprint definitions preserve their geometry. The original BRD4270B native demonstration and research experiments have
-been retired from the active tree. Historical results remain in
-[Git history](https://github.com/Sovichea/kicad-scene/tree/763074c41009474c68cbe4b74331b8c760f1caef).
+| [Uno-compatible routed candidate](demo/uno-compatible/README.md) | 68.58 × 53.34 mm | <img src="demo/uno-compatible/export/render/pcb-top.png" alt="Uno-compatible routed candidate, top copper view" width="220"> | [Preview](demo/uno-compatible/export/) · [Schematic preview](demo/uno-compatible/preview/preview.html) |
 
-### Generate and check a demo
+The Uno preview uses the official Arduino UNO Rev3e outline and the reviewed
+octilinear copper replay. It is a diagnostic candidate, not an Arduino shield
+compatibility claim. The earlier 100 × 78 mm proposal is historical.
+
+## Project viewer
+
+```sh
+kicad-scene viewer path/to/project
+```
+
+The viewer writes a single self-contained `<stem>.review.html` beside the
+project and opens it in your browser. It works offline and has no frontend
+build step. Sections cover specification, components, schematic, placement,
+routing, DC PDN, 3D and verification.
+
+The viewer refreshes automatically when the PCB, PDN intent, PDN results or
+render artifacts are newer than the review. Use `--no-refresh` to open an
+existing review unchanged. Stale or failed PDN results are marked as
+outdated and are never presented as valid heatmaps.
+
+See [project viewer](docs/PROJECT-VIEWER.md) for generation, refresh and
+artifact discovery details.
+
+## DC power integrity
+
+```sh
+kicad-scene pdn validate path/to/project
+kicad-scene pdn solve path/to/project
+kicad-scene pdn status path/to/project
+```
+
+Intent lives in `simulation/pdn/intent.json`; results live in
+`simulation/pdn/results/<scenario>/`. The DC solver uses actual filled copper,
+explicit supply and ground return paths, via and through-hole barrel
+resistances, mesh convergence checks and freshness fingerprints. The viewer
+discovers current and voltage heatmaps automatically.
+
+<img src="docs/images/pdn.png" alt="DC PDN stage with voltage drop heatmap, scenario, layer and net controls" width="100%">
+
+The Uno-compatible demonstration uses provisional load budgets:
+
+| Scenario | Worst load | Coarse drop | Fine drop | Total loss | Status |
+| --- | --- | ---: | ---: | ---: | --- |
+| `usb-powered` | `header3v3` | 9.794 mV | 9.052 mV | 0.794 mW | qualified |
+| `dc-powered` | `header3v3` | 19.447 mV | 17.978 mV | 3.726 mW | qualified |
+
+Both scenarios met the 2 mV mesh convergence tolerance and their defined
+provisional budgets. The currents are engineering estimates, not measurements.
+A qualified result means the defined DC model met its convergence and budget
+checks. It is not electrical qualification, a DRC waiver or a manufacturing
+release. See [PDN analysis](docs/PDN.md) for the schemas, solver and limits,
+and the [Uno demonstration](demo/uno-compatible/simulation/pdn/README.md) for
+the exact intent, results and open checks.
+
+## Reproduce a demo
 
 ```sh
 python tools/build_demo.py sensor-filter --output outputs/sensor-filter
 python tools/build_demo.py buck-converter --output outputs/buck
-python tools/build_demo.py uno-compatible --output outputs/uno
+python tools/build_demo.py compact-radio --output outputs/radio
+python demo/uno-compatible/source/build-routed-preview.py --output outputs/uno-routed --publish
 ```
 
-The compact radio uses separate explicit schematic and layout authoring stages described in its [source-only workflow](demo/compact-radio/README.md).
+Generated native KiCad projects, filled boards, checkpoints and viewer files
+stay under the ignored `outputs/` directory. Demo folders contain the authored
+source, the build command and the published PNG and report evidence. Add
+`--publish` after native verification to replace a demo's published previews
+and reports.
 
-Each invocation creates a new output directory. A local compiled or
-compressed component catalog can be selected with `--catalog` (the buck expects its pinned compressed package). The default uses the
-pinned public library. Use `--dataset path/to/jlcpcb-kicad.zip` to resolve
-the full local manufacturing dataset consistently throughout generation
-and verification. No external autorouter or KiCad GUI is required.
-
-The common workflow writes the schematic, PCB geometry, fabrication
-selection, constraints, routing/fill and independent verification reports.
-It renders routed copper and exports a coherent native project when the
-required gates pass. The `acceptance.json` record distinguishes a
-standalone accepted candidate from incomplete work. Failure preserves the
-available evidence; it must not be represented as a successful board.
-Native KiCad verification, electrical qualification, procurement and
-manufacturing release remain separate requirements.
-
-## Native project and manufacturing exports
-
-Generate native exports using KiCad 10, its component 3D models, a rasterizer
-(`rsvg-convert` or CairoSVG), and the shared builder:
-
-```sh
-python tools/build_demo.py sensor-filter --output outputs/sensor-filter --publish
-python tools/build_demo.py buck-converter --output outputs/buck --publish
-python tools/build_demo.py compact-radio --output outputs/radio --publish
-```
-
-The `--publish` option copies verified PNG previews and reports into the demo's
-export directory after standalone and native checks succeed. Use
-`--manufacturing` for a local package. KiCad generates its Gerbers, drill
-files, BOM, and placement CSV directly from the native project under
-`outputs/`. Set `--kicad-cli` or `KICAD_CLI` if KiCad is outside PATH, and
-use `--rasterizer` to select CairoSVG or another supported rasterizer.
-
-A populated export uses the following structure:
-
-```text
-export/
-  project/          # native KiCad project, sheets and local libraries
-  render/           # review images and image provenance manifest
-  manufacturing/    # fabrication and assembly interchange
-  verification/     # acceptance and audit reports
-```
-
-`project/` contains the matching .kicad_pro, .kicad_sch, .kicad_pcb,
-hierarchical sheets and local libraries. `render/` contains PNG plots of the
-root and child schematics, PCB layers, and native top and bottom 3D views.
-Its manifest binds the previews to the exact project. The optional
-`manufacturing/` directory contains the local fabrication and assembly
-exports. `verification/` holds reports for the exact PCB.
-
-### Manufacturing defaults
-
-All four demos use the same explicit physical stackup:
-
-| Parameter | Selection |
-| --- | --- |
-| Manufacturer | JLCPCB |
-| Profile | `fr4-4l-o1-i0.5-standard-color-routed` |
-| Physical stackup | `JLC04161H-1080A` |
-| Board | FR4, 4 layers, nominal 1.6 mm |
-| Copper | 1 oz outer, 0.5 oz inner |
-| Physical dielectric gaps | 0.1604 / 1.065 / 0.1604 mm |
-| Computed total | 1.54716 mm with catalog copper/mask convention |
-
-The profile provides manufacturing floors, not recommended electrical
-widths. The buck uses explicit wide power paths; the radio now declares
-different widths for power, local RF/clock traces and a preliminary
-50-ohm antenna feed estimate. Sensor and Uno layouts declare independent
-widths for signals and supplies. Impedance, thermal and current capacity
-still require electrical qualification. The built-in profiles are a
-conservative public-data subset, not official manufacturer approval.
-See [manufacturer profiles](docs/MANUFACTURER-PROFILES.md).
-
-## How it works
-
-The engineering agent defines the electrical intent, verifies component
-identity, selects fabrication and physical stackup, obtains approval for
-manual connector and mounting-hole placement, and freezes the mechanical
-anchors. Critical component placement and bounded routing trials operate
-around those anchors. The standalone verification pipeline independently
-checks copper connectivity, clearance, manufacturing constraints,
-schematic parity and zone filling before native export.
-
-| Capability | Interface |
-| --- | --- |
-| Native review | `build`, `lint`, `zoom`, `nearest`, `distance` |
-| Candidate evaluation | `space`, `probe`, `suggest`, `review` |
-| Electrical checks | `erc`, `netlist`, `parity`, `drc` |
-| Fabrication constraints | `manufacturer`, `constraints` |
-| Authoring | [JavaScript APIs](packages/authoring/README.md) |
-| Routing | `route`, `placement-optimize`, `group-audit`, `pair-audit` |
-| Delivery | `fill`, `export-native`, `verify` |
-
-## Command cookbook
-
-```sh
-kicad-scene zoom path/to/board.kicad_pcb --near U1 --radius 12
-kicad-scene nearest path/to/board.kicad_pcb --ref U1 --layer F.Cu --limit 5
-kicad-scene manufacturer --profile fr4-4l-o1-i0.5-standard-color-routed --stackup JLC04161H-1080A
-kicad-scene constraints path/to/board.kicad_pcb --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed --stackup JLC04161H-1080A -o outputs/constraints.json
-kicad-scene verify path/to/project.kicad_pro --native --parity
-```
-
-Use the actual project stackup rather than copying the demonstration
-choice blindly. Every command offers `--help`. For explicit routing
-intent, paired paths, routing-aware component placement and native export,
-see [routing](docs/ROUTING.md), [standalone DRC](docs/STANDALONE-DRC.md),
-[standalone ERC](docs/STANDALONE-ERC.md) and
-[engineering audits](docs/ENGINEERING-AUDITS.md).
-
-### Exit codes
-
-| Code | Meaning |
-| --- | --- |
-| 0 | Successful operation / clean result within scope |
-| 1 | Findings or rejected candidate |
-| 2 | Configuration or execution error |
-| 3 | Incomplete strict analysis |
-| 4 | Regression in strict revision review |
+The shared builder writes schematic, PCB geometry, fabrication selection,
+constraints, routing and fill, standalone verification, a native project and
+renders. The Uno preview builder regenerates the corrected schematic,
+reconstructs the Rev3e placement parent, replays the reviewed copper, fills
+the zones and writes the viewer. Native KiCad verification remains a separate
+requirement.
 
 ## Engineering agent skills
 
-Read [agent onboarding](docs/AGENT-ONBOARDING.md), [AGENTS.md](AGENTS.md)
-and the [engineering skill suite](skills/README.md). In particular,
-[manual mechanical placement](skills/kicad-layout/references/placement/mechanical.md)
-is an approval gate, not an optimization variable. The user or responsible
-engineer defines and approves connector and mounting-hole positions.
+Read [agent onboarding](docs/AGENT-ONBOARDING.md), [AGENTS.md](AGENTS.md) and
+the [engineering skill suite](skills/README.md). The skills encode design
+review, part selection, placement, routing, power integrity and verification
+practices for agent workflows.
 
-The production implementation is in `src/kicad_scene/` and `packages/`.
-[Routing documentation](docs/ROUTING.md) describes the supported operations
-and their limitations. The [library compiler](docs/LIBRARY-COMPILER.md)
-supports native library compilation and versioned offline catalogs.
+The skill library is actively improved as more PCB design tasks are tested.
+Some topics are incomplete, provisional or narrower than a production review.
+If a skill is wrong or missing coverage, open an
+[issue](https://github.com/Sovichea/kicad-scene/issues) with the task, the
+design revision and the evidence. Contributions that add verified findings,
+corrected constraints or new task coverage are welcome.
 
-## Validation and limitations
+Manual connector and mounting-hole placement is an approval gate, not an
+optimization variable. The user or responsible engineer defines and approves
+the mechanical interfaces.
+
+## Documentation
+
+- **Using kicad-scene:** [Quick start](docs/QUICKSTART.md) ·
+  [Project viewer](docs/PROJECT-VIEWER.md) · [PDN analysis](docs/PDN.md) ·
+  [Routing](docs/ROUTING.md) · [Standalone ERC](docs/STANDALONE-ERC.md) ·
+  [Standalone DRC](docs/STANDALONE-DRC.md) ·
+  [Engineering audits](docs/ENGINEERING-AUDITS.md) ·
+  [Manufacturer profiles](docs/MANUFACTURER-PROFILES.md)
+- **Library:** [Library compiler](docs/LIBRARY-COMPILER.md) ·
+  [Public catalog](https://sovichea.github.io/kicad-scene-library/)
+- **Development:** [Development guide](docs/DEVELOPMENT.md) ·
+  [Development instructions](docs/DEVELOPMENT-INSTRUCTIONS.md) ·
+  [Validation](docs/VALIDATION.md) · [Benchmark](docs/BENCHMARK.md) ·
+  [Checkpoint](docs/CHECKPOINT.md) · [Review handoff](docs/REVIEW-HANDOFF.md) ·
+  [CI policy](docs/CI.md) · [Architecture](docs/AGENT-NATIVE-ARCHITECTURE.md) ·
+  [Demo redesign](docs/DEMO-REDESIGN.md)
+- **Agent workflows:** [AGENTS.md](AGENTS.md) ·
+  [Agent onboarding](docs/AGENT-ONBOARDING.md) ·
+  [Engineering skills](skills/README.md)
+
+## Validation and limits
 
 ```sh
 python -m pytest -q
 python tools/validate_skills.py
 ```
 
-Routine CI remains one combined runner job; the full matrix and demo
-acceptance workflows are manual. See [CI policy](docs/CI.md).
-Historical benchmarks are not acceptance evidence for revised layouts.
-Do not fabricate any demonstration solely because geometry checks pass;
-native verification, actual order/assembly capabilities, electrical,
-mechanical, thermal, RF and regulatory checks remain necessary.
+The current suite reports 428 passed and 12 subtests passed. The skill
+validator reports 21 skills, 266 specialist topics, 26 topic indexes and 0
+errors.
+
+Routine CI is one combined runner job; the full matrix and demo acceptance
+workflows are manual. See [CI policy](docs/CI.md). Historical benchmarks are
+not acceptance evidence for revised layouts.
+
+A clean ERC or DRC result does not prove circuit function, signal or power
+integrity, EMC, thermal performance, mechanical fit or fabrication acceptance.
+Do not fabricate a demonstration solely because geometry checks pass. Native
+verification, actual order and assembly capabilities, electrical, mechanical,
+thermal, RF and regulatory checks remain necessary.
 
 ## License
 

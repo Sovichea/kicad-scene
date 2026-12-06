@@ -1,8 +1,8 @@
 # kicad-scene: Development Instructions and Validation Checkpoints
 
 This is the saved development brief for the next implementation cycle. The
-live status is tracked in [CHECKPOINT.md](../CHECKPOINT.md); durable architecture
-and decisions are in [DEVELOPMENT.md](../DEVELOPMENT.md).
+live status is tracked in [CHECKPOINT.md](CHECKPOINT.md); durable architecture
+and decisions are in [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## 1. Objective
 

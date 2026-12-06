@@ -5,7 +5,7 @@
 `kicad-scene` turns KiCad schematics, boards, symbols and footprints into
 reviewable text geometry and deterministic findings. The implementation brief
 for the current cycle is saved at
-[docs/DEVELOPMENT-INSTRUCTIONS.md](docs/DEVELOPMENT-INSTRUCTIONS.md). Live
+[DEVELOPMENT-INSTRUCTIONS.md](DEVELOPMENT-INSTRUCTIONS.md). Live
 status is in [CHECKPOINT.md](CHECKPOINT.md).
 
 ## Architecture

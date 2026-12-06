@@ -26,7 +26,7 @@ itself never rasterises a design.
 10.0.8 on Windows. The implementation is in `connectivity.py` and `erc.py`;
 the reproducible tools are `tools/validate_erc_demos.py`,
 `tools/validate_erc_defects.py` and `tools/validate_erc_corpus.py`. Detailed
-scope and policy differences are in [docs/STANDALONE-ERC.md](docs/STANDALONE-ERC.md).
+scope and policy differences are in [STANDALONE-ERC.md](STANDALONE-ERC.md).
 
 ### Generated demos and native differential
 
@@ -98,9 +98,9 @@ The standalone model, physical connectivity, parity and DRC were measured on
 2026-12-04 with Python 3.12.10, Shapely 2.2.0 and KiCad 10.0.8 on Windows.
 The implementation is in `pcb_model.py`, `pcb_connectivity.py`, `parity.py`,
 `constraints.py`, `manufacturer.py` and `drc.py`. Detailed scope and policy
-differences are in [docs/STANDALONE-DRC.md](docs/STANDALONE-DRC.md), with
+differences are in [STANDALONE-DRC.md](STANDALONE-DRC.md), with
 manufacturer data in
-[docs/MANUFACTURER-PROFILES.md](docs/MANUFACTURER-PROFILES.md).
+[MANUFACTURER-PROFILES.md](MANUFACTURER-PROFILES.md).
 
 ### Parity and physical copper
 
@@ -291,7 +291,7 @@ kicad-scene export-native outputs/radio/routed-filled.json `
 ## Production routing
 
 Bounded routing is promoted to `src/kicad_scene/routing/` and documented in
-[docs/ROUTING.md](docs/ROUTING.md). The production tests cover geometry,
+[ROUTING.md](ROUTING.md). The production tests cover geometry,
 two-terminal transactions, branch preservation, protected nets, protected
 layers, via budgets, keepouts, constraint bundles, stale fingerprints, kernel
 loading and the CLI.
@@ -486,7 +486,7 @@ See the public demo's [token measurements](https://github.com/Sovichea/kicad-sce
 ## Development cycle V1–V6
 
 The current cycle is tracked in `CHECKPOINT.md`; the saved brief is
-`docs/DEVELOPMENT-INSTRUCTIONS.md`.
+`DEVELOPMENT-INSTRUCTIONS.md`.
 
 ```powershell
 python -m pytest -q
@@ -637,7 +637,7 @@ and are documented as a known noise class.
 - **Standalone ERC has a documented profile.** Scalar schematic connectivity
   and the supported ERC rules are independent of KiCad; full native parity,
   library/footprint checks, PCB copper connectivity and DRC remain out of
-  scope. See [docs/STANDALONE-ERC.md](docs/STANDALONE-ERC.md).
+  scope. See [STANDALONE-ERC.md](STANDALONE-ERC.md).
 - **Schematic symbol rotation is not probed.** KiCad re-lays out pin text from
   the rotated pin direction; the rigid transform is rejected explicitly.
 - **Suggestions only move text/fields.** Movement-invariant rules and library

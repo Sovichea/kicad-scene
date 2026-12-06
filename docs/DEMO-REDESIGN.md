@@ -105,7 +105,7 @@ kicad-scene route current.json --checkpoint --intent next-branch.json \
 
 The angle-bracket values are placeholders; substitute the actual selected
 profile and stackup, and use the exact current input digest and real
-terminal IDs in the intent. Follow docs/ROUTING.md for the supported
+terminal IDs in the intent. Follow ROUTING.md for the supported
 branch, two-terminal rebuild and group schemas.
 
 Choose one branch or atomic group at a time. Route critical structures
