@@ -12,6 +12,21 @@ README and command help instead. Do not assume the Python wheel contains
 JavaScript authoring modules: use a compatible checkout and Node for authoring.
 Native KiCad is optional for supported standalone computation.
 
+For a project review, use `kicad-scene viewer <project> --export` to write a
+self-contained `<stem>.review.html` beside the native project. It embeds the
+available board, component, schematic, routing, PDN, 3D and verification
+artifacts; missing stages remain pending. Use `--force` to replace an existing
+review and `--no-open --format json` for headless agents. Without `--export`,
+the viewer opens an existing review. A missing review artifact means it must be
+generated, not that the design has passed review.
+
+For DC power distribution, define `simulation/pdn/intent.json` with physical
+source and load terminals, run `kicad-scene pdn solve <project>`, check
+`kicad-scene pdn status <project>`, and open the viewer PDN stage. The solver
+uses actual filled copper, not nominal widths. Keep provisional currents
+provisional, review convergence and freshness, and do not treat a completed
+solve as electrical or manufacturing qualification. See [PDN analysis](../../docs/PDN.md).
+
 ## Choose the task
 
 | Task | Guide | Specialist |
@@ -21,6 +36,7 @@ Native KiCad is optional for supported standalone computation.
 | Component selection | [components](references/components.md) | [library](../kicad-library/SKILL.md) |
 | Routing and repair | [routing](references/routing.md) | [layout](../kicad-layout/SKILL.md), [optimizer](../kicad-optimizer/SKILL.md) |
 | ERC, DRC, parity, constraints | [verification](references/verification.md) | [manufacturing](../kicad-manufacturing/SKILL.md) |
+| DC PDN analysis | [PDN](../../docs/PDN.md) | [PI](../kicad-pi/SKILL.md), [power](../kicad-power/SKILL.md) |
 | Zone filling and native delivery | [delivery](references/delivery.md) | [manufacturing](../kicad-manufacturing/SKILL.md) |
 
 Load relevant electrical specialists only when the task needs them: [power](../kicad-power/SKILL.md),

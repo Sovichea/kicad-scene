@@ -123,13 +123,27 @@ def capabilities(commands, repo=None, probe_routing=False):
         "commands": sorted(commands),
         "standalone": ["netlist", "erc", "parity", "constraints", "drc", "fill", "export-native", "package-check", "pair-audit", "group-audit", "placement-optimize"],
         "routing": routing,
+        "pdn": {
+            "solver": "kicad-scene-dc-mesh/1",
+            "backend": "scipy-sparse",
+            "intent": "simulation/pdn/intent.json",
+            "results": "simulation/pdn/results",
+            "commands": ["pdn validate", "pdn solve", "pdn status"],
+        },
+        "viewer": {
+            "command": "viewer",
+            "artifact": "<stem>.review.html",
+            "offline": True,
+            "pdn_stage": True,
+        },
         "native_kicad": {"status": "discoverable" if native_path else "unavailable",
                          "path": str(native_path) if native_path else None, "execution": "not_tested"},
         "authoring": _authoring(repo),
         "catalog": {"example": CATALOG, "access": "not_tested",
                     "note": "Use a trusted pinned local or remote catalog; no fetch during discovery."},
         "skills": {"names": skill_names(), "guide_topics": list(TOPICS), "activation": "not_checked"},
-        "limits": ["bounded routing, not a universal autorouter", "no field or circuit solver",
+        "limits": ["bounded routing, not a universal autorouter",
+                   "DC PDN is a conduction model, not an AC, transient, field or thermal solver",
                    "clean supported checks do not establish fabrication or circuit function"],
     }
 
@@ -144,6 +158,8 @@ def _discover(args):
         for key in ("routing", "native_kicad", "authoring"):
             item = result[key]
             print(f"{key}: {item['status']}" + (f" ({item['backend']})" if item.get("backend") else ""))
+        print("pdn: " + result["pdn"]["solver"] + " (" + result["pdn"]["backend"] + ")")
+        print("viewer: " + result["viewer"]["command"])
         print("guides: " + ", ".join(TOPICS))
         print("Use kicad-scene guide start and <command> --help; discovery is not design verification.")
     return 0

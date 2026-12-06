@@ -203,7 +203,8 @@ No PCB placement or routing before G2/M2 acceptance.
 - [ ] Exact manufacturer/package layout consulted for critical power blocks;
   relative placement, return and thermal topology recorded. Power source/load
   scenarios and PDN budgets defined; deliberate shaped power routes planned
-  instead of relying on incidental fill.
+  instead of relying on incidental fill. Reserve useful current-sized trunks,
+  pad access and signal/return corridors before routing.
 - [ ] Actual unrouted top/bottom renders and critical cluster close-ups
   viewed; no arbitrary packing, avoidable escapes/crossings, unacceptable
   clearances, courtyard/keepout collisions or inaccessible connectors.
@@ -230,9 +231,7 @@ approval.
   no new non-open findings, no lost connectivity and intended new links.
 - [ ] Open actual new-copper/layer SVG and inspect local escape, widths,
   lengths, vias, return paths, preserved plane roles and remaining ratsnest.
-  Legal geometry alone is insufficient. Inspect deliberate power polygon
-  necks, expansions, branches and via transitions; record their rationale and
-  applicable performance evidence or pending analysis.
+  Legal geometry alone is insufficient. Apply the [power-polygon policy](../../kicad-layout/references/routing/power-polygons.md): inspect authored and filled necks, expansions, branches and via transitions. Reject avoidable pinches, width oscillations and unnecessary boundary vertices even if electrically legal. Record the engineering rationale and applicable performance evidence or pending analysis for retained significant constrictions.
 - [ ] Accept or reject explicitly; correct a rejected candidate from its
   parent. Record concrete observations and reason for promotion before
   selecting another branch. Do not precompute an unattended full-board
@@ -259,8 +258,10 @@ route ordinary nets to fill time while the critical milestone is unapproved.
   applicable; distinguish provisional reference copper from final fill.
 - [ ] Critical power copper follows the exact manufacturer/package topology
   where applicable, or deviations are justified. Review actual source-to-load
-  geometry, deliberate constrictions, and relevant PDN/thermal analysis;
-  missing required evidence remains PENDING, not a geometric PASS.
+  geometry, actual free space, retained justified constrictions, and relevant
+  PDN/thermal analysis. Correct avoidable constrictions and irregular
+  boundaries before promotion; missing required electrical evidence remains
+  PENDING, not a geometric PASS.
 - [ ] Intermediate audit and checkpoint DRC have no non-open findings or
   unsupported coverage; remaining opens belong only to explicitly deferred
   connections. Verify any provisional copper with the available checks.
@@ -282,8 +283,8 @@ approved critical paths after final fill and ordinary routing.
   Inspect local ground connections against the actual return loops: prefer nearby
   plane access over unnecessary daisy-chaining, retaining local copper and
   distributed vias where they improve the loop. Reinspect filled power polygons
-  and any changed constrictions or via paths;
-  requalify affected power paths before accepting the stage.
+  and any changed constrictions or via paths; remove newly introduced avoidable
+  necks and requalify affected power paths before accepting the stage.
 - [ ] Opened final board, both sides, all copper layers and critical
   close-ups. Check electrical routing geometry, reference continuity,
   assembly readability and unjustified detours/vias.

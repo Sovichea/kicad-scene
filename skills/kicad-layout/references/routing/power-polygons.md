@@ -2,45 +2,55 @@
 
 ## Engineering practice
 
-Use explicitly shaped copper polygons for long-distance or high-current power
-paths, following the exact manufacturer-recommended layout where applicable.
-Copper geometry is part of the circuit. Define source and load pads, operating
-scenarios, branch currents, return paths and voltage/thermal budgets before
-selecting the route. Use the actual available routing space on permitted layers.
+Design long-distance and high-current supply paths as intentional two-dimensional copper regions, following exact manufacturer layout recommendations where applicable. Establish source and load terminals, operating scenarios, shared trunk and branch currents, return paths, copper thickness, voltage-drop budgets and thermal requirements before selecting geometry.
 
-A polygon need not be symmetric, uniform-width or consistent in shape. It may
-expand around an input or output pad, narrow through a constrained corridor,
-bend, branch and expand again. Legal constrictions are valid design choices,
-not automatic failures. Prefer deliberate boundaries to an unrestricted
-power pour that connects every pad but hides the actual current paths.
-Preserve useful ground reference planes and intentional local thermal/power
-regions; not every low-current branch needs a polygon.
+### Preferred geometry
+
+- Maintain an adequate, reasonably consistent conducting cross-section along unobstructed current paths. Permission to use nonuniform widths is not a reason to introduce necks.
+- Prefer simple, coherent boundaries using horizontal, vertical and 45-degree edges for ordinary power routing. Preserve required native pad geometry and justified component-specific geometry.
+- Use the widest practical pad connection consistent with clearance, solderability, thermal balance and electrical requirements. Expand promptly after a genuinely constrained pad escape.
+- Size shared trunks for aggregate downstream current and branches for their applicable loads. Reduce cross-section deliberately when current demand decreases rather than repeatedly narrowing and expanding a continuous trunk.
+- Use available routing space intelligently. Reserve useful signal corridors, ground-return paths, via access and thermal regions. Do not maximize supply copper indiscriminately.
+- Plan polygons directly from current-flow topology and actual routing space. A buffered track or routed centerline may be a starting point but must not dictate the final polygon boundary.
+
+### Justified constrictions
+
+A local constriction is permissible when it serves an identifiable engineering purpose, such as:
+
+- Clearance to an actual obstacle, via antipad, board edge or keepout.
+- A constrained pad escape or layer transition.
+- A planned signal-routing corridor or preservation of a reference plane.
+- A change in downstream branch-current demand.
+- An intentional thermal relief or assembly requirement.
+- A manufacturer-specified electrical or physical constraint.
+
+Keep necessary constrictions as short as practical. Use direct, orderly transitions between wide and narrow sections. A polygon need not be symmetric, uniform-width or regular in shape.
+
+### Avoid unnecessary geometry
+
+Avoid unexplained necks, repeated width oscillations, abrupt notches, redundant vertices, unnecessary zigzags and decorative expansions. Do not preserve artifacts of rasterization, centerline buffering or Boolean clipping when a simpler legal boundary is available.
+
+If a neck can be removed or widened without compromising other design requirements, prefer the simpler geometry. Check surrounding free space before accepting a constriction. Do not fabricate an obstacle or electrical rationale to justify it.
+
+Do not substitute unrestricted power pours for intentionally planned source-to-load copper. Not every low-current branch needs a polygon.
 
 ## Inspection and acceptance
 
-- Inspect actual copper after clearance and fill, not zone outlines alone.
-  Trace source-to-load paths and identify significant necks, current-sharing
-  junctions, pad connections, thermal spokes and via transitions.
-- Record the location, layer, geometry and rationale of deliberate
-  constrictions and the applicable load cases. Size via banks and branches
-  from the electrical requirements, not minimum fabrication dimensions.
-- Use scoped geometry/checkpoint verification for authored polygons; retain
-  the parent, candidate, actual layer views and independent connectivity/DRC
-  evidence. Do not bypass existing critical-path approval gates.
-- Evaluate actual copper geometry using appropriate DC resistance/current
-  distribution, thermal and dynamic PDN analysis. Accept a constriction when
-  applicable requirements pass; if required evidence is absent, mark the
-  qualification pending. No universal width, symmetry or via-count rule.
-- Recheck critical paths after later routing and final fill; new constrictions
-  or material changes reopen the affected review.
+- Inspect actual conducting copper after clearance and fill, not zone outlines alone. Trace significant source-to-load paths, including shared trunks, branch junctions, pad connections, thermal spokes and via transitions.
+- Identify significant local minima in conducting cross-section relative to adjacent regions. Inspect actual free space on the relevant layer, including intentional reservations and return-path requirements.
+- For each significant constriction, record its location, layer, geometry, reason and applicable load cases. Where no engineering purpose is identifiable, simplify or widen it locally and recheck.
+- Size via banks and branches from applicable electrical requirements, not merely minimum fabrication dimensions.
+- Evaluate actual copper geometry using appropriate DC resistance/current distribution, thermal and dynamic PDN analysis. Electrical qualification establishes feasibility; it does not justify avoidable geometric inefficiency.
+- Compare plausible local alternatives using electrical performance, boundary simplicity, routing-space consumption and reference-plane continuity. Do not sacrifice ground quality or unrelated critical routing for a marginal resistance improvement.
+- Use scoped geometry/checkpoint verification for authored polygons. Preserve the parent, candidate, actual layer views and independent connectivity/DRC evidence. Follow the applicable project review gates.
+- Recheck critical paths after subsequent routing and final fill. New constrictions or material changes reopen affected review.
+- Accept a necessary, electrically qualified constriction regardless of appearance. If required evidence is absent, mark qualification pending.
 
 ## Limits
 
-Total copper area, DRC and continuity do not establish electrical performance.
-A geometry-derived resistance proxy is not a field, thermal or transient
-simulation. Record actual stackup, copper/plating, load assumptions, model
-limits and source of numerical requirements. Use external simulation where
-the installed tools lack coverage.
+There is no universal minimum polygon width, symmetry requirement, taper length, via count or permissible neck ratio. Use project-specific requirements and actual manufacturing constraints. A narrow section is not automatically defective, and a wide region is not automatically good.
+
+Total copper area, continuity and DRC do not establish electrical performance. A geometry-derived resistance proxy is not a field, thermal or transient simulation. Record actual stackup, copper/plating, load assumptions, model limitations and the provenance of numerical requirements. Use external simulation where installed tools lack coverage.
 
 ## References
 

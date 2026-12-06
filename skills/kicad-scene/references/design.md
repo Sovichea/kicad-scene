@@ -76,7 +76,9 @@ are required for new design and substantial redesign.
    report and SVG before promoting it. Reject poor legal routes and
    reconsider local placement where authorized. Directly authored
    power polygons/critical geometry are allowed when independently checked
-   for scope, connectivity and applicable electrical/physical constraints;
+   for scope, connectivity and applicable electrical/physical constraints.
+   Apply the [power-polygon policy](../../kicad-layout/references/routing/power-polygons.md);
+   reject avoidable necks and irregular boundaries even when electrically legal;
    do not use them to bypass verification or substitute an unattended
    whole-board routing script. Preserve the reviewed parent and record the
    decision and why the next connection was selected. A checkpoint pass

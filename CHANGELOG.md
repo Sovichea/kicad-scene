@@ -5,6 +5,11 @@
 ### Added
 
 - Read-only `route --prepare` for supported native PCB/project geometry and portable project-rule context.
+- Single-file project review generation via `viewer --export`, with embedded
+  board, component, schematic, routing, PDN, 3D and verification artifacts.
+- Project-level DC PDN analysis with versioned intent and result schemas,
+  actual filled-copper extraction, multilayer via barrels, ground returns,
+  convergence and freshness checks, and interactive viewer heatmaps.
 
 - Standalone `scene-erc-v2` schematic connectivity and ERC: buses, aliases,
   hierarchical and repeated sheets, multi-unit and stacked pins, jumper
@@ -21,6 +26,7 @@
 ### Fixed
 
 - Preserve effective project rules and pad mask metadata in independent routing verification.
+- Exclude isolated PDN copper from voltage maps and reject disconnected source or load terminals.
 - Keep same-net zone fills within their own outlines and preserve shared-net connectivity during island filtering. Minimum-width operations cannot expand the legal fill region.
 
 - Schematic pin transforms now match KiCad's rotation-then-mirror matrix for

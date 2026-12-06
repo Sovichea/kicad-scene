@@ -1620,6 +1620,11 @@ def build_parser() -> argparse.ArgumentParser:
     layout.add_argument("-o", "--output", help="write JSON to this file")
     layout.set_defaults(func=cmd_layout)
 
+    from . import viewer
+    viewer.add_parser(sub)
+    from .pdn import cli as pdn_cli
+    pdn_cli.add_parser(sub)
+
     library_mod.add_parser(sub)
     from . import onboarding
     onboarding.add_parsers(sub)

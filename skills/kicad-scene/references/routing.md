@@ -126,6 +126,7 @@ agent design workflow.
    Review added/removed segments, lengths, via access, possible future
    crossings, power/return paths and electrical/assembly constraints.
    A potential crossing is advisory, not a hard routing obstacle.
+   For power polygons apply the [power-polygon policy](../../kicad-layout/references/routing/power-polygons.md). Inspect actual free space and authored/filled boundaries; reject avoidable necks and width oscillations, not only DRC violations. Retain necessary constrictions with documented engineering rationale and applicable qualification.
 5. Accept only a good engineering result, not merely a legal route. If the
    route is poor, keep the same parent checkpoint, revise region, permitted
    layers, launch/escape, priorities, justified costs or explicitly
