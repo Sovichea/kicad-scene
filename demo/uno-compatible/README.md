@@ -15,7 +15,7 @@ python -m http.server 8000 --bind 127.0.0.1
 
 Open /demo/uno-compatible/preview/preview.html for PNG previews, or open `outputs/uno-schematic/uno-compatible.kicad_pro` in KiCad 10. The PNGs reuse the repository's library symbol renderer and the same authored positions and wire geometry, not native eeschema plot output. The independent checker reads the serialized native files, reconstructs physical pin partitions through wire segments, scoped labels, power symbols and sheet ports, and compares them with the original intent. It also checks no-connect identities and UUID uniqueness. See `outputs/uno-schematic/composition-report.json`. Negative tests remove a wire and a no-connect marker.
 
-Native KiCad loading, ERC, netlist export parity and SVG export pass in KiCad 10.0.8. The generated output includes `uno-compatible.kicad_pro`, `sym-lib-table` and `symbol-cache/` so native ERC resolves the same embedded symbol definitions. The authoring layer reserves the stored A3/A4 page frames and title blocks before serialization, and the scene audit rechecks them with `SCH-PAGE-FRAME` and `SCH-PAGE-TITLE`. Every child drawing and root sheet slot carries an additional two-grid (100 mil) inset. This design retains the original circuit omissions: USB ESD protection, ferrite/ground filtering, reset-enable jumper, test points and USB MCU breakout. Verify USB firmware GPIO assignment, power selection, regulator capacitor requirements, protection, thermal design, mechanical pin order and package suitability before fabrication. The new PCB companion is generated separately; the schematic is generated independently from the authored source. Do not fabricate without completing the checks.
+Native KiCad loading, ERC, netlist export parity and SVG export pass in KiCad 10.0.8. The generated output includes `uno-compatible.kicad_pro`, `sym-lib-table` and `symbol-cache/` so native ERC resolves the same embedded symbol definitions. The authoring layer reserves the stored A3/A4 page frames and title blocks before serialization, and the scene audit rechecks them with `SCH-PAGE-FRAME` and `SCH-PAGE-TITLE`. Every child drawing and root sheet slot carries an additional two-grid (100 mil) inset. This design retains the original circuit omissions: USB ESD protection, ferrite/ground filtering, reset-enable jumper, test points and USB MCU breakout. Verify USB firmware GPIO assignment, power selection, regulator capacitor selection, protection, thermal design, mechanical pin order and package suitability before fabrication. The LP2985 output and input capacitors are recorded as 4.7 µF and 2.2 µF candidates; exact MPNs and worst-case effective capacitance remain open. The new PCB companion is generated separately; the schematic is generated independently from the authored source. Do not fabricate without completing the checks.
 
 The subset of converted symbol libraries and both MCU footprints can be passed to the existing offline compiler using:
 ```
@@ -33,10 +33,14 @@ python tools/verify_authoring_native.py --schematic outputs/uno-schematic/uno-co
 
 The checker uses a temporary project copy, native ERC and native XML netlist export. It reports exact physical terminal partition mismatches; it cannot declare success when KiCad is unavailable. It does not replace the structural verifier's intentional no-connect geometry check. The current fixture passes with 0 ERC violations and 54/54 netlist partitions. Historical native SVG export and scene lint are preserved in [Git history](https://github.com/Sovichea/kicad-scene/blob/763074c41009474c68cbe4b74331b8c760f1caef/experiments/native-schematic-acceptance/README.md).
 
-## Official mechanical redesign target (pending implementation)
+## LP2985 regulator capacitor correction
+
+The authorized correction changes C4 to a 4.7 µF 0805 X7R 16 V candidate and adds C15 as a 2.2 µF 0805 X7R 16 V input-bypass candidate. `source/regulator-capacitors.json` records the TI SLVS522S requirements and procurement constraints. At the assumed 50% derating, 2.35 µF output and 1.10 µF input are estimates only, not guaranteed minima. Select exact MPNs, verify bias, temperature, tolerance, aging and ESR, and place C15 within 10 mm of U4 VIN with a short ground path. No hardware qualification is claimed.
+
+## Official mechanical redesign target (diagnostic candidate)
 
 The maintainer selected the official Arduino UNO through-hole Rev3e (A000066)
-PCB layout as the mechanical authority. The extracted [reference placement](source/reference/uno-rev3e-placement.json) records exact outline segments, four 3.2 mm holes, original component origins, connector and critical pad locations and reference mapping. It contains no original routing. The old 100 × 78 mm board below is historical and is not the accepted target. Match the official outline, mounting holes, shield/ICSP pin centers and pin ordering, and connector mating faces. Use the original component layout as the baseline; account explicitly for package and circuit differences, including discrete resistors versus arrays. Independently route all copper using the incremental routing workflow. The replacement board has not yet been built or verified.
+PCB layout as the mechanical authority. The extracted [reference placement](source/reference/uno-rev3e-placement.json) records exact outline segments, four 3.2 mm holes, original component origins, connector and critical pad locations and reference mapping. It contains no original routing. The old 100 × 78 mm board below is historical and is not the accepted target. Match the official outline, mounting holes, shield/ICSP pin centers and pin ordering, and connector mating faces. Use the original component layout as the baseline; account explicitly for package and circuit differences, including discrete resistors versus arrays. Independently route all copper using the incremental routing workflow. The source now records a diagnostic octilinear routed candidate in `source/layout-source/`. It replays onto the exact native placement parent and is not yet integrated into `generate-project.mjs`. Native DRC reports no opens, no electrical violations and no parity findings; six previously accepted mechanical findings remain. Standalone DRC passes. Current-density, impedance, thermal and assembly qualification, generator integration and hardware acceptance remain incomplete.
 
 ## Historical physical PCB companion
 
@@ -73,13 +77,23 @@ The candidate must not be described as electrically or mechanically
 compatible with Arduino shields merely because its schematic is inspired
 by the Uno. Revised board acceptance is pending execution.
 
-## Generate the native placement preview
+## Generate the diagnostic placement preview
 
-Generate the historical unrouted placement and open
+Generate the diagnostic unrouted placement and open
 `outputs/uno-placement/export/project/uno-compatible.kicad_pro`.
 
 ```sh
 python tools/build_demo.py uno-compatible --placement-only --output outputs/uno-placement
 ```
 
-See [export/](export/) for the historical placement renders.
+See [export/](export/) for the diagnostic placement renders.
+
+## Replay the octilinear routed candidate
+
+The diagnostic routing source requires the exact native placement parent recorded in `routed-copper.json`:
+
+```sh
+python demo/uno-compatible/source/layout-source/replay.py path/to/parent/project demo/uno-compatible/source/layout-source/routed-copper.json outputs/uno-routed
+```
+
+Refill zones with KiCad 10.0.8 after replay. This is exact geometry replay, not autonomous routing. It does not update the checked-in export or the demo generator. See [source/layout-source/README.md](source/layout-source/README.md) for the remaining qualifications.

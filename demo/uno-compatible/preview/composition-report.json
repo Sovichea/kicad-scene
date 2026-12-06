@@ -3,12 +3,12 @@
   "status": "structural_validation_native_erc_pending",
   "sheets": {
     "power": {
-      "instances": 16,
-      "physicalPins": 39,
-      "connected": 37,
+      "instances": 17,
+      "physicalPins": 41,
+      "connected": 39,
       "nc": 2,
-      "wires": 58,
-      "junctions": 9,
+      "wires": 61,
+      "junctions": 10,
       "powerSymbols": 13,
       "powerFlags": 2,
       "localLabels": 1,
@@ -61,13 +61,13 @@
   },
   "serializedConnectivity": {
     "status": "pass",
-    "physicalPins": 211,
-    "connectedPins": 195,
+    "physicalPins": 213,
+    "connectedPins": 197,
     "noConnectPins": 16,
     "netPartitions": 54,
     "rootPorts": 52,
-    "wires": 312,
-    "uniqueUuids": 903
+    "wires": 315,
+    "uniqueUuids": 910
   },
   "negativeTests": {
     "removedWire": "rejected",
