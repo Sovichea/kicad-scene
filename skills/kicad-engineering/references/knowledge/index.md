@@ -8,8 +8,9 @@ for reuse in related designs. It is not a library of approved circuits.
 | --- | --- | --- |
 | [EFR32FG25 915 MHz FSK](efr32fg25-fsk-radio.md) | Sub-GHz radio, direct supply, decoupling, RF matching, LDO/ferrite budgets, oscillator selection, QFN mask web, SPI flash, connector placement | Manufacturer references, design calculations, verified placement and a verified side-aware RF launch checkpoint. |
 | [Passive ADC input filter](passive-adc-input-filter.md) | Divider loading, signal filtering, plane returns and branch replay | Circuit calculation and standalone KiCad project verification. |
+| [LMR33630ADDA 24 V buck](lmr33630-dda-buck.md) | DDA switching converter, component screening, shaped power copper, thermal vias, feedback and reference layout | Datasheet and calculated estimates; historical netlist inspected; new design and qualification pending. |
 
-| [LMR33630ADDA 24 V buck](lmr33630-dda-buck.md) | DDA switching converter, component screening, shaped power copper, thermal vias, feedback and reference layout | Datasheet and calculated estimates; historical netlist inspected; new design and qualification pending. |\n\n## Reuse and contribution protocol
+## Reuse and contribution protocol
 
 - Consult this index before electrical design and when selecting analogous
   components, topologies, footprints or routing constraints. Load only
