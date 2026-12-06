@@ -12,6 +12,8 @@ import itertools
 import json
 import math
 from collections import defaultdict
+from functools import lru_cache
+from pathlib import Path
 
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.strtree import STRtree
@@ -129,14 +131,70 @@ def validate(b):
     for z in b['regions']:
         shape(z['shape'])
         if z['net'] not in ns or z['layer'] not in ls:raise ValueError('invalid copper region')
-        if z.get('fill_status') not in (None,'provisional','generated','stored'):
+        if z.get('fill_status') not in (None,'provisional','generated','stored','unfilled'):
             raise ValueError('invalid region fill status')
+        if type(z.get('reserve_outline', False)) is not bool:
+            raise ValueError('invalid region reservation')
+        if z.get('fill_status') == 'unfilled' and z.get('fills'):
+            raise ValueError('unfilled region cannot contain stored copper')
     for k in b['keepouts']:
         shape(k['shape'])
         if not k['layers'] or not set(k['layers'])<=set(ls):raise ValueError('invalid keepout layers')
     return b
 
-def copper(b):
+def has_refillable_zones(board):
+    return any(z.get("fill_status") == "unfilled" for z in board["regions"])
+
+
+@lru_cache(maxsize=4)
+def _refilled_regions(serialized):
+    """Derived, immutable fill for exactly this routing snapshot, never its parent.
+
+    Use the canonical zone solver and the portable project context. Cache by
+    complete input (not zone outline alone): added copper changes antipads.
+    """
+    from .. import pcb_model, constraints, drc, zone_fill
+    data = json.loads(serialized)
+    path = Path("routing-snapshot.json")
+    board = pcb_model._from_pcb_geometry(data, path)
+    catalog, profile, stackup, _ = drc._manufacturer(
+        path, None, None, None, None, None, project_context=board.project_context)
+    resolver = constraints.ConstraintResolver(
+        path, catalog=catalog, profile=profile, stackup=stackup,
+        board_rules=board.rules, project_context=board.project_context)
+    report = zone_fill.fill(board, resolver)
+    errors = [f.message for f in report.findings if f.severity == "error"]
+    if errors or report.unsupported:
+        raise ValueError("routing zone refill failed: " + "; ".join([*errors, *report.unsupported]))
+    return report.fills
+
+
+def region_copper(board, *, actual=False):
+    """Search reservations and derived electrical copper are different views."""
+    generated = (_refilled_regions(json.dumps(board, sort_keys=True, separators=(",", ":")))
+                 if actual and has_refillable_zones(board) else {})
+    for z in board["regions"]:
+        status = z.get("fill_status")
+        if status == "unfilled":
+            if actual:
+                g = generated.get(z["id"], {}).get(z["layer"])
+                if g is None:
+                    raise ValueError("missing regenerated region: " + z["id"])
+                for i, p in enumerate([g] if g.geom_type == "Polygon" else getattr(g, "geoms", ())):
+                    if not p.is_empty:
+                        yield z, f"{z['id']}:fill:{i}", p
+            elif z.get("reserve_outline"):
+                yield z, z["id"], shape(z["shape"])
+        elif status in ("generated", "stored") and "fills" in z:
+            for i, p in enumerate(z["fills"]):
+                if p.get("layer", z["layer"]) == z["layer"]:
+                    yield z, f"{z['id']}:fill:{i}", shape(p["shape"])
+        else:
+            # Legacy explicitly authored solid/provisional region contract.
+            yield z, z["id"], shape(z["shape"])
+
+
+def copper(b, *, actual=False):
     """Layer-specific shapes; plated pads and vias bridge only their declared layers.
     Unplated/unnamed pads are obstacles, not connections. Round and oval drills use tessellated physical envelopes.
     """
@@ -148,7 +206,8 @@ def copper(b):
     for v in b['vias']:
         g=Point(*v['at']).buffer(v['diameter_mm']/2,quad_segs=32)
         for l in v['layers']:out[l].append((v['id'],v['net'],g,'via',v['id']))
-    for z in b['regions']:out[z['layer']].append((z['id'],z['net'],shape(z['shape']),'region',None))
+    for z, identifier, geom in region_copper(b, actual=actual):
+        out[z['layer']].append((identifier,z['net'],geom,'region',None))
     return out
 
 def holes(b):
@@ -173,7 +232,7 @@ def hole_spacing(board):
 
 def audit(b):
     """Independent physical-contact connectivity; all nets, no attempt-log counts."""
-    validate(b);out=copper(b);parent={};bridges={};term=defaultdict(list);findings=[];pad_findings=[];tol=1e-5
+    validate(b);out=copper(b, actual=True);parent={};bridges={};term=defaultdict(list);findings=[];pad_findings=[];tol=1e-5
     def find(a):
         parent.setdefault(a,a)
         while parent[a]!=a:parent[a]=parent[parent[a]];a=parent[a]

@@ -746,6 +746,10 @@ def _compact_route_report(report: dict) -> dict:
         "attempts": report.get("attempts"),
         "provisional_planes": report.get("provisional_planes"),
         "repairs": report.get("repairs"),
+        "branches": report.get("branches"),
+        "allowed_nets": report.get("allowed_nets"),
+        "changed_zones": report.get("changed_zones"),
+        "electrical_requalification_required": report.get("electrical_requalification_required"),
         "groups": report.get("groups"),
         "fanout": report.get("fanout"),
         "fill": report.get("fill"),
@@ -866,7 +870,7 @@ def cmd_route(args) -> int:
         if args.checkpoint:
             from .routing.constraints import validate as validate_routing_constraints
             validate_routing_constraints(raw, bundle)
-            if intent.get("schema") not in ("pcb-route-branch/1", "pcb-route-intent/1", "pcb-route-group/1"):
+            if intent.get("schema") not in ("pcb-route-branch/1", "pcb-route-intent/1", "pcb-route-group/1", "pcb-route-repair/1"):
                 raise ValueError("checkpoint requires one explicit branch, two-terminal rebuild or ordered group; whole-board intent is not allowed")
             if intent.get("baseline_digest") != digest(raw):
                 raise ValueError("checkpoint requires the exact current input baseline_digest")
@@ -880,6 +884,10 @@ def cmd_route(args) -> int:
         if intent.get("schema") == "pcb-route-board/1" or "rfNets" in intent:
             policy = normalize_board_intent(constrained, intent, bundle, constrained["constraints"])
             candidate, report = route_board(constrained, policy, kernel)
+        elif args.checkpoint and intent.get("schema") == "pcb-route-repair/1":
+            from .routing.repair import repair
+            candidate, report = repair(constrained, intent, kernel, bundle=bundle)
+            allowed_nets = set(intent["allowed_nets"])
         elif args.checkpoint and intent.get("schema") == "pcb-route-group/1":
             from .routing.group import audit_group, group_nets, route_group
             group = intent["group"]
@@ -954,7 +962,8 @@ def cmd_route(args) -> int:
         try:
             if report.get("status") == "accepted":
                 verification = verify_checkpoint(candidate, constrained, allowed_nets=allowed_nets,
-                    allow_rebuild=intent.get("schema") == "pcb-route-intent/1",
+                    allow_rebuild=intent.get("schema") in ("pcb-route-intent/1", "pcb-route-repair/1"),
+                    allowed_region_ids=([z["id"] for z in intent.get("zone_edits",[])] if intent.get("schema")=="pcb-route-repair/1" else []),
                     manufacturer=args.manufacturer, profile=args.profile,
                     stackup=args.stackup, dataset=args.dataset)
                 report["checkpoint"] = verification.pop("checkpoint")

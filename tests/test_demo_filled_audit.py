@@ -33,7 +33,13 @@ def filled_board():
 def test_filled_audit_distinguishes_islands_from_outline():
     board = filled_board()
     original = deepcopy(board)
-    assert any(row[0] == "short" for row in audit(board)["findings"])
+    direct = audit(board)
+    assert direct["findings"] == []
+    assert direct["joined_links"] == 0
+    provisional = deepcopy(board)
+    provisional["regions"][0]["fill_status"] = "provisional"
+    provisional["regions"][0].pop("fills")
+    assert any(row[0] == "short" for row in audit(provisional)["findings"])
     filled = filled_audit_model(board)
     report = audit(filled)
     assert report["findings"] == []

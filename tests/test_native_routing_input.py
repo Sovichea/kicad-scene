@@ -77,3 +77,68 @@ def test_json_sidecar_rule_context_survives_relocation(tmp_path):
     _, new_bundle = constraint_bundle.load_context(new)
     assert new_bundle['fingerprint'] == bundle['fingerprint']
     assert new_bundle['routing']['track_width_mm'] == bundle['routing']['track_width_mm']
+
+
+def test_resume_filled_native_zone_with_new_signal_vias(tmp_path):
+    """A stored plane is derived copper, not an immutable solid obstacle."""
+    import copy
+    from shapely.geometry import Point
+    from kicad_scene.routing.geometry import audit, copper, region_copper
+
+    source = _native(tmp_path)
+    text = source.read_text().rstrip()
+    zone = '''(zone (net 2) (net_name "B") (layer "B.Cu")
+        (uuid "8ad6d748-e286-41f6-adb1-17a7c5415a1e")
+        (hatch edge 0.5) (connect_pads yes (clearance 0.2))
+        (min_thickness 0.2) (fill yes (thermal_gap 0.3) (thermal_bridge_width 0.3))
+        (polygon (pts (xy 0.5 0.5) (xy 19.5 0.5) (xy 19.5 19.5) (xy 0.5 19.5)))
+        {stored})'''
+    anchor = '''(footprint "Test:Through" (layer "F.Cu") (at 7 9)
+        (property "Reference" "J1")
+        (fp_rect (start -0.6 -0.6) (end 0.6 0.6) (stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd"))
+        (pad "1" thru_hole circle (at 0 0) (size 1 1) (drill 0.5) (layers "*.Cu" "*.Mask") (net 2 "B")))'''
+    def write_native(stored):
+        source.write_text(text[:-1] + anchor + zone.format(stored=stored) + ')')
+    write_native('(filled_polygon (layer "B.Cu") (pts (xy 0.5 0.5) (xy 19.5 0.5) (xy 19.5 19.5) (xy 0.5 19.5)))')
+    raw = prepare_native(source)
+    assert raw['regions'][0]['fill_status'] == 'unfilled'
+    assert not raw['regions'][0].get('fills')
+    assert not any(row[3] == 'region' for row in copper(raw)['B.Cu'])
+    before_fill = list(region_copper(raw, actual=True))[0][2]
+    assert before_fill.covers(Point(2, 3))
+    assert not audit(raw)['findings']
+    candidate = copy.deepcopy(raw)
+    for i, x in enumerate((2, 10)):
+        candidate['tracks'].append(dict(id=f'top{i}', net='A', layer='F.Cu', a=[x, 2], b=[x, 3], width_mm=.2))
+        candidate['vias'].append(dict(id=f'via{i}', net='A', at=[x, 3], diameter_mm=.6, drill_mm=.3, layers=raw['layers']))
+    candidate['tracks'].append(dict(id='back', net='A', layer='B.Cu', a=[2, 3], b=[10, 3], width_mm=.2))
+    result = verify_checkpoint(candidate, raw, allowed_nets={'A'})
+    assert result['status'] == 'checkpoint-accepted', result
+    after_fill = list(region_copper(candidate, actual=True))[0][2]
+    assert not after_fill.intersects(Point(2, 3).buffer(.3))
+    assert after_fill.distance(Point(2, 3).buffer(.3)) >= .2 - 1e-5
+    assert before_fill.area > after_fill.area
+    # Same outline and rules whether the native source has a derived fill or not.
+    write_native('')
+    unfilled = prepare_native(source)
+    assert unfilled['regions'] == raw['regions']
+    assert audit(unfilled)['nets'] == audit(raw)['nets']
+    # A reservation affects search only; it must not invent conducting copper.
+    reserved = copy.deepcopy(candidate)
+    reserved['regions'][0]['reserve_outline'] = True
+    assert any(row[3] == 'region' for row in copper(reserved)['B.Cu'])
+    assert audit(reserved)['nets'] == audit(candidate)['nets']
+    assert not audit(reserved)['findings']
+
+
+def test_empty_stored_fill_never_falls_back_to_zone_outline(tmp_path):
+    from kicad_scene.routing.geometry import copper, region_copper
+    raw = board_data()
+    raw['regions'] = [{"id": "empty", "net": "A", "layer": "F.Cu", "fill_status": "generated", "fills": [],
+                       "shape": {"kind": "rect", "bounds": [1, 1, 14, 14]}}]
+    path = tmp_path / 'empty.json'
+    path.write_text(json.dumps(raw))
+    b = pcb_model.load(path)
+    assert not b.zones[0].fills
+    assert not list(region_copper(raw, actual=True))
+    assert not any(row[3] == 'region' for row in copper(raw)['F.Cu'])

@@ -6,6 +6,7 @@ import tempfile
 from pathlib import Path
 
 from .. import drc
+from .geometry import has_refillable_zones
 
 
 def verify_candidate(candidate: dict, baseline: dict, *, manufacturer=None,
@@ -22,6 +23,7 @@ def verify_candidate(candidate: dict, baseline: dict, *, manufacturer=None,
             profile_id=profile,
             stackup_id=stackup,
             dataset_path=dataset,
+            refill_zones=has_refillable_zones(candidate),
         )
         before = drc.check(
             baseline_path,
@@ -29,6 +31,7 @@ def verify_candidate(candidate: dict, baseline: dict, *, manufacturer=None,
             profile_id=profile,
             stackup_id=stackup,
             dataset_path=dataset,
+            refill_zones=has_refillable_zones(baseline),
         )
     previous = {
         (item["rule"], item.get("message", ""))

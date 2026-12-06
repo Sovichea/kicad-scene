@@ -10,7 +10,7 @@ import tempfile
 from shapely.geometry import LineString
 
 from .. import drc
-from .geometry import audit, copper, digest, holes, shape
+from .geometry import audit, copper, digest, holes, shape, has_refillable_zones
 from .ratsnest import remaining_vectors
 
 
@@ -74,6 +74,7 @@ def checkpoint_state(baseline, candidate, before=None, after=None):
         "track_length_mm": {"before": length(baseline), "after": length(candidate)},
         "via_count": {"before": len(baseline["vias"]), "after": len(candidate["vias"])},
         "delta": changes,
+        "changed_regions": [{"before": old, "after": new} for old, new in zip(baseline["regions"], candidate["regions"]) if old != new],
         "remaining_nets": {n: row for n, row in after["nets"].items() if row["components"] > 1},
         "ratsnest": vectors, "potential_crossings": crossings,
         "meaning": "intermediate geometry only; remaining opens are expected, final verification required",
@@ -81,7 +82,8 @@ def checkpoint_state(baseline, candidate, before=None, after=None):
 
 
 def verify_checkpoint(candidate, baseline, *, allowed_nets, allow_rebuild=False,
-                      manufacturer=None, profile=None, stackup=None, dataset=None):
+                      manufacturer=None, profile=None, stackup=None, dataset=None,
+                      allowed_region_ids=()):
     """Require clean non-open DRC, preserved scope and non-regressing connectivity.
 
     Only DRC-OPEN is deferred. Incomplete coverage, shorts and all other
@@ -90,9 +92,19 @@ def verify_checkpoint(candidate, baseline, *, allowed_nets, allow_rebuild=False,
     before, after = audit(baseline), audit(candidate)
     issues = []
     if any(baseline.get(k) != candidate.get(k) for k in
-           set(baseline) | set(candidate) if k not in ("tracks", "vias")):
+           set(baseline) | set(candidate) if k not in ("tracks", "vias", "regions")):
         issues.append("non-routing board geometry or metadata changed")
     allowed_nets = set(allowed_nets)
+    old_regions, new_regions = _inventory(baseline["regions"]), _inventory(candidate["regions"])
+    if [r["id"] for r in baseline["regions"]] != [r["id"] for r in candidate["regions"]]:
+        issues.append("region identity changed")
+    for key in old_regions.keys() & new_regions.keys():
+        old,new=old_regions[key],new_regions[key]
+        if old==new:continue
+        if (not allow_rebuild or key not in allowed_region_ids or old["net"] not in allowed_nets
+                or old.get("fill_status") != "unfilled" or not old.get("reserve_outline")
+                or any(old.get(k)!=new.get(k) for k in set(old)|set(new) if k!="shape")):
+            issues.append("unrelated or unsupported region change: "+key)
     changes = delta(baseline, candidate)
     for kind, change in changes.items():
         if any(item["net"] not in allowed_nets for item in change["added"] + change["removed"]):
@@ -106,7 +118,7 @@ def verify_checkpoint(candidate, baseline, *, allowed_nets, allow_rebuild=False,
         groups = [set(g) for g in after["nets"].get(net, {}).get("groups", [])]
         if any(not any(set(old) <= new for new in groups) for old in entry["groups"]):
             issues.append("lost existing connection: " + net)
-    if not any(change[k] for change in changes.values() for k in ("added", "removed", "changed")):
+    if old_regions==new_regions and not any(change[k] for change in changes.values() for k in ("added", "removed", "changed")):
         issues.append("no copper change")
     if not allow_rebuild and after["joined_links"] <= before["joined_links"]:
         issues.append("no new physical connection")
@@ -116,7 +128,8 @@ def verify_checkpoint(candidate, baseline, *, allowed_nets, allow_rebuild=False,
         path = Path(tmp) / "candidate.json"
         path.write_text(json.dumps(candidate), encoding="utf-8")
         current = drc.check(path, manufacturer_name=manufacturer, profile_id=profile,
-                            stackup_id=stackup, dataset_path=dataset)
+                            stackup_id=stackup, dataset_path=dataset,
+                            refill_zones=has_refillable_zones(candidate))
     findings = current.get("findings", [])
     non_open = [f for f in findings if f.get("rule") != "DRC-OPEN"]
     unsupported = current.get("coverage", {}).get("unsupported", [])
@@ -163,7 +176,7 @@ def render_review(candidate, state):
     W, H = columns*panel_w, rows*panel_h+38
     changed = {x["id"] for k in ("tracks", "vias") for x in state["delta"][k]["added"]}
     changed.update(row["after"]["id"] for k in ("tracks", "vias") for row in state["delta"][k]["changed"])
-    copper_by_layer = copper(candidate)
+    copper_by_layer = copper(candidate, actual=True)
     drawing = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W:.0f}" height="{H:.0f}" viewBox="0 0 {W:.3f} {H:.3f}">',
                f'<rect width="{W:.3f}" height="{H:.3f}" fill="#101b26"/>',
                '<text x="12" y="16" font-family="sans-serif" font-size="11" fill="#e2e8f0">Routing checkpoint | cyan: new copper | amber dashed: unassigned ratsnest</text>',

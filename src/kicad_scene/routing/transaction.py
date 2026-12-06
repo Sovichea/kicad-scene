@@ -118,15 +118,29 @@ def run(base,i,kernel):
     hh=hole_spacing(b)
     def mark(g):return intersects_xy(g,xx,yy)
     masks=np.ones((3,H,W),np.uint8);vm=np.ones((H,W),np.uint8)
+    # Mask openings impose a copper exclusion independently of copper spacing.
+    mask_limit=(b.get('constraints') or {}).get('mask_to_copper_mm')
+    mask_default=(b.get('project_context') or {}).get('board_rules',{}).get('pad_to_mask_clearance',0) or 0
+    mask_obstacles={l:[] for l in b['layers']}
+    if mask_limit is not None:
+        for p in b['pads']:
+            if p['net']==n or p.get('pad_type')=='np_thru_hole':continue
+            sides=p.get('mask_layers')
+            sides=({v.replace('.Mask','.Cu') for v in sides} if sides is not None else set(p['layers'])&{'F.Cu','B.Cu'})
+            margin=p.get('mask_margin_mm')
+            opening=shape(p['shape']).buffer(mask_default if margin is None else margin)
+            if opening.is_empty:continue
+            for l in sides&set(b['layers']):mask_obstacles[l].append(opening.buffer(mask_limit))
     for k,l in enumerate(active):
         obs=[g.buffer(clearance(b,n,q,l)+w/2+guard) for _,q,g,_,_ in cu[l] if q!=n]+[g.buffer(w/2+guard) for ls,g in ks if l in ls]
-        obs += [g.buffer(hc+w/2+guard) for g in mechanical]
+        obs += [g.buffer(hc+w/2+guard) for g in mechanical]+[g.buffer(w/2+guard) for g in mask_obstacles[l]]
         masks[k]=mark(unary_union(obs))|~mark(board.buffer(-edge-w/2-guard))
     # A through via is checked against every physical layer, including fixed planes.
     # No hidden plane cuts or new blind/buried via assumptions.
     obstacles=[g.buffer(clearance(b,n,q,l)+vd/2+guard) for l in b['layers'] for _,q,g,_,_ in cu[l] if q!=n]
     obstacles += [g.buffer(hh+dr/2+guard) for _,g,_ in holes(b)]+[g.buffer(vd/2+guard) for _,g in ks]
     obstacles += [g.buffer(hc+vd/2+guard) for g in mechanical]
+    obstacles += [g.buffer(vd/2+guard) for gs in mask_obstacles.values() for g in gs]
     from .geometry import smd_drill_policy, smd_lands
     smd_min = smd_drill_policy(b)
     if smd_min is not None:
@@ -154,8 +168,23 @@ def run(base,i,kernel):
         return snapped(p['at'],shape(p['shape']),p['layers'])
     access=i.get('connected_access',False)
     if type(access) is not bool:raise ValueError('connected_access must be boolean')
+    requested_access=i.get('access_vias',{})
+    if not isinstance(requested_access,dict) or not set(requested_access)<=set(i['terminals']):
+        raise ValueError('invalid explicit terminal access')
+    def explicit(p):
+        vid=requested_access.get(p['id'])
+        if vid is None:return None
+        v=next((v for v in b['vias'] if v['id']==vid and v['net']==n),None)
+        if not v or not any(row[0]==vid for _,row in connected_copper(b,p,cu)):
+            raise ValueError('explicit access via is not physically attached to terminal')
+        x,y=v['at'];ix,iy=round((x-x0)/step),round((y-y0)/step)
+        land=Point(x,y).buffer(v['diameter_mm']/2)
+        if not(0<=ix<W and 0<=iy<H) or not land.covers(Point(x0+ix*step,y0+iy*step)):return []
+        return [(ix,iy,k) for k,l in enumerate(active) if l in v['layers'] and not masks[k,iy,ix]]
     if access and branch:
         def extended(p,other):
+            requested=explicit(p)
+            if requested is not None:return requested
             legal=set(endpoint(p));target=Point(*other['at'])
             for layer,row in connected_copper(b,p,cu):
                 if layer not in active:continue
@@ -172,7 +201,8 @@ def run(base,i,kernel):
             # Keep several physically attached launch sites on each layer.
             return [q for k in range(len(active)) for q in sorted((q for q in legal if q[2]==k),key=rank)[:3]]
         starts,ends=extended(pads[0],pads[1]),extended(pads[1],pads[0])
-    else:starts,ends=map(endpoint,pads)
+    else:
+        starts,ends=[explicit(p) if p["id"] in requested_access else endpoint(p) for p in pads]
     if not starts or not ends:return blocked('no legal endpoint access')
     buf=np.zeros(20000,np.int32);choices=[];occupied={x['id'] for k in ('pads','tracks','vias','regions') for x in b[k]}
     def new_id(k,j):

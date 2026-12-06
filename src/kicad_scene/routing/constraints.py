@@ -39,6 +39,7 @@ def from_bundle(bundle: dict) -> dict:
         "via_diameter_mm": (routing.get("via") or {}).get("min_diameter"),
         "via_drill_mm": (routing.get("via") or {}).get("min_drill"),
         "via_ring_mm": (routing.get("via") or {}).get("min_ring"),
+        "mask_to_copper_mm": (bundle.get("rules", {}).get("mask_to_copper") or {}).get("value"),
         "conditional": bool(routing.get("conditional")),
         "unsupported": list(routing.get("unsupported") or []),
         "profile": bundle.get("profile"),

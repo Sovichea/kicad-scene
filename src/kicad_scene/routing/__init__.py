@@ -13,6 +13,7 @@ from .kernel import RoutingKernel, RoutingUnavailable, kernel_info, load_kernel
 from .planner import build_plane, net_policy, plane_escape, route_board
 from .transaction import evaluate, route_two_terminal, run
 from .verify import verify_candidate
+from .repair import evaluate_repair
 
 __all__ = [
     "RoutingKernel",
@@ -24,6 +25,7 @@ __all__ = [
     "build_plane",
     "digest",
     "evaluate",
+    "evaluate_repair",
     "enumerate_poses",
     "from_bundle",
     "kernel_info",

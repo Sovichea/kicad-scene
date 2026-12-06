@@ -286,3 +286,18 @@ def test_audit_preserves_constraints_after_cross_net_comparison():
     result = audit(board)
     assert result["findings"] == []
     assert result["baseline_pad_findings"] == []
+
+
+def test_branch_explicit_connected_via_access(kernel):
+    board=fixture()
+    board['tracks']=[dict(id='escape',net='data',layer='upper',a=[201,303],b=[201.8,303],width_mm=.2)]
+    board['vias']=[dict(id='escape-via',net='data',at=[201.8,303],diameter_mm=.5,drill_mm=.25,layers=board['layers'])]
+    request=intent(board)
+    request.update(schema='pcb-route-branch/1',access_vias={'X0:pad':'escape-via'},max_vias=1)
+    candidate,report=route_two_terminal(board,request,kernel)
+    assert report['status']=='accepted',report
+    assert len(candidate['vias'])==2
+    assert audit(candidate)['joined_links']==1
+    request['access_vias']={'X1:pad':'escape-via'}
+    with pytest.raises(ValueError,match='not physically attached'):
+        route_two_terminal(board,request,kernel)

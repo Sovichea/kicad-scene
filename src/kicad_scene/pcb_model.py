@@ -714,7 +714,7 @@ def _from_pcb_geometry(data: dict, path: Path) -> Board:
         fill_entries = entry.get("fills")
         zone_fills = []
         zone_fill_layers = []
-        if isinstance(fill_entries, list) and fill_entries:
+        if isinstance(fill_entries, list):
             for fill_entry in fill_entries:
                 fill_shape, fill_status = _shape_geometry(fill_entry.get("shape", {}))
                 fill_layer = str(fill_entry.get("layer", layer))

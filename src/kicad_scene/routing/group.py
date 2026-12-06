@@ -560,6 +560,8 @@ def verify_reference(board,spec,report,*,require_final=False):
     if report["status"] not in ("accepted","incomplete") or not spec.get("reference") or "tracks" not in report:
         return report
     ref=spec["reference"]; issues=[]; coverage={}; provisional=False
+    from .geometry import region_copper
+    actual_regions = list(region_copper(board, actual=True))
     planes={}
     for layer,reference in ref["layers"].items():
         polygons=[]
@@ -568,6 +570,8 @@ def verify_reference(board,spec,report,*,require_final=False):
                 continue
             if r.get("fill_status") in ("generated","stored"):
                 polygons.extend(shape(p["shape"]) for p in r.get("fills",[]) if "shape" in p)
+            elif r.get("fill_status")=="unfilled":
+                polygons.extend(g for z, _, g in actual_regions if z["id"] == r["id"])
             elif r.get("fill_status")=="provisional" and not require_final:
                 polygons.append(shape(r["shape"])); provisional=True
         planes[layer]=unary_union(polygons)

@@ -152,12 +152,10 @@ def prepare_native(input_path, *, manufacturer_name=None, profile_id=None,
                 raise ValueError(f"partial native keepout is not representable by routing: {identifier}")
             keepouts.append({"id": identifier, "layers": list(zone.layers), "shape": outline})
         else:
-            if zone.fills:
-                raise ValueError(f"stored zone fills cannot be used as routing outlines: {identifier}; prepare an unfilled authoring board")
             for layer in zone.layers:
                 regions.append({"id": identifier if len(zone.layers) == 1 else f"{identifier}:{layer}",
                                 "net": zone.net, "layer": layer, "shape": outline,
-                                "name": zone.name, "priority": zone.priority, "fill_status": "provisional",
+                                "name": zone.name, "priority": zone.priority, "fill_status": "unfilled",
                                 "connect_pads": zone.connect_pads, "pad_connection": zone.pad_connection,
                                 "connect_clearance": zone.connect_clearance, "thermal_gap": zone.thermal_gap,
                                 "thermal_bridge_width": zone.thermal_bridge,
@@ -171,7 +169,7 @@ def prepare_native(input_path, *, manufacturer_name=None, profile_id=None,
            "regions": regions, "keepouts": keepouts, "project_context": context,
            "native_source": {"name": board_file.name, "sha256": sha256(board_file.read_bytes()).hexdigest(),
                              "limitations": ["routing projection, not a native footprint or silkscreen export",
-                                             "unfilled zone outlines are provisional until production fill"]},
+                                             "native zone outlines are refillable; stored fills are discarded and regenerated for audit and checkpoint verification"]},
            "rules": {"clearance_mm": routing["clearance_mm"] or 0.0,
                      "net_clearance_mm": {net: values["clearance"] for net, values in routing["nets"].items()
                                           if values.get("clearance") is not None},

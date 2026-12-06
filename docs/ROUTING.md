@@ -75,8 +75,17 @@ Preparation is a routing adapter, not a native-project exporter. It does not
 preserve silkscreen or 3D graphics in the routing representation. It rejects
 unsupported native features (including offset drills, arc tracks, blind/buried
 vias, net ties, copper graphics, footprint-local zones, partial keepouts,
-invalid/multipart courtyards and pre-existing zone fills). Zone outlines are
-provisional until actual fill and verification. Mask-specific constraints are
+invalid/multipart courtyards). Imported zones are refillable: preparation keeps
+their outlines and rules, discards derived stored fills, and regenerates actual
+conducting islands for the audit and each authoritative checkpoint. Search
+ignores refillable outlines unless `reserve_outline: true` is explicitly set
+on a region to reserve its space (for example, a protected shaped supply).
+This reservation does not change electrical connectivity. Through vias may
+pass through refillable reference planes; the regenerated clearance openings,
+plane connectivity and all non-open DRC findings remain checkpoint gates.
+Protected layers still prohibit authored signal tracks. Existing explicit
+solid/provisional region records retain their previous search semantics.
+Mask-specific constraints are
 checked by authoritative DRC; candidate search may still propose a route that
 fails those checks. Native interoperability verification remains separate.
 
@@ -694,3 +703,20 @@ but this research option is currently available only for explicitly authorized
 `pcb-route-board/1` batch runs. `route --checkpoint` still executes exactly
 one agent-selected transaction; it does not invoke lookahead or schedule the
 remaining nets. Checkpoint review and final acceptance requirements are unchanged.
+
+### Bounded copper repair
+
+`route --checkpoint` accepts `pcb-route-repair/1` for agent-directed local
+negotiation. Use the exact parent `baseline_digest` and constraint fingerprint,
+`allowed_nets`, `protected_nets`, `protected_layers`, and `region_mm` (the
+full copper, not just centerlines, must fit). `edits.tracks` and `edits.vias`
+accept explicit `remove` ID lists and `add` geometry objects. `move_vias`
+accepts `{ "id": "existing-via-id", "at": [x, y] }`; track endpoints exactly
+at the old center move with it. Supply ordered `branches` for bounded search,
+with `access_vias` mapping terminal IDs to physically connected existing vias.
+`zone_edits` permits an explicitly allowed reserved, refillable zone to change
+shape within the scope; electrical requalification is required. Plane roles,
+clearances and zone identity cannot change. All edits are speculative until the
+original parent's connectivity partitions and authoritative refill/DRC pass.
+This is not an automatic shove solver; the agent selects obstructing objects,
+reviews the local geometry, and chooses the repair. Rejection keeps the parent.
