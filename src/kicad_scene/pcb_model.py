@@ -27,7 +27,7 @@ from shapely.geometry import (
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
 
-from . import pcb, project, sexpr
+from . import pcb, project, sexpr, zone_contours
 from .geom import rotate
 from .drill_geometry import internal_drill, slot_geometry
 
@@ -1171,7 +1171,7 @@ def _zone_from_kicad(node, nets, layers, unsupported, approximations) -> Zone | 
         fill_layer = str(sexpr.value(fill, "layer", ""))
         if fill_layer and fill_layer not in zone_layers:
             zone_layers = tuple(dict.fromkeys((*zone_layers, fill_layer)))
-        geometry = _polygon(fill_points)
+        geometry = zone_contours.decode(fill_points)
         if geometry is not None:
             fills.append(geometry)
             fill_layers.append(fill_layer or (zone_layers[0] if zone_layers else ""))

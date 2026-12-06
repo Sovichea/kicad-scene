@@ -16,13 +16,12 @@ from shapely.geometry import GeometryCollection, LineString, MultiPolygon, Polyg
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
-from . import constraints, pcb_model
+from . import constraints, pcb_model, zone_contours
 
 SCHEMA = "kicad-scene-zone-fill/2"
-ALGORITHM = "thermal-priority-width/2"
+ALGORITHM = "thermal-priority-width/3"
 TOL = 1e-6
 GUARD = 1e-3
-SLIT_MM = 0.25
 
 # Zone and pad connection modes follow KiCad's native enum.
 CONNECTION_NONE = 0
@@ -751,68 +750,7 @@ def apply(board: pcb_model.Board, report: FillReport) -> None:
     board.copper = copper
 
 
-def _fracture(polygon: Polygon, slit: float = SLIT_MM) -> list[Polygon]:
-    """Split polygons with holes into simple rings using deterministic slits.
-
-    A cut that would split the copper into a new island is rejected and a
-    different exterior exit is tried.  This keeps the serialized board
-    electrically equivalent to the verified fill.
-    """
-    if not polygon.interiors:
-        return [polygon]
-    result = polygon
-    for _ in range(len(polygon.interiors) + 1):
-        parts = _polygons(result)
-        candidate = next((part for part in parts if part.interiors), None)
-        if candidate is None:
-            break
-        hole = Polygon(candidate.interiors[0])
-        center = hole.representative_point()
-        hole_point = hole.boundary.interpolate(hole.boundary.project(center))
-        exterior = candidate.exterior
-        perimeter = exterior.length
-        base = exterior.project(center)
-        chosen = None
-        for allow_split in (False, True):
-            for fraction in (0, 0.03, -0.03, 0.08, -0.08, 0.15, -0.15, 0.25, -0.25,
-                             0.35, -0.35, 0.5):
-                near = exterior.interpolate((base + fraction * perimeter) % perimeter)
-                dx, dy = near.x - hole_point.x, near.y - hole_point.y
-                length = max((dx * dx + dy * dy) ** 0.5, TOL)
-                ux, uy = dx / length, dy / length
-                start = (hole_point.x - ux * slit, hole_point.y - uy * slit)
-                end = (near.x + ux * slit, near.y + uy * slit)
-                cutter = LineString([start, end]).buffer(slit / 2, cap_style=2)
-                cut = candidate.difference(cutter)
-                if cut.is_empty:
-                    continue
-                if not allow_split and len(_polygons(cut)) != 1:
-                    continue
-                if len(getattr(cut, "interiors", ())) >= len(candidate.interiors):
-                    continue
-                chosen = cut
-                break
-            if chosen is not None:
-                break
-        if chosen is None:
-            raise ValueError("could not fracture a zone-fill hole without filling it")
-        others = [part for part in parts if part is not candidate]
-        result = _union([*others, chosen])
-    result_parts = [part for part in _polygons(result) if part.area > TOL]
-    if any(part.interiors for part in result_parts):
-        raise ValueError("zone-fill serialization left an un-fractured hole")
-    return result_parts
-
-
 def serialize_geometry(geometry, layer: str) -> list[dict]:
-    rows = []
-    for polygon in _polygons(geometry):
-        for simple in _fracture(polygon):
-            coordinates = list(simple.exterior.coords)
-            if len(coordinates) > 1 and coordinates[0] == coordinates[-1]:
-                coordinates.pop()
-            rows.append({
-                "layer": layer,
-                "points": [[round(x, 6), round(y, 6)] for x, y in coordinates],
-            })
-    return rows
+    """Native contours preserve hole boundaries using doubled zero-width seams."""
+    return [{"layer": layer, "points": zone_contours.encode(polygon)}
+            for polygon in _polygons(geometry)]

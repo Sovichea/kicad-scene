@@ -256,8 +256,11 @@ Explicit limitations:
   minimization and non-cardinal spoke selection are not implemented.
 - Zone priority is deterministic by priority then zone ID. Native equal-priority
   behavior is not guaranteed to match exactly.
-- Polygon holes are serialized with deterministic narrow slits. Native KiCad
-  may report one advisory copper-sliver warning on a complex board.
+- Native filled polygons encode holes as doubled zero-width bridge edges.
+  The reader removes those topological seams and recovers the copper rings.
+  The serializer verifies area and topology at native 1 nm coordinate precision;
+  the internal JSON contract stores explicit holes. Old slit-based fills are
+  marked stale by the algorithm version and require a refill.
 - Minimum width uses a geometric opening. Connectivity is checked across the
   full same-net copper network. If the opening would split required pads, a
   `ZONE-MIN-WIDTH` finding is emitted and the connected fill is retained. The
@@ -268,9 +271,9 @@ Explicit limitations:
 
 Measured against stored native fills on BRD4270B, intersection-over-union is
 0.9998 on F.Cu, 0.9999 on B.Cu, 0.9999 on In1.Cu and 0.9999 on In2.Cu. The
-refilled BRD4270B board is clean in standalone DRC. Native KiCad loads the
-serialized board, reports zero unconnected items, and reports one advisory
-copper-sliver warning from the serialization slit.
+refilled BRD4270B board is clean in standalone DRC. The historical slit-based serialization produced one advisory native copper-sliver
+warning. This is not a benchmark of the new zero-width contour serializer;
+native KiCad verification of the new serializer remains required.
 
 Bounded routing, kernel packaging, explicit intent and candidate acceptance are
 documented in [ROUTING.md](ROUTING.md).
