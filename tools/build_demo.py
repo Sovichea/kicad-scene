@@ -144,7 +144,27 @@ def main():
                          "footprint": p["footprint"]} for ref, p in anchors.items()],
             "verification": "fixed geometry preserved; enclosure fit unverified",
         }, indent=2) + "\n", encoding="utf-8")
-        cli("independent geometry audit", "route", routed, "--audit",
+        audit_input = routed
+        if args.demo == "buck-converter":
+            # The routing audit treats region outlines as copper. For a
+            # completed fill, audit each actual conducting island separately,
+            # not the unfilled outline (which can cross other-net copper).
+            # The original filled board still receives strict DRC below.
+            audit_regions = []
+            for region in final["regions"]:
+                if region.get("fill_status") != "generated" or not region.get("fills"):
+                    raise ValueError("missing generated copper fill for " + region["id"])
+                for index, island in enumerate(region["fills"]):
+                    if island["layer"] != region["layer"]:
+                        raise ValueError("unexpected fill layer for " + region["id"])
+                    audit_regions.append({
+                        "id": f'{region["id"]}:{index}', "net": region["net"],
+                        "layer": island["layer"], "shape": island["shape"],
+                    })
+            audit_input = out / "filled-audit-input.json"
+            audit_input.write_text(json.dumps({**final, "regions": audit_regions},
+                                               indent=2) + "\n", encoding="utf-8")
+        cli("independent geometry audit", "route", audit_input, "--audit",
             "-o", out / "audit.json")
         audit = json.loads((out / "audit.json").read_text(encoding="utf-8"))
         if audit["joined_links"] != audit["required_links"] or any(

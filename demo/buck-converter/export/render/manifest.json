@@ -1,7 +1,7 @@
 {
   "status": "complete",
   "kicad_version": "10.0.8",
-  "pcb_sha256": "1b0956f6d72bf76f3f43854760677bf3a44d27a8c00b1024f97b21e0a7cf91a5",
+  "pcb_sha256": "a67b027e5e4ddafc4645a26355b0b49ab686c6f8c379884bd6dc70b7c3a99b83",
   "project_sources": {
     "buck-Capacitor_SMD.pretty/C_0603_1608Metric.kicad_mod": "25f3d729420513dab94a4103aecf807fe654e709fe91607b52aaf40946a3487f",
     "buck-Capacitor_SMD.pretty/C_1210_3225Metric.kicad_mod": "3a1b5c399a71afc6968bd73851e30246de5086a070e3428c91fc3530ca6e1adf",
@@ -9,12 +9,12 @@
     "buck-Device.kicad_sym": "8501eb46d32c3971cc6ba8417fe3d4e03d9e9e1ee50e67ae4f354705e8be7c66",
     "buck-Inductor_SMD.pretty/L_Coilcraft_XAL6060-XXX.kicad_mod": "dd7a968e24bb19e00a707695392a3992593b0433989876eaa2f78ca26684c384",
     "buck-Package_SO.pretty/Texas_HSOP-8-1EP_3.9x4.9mm_P1.27mm_ThermalVias.kicad_mod": "e97ae7b5b199a2f0a1d1e690cdea57b056dc537d6d17177591622b4146f98689",
-    "buck-power.kicad_sym": "2b13df0f2e35942050122d439364967138202ff89c8af248d52f7b3e4928c905",
     "buck-Regulator_Switching.kicad_sym": "3ef1782a38e238764a843778c8fc73f8f6e0b8600fc78e21a483dd99a3aaa2bb",
     "buck-Resistor_SMD.pretty/R_0603_1608Metric.kicad_mod": "8cfc1b9a8069075db2f8d99a58baccc029d2e72f64ee8539a89c9f7db69cd84f",
     "buck-TerminalBlock_Phoenix.pretty/TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal.kicad_mod": "5429e48d5a525afd33fe155cdfe5df346432cc48a63da34303ba5d1c6d33b717",
-    "buck.kicad_pcb": "1b0956f6d72bf76f3f43854760677bf3a44d27a8c00b1024f97b21e0a7cf91a5",
-    "buck.kicad_pro": "f0e47e72d003c023b2eb8eda6ed5f5a739be9b9b05638cd88c5c0ee577331ad7",
+    "buck-power.kicad_sym": "2b13df0f2e35942050122d439364967138202ff89c8af248d52f7b3e4928c905",
+    "buck.kicad_pcb": "a67b027e5e4ddafc4645a26355b0b49ab686c6f8c379884bd6dc70b7c3a99b83",
+    "buck.kicad_pro": "d0e43b3563ed039eabb970ee50bb062005301374bfa1056ef8717deaee592693",
     "buck.kicad_sch": "7b6f9150f7ff329decd5be2829fb9d28f91110854892432535a5b6a2be322bd5",
     "fp-lib-table": "51713073849eb04e53809f40ac5335d748255f01692423ecd086ebc5897006a3",
     "sym-lib-table": "d5eadf78174e9dbc67c375a48102a56cac965ae249138086b89e2691b7159037"
@@ -31,70 +31,71 @@
     "pcb-inner1": "In1.Cu,Edge.Cuts",
     "pcb-inner2": "In2.Cu,Edge.Cuts"
   },
+  "pcb_view_orientation": "top",
   "notes": [
-    "Bottom copper plot is mirrored for underside viewing.",
+    "All 2D PCB layer plots use the same top-view orientation; bottom 3D is the physical underside.",
     "All-layer plot overlays copper; use individual layers to inspect obscured traces.",
     "3D previews depend on installed component models; not mechanical fit evidence."
   ],
   "files": {
     "pcb-all-layers.png": {
-      "sha256": "5a7549c459bfb2ce9aa4ca76f8aa66cda93773651632a7cde9735437c47721a3",
+      "sha256": "98acbc546b0492f36be9594a73b73db5ff34363c9d43ae1aaac0876d038fa422",
       "pixels": [
         2200,
         1320
       ]
     },
     "pcb-bottom-3d.png": {
-      "sha256": "a5597dbe84f0e7335b393285a4d696bf2b5d53f6718194c941efda82ad51f42f",
+      "sha256": "2879306a4b02e5bff3aaa1faf05b0fbf6d59e59cab8f106d4facd7560b5767d1",
       "pixels": [
         1992,
         1568
       ]
     },
     "pcb-bottom.png": {
-      "sha256": "ed591c1711274775e9fc62a17bc68f443d9db585c977dff8cb2ced7161b8b55a",
+      "sha256": "cad97aec55f2f4d28c6fa9f5b97828e45254e07e8ee8069010045744f19c9f1d",
       "pixels": [
         2200,
         1320
       ]
     },
     "pcb-inner1.png": {
-      "sha256": "2e48757804592eaab72263f70090a63a1bbd7ba7958988c8654ee871d2e159ee",
+      "sha256": "897655ccdfd61337895d9d7ee16b45ee1f370e24c9665f3a7c899b5f0b769041",
       "pixels": [
         2200,
         1320
       ]
     },
     "pcb-inner2.png": {
-      "sha256": "b8e2d1d0e352f8748ae7e0eb1c4454becc64a74d029cdacaf1f1998db762b76e",
+      "sha256": "c1efbe77c9e8345087d26573dc80526f20ed2a73c1e97a12ed3ee4c488b2965e",
       "pixels": [
         2200,
         1320
       ]
     },
     "pcb-top-3d.png": {
-      "sha256": "f1660b3bc5cb4db9b80ea853c72d7e25cb506e364406270a5987f1d5766cdaee",
+      "sha256": "1ac8322bad89c5279f722e035b476c7a71efd42e5716be70634d8b9877296cbf",
       "pixels": [
         1992,
         1568
       ]
     },
     "pcb-top.png": {
-      "sha256": "3acc572946bbfb385b42b42f3aac8d38636220c11c0f5a644574bdb2dc801e2d",
+      "sha256": "6830173a6d9efff32a3f5a8620e35744a0eb52b73a44d61e10b0d175500f9707",
       "pixels": [
         2200,
         1320
       ]
     },
     "schematic-sheets/buck.png": {
-      "sha256": "c86a35fc0224ba128d79de5767fde21a0d02282a9c01961115de376155a275aa",
+      "sha256": "762930e30b03b6d5c7b311fab3746170970d7a5c162451f8779cbb6d611333db",
       "pixels": [
         2800,
         1980
       ]
     },
     "schematic.png": {
-      "sha256": "c86a35fc0224ba128d79de5767fde21a0d02282a9c01961115de376155a275aa",
+      "sha256": "762930e30b03b6d5c7b311fab3746170970d7a5c162451f8779cbb6d611333db",
       "pixels": [
         2800,
         1980

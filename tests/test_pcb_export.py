@@ -23,6 +23,7 @@ def test_native_export_reloads_with_pads_tracks_vias_and_zone(tmp_path):
         "id": "z1", "net": "A", "layer": "F.Cu",
         "shape": {"kind": "rect", "bounds": [0.5, 0.5, 15, 15]},
     }]
+    data["silkscreen"] = [{"text": "24V IN", "at": [10, 18], "size_mm": 1, "thickness_mm": 0.15}]
     source = tmp_path / "board.json"
     source.write_text(json.dumps(data), encoding="utf-8")
     output = tmp_path / "board.kicad_pcb"
@@ -33,6 +34,7 @@ def test_native_export_reloads_with_pads_tracks_vias_and_zone(tmp_path):
         allow_missing_footprints=True,
     )
     assert output.is_file() and project.is_file()
+    assert '(gr_text "24V IN" (at 10 18 0) (layer "F.SilkS")' in output.read_text(encoding="utf-8")
     assert report["pads"] == 3
     assert report["tracks"] == 1
     assert report["vias"] == 1

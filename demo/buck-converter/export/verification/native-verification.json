@@ -1,7 +1,7 @@
 {
  "project": "buck",
  "documents": 2,
- "items": 546,
+ "items": 534,
  "findings": 3,
  "errors": 0,
  "rules": {
@@ -58,7 +58,7 @@
   ]
  },
  "native": {
-  "cli": "C:\\Program Files\\KiCad\\10.0\\bin\\kicad-cli.exe",
+  "cli": "/mnt/data/AppDir/bin/kicad-cli",
   "version": "10.0.8",
   "available": true,
   "clean": true,

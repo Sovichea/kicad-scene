@@ -1,10 +1,138 @@
 {
   "demo": "buck-converter",
-  "status": "native-verified-candidate",
-  "pcb_sha256": "1b0956f6d72bf76f3f43854760677bf3a44d27a8c00b1024f97b21e0a7cf91a5",
+  "status": "native-verified-manufacturing-candidate",
+  "reason": null,
+  "steps": [
+    {
+      "name": "compose schematic and PCB",
+      "exit_code": 0
+    },
+    {
+      "name": "resolve fabrication constraints",
+      "exit_code": 0
+    },
+    {
+      "name": "schematic ERC",
+      "exit_code": 0
+    },
+    {
+      "name": "schematic parity",
+      "exit_code": 0
+    },
+    {
+      "name": "fill authored power layout",
+      "exit_code": 0
+    },
+    {
+      "name": "independent geometry audit",
+      "exit_code": 0
+    },
+    {
+      "name": "strict fabrication DRC",
+      "exit_code": 0
+    },
+    {
+      "name": "export native schematic netlist",
+      "exit_code": 0
+    },
+    {
+      "name": "native export",
+      "exit_code": 0
+    },
+    {
+      "name": "serialized native fill",
+      "exit_code": 0
+    },
+    {
+      "name": "serialized native parity",
+      "exit_code": 0
+    },
+    {
+      "name": "serialized native DRC",
+      "exit_code": 0
+    },
+    {
+      "name": "native KiCad verification",
+      "exit_code": 0
+    },
+    {
+      "name": "plot all fabrication layers",
+      "exit_code": 0
+    },
+    {
+      "name": "export plated and non-plated drills",
+      "exit_code": 0
+    },
+    {
+      "name": "export BOM",
+      "exit_code": 0
+    },
+    {
+      "name": "export assembly positions",
+      "exit_code": 0
+    },
+    {
+      "name": "plot all schematic sheets",
+      "exit_code": 0
+    },
+    {
+      "name": "rasterize buck.svg",
+      "exit_code": 0
+    },
+    {
+      "name": "plot pcb-top",
+      "exit_code": 0
+    },
+    {
+      "name": "rasterize pcb-top.svg",
+      "exit_code": 0
+    },
+    {
+      "name": "plot pcb-bottom",
+      "exit_code": 0
+    },
+    {
+      "name": "rasterize pcb-bottom.svg",
+      "exit_code": 0
+    },
+    {
+      "name": "plot pcb-all-layers",
+      "exit_code": 0
+    },
+    {
+      "name": "rasterize pcb-all-layers.svg",
+      "exit_code": 0
+    },
+    {
+      "name": "plot pcb-inner1",
+      "exit_code": 0
+    },
+    {
+      "name": "rasterize pcb-inner1.svg",
+      "exit_code": 0
+    },
+    {
+      "name": "plot pcb-inner2",
+      "exit_code": 0
+    },
+    {
+      "name": "rasterize pcb-inner2.svg",
+      "exit_code": 0
+    },
+    {
+      "name": "render PCB top 3D",
+      "exit_code": 0
+    },
+    {
+      "name": "render PCB bottom 3D",
+      "exit_code": 0
+    }
+  ],
   "native_kicad": "clean",
+  "manufacturing": "generated",
   "renders": "complete",
-  "render_manifest_sha256": "ee17d5866abd7f5c0ef653a5a525510cdd21f5cebd1a37d56d6e7f9b2094be45",
   "electrical_qualification": "not established",
-  "manufacturing_release": false
+  "manufacturing_release": false,
+  "pcb_sha256": "a67b027e5e4ddafc4645a26355b0b49ab686c6f8c379884bd6dc70b7c3a99b83",
+  "render_manifest_sha256": "4b37ce0dc66fa6c63bdd42fd39e5b8cee73b1bb8157beefa59f7a09a22907942"
 }

@@ -832,6 +832,19 @@ def write_native(source, board: pcb_model.Board, output, *, schematic=None,
             '(vias not_allowed) (pads not_allowed))\n'
             f'    (polygon (pts {_points(list(shape.exterior.coords)[:-1])}))\n  )'
         )
+    legends = []
+    for index, legend in enumerate(data.get("silkscreen", [])):
+        x, y = legend["at"]
+        size = float(legend.get("size_mm", 1))
+        thickness = float(legend.get("thickness_mm", 0.15))
+        if not (0 < thickness <= size):
+            raise ValueError("invalid silkscreen legend dimensions")
+        legends.append(
+            f'  (gr_text {_quote(legend["text"])} (at {_num(x)} {_num(y)} 0) '
+            f'(layer "F.SilkS") (uuid "{_uuid("legend:" + str(index))}") '
+            f'(effects (font (size {_num(size)} {_num(size)}) '
+            f'(thickness {_num(thickness)}))))'
+        )
     text = "\n".join([
         '(kicad_pcb (version 20240108) (generator kicad_scene)',
         f'  (general (thickness {_num(thickness)}))',
@@ -844,6 +857,7 @@ def write_native(source, board: pcb_model.Board, output, *, schematic=None,
         setup,
         _outline(board),
         *footprints,
+        *legends,
         *tracks,
         *vias,
         *zones,

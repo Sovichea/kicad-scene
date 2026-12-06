@@ -1,11 +1,11 @@
 {
  "schema": "kicad-scene-native-export/1",
- "output": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\export\\project\\buck.kicad_pcb",
+ "output": "/mnt/data/buck-final-checked/export/project/buck.kicad_pcb",
  "footprints": 14,
  "pads": 44,
- "tracks": 45,
- "vias": 9,
- "zones": 3,
+ "tracks": 16,
+ "vias": 16,
+ "zones": 7,
  "layers": [
   "F.Cu",
   "In1.Cu",
@@ -13,14 +13,14 @@
   "B.Cu"
  ],
  "project_libraries": {
-  "Capacitor_SMD": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\export\\project\\buck-Capacitor_SMD.pretty",
-  "Inductor_SMD": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\export\\project\\buck-Inductor_SMD.pretty",
-  "Package_SO": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\export\\project\\buck-Package_SO.pretty",
-  "Resistor_SMD": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\export\\project\\buck-Resistor_SMD.pretty",
-  "TerminalBlock_Phoenix": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\export\\project\\buck-TerminalBlock_Phoenix.pretty"
+  "Capacitor_SMD": "/mnt/data/buck-final-checked/export/project/buck-Capacitor_SMD.pretty",
+  "Inductor_SMD": "/mnt/data/buck-final-checked/export/project/buck-Inductor_SMD.pretty",
+  "Package_SO": "/mnt/data/buck-final-checked/export/project/buck-Package_SO.pretty",
+  "Resistor_SMD": "/mnt/data/buck-final-checked/export/project/buck-Resistor_SMD.pretty",
+  "TerminalBlock_Phoenix": "/mnt/data/buck-final-checked/export/project/buck-TerminalBlock_Phoenix.pretty"
  },
- "project_library": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\export\\project\\buck-Package_SO.pretty",
- "fp_lib_table": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\export\\project\\fp-lib-table",
+ "project_library": "/mnt/data/buck-final-checked/export/project/buck-Package_SO.pretty",
+ "fp_lib_table": "/mnt/data/buck-final-checked/export/project/fp-lib-table",
  "missing_footprints": [],
  "footprint_inventory": [
   {
@@ -207,24 +207,24 @@
   }
  ],
  "symbol_libraries": {
-  "Connector_Generic": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\export\\project\\buck-Connector_Generic.kicad_sym",
-  "Device": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\export\\project\\buck-Device.kicad_sym",
-  "Regulator_Switching": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\export\\project\\buck-Regulator_Switching.kicad_sym",
-  "power": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\export\\project\\buck-power.kicad_sym"
+  "Connector_Generic": "/mnt/data/buck-final-checked/export/project/buck-Connector_Generic.kicad_sym",
+  "Device": "/mnt/data/buck-final-checked/export/project/buck-Device.kicad_sym",
+  "Regulator_Switching": "/mnt/data/buck-final-checked/export/project/buck-Regulator_Switching.kicad_sym",
+  "power": "/mnt/data/buck-final-checked/export/project/buck-power.kicad_sym"
  },
  "symbol_issues": [],
  "schematic_files": [
-  "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\export\\project\\buck.kicad_sch"
+  "/mnt/data/buck-final-checked/export/project/buck.kicad_sch"
  ],
  "custom_rules": null,
  "stackup": "JLC04161H-1080A",
- "physical_thickness_mm": 1.54716,
+ "physical_thickness_mm": 0.15,
  "nominal_thickness_mm": 1.6,
  "verification": {
   "schema": "kicad-scene-drc/1",
   "status": "clean",
-  "source": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\export\\project\\buck.kicad_pcb",
-  "project": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\export\\project\\buck.kicad_pro",
+  "source": "/mnt/data/buck-final-checked/export/project/buck.kicad_pcb",
+  "project": "/mnt/data/buck-final-checked/export/project/buck.kicad_pro",
   "manufacturer": "jlcpcb",
   "profile": "fr4-4l-o1-i0.5-standard-color-routed",
   "stackup": "JLC04161H-1080A",
@@ -241,10 +241,10 @@
   },
   "summary": {
    "pads": 44,
-   "tracks": 45,
-   "vias": 9,
-   "holes": 21,
-   "copper_objects": 101,
+   "tracks": 16,
+   "vias": 16,
+   "holes": 28,
+   "copper_objects": 83,
    "physical_components": 8,
    "logical_nets": 8,
    "open_nets": 0,
@@ -261,7 +261,7 @@
   "suppressed": [],
   "connectivity": {
    "summary": {
-    "copper_objects": 101,
+    "copper_objects": 83,
     "components": 8,
     "nets": 8,
     "open_nets": 0,
@@ -495,7 +495,7 @@
   "zone_fill": null,
   "zone_freshness": {
    "status": "unknown",
-   "fingerprint": "5d2e84a949abb0f0a22b7dec77a43b61f77d4dc20f2978e89baf9e484486c736",
+   "fingerprint": "0e1c5eadcdf1108218fa8ecec64ef219ef397f40afdae752d1b0feddb9b068fe",
    "evidence": null
   },
   "constraints_freshness": null,
@@ -529,11 +529,13 @@
     {
      "name": "board thickness",
      "expected": 1.54716,
-     "actual": 1.54716
+     "actual": 0.15
     }
    ],
    "errors": [],
-   "warnings": [],
+   "warnings": [
+    "board thickness 0.150 mm differs from stackup JLC04161H-1080A at 1.547 mm"
+   ],
    "unknown": []
   },
   "policy": "Standalone physical connectivity, copper, hole, edge and keepout checks. Unsupported rules are incomplete, not clean."

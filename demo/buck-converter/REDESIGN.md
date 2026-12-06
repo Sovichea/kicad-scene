@@ -74,3 +74,7 @@ remain PENDING. No M1 approval requested as if complete.
 
 Do not publish historical renders as new evidence. Compose source,
 placement, routes, existing export and manufacturing selection unchanged.
+
+## Routed candidate update
+
+The reviewed layout is now authored in `source/compose.mjs`. The final candidate retains the original circuit and connector locations, uses shaped VIN/SW/VOUT and local PGND copper, two inner ground references, and B.Cu feedback sensing. C1 has two near-pad ground vias; the C2-to-PGND loop remains local. L1 and connector legends are visible outside the component bodies. The generated export records 36/36 connected links and clean standalone/native checks on the exact serialized board. The earlier G0/G1 records above describe the historical baseline, not the current geometry. Electrical and thermal qualification and manufacturing release remain pending.

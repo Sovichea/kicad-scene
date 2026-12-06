@@ -38,42 +38,65 @@ export async function buck(catalog,fabrication=loadFabrication('JLC04161H-1080A'
 
  const board=new Board({title:'24 V to 3.3 V / 2 A buck',outline:[0,0,50,30],nets,rules:projectRules(fabrication,{clearance_mm:.2,hole_clearance_mm:.25,edge_clearance_mm:.3,net_clearance_mm:{}}),catalogId:catalog.manifest.catalog_id,packageId:catalog.manifest.package_id});
  const place=(ref,at,angle=0,opts={})=>{const part=parts.find(c=>c.ref===ref),actual=objects[part.k].geometry.pin_numbers;if(actual.length!==Object.keys(part.pins).length||actual.some(n=>!(n in part.pins)))throw Error('symbol pin coverage '+ref);return board.place(part,Object.values(footprints).find(f=>f.id===part.footprint),at,angle,opts)};
- place('U1',[19,16],0,{referenceAt:[19,12.5]});
- place('J1',[5,7],0,{fixed:true,referenceAt:[7.5,3.7]});
- place('J2',[37,7],0,{fixed:true,referenceAt:[39.5,3.7]});
- place('C1',[8,15.365],180,{referenceAt:[8,17.6]});
- // Align the HF input bypass with the adjacent VIN and PGND pads.
- place('C2',[13.7,14.73],270,{referenceAt:[13.7,17.4]});
- place('C3',[23.7,15],270,{referenceAt:[23.7,12.9]});
- place('C4',[24.3,17.4],0,{referenceAt:[24.3,18.9]});
- place('L1',[28,13],0,{referenceAt:[28,8.6]});
- place('R1',[25.3,20.7],270,{referenceAt:[26.9,20.7]});
- place('R2',[21.7,20.7],90,{referenceAt:[20.2,20.7]});
- for(let i=5;i<=8;i++)place('C'+i,[33+4*(i-5),20],90,{referenceAt:[33+4*(i-5),16.8]});
- const q=(r,n)=>board.pad(r,n),t=(n,width,...ps)=>board.track(n,'F.Cu',width,...ps);
- t('VIN_24V',.8,q('J1',1),[5,12],[6,13],[9.475,13],q('C1',1));
- t('VIN_24V',.5,q('C1',1),[13.56,15.365],q('C2',1));
- t('VIN_24V',.5,q('C2',1),[13.84,15.365],[15.2,15.365],q('U1',2));
- // Close the HF loop with direct top copper, not solely through a plane.
- t('GND',.5,q('C2',2),[13.84,14.095],q('U1',1),[18,14.095]);
- t('VIN_24V',.25,[15.2,15.365],[15.2,16.635],q('U1',3));
- t('SW',.5,q('U1',8),[23.7,14.095],[24.7,13.095],q('L1',1));
- t('SW',.25,[23.7,14.095],q('C3',2));
- t('BOOT',.3,q('U1',7),[22.8,15.365],q('C3',1));
- t('VCC',.3,q('U1',6),[22.8,16.635],q('C4',1));
- t('FB',.22,q('U1',5),q('R2',1),q('R1',2));
- t('VOUT_3V3',1.2,q('L1',2),[32,13],[37,8],q('J2',1));
- t('VOUT_3V3',1.0,[32,13],[32,17.525],q('C5',1));
- for(let i=5;i<8;i++)t('VOUT_3V3',1.0,q('C'+i,1),q('C'+(i+1),1));
- t('VOUT_3V3',.25,q('R1',1),[28.5,21.525],[30.5,19.525],[30.5,18.525],q('C5',1));
- const ground=(ref,pin,at,width=.4)=>{t('GND',width,q(ref,pin),at);board.via('GND',at)};
- ground('U1',1,[15.55,13.5],.35);
- ground('C1',2,[6.525,17.5],.5);ground('C2',2,[13.7,12.65],.4);
- ground('C4',2,[26.1,17.4],.35);ground('R2',2,[21.7,22.5],.25);
- for(let i=5;i<=8;i++)ground('C'+i,2,[33+4*(i-5),23.5],.5);
- const square=(x,y,r)=>[[x-r,y-r],[x+r,y-r],[x+r,y+r],[x-r,y+r]];
- for(const layer of ['In1.Cu','In2.Cu','B.Cu'])
-  board.region('GND',layer,[[.5,.5],[49.5,.5],[49.5,29.5],[.5,29.5]],[square(5,7,1.65),square(37,7,1.65)]);
+ // Placement and copper authored from the reviewed physical layout.
+ place("U1",[22,21],90,{"referenceAt":[17.5,20.5]});
+ place("J1",[5,7],0,{"referenceAt":[7.5,3.7],"fixed":true});
+ place("J2",[37,7],0,{"referenceAt":[39.5,3.7],"fixed":true});
+ place("C1",[19,14.5],0,{"referenceAt":[19,12.3]});
+ place("C2",[23.27,16.4],0,{"referenceAt":[23.27,14.9]});
+ place("C3",[23.85,25.65],0,{"referenceAt":[23.85,27.15]});
+ place("C4",[21.365,26.4],90,{"referenceAt":[21.365,28.6]});
+ place("L1",[29,21],270,{"referenceAt":[34.3,21]});
+ place("R1",[17.5,27.1],0,{"referenceAt":[17.5,28.7]});
+ place("R2",[17.5,24.2],180,{"referenceAt":[17.5,22.8]});
+ place("C5",[29,15],180,{"referenceAt":[32.2,15]});
+ place("C6",[29,11.5],180,{"referenceAt":[32.2,11.5]});
+ place("C7",[29,8],180,{"referenceAt":[32.2,8]});
+ place("C8",[29,4.5],180,{"referenceAt":[32.2,4.5]});
+ // Low-current control and feedback connections.
+ board.track("BOOT","F.Cu",0.3,[22.635,23.7],[22.635,25.21]);
+ board.track("BOOT","F.Cu",0.3,[22.635,25.21],[23.075,25.65]);
+ board.track("VCC","F.Cu",0.4,[21.365,23.7],[21.365,25.625]);
+ board.track("FB","F.Cu",0.25,[20.095,23.7],[19.595,24.2]);
+ board.track("FB","F.Cu",0.25,[19.595,24.2],[18.325,24.2]);
+ board.track("FB","F.Cu",0.25,[18.325,24.2],[18.325,27.1]);
+ board.track("GND","F.Cu",0.65,[21.365,27.175],[21.365,27.9]);
+ board.track("GND","F.Cu",0.65,[16.675,24.2],[15.5,24.2]);
+ board.track("VOUT_3V3","F.Cu",0.3,[16.675,27.1],[15.5,27.1]);
+ board.track("VOUT_3V3","B.Cu",0.25,[31.7,15],[33.0,16.3]);
+ board.track("VOUT_3V3","B.Cu",0.25,[33.0,16.3],[33.0,27.2]);
+ board.track("VOUT_3V3","B.Cu",0.25,[33.0,27.2],[31.4,28.8]);
+ board.track("VOUT_3V3","B.Cu",0.25,[31.4,28.8],[17.2,28.8]);
+ board.track("VOUT_3V3","B.Cu",0.25,[17.2,28.8],[15.5,27.1]);
+ // Local ground and thermal plane access, plus two feedback-sense vias.
+ board.via("GND",[21.365,27.9],0.6,0.3);
+ board.via("GND",[15.5,24.2],0.6,0.3);
+ board.via("GND",[24.1,15.45],0.6,0.3);
+ board.via("GND",[24.9,17.5],0.6,0.3);
+ board.via("GND",[19,20.35],0.6,0.3);
+ board.via("GND",[19,21.65],0.6,0.3);
+ board.via("GND",[25,20.35],0.6,0.3);
+ board.via("GND",[25,21.65],0.6,0.3);
+ board.via("GND",[26.5,4.5],0.6,0.3);
+ board.via("GND",[26.5,8],0.6,0.3);
+ board.via("GND",[26.5,11.5],0.6,0.3);
+ board.via("GND",[26.5,15],0.6,0.3);
+ board.via("VOUT_3V3",[15.5,27.1],0.6,0.3);
+ board.via("VOUT_3V3",[31.7,15],0.6,0.3);
+ board.via("GND",[20.0,12.65],0.6,0.3);
+ board.via("GND",[20.95,12.65],0.6,0.3);
+ // Explicit power polygons and continuous inner ground references.
+ board.region("VIN_24V","F.Cu",[[3.7,5.7],[6.3,5.7],[6.3,10],[9,12.7],[15.8,12.7],[16.95,13.15],[18.1,13.15],[18.1,15.85],[18.85,16.6],[20.8,16.6],[21.35,16.05],[22.945,16.05],[22.945,19.075],[21.065,19.075],[21.065,17.7],[18.4,17.7],[16.2,15.5],[9,15.5],[3.7,10.2]],[]);
+ board.region("SW","F.Cu",[[23.605,22.925],[24.205,22.925],[24.85,22.55],[26.25,22.305],[31.75,22.305],[31.75,23.735],[26.4,23.735],[25.075,25.175],[25.075,26.125],[24.175,26.125],[24.175,25.175],[23.605,24.475]],[]);
+ board.region("VOUT_3V3","F.Cu",[[26.25,18.265],[28.65,18.265],[29.65,17.265],[29.65,4.0],[29.9,3.15],[31.05,3.15],[32.2,4.3],[35.4,5.7],[38.3,5.7],[38.3,8.3],[35.7,8.3],[34.2,7.4],[32.2,7.4],[32.2,18.7],[31.75,19.695],[26.25,19.695]],[]);
+ board.region("GND","F.Cu",[[28.1,16.35],[28.1,3.15],[26.95,3.15],[26.0,4.1],[26.0,15.4],[26.675,16.075],[26.65,16.1],[25.55,17.2],[25.55,18.95],[24.975,19.525],[24.9,19.525],[24.495,19.075],[24.495,14.4],[24.0,13.9],[22.945,13.9],[22.945,15.0],[23.605,15.925],[23.605,19.525],[19.55,19.525],[18.55,19.95],[18.55,22.05],[19.55,22.475],[24.45,22.475],[25.45,22.05],[25.45,19.85],[25.8,19.4],[25.8,17.75],[26.3,17.25],[27.2,16.35]],[]);
+ board.region("GND","In1.Cu",[[0.5,0.5],[49.5,0.5],[49.5,29.5],[0.5,29.5]],[]);
+ board.region("GND","In2.Cu",[[0.5,0.5],[49.5,0.5],[49.5,29.5],[0.5,29.5]],[]);
+ board.region("GND","B.Cu",[[0.5,0.5],[49.5,0.5],[49.5,29.5],[0.5,29.5]],[]);
+ board.track("GND","F.Cu",0.65,[20.15,13.55],[20,12.65]);
+ board.track("GND","F.Cu",0.65,[20.8,13.55],[20.95,12.65]);
+ // Board-level connector legends, outside the installed connector bodies.
+ board.model.silkscreen=[{"text":"24V IN","at":[7.54,13.6],"size_mm":1,"thickness_mm":0.15},{"text":"3.3V OUT / 2A","at":[39.54,13.6],"size_mm":1,"thickness_mm":0.15},{"text":"+","at":[5,15.1],"size_mm":1,"thickness_mm":0.15},{"text":"GND","at":[10.08,15.1],"size_mm":1,"thickness_mm":0.15},{"text":"+","at":[37,15.1],"size_mm":1,"thickness_mm":0.15},{"text":"GND","at":[42.08,15.1],"size_mm":1,"thickness_mm":0.15}];
  applyFabrication(board.model,fabrication);
  const scene=boardToScene(board.model,board.objects,board.title);
  return {board:board.model,fabrication,scene,parts,schematic,schematicReport,nativeSchematic,top:renderScene(scene,{layers:['F.Cu','F.SilkS','F.Fab','Edge.Cuts']}),plane:renderScene(scene,{layers:['In1.Cu','Edge.Cuts'],showFields:false})};

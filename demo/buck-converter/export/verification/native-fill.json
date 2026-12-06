@@ -1,38 +1,58 @@
 {
  "schema": "kicad-scene-fill-result/1",
- "source": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\export\\project\\buck.kicad_pcb",
- "output": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\export\\project\\buck.kicad_pcb",
+ "source": "/mnt/data/buck-final-checked/export/project/buck.kicad_pcb",
+ "output": "/mnt/data/buck-final-checked/export/project/buck.kicad_pcb",
  "serialization": {
   "schema": "kicad-scene-zone-fill-serialization/1",
   "format": "kicad_pcb",
-  "source": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\export\\project\\buck.kicad_pcb",
-  "output": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\export\\project\\buck.kicad_pcb",
-  "evidence": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\export\\project\\buck.kicad-scene-fill.json",
-  "zones": 3,
-  "polygons": 3,
+  "source": "/mnt/data/buck-final-checked/export/project/buck.kicad_pcb",
+  "output": "/mnt/data/buck-final-checked/export/project/buck.kicad_pcb",
+  "evidence": "/mnt/data/buck-final-checked/export/project/buck.kicad-scene-fill.json",
+  "zones": 7,
+  "polygons": 7,
   "unsupported": []
  },
  "fill": {
   "schema": "kicad-scene-zone-fill/2",
   "algorithm": "thermal-priority-width/3",
   "status": "complete",
-  "fingerprint": "5d2e84a949abb0f0a22b7dec77a43b61f77d4dc20f2978e89baf9e484486c736",
+  "fingerprint": "0e1c5eadcdf1108218fa8ecec64ef219ef397f40afdae752d1b0feddb9b068fe",
   "thermal": "pad-specific",
-  "generated_polygons": 3,
+  "generated_polygons": 7,
   "priority_order": [
    {
     "layer": "B.Cu",
+    "zone": "1d1a57b7-a52d-03f6-9d0a-125303311ef8",
+    "priority": 0
+   },
+   {
+    "layer": "F.Cu",
+    "zone": "073eb7e2-899f-641f-49ad-6b44135a9ad4",
+    "priority": 0
+   },
+   {
+    "layer": "F.Cu",
     "zone": "36a06204-5b79-056f-c62a-eccc642b7e66",
     "priority": 0
    },
    {
-    "layer": "In1.Cu",
+    "layer": "F.Cu",
+    "zone": "819e7b64-7e8a-5f42-d3d1-ec4bac8a8152",
+    "priority": 0
+   },
+   {
+    "layer": "F.Cu",
     "zone": "da8e89df-c89b-9483-6484-be8dd9455847",
     "priority": 0
    },
    {
+    "layer": "In1.Cu",
+    "zone": "761ea98e-1b05-f014-b1e1-592b94d1a6fe",
+    "priority": 0
+   },
+   {
     "layer": "In2.Cu",
-    "zone": "819e7b64-7e8a-5f42-d3d1-ec4bac8a8152",
+    "zone": "371055ce-8ff3-d57d-56c6-625b71e3af5c",
     "priority": 0
    }
   ],
@@ -129,6 +149,267 @@
    },
    {
     "pad": "J2:2:dc6c65dc-49fe-d962-3795-4b2a95fb98ca",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "U1:1:e8b81bdb-2139-e62a-8f73-73d00ad0942a",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "U1:9:8dcfb399-5bdb-0e38-b39d-84f573ec4fcd",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "U1:9:171923e9-7679-14f1-8d04-a633c6c61b27",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "U1:9:a49f4f71-16ef-628f-68b0-d4ac2cb613ed",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "U1:9:8c9c28d0-05e7-06e7-bd67-b22660b2f3ea",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "U1:9:01e37c2d-1917-998f-c9b8-165b1a996fe9",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "U1:9:55cebe78-aebc-a05a-4cf2-4918dcabe9da",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "U1:9:4fac1d60-cd90-57d5-7d0c-e21158f8308b",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "U1:9:ae4f0f9e-74e0-2054-087a-ab61954ef9ab",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "U1:9:0d590432-7b04-4b23-92e4-609c1e246365",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "C2:2:3e167f99-a377-89e8-0c73-e52564a8681c",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "C5:2:31ac386e-9a30-1769-e5cc-25b9c7b265a1",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "C6:2:8bb13b1b-fe90-d03e-0d94-0e7a0912cf06",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "C7:2:e023fb6c-3a93-92ff-8647-e12df6eb9f66",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "C8:2:7c970dac-6bbd-e1e5-5d09-ce9c95d66021",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "J2:1:c99860fb-040e-5ef3-94c0-d2513cfe832f",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "L1:2:86c92fc4-0612-97cf-efb2-d0fc533cb7ba",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "C5:1:ae8a7dd7-bbb1-1f3d-5c44-9a4e46d17c22",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "C6:1:78c03b24-33ec-a7d9-2dba-ed814a9f72ec",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "C7:1:f1380f4b-1b9f-aaec-e614-89cfc0124f06",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "C8:1:e1dc2ca7-dd36-25a7-f37a-569d06917920",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "U1:8:66186da6-03b5-74a6-6bbd-daa76339a69a",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "C3:2:36f9c322-dd47-6f84-2070-18c378ce5301",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "L1:1:88b0e785-b0e7-96e7-4510-32a0c1b8dad0",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "U1:2:fa2b7137-0d41-03ed-b907-67a9dd1e3439",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "U1:3:f92f81d6-9b85-bebf-8ccd-596419204503",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "J1:1:21cfe5f2-095b-c594-e25e-e1ed0e444fcb",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "C1:1:ac54e0d0-2183-77aa-7da4-92d04ecebbbe",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "C2:1:5b66bbad-6e76-e9b0-eace-41c05136509b",
     "mode": "solid",
     "gap_mm": 0.0,
     "spoke_width_mm": 0.0,
@@ -323,35 +604,67 @@
   "comparisons": [
    {
     "zone": "da8e89df-c89b-9483-6484-be8dd9455847",
-    "layer": "In1.Cu",
-    "stored_area": 1399.22,
-    "generated_area": 1403.326,
+    "layer": "F.Cu",
+    "stored_area": 57.969,
+    "generated_area": 57.969,
     "islands": 1,
-    "iou": 0.9971
+    "iou": 1.0
    },
    {
     "zone": "819e7b64-7e8a-5f42-d3d1-ec4bac8a8152",
-    "layer": "In2.Cu",
-    "stored_area": 1399.22,
-    "generated_area": 1403.326,
+    "layer": "F.Cu",
+    "stored_area": 14.551,
+    "generated_area": 14.551,
     "islands": 1,
-    "iou": 0.9971
+    "iou": 1.0
    },
    {
     "zone": "36a06204-5b79-056f-c62a-eccc642b7e66",
-    "layer": "B.Cu",
-    "stored_area": 1399.22,
-    "generated_area": 1403.326,
+    "layer": "F.Cu",
+    "stored_area": 62.185,
+    "generated_area": 62.185,
     "islands": 1,
-    "iou": 0.9971
+    "iou": 1.0
+   },
+   {
+    "zone": "073eb7e2-899f-641f-49ad-6b44135a9ad4",
+    "layer": "F.Cu",
+    "stored_area": 54.228,
+    "generated_area": 54.228,
+    "islands": 1,
+    "iou": 1.0
+   },
+   {
+    "zone": "761ea98e-1b05-f014-b1e1-592b94d1a6fe",
+    "layer": "In1.Cu",
+    "stored_area": 1401.469,
+    "generated_area": 1401.75,
+    "islands": 1,
+    "iou": 0.9998
+   },
+   {
+    "zone": "371055ce-8ff3-d57d-56c6-625b71e3af5c",
+    "layer": "In2.Cu",
+    "stored_area": 1401.469,
+    "generated_area": 1401.75,
+    "islands": 1,
+    "iou": 0.9998
+   },
+   {
+    "zone": "1d1a57b7-a52d-03f6-9d0a-125303311ef8",
+    "layer": "B.Cu",
+    "stored_area": 1381.475,
+    "generated_area": 1381.756,
+    "islands": 1,
+    "iou": 0.9998
    }
   ]
  },
  "verification": {
   "schema": "kicad-scene-drc/1",
   "status": "clean",
-  "source": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\export\\project\\buck.kicad_pcb",
-  "project": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\export\\project\\buck.kicad_pro",
+  "source": "/mnt/data/buck-final-checked/export/project/buck.kicad_pcb",
+  "project": "/mnt/data/buck-final-checked/export/project/buck.kicad_pro",
   "manufacturer": "jlcpcb",
   "profile": "fr4-4l-o1-i0.5-standard-color-routed",
   "stackup": "JLC04161H-1080A",
@@ -368,10 +681,10 @@
   },
   "summary": {
    "pads": 44,
-   "tracks": 45,
-   "vias": 9,
-   "holes": 21,
-   "copper_objects": 101,
+   "tracks": 16,
+   "vias": 16,
+   "holes": 28,
+   "copper_objects": 83,
    "physical_components": 8,
    "logical_nets": 8,
    "open_nets": 0,
@@ -388,7 +701,7 @@
   "suppressed": [],
   "connectivity": {
    "summary": {
-    "copper_objects": 101,
+    "copper_objects": 83,
     "components": 8,
     "nets": 8,
     "open_nets": 0,
@@ -620,9 +933,9 @@
   "zone_fill": null,
   "zone_freshness": {
    "status": "fresh",
-   "fingerprint": "5d2e84a949abb0f0a22b7dec77a43b61f77d4dc20f2978e89baf9e484486c736",
-   "evidence": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\export\\project\\buck.kicad-scene-fill.json",
-   "evidence_fingerprint": "5d2e84a949abb0f0a22b7dec77a43b61f77d4dc20f2978e89baf9e484486c736",
+   "fingerprint": "0e1c5eadcdf1108218fa8ecec64ef219ef397f40afdae752d1b0feddb9b068fe",
+   "evidence": "/mnt/data/buck-final-checked/export/project/buck.kicad-scene-fill.json",
+   "evidence_fingerprint": "0e1c5eadcdf1108218fa8ecec64ef219ef397f40afdae752d1b0feddb9b068fe",
    "evidence_algorithm": "thermal-priority-width/3"
   },
   "constraints_freshness": null,
@@ -656,11 +969,13 @@
     {
      "name": "board thickness",
      "expected": 1.54716,
-     "actual": 1.54716
+     "actual": 0.15
     }
    ],
    "errors": [],
-   "warnings": [],
+   "warnings": [
+    "board thickness 0.150 mm differs from stackup JLC04161H-1080A at 1.547 mm"
+   ],
    "unknown": []
   },
   "policy": "Standalone physical connectivity, copper, hole, edge and keepout checks. Unsupported rules are incomplete, not clean."

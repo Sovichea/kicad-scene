@@ -1,8 +1,8 @@
 (export
 	(version "E")
 	(design
-		(source "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\buck.kicad_sch")
-		(date "2026-12-06T09:53:35")
+		(source "/mnt/data/buck-final-checked/buck.kicad_sch")
+		(date "2026-12-06T05:10:00")
 		(tool "Eeschema 10.0.8")
 		(sheet
 			(number "1")
@@ -79,7 +79,7 @@
 			)
 			(property
 				(name "Sheetfile")
-				(value "outputs/png-manufacturing-buck/buck.kicad_sch")
+				(value "../buck-final-checked/buck.kicad_sch")
 			)
 			(property
 				(name "ki_keywords")
@@ -133,7 +133,7 @@
 			)
 			(property
 				(name "Sheetfile")
-				(value "outputs/png-manufacturing-buck/buck.kicad_sch")
+				(value "../buck-final-checked/buck.kicad_sch")
 			)
 			(property
 				(name "ki_keywords")
@@ -187,7 +187,7 @@
 			)
 			(property
 				(name "Sheetfile")
-				(value "outputs/png-manufacturing-buck/buck.kicad_sch")
+				(value "../buck-final-checked/buck.kicad_sch")
 			)
 			(property
 				(name "ki_keywords")
@@ -241,7 +241,7 @@
 			)
 			(property
 				(name "Sheetfile")
-				(value "outputs/png-manufacturing-buck/buck.kicad_sch")
+				(value "../buck-final-checked/buck.kicad_sch")
 			)
 			(property
 				(name "ki_keywords")
@@ -295,7 +295,7 @@
 			)
 			(property
 				(name "Sheetfile")
-				(value "outputs/png-manufacturing-buck/buck.kicad_sch")
+				(value "../buck-final-checked/buck.kicad_sch")
 			)
 			(property
 				(name "ki_keywords")
@@ -349,7 +349,7 @@
 			)
 			(property
 				(name "Sheetfile")
-				(value "outputs/png-manufacturing-buck/buck.kicad_sch")
+				(value "../buck-final-checked/buck.kicad_sch")
 			)
 			(property
 				(name "ki_keywords")
@@ -403,7 +403,7 @@
 			)
 			(property
 				(name "Sheetfile")
-				(value "outputs/png-manufacturing-buck/buck.kicad_sch")
+				(value "../buck-final-checked/buck.kicad_sch")
 			)
 			(property
 				(name "ki_keywords")
@@ -457,7 +457,7 @@
 			)
 			(property
 				(name "Sheetfile")
-				(value "outputs/png-manufacturing-buck/buck.kicad_sch")
+				(value "../buck-final-checked/buck.kicad_sch")
 			)
 			(property
 				(name "ki_keywords")
@@ -511,7 +511,7 @@
 			)
 			(property
 				(name "Sheetfile")
-				(value "outputs/png-manufacturing-buck/buck.kicad_sch")
+				(value "../buck-final-checked/buck.kicad_sch")
 			)
 			(property
 				(name "ki_keywords")
@@ -565,7 +565,7 @@
 			)
 			(property
 				(name "Sheetfile")
-				(value "outputs/png-manufacturing-buck/buck.kicad_sch")
+				(value "../buck-final-checked/buck.kicad_sch")
 			)
 			(property
 				(name "ki_keywords")
@@ -619,7 +619,7 @@
 			)
 			(property
 				(name "Sheetfile")
-				(value "outputs/png-manufacturing-buck/buck.kicad_sch")
+				(value "../buck-final-checked/buck.kicad_sch")
 			)
 			(property
 				(name "ki_keywords")
@@ -673,7 +673,7 @@
 			)
 			(property
 				(name "Sheetfile")
-				(value "outputs/png-manufacturing-buck/buck.kicad_sch")
+				(value "../buck-final-checked/buck.kicad_sch")
 			)
 			(property
 				(name "ki_keywords")
@@ -727,7 +727,7 @@
 			)
 			(property
 				(name "Sheetfile")
-				(value "outputs/png-manufacturing-buck/buck.kicad_sch")
+				(value "../buck-final-checked/buck.kicad_sch")
 			)
 			(property
 				(name "ki_keywords")
@@ -781,7 +781,7 @@
 			)
 			(property
 				(name "Sheetfile")
-				(value "outputs/png-manufacturing-buck/buck.kicad_sch")
+				(value "../buck-final-checked/buck.kicad_sch")
 			)
 			(property
 				(name "ki_keywords")
@@ -1043,20 +1043,7 @@
 			)
 		)
 	)
-	(libraries
-		(library
-			(logical "Connector_Generic")
-			(uri "${KICAD10_SYMBOL_DIR}/Connector_Generic.kicad_sym")
-		)
-		(library
-			(logical "Device")
-			(uri "${KICAD10_SYMBOL_DIR}/Device.kicad_sym")
-		)
-		(library
-			(logical "Regulator_Switching")
-			(uri "${KICAD10_SYMBOL_DIR}/Regulator_Switching.kicad_sym")
-		)
-	)
+	(libraries)
 	(nets
 		(net
 			(code "1")

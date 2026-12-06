@@ -138,5 +138,9 @@ export function boardToScene(model,objects,title='PCB'){
   add(part.id,'footprint','F.SilkS',shapeBounds(part.envelope),[],{origin:part.origin,angle:part.angle,library_graphics:object.geometry.graphics,lib_id:object.id},{ref:part.id});
   const [x,y]=part.reference_at;add(part.id+':ref','text','F.SilkS',[x-1.5,y-.6,x+1.5,y+.6],[],{anchor:[x,y],hjust:'center'},{text:part.id,size:.9,ref:part.id,parent:part.id});
  }
+ for(const [i,legend] of (model.silkscreen||[]).entries()){
+  const [x,y]=legend.at,size=legend.size_mm??1,w=legend.text.length*size;
+  add('legend:'+i,'text','F.SilkS',[x-w/2,y-size/2,x+w/2,y+size/2],[],{anchor:[x,y],hjust:'center'},{text:legend.text,size});
+ }
  return {schema:'kicad-scene/2',project:title,docs:[{name:doc,kind:'board',paper:[0,0],items,meta:{outline:box,preview:'conservative copper model'}}],findings:[],errors:[]};
 }

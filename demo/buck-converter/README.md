@@ -2,7 +2,7 @@
 
 This is an authored PCB candidate, not a validated power supply. The 24 V to 3.3 V / 2 A circuit uses LMR33630ADDA, 6.8 uH, 100k/43.2k feedback, 10uF + 220nF input and four 22uF output capacitors. Datasheet: https://www.ti.com/lit/ds/symlink/lmr33630.pdf. Nominal input 24 V, assumed 18–30 V regulated source, no surge qualification.
 
-Both schematic and PCB share one explicit electrical intent. Components are fetched from the pinned KiCad 10.0.8 public catalog, including derived symbol inheritance; pin maps are verified before placement. The 50 x 30 mm board has four copper layers, explicit top-layer routes and an In1 ground plane with positive-terminal cutouts. The production workflow can export a complete native project with project-local footprints and symbols.
+Both schematic and PCB share one explicit electrical intent. Components are fetched from the pinned KiCad 10.0.8 public catalog, including derived symbol inheritance; pin maps are verified before placement. The 50 x 30 mm board has four copper layers, explicit shaped top-layer power polygons, continuous In1.Cu and In2.Cu ground references, and a bottom-layer feedback-sense connection with ground fill. The production workflow can export a complete native project with project-local footprints and symbols.
 
 ## Manufacturing configuration
 
@@ -18,10 +18,7 @@ Mechanical positions are explicitly authored and locked reference-design
 proposals, not user-approved enclosure fits. Routing, fill, native export
 and strict verification must pass on the exact generated candidate.
 
-The manually authored copper already uses different widths for input,
-switch node, output, feedback and ground. The shared build workflow
-preserves those power-loop routes, fills the zones and verifies the actual
-selected manufacturing rules rather than relying only on a geometry audit.
+The authored layout follows the device reference topology, rotated to preserve the connector positions. VIN, SW, VOUT and local PGND use deliberate copper polygons. C1 uses two short local ground connections; C2 retains the direct PGND loop. L1 and the input/output legends remain visible outside the component bodies. The shared build workflow fills the zones and checks actual copper, connectivity and the selected fabrication rules. Electrical qualification (including thermal and AC PDN performance) is still pending.
 
 ```sh
 python tools/build_demo.py buck-converter --output outputs/buck
