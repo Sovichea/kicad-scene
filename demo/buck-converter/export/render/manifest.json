@@ -20,9 +20,9 @@
     "sym-lib-table": "d5eadf78174e9dbc67c375a48102a56cac965ae249138086b89e2691b7159037"
   },
   "schematic_sheet_count": 1,
-  "schematic_root": "schematic.svg",
+  "schematic_root": "schematic.png",
   "schematic_sheets": [
-    "schematic-sheets/buck.svg"
+    "schematic-sheets/buck.png"
   ],
   "pcb_views": {
     "pcb-top": "F.Cu,F.Paste,F.SilkS,Edge.Cuts",
@@ -44,9 +44,6 @@
         1320
       ]
     },
-    "pcb-all-layers.svg": {
-      "sha256": "ee6654e7571ec545a425896b6568165792c2c0c2ef7ba9171f6753417a4ade96"
-    },
     "pcb-bottom-3d.png": {
       "sha256": "c924d744f7477a5deb2f8e73026d7f1989b23da1c94ae62776b324264601b8b9",
       "pixels": [
@@ -61,9 +58,6 @@
         1320
       ]
     },
-    "pcb-bottom.svg": {
-      "sha256": "ea11f734a6e1e1dc4a42bb47968c59ad465b05e1060a92328e52c095981a2b8c"
-    },
     "pcb-inner1.png": {
       "sha256": "4f7f7f7eab22615f43bbddf30b7ae1edbafc9d1c92a5a9c0bb6c2e491c543b0b",
       "pixels": [
@@ -71,18 +65,12 @@
         1320
       ]
     },
-    "pcb-inner1.svg": {
-      "sha256": "16d6050d884712c55492046ef39379f58a5cdcc07730f0f8b979b8b31242d08b"
-    },
     "pcb-inner2.png": {
       "sha256": "b00de9776a2da6cc8ab7c0b962c897988d878c3e907a77bb0af9cdd50c90c68c",
       "pixels": [
         2200,
         1320
       ]
-    },
-    "pcb-inner2.svg": {
-      "sha256": "719811d0c76953507e86629523c6736a6488c560092328e712c13c5471307ed7"
     },
     "pcb-top-3d.png": {
       "sha256": "a581bafdf6d10028761bb3b27495abece8194d67bc44947b2376d18e55584d80",
@@ -98,9 +86,6 @@
         1320
       ]
     },
-    "pcb-top.svg": {
-      "sha256": "c2f0d8ea76b140d7ac1fbd5ddc69be3f3e6899b68a8c42fd8680f52894062aae"
-    },
     "schematic-sheets/buck.png": {
       "sha256": "71b7f11d8879796a62478c39257edfc285e5d94894869546515c1fa78905b4ca",
       "pixels": [
@@ -108,18 +93,12 @@
         1980
       ]
     },
-    "schematic-sheets/buck.svg": {
-      "sha256": "2c9f262cc89ef49b1bb8e289b32a7f1f41870c61570c32260e40bff8e32e6a31"
-    },
     "schematic.png": {
       "sha256": "71b7f11d8879796a62478c39257edfc285e5d94894869546515c1fa78905b4ca",
       "pixels": [
         2800,
         1980
       ]
-    },
-    "schematic.svg": {
-      "sha256": "2c9f262cc89ef49b1bb8e289b32a7f1f41870c61570c32260e40bff8e32e6a31"
     }
   }
 }

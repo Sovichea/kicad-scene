@@ -16,9 +16,9 @@
     "sym-lib-table": "b7631e2ec6b68d14790955c1bf2ccf18fe3f12434fac7b186dd50d377d734f33"
   },
   "schematic_sheet_count": 1,
-  "schematic_root": "schematic.svg",
+  "schematic_root": "schematic.png",
   "schematic_sheets": [
-    "schematic-sheets/sensor-filter.svg"
+    "schematic-sheets/sensor-filter.png"
   ],
   "pcb_views": {
     "pcb-top": "F.Cu,F.Paste,F.SilkS,Edge.Cuts",
@@ -40,9 +40,6 @@
         1319
       ]
     },
-    "pcb-all-layers.svg": {
-      "sha256": "e703467eb907309385dec9152b51e896e643fb14ddf917edc54d9f236fee2204"
-    },
     "pcb-bottom-3d.png": {
       "sha256": "b2241eba6c47060a6ae906028e2cb82d9ccb2b6429f9ba2ae12d9c79b8bea33b",
       "pixels": [
@@ -57,9 +54,6 @@
         1319
       ]
     },
-    "pcb-bottom.svg": {
-      "sha256": "4adb5cd326686f2e54e3e2468e8211bae00ff3ea9f86b03494ee1eaf01c477e9"
-    },
     "pcb-inner1.png": {
       "sha256": "3b2945ff5ad74ea5812dd504ad216da97010149068b04c066c726906f348f21f",
       "pixels": [
@@ -67,18 +61,12 @@
         1319
       ]
     },
-    "pcb-inner1.svg": {
-      "sha256": "3e43f505d1c2181be2ef9152ad06ae28c87d9ad39c274af297739dcb4ac98e4c"
-    },
     "pcb-inner2.png": {
       "sha256": "aa7b6ddc5dd8abe86cb9006dbd203381d67f22fe2addaccdc835a06bc62a49b0",
       "pixels": [
         2200,
         1319
       ]
-    },
-    "pcb-inner2.svg": {
-      "sha256": "06304759521376efee2271274f35cd5b317d7d620ec86fad3d105c22341ff724"
     },
     "pcb-top-3d.png": {
       "sha256": "13da31c72b1774d3f587fd6b95c184d162ca3be75fe5d05238eac2294d504ab6",
@@ -94,9 +82,6 @@
         1319
       ]
     },
-    "pcb-top.svg": {
-      "sha256": "071bf26555c064b94d5f252495d8877ea163df367b172f03f08f7ce5efea83f9"
-    },
     "schematic-sheets/sensor-filter.png": {
       "sha256": "b7b2c5b1fb7ff4743006ce3dfc3a506793f70b29f4eaee57e6567a360f468a0a",
       "pixels": [
@@ -104,18 +89,12 @@
         1980
       ]
     },
-    "schematic-sheets/sensor-filter.svg": {
-      "sha256": "c1d61ec906a3933632a6961d53a2643e472a5670c1e38da56172c4c4491811dc"
-    },
     "schematic.png": {
       "sha256": "b7b2c5b1fb7ff4743006ce3dfc3a506793f70b29f4eaee57e6567a360f468a0a",
       "pixels": [
         2800,
         1980
       ]
-    },
-    "schematic.svg": {
-      "sha256": "c1d61ec906a3933632a6961d53a2643e472a5670c1e38da56172c4c4491811dc"
     }
   }
 }

@@ -34,12 +34,12 @@ This is not a qualified ADC front end.
 ## Checked-in export
 
 The [export/](export/) contains the published artifacts. To regenerate the
-verified package in a fresh output directory:
+PNG previews and verification reports in a fresh output directory:
 
 ```sh
 python tools/build_demo.py sensor-filter --output outputs/sensor-filter --publish
 ```
 
-Requires KiCad 10 for native ERC/DRC/parity and Gerber, drill, BOM and
-placement export. If verification fails, the previous checked-in export
+Use `--manufacturing` to generate Gerber, drill, BOM and placement
+files with KiCad in the local build directory. If verification fails, the previous checked-in export
 is preserved; inspect the candidate in the output directory.

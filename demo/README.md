@@ -2,7 +2,7 @@
 
 Each demo has a README and a `source/` directory for its generators, library
 inputs and authored geometry. When present,
-`export/` contains published artifacts and `preview/` contains historical
+`export/` contains published PNGs and verification reports, and `preview/` contains historical
 renders. Shared demo code lives in `common/`. Reusable engineering findings
 live in the [engineering knowledge collection](../skills/kicad-engineering/references/knowledge/index.md).
 

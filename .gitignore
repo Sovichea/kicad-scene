@@ -20,3 +20,7 @@ AUDIT_PACKET.md
 /demo/**/*.kicad_sch
 /demo/*/preview/symbol-cache/
 /demo/*/preview/sym-lib-table
+
+# Keep vector plots and manufacturing exports out of version control.
+*.svg
+/demo/*/export/manufacturing/

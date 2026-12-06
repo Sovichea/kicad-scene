@@ -122,18 +122,17 @@ def export_renders(export, stem, run, explicit_cli=None, explicit_rasterizer=Non
         run("rasterize " + svg.name, [str(rasterizer), width_flag, str(width),
                                      "--output", str(output), str(svg)])
         require_png(output)
+        svg.unlink()
+        return output
     native("plot all schematic sheets", "sch", "export", "svg",
            "--output", str(sheets)+"/", schematic)
     pages = sorted(sheets.glob("*.svg"))
     expected = sheet_count(schematic)
     if len(pages) != expected:
         raise RuntimeError(f"expected {expected} schematic sheet plots; got {len(pages)}")
-    for page in pages:
-        png(page, 2800)
-    if len(pages) == 1:
-        root_svg = pages[0]
-        shutil.copyfile(root_svg, pending/"schematic.svg")
-        shutil.copyfile(root_svg.with_suffix(".png"), pending/"schematic.png")
+    page_images = [png(page, 2800) for page in pages]
+    if len(page_images) == 1:
+        shutil.copyfile(page_images[0], pending/"schematic.png")
     else:
         root_dir = pending / "root-page"
         root_dir.mkdir()
@@ -142,9 +141,8 @@ def export_renders(export, stem, run, explicit_cli=None, explicit_rasterizer=Non
         root_plots = list(root_dir.glob("*.svg"))
         if len(root_plots) != 1:
             raise RuntimeError("cannot identify the root schematic plot")
-        root_plots[0].rename(pending/"schematic.svg")
+        png(root_plots[0], 2800).rename(pending/"schematic.png")
         root_dir.rmdir()
-        png(pending/"schematic.svg", 2800)
     for name, layers in PCB_VIEWS.items():
         svg = pending/(name+".svg")
         args = ["pcb", "export", "svg", "--mode-single", "--fit-page-to-board",
@@ -165,16 +163,15 @@ def export_renders(export, stem, run, explicit_cli=None, explicit_rasterizer=Non
     files = {}
     for path in sorted(pending.rglob("*")):
         if path.is_file():
-            record = {"sha256": sha256(path)}
-            if path.suffix == ".png":
-                record["pixels"] = require_png(path)
-            files[path.relative_to(pending).as_posix()] = record
+            files[path.relative_to(pending).as_posix()] = {
+                "sha256": sha256(path), "pixels": require_png(path),
+            }
     manifest = {
         "status": "complete", "kicad_version": version,
         "pcb_sha256": before[board.name], "project_sources": before,
         "schematic_sheet_count": expected,
-        "schematic_root": "schematic.svg",
-        "schematic_sheets": [p.relative_to(pending).as_posix() for p in pages],
+        "schematic_root": "schematic.png",
+        "schematic_sheets": [p.relative_to(pending).as_posix() for p in page_images],
         "pcb_views": PCB_VIEWS,
         "notes": ["Bottom copper plot is mirrored for underside viewing.",
                   "All-layer plot overlays copper; use individual layers to inspect obscured traces.",
@@ -201,16 +198,18 @@ def verify_renders(export, stem):
     sheets = manifest["schematic_sheets"]
     if len(set(sheets)) != expected or len(sheets) != expected or manifest["schematic_sheet_count"] != expected:
         raise RuntimeError("incomplete schematic render inventory")
-    required = {"schematic.svg", "schematic.png", "pcb-top-3d.png", "pcb-bottom-3d.png"}
-    required.update(name+suffix for name in PCB_VIEWS for suffix in (".svg", ".png"))
+    if manifest["schematic_root"] != "schematic.png":
+        raise RuntimeError("invalid root schematic render path")
+    required = {"schematic.png", "pcb-top-3d.png", "pcb-bottom-3d.png"}
+    required.update(name+".png" for name in PCB_VIEWS)
     for page in sheets:
         p = Path(page)
-        if p.parent.as_posix() != "schematic-sheets" or p.suffix != ".svg":
+        if p.parent.as_posix() != "schematic-sheets" or p.suffix != ".png":
             raise RuntimeError("invalid schematic render path")
-        required.update((page, p.with_suffix(".png").as_posix()))
+        required.add(page)
     files = manifest["files"]
-    if not required <= set(files):
-        raise RuntimeError("missing required render inventory")
+    if required != set(files):
+        raise RuntimeError("unexpected render inventory")
     actual = {p.relative_to(render).as_posix() for p in render.rglob("*")
               if p.is_file() and p != render/"manifest.json"}
     if actual != set(files):
@@ -219,8 +218,6 @@ def verify_renders(export, stem):
         path = render/name
         if not path.is_file() or sha256(path) != record["sha256"]:
             raise RuntimeError("missing or modified render: "+name)
-        if path.suffix == ".svg":
-            require_svg(path)
-        if path.suffix == ".png" and require_png(path) != record["pixels"]:
+        if require_png(path) != record["pixels"]:
             raise RuntimeError("render dimensions changed: "+name)
     return manifest

@@ -34,13 +34,12 @@ kicad-scene drc path/to/project.kicad_pro --strict
 ## Demo gallery
 
 The previews come from the linked native KiCad projects. The verified export
-packages also include copper layer plots, underside views, manufacturing files
-and verification reports.
+packages include PNG copper plots and underside views alongside verification reports.
 
 | Demo | PCB outline | Native PCB preview | Package |
 | --- | --- | --- | --- |
-| [Sensor filter](demo/sensor-filter/README.md) | 40 × 24 mm | <img src="demo/sensor-filter/export/render/pcb-top-3d.png" alt="Sensor filter PCB, top 3D view" width="220"> | [Export](demo/sensor-filter/export/) · [Schematic](demo/sensor-filter/export/render/schematic.svg) |
-| [Buck converter](demo/buck-converter/README.md) | 50 × 30 mm | <img src="demo/buck-converter/export/render/pcb-top-3d.png" alt="Buck converter PCB, top 3D view" width="220"> | [Export](demo/buck-converter/export/) · [Schematic](demo/buck-converter/export/render/schematic.svg) |
+| [Sensor filter](demo/sensor-filter/README.md) | 40 × 24 mm | <img src="demo/sensor-filter/export/render/pcb-top-3d.png" alt="Sensor filter PCB, top 3D view" width="220"> | [Export](demo/sensor-filter/export/) · [Schematic](demo/sensor-filter/export/render/schematic.png) |
+| [Buck converter](demo/buck-converter/README.md) | 50 × 30 mm | <img src="demo/buck-converter/export/render/pcb-top-3d.png" alt="Buck converter PCB, top 3D view" width="220"> | [Export](demo/buck-converter/export/) · [Schematic](demo/buck-converter/export/render/schematic.png) |
 | [Compact radio](demo/compact-radio/README.md) | 21.4 × 53 mm | Regenerate locally | [Reviewed design sources](demo/compact-radio/source/layout-source/) |
 | [Uno-inspired controller](demo/uno-compatible/README.md) | 100 × 78 mm | <img src="demo/uno-compatible/export/render/pcb-top-3d.png" alt="Uno-compatible controller placement, top 3D view" width="220"> | [Unrouted placement preview](demo/uno-compatible/export/) |
 Circular courtyards and plated/non-plated oval slots are represented in the authoring and routing contracts; native footprint definitions preserve their geometry. The original BRD4270B native demonstration and research experiments have
@@ -74,23 +73,20 @@ manufacturing release remain separate requirements.
 
 ## Native project and manufacturing exports
 
-The legacy demo exports are tracked temporarily; the compact radio is source-only. Populate it with a complete
-verified candidate using KiCad 10, its component 3D models, a rasterizer
+Generate native exports using KiCad 10, its component 3D models, a rasterizer
 (`rsvg-convert` or CairoSVG), and the shared builder:
 
 ```sh
 python tools/build_demo.py sensor-filter --output outputs/sensor-filter --publish
 python tools/build_demo.py buck-converter --output outputs/buck --publish
-python tools/build_demo.py uno-compatible --output outputs/uno --publish
 ```
 
-The `--publish` option replaces the demo's export directory only after
-standalone checks, serialized zone fill, native ERC/DRC/parity and native
-manufacturing export and render verification all succeed. It does not commit automatically.
-Use `--manufacturing` instead to produce the package only under the
-chosen output directory. Set `--kicad-cli` or `KICAD_CLI` if KiCad is not
-on PATH. Use `--rasterizer` to select CairoSVG or an explicit rasterizer
-path. The ordinary standalone demo build does not require KiCad or a rasterizer.
+The `--publish` option copies verified PNG previews and reports into the demo's
+export directory after standalone and native checks succeed. Use
+`--manufacturing` for a local package. KiCad generates its Gerbers, drill
+files, BOM, and placement CSV directly from the native project under
+`outputs/`. Set `--kicad-cli` or `KICAD_CLI` if KiCad is outside PATH, and
+use `--rasterizer` to select CairoSVG or another supported rasterizer.
 
 A populated export uses the following structure:
 
@@ -103,27 +99,11 @@ export/
 ```
 
 `project/` contains the matching .kicad_pro, .kicad_sch, .kicad_pcb,
-hierarchical sheets and local libraries. `render/` contains the root
-`schematic.svg` and `schematic.png`, every sheet in `schematic-sheets/`
-(SVG and PNG), top, bottom, all-copper and individual inner-layer PCB
-plots in SVG and PNG, plus native `pcb-top-3d.png` and
-`pcb-bottom-3d.png`. The bottom plot is mirrored. Separate layer views
-avoid obscuring tracks with opaque plane overlays. 3D model availability
-is not a guarantee of mechanical completeness. The manifest binds all
-images to the exact exported board and schematic/library hashes; missing
-or changed renders block publication. `manufacturing/`
-contains all copper, mask, silk, paste and outline Gerbers, Excellon
-drill files including slots, a Gerber/drill ZIP, BOM and SMT placement
-CSVs, fabrication selection and hashed manifest. verification/ holds
-the reports for that exact PCB. BOM and placement are engineering
-interchange files; verify supplier identifiers, assembly conventions,
-through-hole assembly, mechanical fit and electrical performance before
-ordering. A native-verified candidate is not manufacturing approval.
-
-An export README marked pending is not a generated project. No stale
-Gerbers or placeholder drill files are committed. The manual
-**Demo manufacturing exports** workflow runs one selected demo or all
-four in a single job and uploads the generated evidence for review.
+hierarchical sheets and local libraries. `render/` contains PNG plots of the
+root and child schematics, PCB layers, and native top and bottom 3D views.
+Its manifest binds the previews to the exact project. The optional
+`manufacturing/` directory contains the local fabrication and assembly
+exports. `verification/` holds reports for the exact PCB.
 
 ### Manufacturing defaults
 

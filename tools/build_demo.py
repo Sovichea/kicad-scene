@@ -38,7 +38,7 @@ def main():
     parser.add_argument("--kicad-cli", help="path to KiCad 10 CLI")
     parser.add_argument("--rasterizer", help="path to rsvg-convert; otherwise RSVG_CONVERT or PATH")
     parser.add_argument("--manufacturing", action="store_true", help="require native checks, manufacturing files and rendered previews")
-    parser.add_argument("--publish", action="store_true", help="publish verified renders, reports and manufacturing files; implies --manufacturing")
+    parser.add_argument("--publish", action="store_true", help="publish verified PNG previews and reports")
     parser.add_argument("--placement-only", action="store_true", help="export the unrouted Uno placement preview")
     args = parser.parse_args()
     if args.placement_only and (args.demo != "uno-compatible" or args.publish or args.manufacturing):
@@ -165,7 +165,7 @@ def main():
         if args.manufacturing or args.publish:
             kicad_cli = discover(args.kicad_cli)
             if kicad_cli is None:
-                raise RuntimeError("KiCad CLI is required for manufacturing export")
+                raise RuntimeError("KiCad CLI is required for native export verification")
             native_netlist = verification / "schematic.net"
             run("export native schematic netlist",
                 [str(kicad_cli), "sch", "export", "netlist", "-o",
@@ -205,14 +205,16 @@ def main():
             from demo_manufacturing import check_native_report
             check_native_report(json.loads((verification/"native-verification.json").read_text(encoding="utf-8")))
             native_status = "clean"
-            manufacturing_status = "failed or incomplete"
-            export_manufacturing(export, stem, run, args.kicad_cli)
-            manufacturing_status = "generated"
+            if args.manufacturing:
+                manufacturing_status = "failed or incomplete"
+                export_manufacturing(export, stem, run, args.kicad_cli)
+                manufacturing_status = "generated"
             render_status = "failed or incomplete"
             export_renders(export, stem, run, args.kicad_cli, args.rasterizer)
             verify_renders(export, stem)
             render_status = "complete"
-            status = "native-verified-manufacturing-candidate"
+            status = ("native-verified-manufacturing-candidate" if args.manufacturing
+                      else "native-verified-candidate")
     except (OSError, ValueError, RuntimeError, KeyError) as error:
         status = "incomplete"
         reason = str(error)
@@ -233,7 +235,7 @@ def main():
         verification = export/"verification"
         verification.mkdir(exist_ok=True)
         shutil.copyfile(out/"acceptance.json",verification/"acceptance.json")
-    if args.publish and status == "native-verified-manufacturing-candidate":
+    if args.publish and render_status == "complete":
         # Stage the replacement beside the destination. Never delete an
         # earlier verified export before a complete replacement exists.
         target = demo/"export"
@@ -241,8 +243,8 @@ def main():
             staged,previous = Path(tmp)/"new",Path(tmp)/"old"
             verify_renders(export, stem)
             staged.mkdir()
-            for name in ("manufacturing", "render", "verification"):
-                shutil.copytree(export / name, staged / name)
+            for name in ("render", "verification"):
+                shutil.copytree(export / name, staged / name, ignore=shutil.ignore_patterns("*.svg", "checkpoints"))
             if target.exists():
                 target.rename(previous)
             try:
@@ -251,8 +253,9 @@ def main():
                 if previous.exists():
                     previous.rename(target)
                 raise
-        print(f"Published review and manufacturing artifacts to {target}. Native project: {project}")
-    return int(status not in ("standalone-candidate-accepted","native-verified-manufacturing-candidate"))
+        print(f"Published PNG previews and verification reports to {target}. Native project: {project}")
+    return int(status not in ("standalone-candidate-accepted", "native-verified-candidate",
+                              "native-verified-manufacturing-candidate"))
 
 
 if __name__ == "__main__":

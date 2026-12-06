@@ -1,5 +1,0 @@
-"Designator","Value","Footprint","Datasheet","MPN","LCSC Part #"
-"C1","100n","Capacitor_SMD:C_0603_1608Metric","","",""
-"J1","Sensor input","Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical","","",""
-"J2","ADC output","Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical","","",""
-"R1,R2","10k","Resistor_SMD:R_0603_1608Metric","","",""

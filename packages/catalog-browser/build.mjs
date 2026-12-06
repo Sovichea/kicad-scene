@@ -32,7 +32,7 @@ await fs.rm(outDir, {recursive: true, force: true});
 await fs.mkdir(path.join(outDir, 'assets', 'licenses'), {recursive: true});
 await copy(path.join(here, 'index.html'), path.join(outDir, 'index.html'));
 await copy(path.join(here, 'styles.css'), path.join(outDir, 'assets', 'styles.css'));
-await copy(path.join(here, 'favicon.svg'), path.join(outDir, 'assets', 'favicon.svg'));
+await copy(path.join(here, 'favicon.png'), path.join(outDir, 'assets', 'favicon.png'));
 await copy(path.join(here, 'app.js'), path.join(outDir, 'assets', 'app.js'));
 await copy(path.join(here, 'decoder.js'), path.join(outDir, 'assets', 'decoder.js'));
 await copy(path.join(repo, 'packages', 'authoring', 'compressed-catalog.mjs'), path.join(outDir, 'assets', 'compressed-catalog.js'));

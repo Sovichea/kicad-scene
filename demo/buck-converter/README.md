@@ -35,12 +35,12 @@ Commit `e70a319` was tested by the [Greenfield PCB benchmark](https://github.com
 
 ## Checked-in export
 
-See [export/](export/). Generate and publish a complete verified package:
+See [export/](export/). Generate and publish verified PNGs and reports:
 
 ```sh
 python tools/build_demo.py buck-converter --output outputs/buck-converter --publish
 ```
 
-Requires KiCad 10 for native ERC/DRC/parity and Gerber, drill, BOM and
-placement export. If verification fails, the previous checked-in export
+Use `--manufacturing` to generate Gerber, drill, BOM and placement
+files with KiCad in the local build directory. If verification fails, the previous checked-in export
 is preserved; inspect the candidate in the output directory.

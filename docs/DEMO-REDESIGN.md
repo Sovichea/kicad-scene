@@ -153,7 +153,8 @@ python tools/build_demo.py <demo> --output outputs/<demo>-reviewed --publish
 ```
 
 The native KiCad project stays under the build output. Commit the demo source
-and publish the verified renders, reports and manufacturing artifacts.
+and publish the verified PNG previews and reports. Generate manufacturing
+files locally with native KiCad.
 
 Substitute the actual demo name and a new output path. Discover the current
 interface; first ensure the builder reproduces the reviewed candidate and
@@ -171,14 +172,15 @@ All complete local exports use the same contract:
 - project/: matching editable .kicad_pro, .kicad_sch (all child sheets),
   .kicad_pcb, actual project-local symbol and footprint libraries/tables
   and fill evidence.
-- render/: root and every schematic sheet SVG/PNG; top/bottom and individual
-  copper layer SVG/PNG views; all-copper overlay and top/bottom 3D views;
+- render/: PNG plots of the root and every schematic sheet; top/bottom and individual
+  copper layer PNG views; all-copper overlay and top/bottom 3D views;
   manifest identifying the exact source revision/files.
 - manufacturing/: native Gerbers, plated and non-plated Excellon drills
   including slots where used, manufacturing ZIP, BOM, assembly positions,
   fabrication selection and manifest.
 - verification/: final acceptance, ERC, DRC, parity, fill, constraints,
-  geometry and mechanical evidence, and native reports.
+  geometry and mechanical evidence, and native reports. Checkpoint
+  files stay in the local output directory.
 
 The demo directory holds final source and published artifacts. Keep the
 editable project and working milestone records under the build output.
