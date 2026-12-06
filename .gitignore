@@ -14,13 +14,17 @@ scratch/
 AUDIT_PACKET.md
 
 # Demo native projects are generated locally from source.
-/demo/*/export/project/
+# Only the authored sources, build commands and published PNG/report evidence
+# belong in Git. Editable KiCad projects and filled boards stay in outputs/.
+/demo/**/export/project/
 /demo/**/*.kicad_pro
 /demo/**/*.kicad_pcb
 /demo/**/*.kicad_sch
-/demo/*/preview/symbol-cache/
-/demo/*/preview/sym-lib-table
+/demo/**/*.kicad_prl
+/demo/**/*.kicad_dru
+/demo/**/preview/symbol-cache/
+/demo/**/preview/sym-lib-table
 
 # Keep vector plots and manufacturing exports out of version control.
 *.svg
-/demo/*/export/manufacturing/
+/demo/**/export/manufacturing/

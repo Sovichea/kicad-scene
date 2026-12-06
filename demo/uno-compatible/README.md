@@ -37,21 +37,34 @@ The checker uses a temporary project copy, native ERC and native XML netlist exp
 
 The authorized correction changes C4 to a 4.7 µF 0805 X7R 16 V candidate and adds C15 as a 2.2 µF 0805 X7R 16 V input-bypass candidate. `source/regulator-capacitors.json` records the TI SLVS522S requirements and procurement constraints. At the assumed 50% derating, 2.35 µF output and 1.10 µF input are estimates only, not guaranteed minima. Select exact MPNs, verify bias, temperature, tolerance, aging and ESR, and place C15 within 10 mm of U4 VIN with a short ground path. No hardware qualification is claimed.
 
-## Official mechanical redesign target (diagnostic candidate)
+## Official mechanical target and routed preview
 
 The maintainer selected the official Arduino UNO through-hole Rev3e (A000066)
-PCB layout as the mechanical authority. The extracted [reference placement](source/reference/uno-rev3e-placement.json) records exact outline segments, four 3.2 mm holes, original component origins, connector and critical pad locations and reference mapping. It contains no original routing. The old 100 × 78 mm board below is historical and is not the accepted target. Match the official outline, mounting holes, shield/ICSP pin centers and pin ordering, and connector mating faces. Use the original component layout as the baseline; account explicitly for package and circuit differences, including discrete resistors versus arrays. Independently route all copper using the incremental routing workflow. The source now records a diagnostic octilinear routed candidate in `source/layout-source/`. It replays onto the exact native placement parent and is not yet integrated into `generate-project.mjs`. Native DRC reports no opens, no electrical violations and no parity findings; six previously accepted mechanical findings remain. Standalone DRC passes. Current-density, impedance, thermal and assembly qualification, generator integration and hardware acceptance remain incomplete.
+PCB layout as the mechanical authority. The extracted [reference placement](source/reference/uno-rev3e-placement.json) records exact outline segments, four 3.2 mm holes, original component origins, connector and critical pad locations and reference mapping. It contains no original routing. The accepted preview uses the official 68.58 x 53.34 mm outline; the earlier 100 x 78 mm generator is historical and is not the accepted target. Match the official outline, mounting holes, shield/ICSP pin centers and pin ordering, and connector mating faces. Use the original component layout as the baseline; account explicitly for package and circuit differences, including discrete resistors versus arrays. Independently route all copper using the incremental routing workflow.
 
-## Historical physical PCB companion
+The reviewed octilinear routed candidate is recorded in
+[`source/layout-source/`](source/layout-source/README.md) and published in
+[export/](export/). It replays onto a native placement parent reconstructed
+from the committed placement record. Native review reported no opens, no
+electrical violations and no schematic-parity findings; six previously
+accepted mechanical findings remain. Standalone DRC passes. Current-density,
+impedance, thermal and assembly qualification, generator integration and
+hardware acceptance remain incomplete.
 
-The explicit 100 × 78 mm placement is an Uno-inspired, non-shield-compatible
-mechanical proposal. Multi-unit symbols are merged by physical reference
-and exact pin identity. Every connector, reset button and user-facing
-indicator is locked. The original DC barrel-jack footprint and its plated slots are retained.
-The internal model records the slot dimensions and orientation; native
-export preserves the source footprint. The mechanical proposal still
-requires fit verification. The actual selected catalog must pass
-pin/pad and drill geometry checks; no pad-only placeholder is allowed.
+### Reproduce the routed preview
+
+From the repository root:
+
+```sh
+python demo/uno-compatible/source/build-routed-preview.py --output outputs/uno-routed --publish
+```
+
+The command regenerates the corrected schematic, reconstructs the native
+placement parent, replays the reviewed copper, fills the zones, writes
+`outputs/uno-routed/routed/uno-compatible.review.html` and publishes the PNG
+previews. The editable KiCad project and filled copper stay under the ignored
+`outputs/` directory. This is exact geometry replay, not autonomous routing.
+KiCad 10 and CairoSVG are required for the native renders.
 
 ## Manufacturing configuration
 
@@ -62,38 +75,12 @@ the catalog copper and mask conventions. The built-in subset derives
 from public JLCPCB data; `--dataset` accepts the full local normalized
 archive. A profile is not a confirmed order or assembly quote.
 
-The generator writes `board.json`, `fabrication.json` and PCB previews.
 Mechanical positions are explicitly authored and locked reference-design
 proposals, not user-approved enclosure fits. Routing, fill, native export
 and strict verification must pass on the exact generated candidate.
-
-```sh
-python tools/build_demo.py uno-compatible --output outputs/uno
-```
 
 USB data and oscillator nets have top-layer-only routing policies;
 USB pair spacing, skew, return path and impedance still need qualification.
 The candidate must not be described as electrically or mechanically
 compatible with Arduino shields merely because its schematic is inspired
 by the Uno. Revised board acceptance is pending execution.
-
-## Generate the diagnostic placement preview
-
-Generate the diagnostic unrouted placement and open
-`outputs/uno-placement/export/project/uno-compatible.kicad_pro`.
-
-```sh
-python tools/build_demo.py uno-compatible --placement-only --output outputs/uno-placement
-```
-
-See [export/](export/) for the diagnostic placement renders.
-
-## Replay the octilinear routed candidate
-
-The diagnostic routing source requires the exact native placement parent recorded in `routed-copper.json`:
-
-```sh
-python demo/uno-compatible/source/layout-source/replay.py path/to/parent/project demo/uno-compatible/source/layout-source/routed-copper.json outputs/uno-routed
-```
-
-Refill zones with KiCad 10.0.8 after replay. This is exact geometry replay, not autonomous routing. It does not update the checked-in export or the demo generator. See [source/layout-source/README.md](source/layout-source/README.md) for the remaining qualifications.

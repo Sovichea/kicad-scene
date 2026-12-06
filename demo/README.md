@@ -1,19 +1,23 @@
 # Demo projects
 
-Each demo has a README and a `source/` directory for its generators, library
-inputs and authored geometry. When present,
-`export/` contains published PNGs and verification reports, and `preview/` contains historical
-renders. Shared demo code lives in `common/`. Reusable engineering findings
-live in the [engineering knowledge collection](../skills/kicad-engineering/references/knowledge/index.md).
+Each demo contains its authored source and the command that reproduces it.
+Generated native KiCad projects, filled boards, local checkpoints and viewer
+files stay under the ignored `outputs/` directory. Published `export/` folders
+contain only the reviewed PNGs and verification reports used by the gallery.
+Shared demo code lives in `common/`. Reusable engineering findings live in the
+[engineering knowledge collection](../skills/kicad-engineering/references/knowledge/index.md).
 
-Generate native projects under `outputs/` with the shared builder.
-
-| Demo | Native project workflow |
+| Demo | Reproduce |
 | --- | --- |
 | [Buck converter](buck-converter/) | `python tools/build_demo.py buck-converter --output outputs/buck` |
 | [Sensor filter](sensor-filter/) | `python tools/build_demo.py sensor-filter --output outputs/sensor` |
-| [Uno-compatible](uno-compatible/) | `python tools/build_demo.py uno-compatible --placement-only --output outputs/uno-placement` |
+| [Uno-compatible routed preview](uno-compatible/) | `python demo/uno-compatible/source/build-routed-preview.py --output outputs/uno-routed --publish` |
 | [Compact radio](compact-radio/) | `python tools/build_demo.py compact-radio --output outputs/radio` |
+
+Add `--publish` to the shared builder after native verification when you want
+to replace a demo's published PNGs and reports. The Uno preview builder uses
+the same rule: `--publish` is optional, and the editable native project never
+enters Git.
 
 Project generators use the `generate-project` name. Where a stage can run
 independently, its script uses the artifact name, such as
