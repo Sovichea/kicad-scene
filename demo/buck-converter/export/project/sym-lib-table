@@ -1,6 +1,0 @@
-(sym_lib_table
-  (lib (name "Connector_Generic") (type "KiCad") (uri "${KIPRJMOD}/buck-Connector_Generic.kicad_sym") (options "") (descr "kicad-scene exported symbols"))
-  (lib (name "Device") (type "KiCad") (uri "${KIPRJMOD}/buck-Device.kicad_sym") (options "") (descr "kicad-scene exported symbols"))
-  (lib (name "Regulator_Switching") (type "KiCad") (uri "${KIPRJMOD}/buck-Regulator_Switching.kicad_sym") (options "") (descr "kicad-scene exported symbols"))
-  (lib (name "power") (type "KiCad") (uri "${KIPRJMOD}/buck-power.kicad_sym") (options "") (descr "kicad-scene exported symbols"))
-)
