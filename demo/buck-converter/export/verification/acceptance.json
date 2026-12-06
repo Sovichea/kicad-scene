@@ -1,0 +1,10 @@
+{
+  "demo": "buck-converter",
+  "status": "native-verified-candidate",
+  "pcb_sha256": "1b0956f6d72bf76f3f43854760677bf3a44d27a8c00b1024f97b21e0a7cf91a5",
+  "native_kicad": "clean",
+  "renders": "complete",
+  "render_manifest_sha256": "ee17d5866abd7f5c0ef653a5a525510cdd21f5cebd1a37d56d6e7f9b2094be45",
+  "electrical_qualification": "not established",
+  "manufacturing_release": false
+}

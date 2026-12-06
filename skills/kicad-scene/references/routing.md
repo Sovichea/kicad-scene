@@ -5,13 +5,25 @@ intent, and effective manufacturing/project constraints. See the checkout's
 docs/ROUTING.md for complete schemas, API and examples. Do not route raw
 native board files by assuming an unsupported native-to-authoring conversion.
 
+For design, the default is the agent-reviewed checkpoint loop, not whole-board routing. Read the incremental routing section in docs/ROUTING.md. Resolve manufacturing constraints before choosing the next connection.
+
 Example for a verified four-layer FR4 profile (select the actual profile):
 ```sh
 kicad-scene manufacturer
 kicad-scene constraints board.json --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed -o constraints.json
 kicad-scene constraints board.json --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed --check constraints.json
-kicad-scene route board.json --intent routing-intent.json --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed --fill -o routed.json --report route-report.json --format json
+kicad-scene route board.json --audit --audit-review -o baseline-audit.json
+# Author one explicit branch intent using the actual baseline digest and terminal IDs.
+kicad-scene route board.json --checkpoint --intent next-branch.json --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed -o candidate-001.json --report candidate-001-report.json --format json
 ```
+
+For new designs and substantial redesigns, the [execution checklist](checklist.md)
+requires human approval of placement before routing, then a separate
+critical-path routing milestone before any general routing. Declare the
+critical set and its constraints at placement review. The agent accepts
+individual bounded checkpoints, not the milestone. Preserve approved
+critical copper and reference/return geometry; material changes reopen the
+milestone. Obtain final routing approval before native delivery.
 
 Before new routing or placement optimization, verify the approved
 [mechanical anchors](../../kicad-layout/references/placement/mechanical.md).
@@ -78,3 +90,89 @@ Keep resolved_intent and measured reports for final group verification.
 Use connected_access for branch repair through physically attached copper;
 do not invent virtual pads. Final native DRC and actual filled reference
 checks remain mandatory.
+
+## Required checkpoint workflow
+
+Set the default trace width to **0.20 mm** in routing intent. For
+impedance-controlled traces, use the width and spacing determined for
+the actual stackup and routing geometry. Carry explicit electrical,
+fabrication and project constraints into the checkpoint.
+
+Give each GND pin its own nearby via to the ground plane or reference
+layer. Use a short, direct connection from the pad to its via, and
+reserve that space during placement. Add vias for an individual pin
+when its return path requires higher transient current. A plated
+through-hole GND pin with a verified direct plane connection provides
+its own interlayer return. In review, verify the per-pin attachments
+and actual contact with the filled ground copper.
+
+For new PCB design and engineering repair, do **not** send the entire board
+to the unattended board planner. Maintain a persistent board intent and
+per-net electrical policy, but issue only one explicit branch, two-terminal
+rebuild or atomic ordered group per review cycle. Choose the next connection
+using schematic blocks, actual open terminal groups, electrical priority,
+remaining ratsnest vectors, available escape/via sites and reference paths.
+The whole-board planner remains available for an explicitly authorized
+batch benchmark or reproducible non-interactive run; it is not the default
+agent design workflow.
+
+1. Audit the current board with `--audit --audit-review`; inspect its initial layer/ratsnest SVG and record the digest and approved mechanical anchors.
+2. Select the next branch or atomic group. Specify real pad IDs, justified
+   widths, layer/via budgets, bounded search region and protected copper.
+3. Run `route --checkpoint` into a new immutable candidate path. Do not
+   request `--fill`, `--allow-partial` or `--no-verify` in checkpoint mode.
+4. Read the returned report **and inspect the review SVG** (each physical
+   layer is shown, new copper highlighted, unassigned ratsnest dashed).
+   Review added/removed segments, lengths, via access, possible future
+   crossings, power/return paths and electrical/assembly constraints.
+   A potential crossing is advisory, not a hard routing obstacle.
+5. Accept only a good engineering result, not merely a legal route. If the
+   route is poor, keep the same parent checkpoint, revise region, permitted
+   layers, launch/escape, priorities, justified costs or explicitly
+   authorized flexible component positions and try again. Do not relax
+   requirements or move mechanical anchors. Bound alternatives (for example
+   three per local problem); use a bounded tool-invocation timeout where available. Diagnose a blocked or timed-out search rather than launching an unattended long run.
+6. Promote only the reviewed candidate to the next baseline; retain the
+   parent and report for rollback. Recalculate the remaining ratsnest and
+   decide the next connection **after** review, not in advance for the
+   entire board. Never invoke checkpoint routing in an unattended loop.
+7. At completion create/fill actual planes; independently recheck all
+   groups and final reference copper, strict full DRC, physical connectivity,
+   schematic parity, native project/export and applicable electrical gates.
+
+Example using the existing branch schema, an explicit baseline_digest
+from `route --audit`, and the actual profile and stackup:
+
+```sh
+kicad-scene route current.json --audit --audit-review -o current-audit.json
+kicad-scene route current.json --checkpoint --intent next-branch.json \
+  --manufacturer jlcpcb --profile <actual-profile> --stackup <actual-stackup> \
+  -o candidate-001.json --report candidate-001-report.json --format json
+```
+
+On success: `checkpoint-accepted`, exit 0, candidate JSON and
+`candidate-001.review.svg`. The report includes exact delta, before/after
+length and vias, actual remaining connected groups, MST-style ratsnest
+vectors, sheet instances where present and possible crossings of new
+copper. This is **not** final routing acceptance. Only DRC-OPEN findings
+are deferred; shorts, non-open DRC findings, lost connections, changed
+unrelated copper and incomplete coverage still reject the checkpoint.
+Failure does not publish a candidate. Each output/report/review path
+must be new. A rebuild uses the existing `pcb-route-intent/1` schema
+and exactly two pads on that net; otherwise retry from a retained parent
+or use a scoped, independently audited repair. Do not route paired nets
+independently.
+
+For one atomic ordered group, use `pcb-route-group/1` with the exact
+input baseline_digest, optional constraints_fingerprint, explicit
+protected_nets/protected_layers and a `group` object with the existing
+ordered group specification (members, width, gap, skew, layers, escapes,
+optional sections and reference). The independent group geometry audit
+runs before checkpoint verification. Unresolved reference coverage is
+reported as pending intermediate evidence; final reference recheck
+after real fill is mandatory. Keep the original group spec and report.
+Pre-fill only: do not use stale filled copper as final reference evidence.
+
+Checkpoint routing does not implement autonomous scheduling, global
+congestion optimization, general push-and-shove or a wall-clock guarantee.
+The agent owns review, alternative selection, rollback and promotion.

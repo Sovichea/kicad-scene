@@ -1,0 +1,55 @@
+{
+  "schema": "pcb-geometry-audit/1",
+  "digest": "dfc9ebab83faabb56a0afafde31f6ba5e5f7ab879dc9b26ef1046e92011a6978",
+  "nets": {
+    "IN": {
+      "terminals": 2,
+      "components": 1,
+      "joined": 1,
+      "required": 1,
+      "groups": [
+        [
+          "J1:1:0",
+          "R1:1:0"
+        ]
+      ]
+    },
+    "GND": {
+      "terminals": 4,
+      "components": 1,
+      "joined": 3,
+      "required": 3,
+      "groups": [
+        [
+          "C1:2:1",
+          "J1:2:1",
+          "J2:2:1",
+          "R2:2:1"
+        ]
+      ]
+    },
+    "OUT": {
+      "terminals": 4,
+      "components": 1,
+      "joined": 3,
+      "required": 3,
+      "groups": [
+        [
+          "C1:1:0",
+          "J2:1:0",
+          "R1:2:1",
+          "R2:1:0"
+        ]
+      ]
+    }
+  },
+  "findings": [],
+  "baseline_pad_findings": [],
+  "fixed_overlap": [],
+  "joined_links": 7,
+  "required_links": 7,
+  "limitations": [
+    "Extracted pad shapes and round/oval drill geometry; no native rule parity, fabrication, SI/PI or EMC acceptance.",
+    "Pad-only findings, source holes and fixed overlaps are not release approval."
+  ]
+}

@@ -1,0 +1,169 @@
+{
+  "status": "complete",
+  "kicad_version": "10.0.8",
+  "pcb_sha256": "00757fd387c883a1f85b14d8bb61a8af7f2a996552540133f80548f2e1658073",
+  "project_sources": {
+    "clock.kicad_sch": "92cb765aaed1a83063ebc63adeb4c890176978d81241ccb8c925a99869d87ff7",
+    "flash.kicad_sch": "3344c396f9c691b1556c735e33564e889fe8dc95d30f128bf101e2e1359ad7bf",
+    "footprint-cache/Capacitor_SMD.pretty/C_0201_0603Metric.kicad_mod": "e04df915acfb6a05952b8564af2ade49b4f4c1b5a9b7250c78e783efc35f7fbb",
+    "footprint-cache/Capacitor_SMD.pretty/C_0402_1005Metric.kicad_mod": "3d8a1dc70b71dbc3a5786560f7f9d0cabe99f1182653b072cde5046e4e3f6fc4",
+    "footprint-cache/Capacitor_SMD.pretty/C_0603_1608Metric.kicad_mod": "d45eebd5cb9faace255d4ec95a0f9484efde898359507b02e2ba9bbb3ef6d857",
+    "footprint-cache/Capacitor_SMD.pretty/C_0805_2012Metric.kicad_mod": "e890bdf55fa18fc6df6878eb1b5251a991e1b93985509175eb269d3d002880b4",
+    "footprint-cache/Compact.pretty/EFR32FG25_QFN56_EP4.8.kicad_mod": "2b624701af66826216ce66407b844041039d9ca332a7eac70adb83fb6c938d89",
+    "footprint-cache/Compact.pretty/Johanson_0900BL15C050.kicad_mod": "c8f63b009912c47d57df5006fbfa798cf3b6ce8111d421df028efb6e56a2fe68",
+    "footprint-cache/Connector_Coaxial.pretty/SMA_Amphenol_132134_Vertical.kicad_mod": "12539961e153f9f9c87d24a6f7839d9da0b41602fb1ea783ccffd50ab6c992d2",
+    "footprint-cache/Connector_PinHeader_2.54mm.pretty/PinHeader_1x12_P2.54mm_Vertical.kicad_mod": "b3c0bd73d37e7665307e246e279841e09a16249ce886c41d0afea87f8120d8df",
+    "footprint-cache/Connector_USB.pretty/USB_Micro-B_Molex_47346-0001.kicad_mod": "196c161faa1d790ae7987e54fe0132ed925c70e3dc6b56ac0ee8ef93b522733d",
+    "footprint-cache/Crystal.pretty/Crystal_SMD_2016-4Pin_2.0x1.6mm.kicad_mod": "2e2c4a00ddab45537abaa0c440b3b582366ca0fd5ad2967dae50baa80fedb130",
+    "footprint-cache/Crystal.pretty/Crystal_SMD_3215-2Pin_3.2x1.5mm.kicad_mod": "240d8edfd4b4452e4cbe2f32776625306e7f9a3dc168cd28022f87506eea95a4",
+    "footprint-cache/Inductor_SMD.pretty/L_0201_0603Metric.kicad_mod": "7926a79fe3111cb82716b541d259d51e80287a7e25a6f1bd634ffcde30bcbe8f",
+    "footprint-cache/Package_SO.pretty/JEITA_SOIC-8_3.9x4.9mm_P1.27mm.kicad_mod": "0b645ae0b21777d706529d5d635649b98da49b57bbb94adbb3a9c1ae80d7e2c4",
+    "footprint-cache/Package_TO_SOT_SMD.pretty/SOT-23-5.kicad_mod": "684a94089f59798a46492dac8dd0242edfa4d915e76a210abdca369e4faa4f9b",
+    "footprint-cache/Resistor_SMD.pretty/R_0402_1005Metric.kicad_mod": "6ed88b70926af431471c0ccaf6a55485f8cedab01cce4d1d4f3298a6cb6cef2c",
+    "fp-lib-table": "b389a52b24a59d82f2cc00fa774fbf83e482adccf316fd3d36b9e3a59f1a3a13",
+    "io.kicad_sch": "fd068cc650e5ffec015b5ee7789fabe566ab6f174b67cd4e367f278ef51fa54c",
+    "radio.kicad_pcb": "00757fd387c883a1f85b14d8bb61a8af7f2a996552540133f80548f2e1658073",
+    "radio.kicad_pro": "1cd030739bc5720193d37679373bb9298a7b0e9035d5620704a8fbabbe588e26",
+    "radio.kicad_sch": "480225dec0eda557565b6946094fadeef9196a2bd9ae0233b36ac0126c856b63",
+    "rf.kicad_sch": "c4bd6c2190e2eb26733b2c998b1c1238401b039543d22fa1f676a2979b4c1899",
+    "supply.kicad_sch": "acac182c935439ec890d5383a9bbb01960fdb0a7dfd757a04bec6efaa8843e6c",
+    "sym-lib-table": "f94ada032e6b5da8a1d273afd41d0029e0c3a9082ad36073e4af2d440780ad39",
+    "symbol-cache/Compact.kicad_sym": "7249cd0d040bb3e96d53e9f914571a4aa575faf173969b2b86e687f1ee94beb2",
+    "symbol-cache/Connector.kicad_sym": "8f2c90a756ea52a8a369110718365ddaf01116708ba023c85aceb023a5981d10",
+    "symbol-cache/Connector_Generic.kicad_sym": "aebe080d78ed2993c66e254abfb6fc25af7f90bd56d7138ee0fb249079a9a428",
+    "symbol-cache/Device.kicad_sym": "0f032208d49d983bd88b63dfd75b1867f189c0983586e107493d62e3f36adfad",
+    "symbol-cache/power.kicad_sym": "d8db3b89a5a741e64d323c3640ce72126c8f408565f50808360f6bf7586a0c49",
+    "symbol-cache/Regulator_Linear.kicad_sym": "977148dc84cb17cf17e8c472a37191a6d7cde7de079fa759159a787e78bb48d9",
+    "usb.kicad_sch": "4fa511f9fc215c46baf47770ccb73b331890e896dc0be641bc8a501ee1846661"
+  },
+  "schematic_sheet_count": 7,
+  "schematic_root": "schematic.png",
+  "schematic_sheets": [
+    "schematic-sheets/radio-915 MHz differential matching and antenna.png",
+    "schematic-sheets/radio-Clock oscillators and reset.png",
+    "schematic-sheets/radio-GPIO and debug headers.png",
+    "schematic-sheets/radio-MCU direct supply and pin-local bypass.png",
+    "schematic-sheets/radio-SPI flash memory.png",
+    "schematic-sheets/radio-USB 5 V input and 3.3 V regulator.png",
+    "schematic-sheets/radio.png"
+  ],
+  "pcb_views": {
+    "pcb-top": "F.Cu,F.Paste,F.SilkS,Edge.Cuts",
+    "pcb-bottom": "B.Cu,B.Paste,B.SilkS,Edge.Cuts",
+    "pcb-all-layers": "F.Cu,In1.Cu,In2.Cu,B.Cu,F.SilkS,B.SilkS,Edge.Cuts",
+    "pcb-inner1": "In1.Cu,Edge.Cuts",
+    "pcb-inner2": "In2.Cu,Edge.Cuts"
+  },
+  "notes": [
+    "Bottom copper plot is mirrored for underside viewing.",
+    "All-layer plot overlays copper; use individual layers to inspect obscured traces.",
+    "3D previews depend on installed component models; not mechanical fit evidence."
+  ],
+  "files": {
+    "pcb-all-layers.png": {
+      "sha256": "b05e9b1bd8b6997ccaca5ef73fc07cc34a2ed84d8b81a8c6a14bb3843997f838",
+      "pixels": [
+        2200,
+        5450
+      ]
+    },
+    "pcb-bottom-3d.png": {
+      "sha256": "3927fab865a38ac797d93bd54af41f4ee4bfd69631622e57c52fa199338d314b",
+      "pixels": [
+        1992,
+        1568
+      ]
+    },
+    "pcb-bottom.png": {
+      "sha256": "b20a701d6684cd1741f415f97776d640829d740281d665a8e11b81e70f0ea9b5",
+      "pixels": [
+        2200,
+        5450
+      ]
+    },
+    "pcb-inner1.png": {
+      "sha256": "e3b61f543bd05156363bfe66797503d258d38e963aee57d1f91f4342a9ddd2a3",
+      "pixels": [
+        2200,
+        5450
+      ]
+    },
+    "pcb-inner2.png": {
+      "sha256": "2ddef79822ff0b1dc454f3c03f5e529575c0074256a378fb95caf6660b205821",
+      "pixels": [
+        2200,
+        5450
+      ]
+    },
+    "pcb-top-3d.png": {
+      "sha256": "e7b107a0c37634c6e04b5ccf03159c00f356e7aff9a912f9de00fe8acf5a18ca",
+      "pixels": [
+        1992,
+        1568
+      ]
+    },
+    "pcb-top.png": {
+      "sha256": "a6ec4cd1d6af2b563330394942d535d7dbbe34bc99bae3c265a4919472e1014e",
+      "pixels": [
+        2200,
+        5450
+      ]
+    },
+    "schematic-sheets/radio-915 MHz differential matching and antenna.png": {
+      "sha256": "25775d851165a6117e63a68c4b5de1a6f99e66a826fb6c01f09e073b447646d3",
+      "pixels": [
+        2800,
+        1980
+      ]
+    },
+    "schematic-sheets/radio-Clock oscillators and reset.png": {
+      "sha256": "04eba9817fc0cbb2bb9620f2628b0968122cf48b81c8335dfac4363543db379b",
+      "pixels": [
+        2800,
+        1980
+      ]
+    },
+    "schematic-sheets/radio-GPIO and debug headers.png": {
+      "sha256": "c2df18c3461e9a775ce4c7c90d4b788ec230bba87264ae7e19728ddc7ea71969",
+      "pixels": [
+        2800,
+        1980
+      ]
+    },
+    "schematic-sheets/radio-MCU direct supply and pin-local bypass.png": {
+      "sha256": "70149a6cb9c0576aec2964e691784b33962be87b83edc8427e0cccb22ed89c90",
+      "pixels": [
+        2800,
+        1980
+      ]
+    },
+    "schematic-sheets/radio-SPI flash memory.png": {
+      "sha256": "18ca6b159a45ed908dcd60d6942892241752c24e661250ee208d53c473e88620",
+      "pixels": [
+        2800,
+        1980
+      ]
+    },
+    "schematic-sheets/radio-USB 5 V input and 3.3 V regulator.png": {
+      "sha256": "536368e100508b640ceb57f0bb49bbeb595426db8b71f7deadfa69ed9ac07d36",
+      "pixels": [
+        2800,
+        1980
+      ]
+    },
+    "schematic-sheets/radio.png": {
+      "sha256": "1870a6105aa7410abe62c50951c294b6a213f902f4583fdce4f57dac7a7788b0",
+      "pixels": [
+        2800,
+        1980
+      ]
+    },
+    "schematic.png": {
+      "sha256": "1870a6105aa7410abe62c50951c294b6a213f902f4583fdce4f57dac7a7788b0",
+      "pixels": [
+        2800,
+        1980
+      ]
+    }
+  }
+}

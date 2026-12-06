@@ -120,13 +120,12 @@ class ProjectResolutionTests(unittest.TestCase):
             project.resolve(self.root / "absent.kicad_pro")
 
     def test_project_load_records_resolution(self):
-        demo = Path(__file__).parents[1] / "demo" / "brd4270b" / "brd4270b.kicad_pro"
-        if not demo.exists():
-            self.skipTest("demo project unavailable")
+        demo = Path(__file__).parents[1] / "tests" / "fixtures" / "native" / "minimal.kicad_pro"
+        self.assertTrue(demo.exists())
         scene = project.load(demo)
         resolution = scene.meta.get("resolution", {})
-        self.assertTrue(resolution.get("schematic", "").endswith("brd4270b.kicad_sch"))
-        self.assertTrue(resolution.get("board", "").endswith("brd4270b.kicad_pcb"))
+        self.assertTrue(resolution.get("schematic", "").endswith("minimal.kicad_sch"))
+        self.assertTrue(resolution.get("board", "").endswith("minimal.kicad_pcb"))
         self.assertGreater(len(scene.docs), 1)
 
 

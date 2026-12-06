@@ -1,0 +1,108 @@
+{
+ "attempts": [
+  {
+   "net": "IN",
+   "reason": null,
+   "status": "accepted",
+   "terminals": [
+    "J1:1:0",
+    "R1:1:0"
+   ]
+  },
+  {
+   "net": "OUT",
+   "reason": null,
+   "status": "accepted",
+   "terminals": [
+    "C1:1:0",
+    "R2:1:0"
+   ]
+  },
+  {
+   "net": "OUT",
+   "reason": null,
+   "status": "accepted",
+   "terminals": [
+    "C1:1:0",
+    "J2:1:0"
+   ]
+  },
+  {
+   "net": "OUT",
+   "reason": null,
+   "status": "accepted",
+   "terminals": [
+    "R2:1:0",
+    "R1:2:1"
+   ]
+  }
+ ],
+ "baseline_digest": null,
+ "candidate_digest": "8820b3db71679014c814eab37c23d227a098b60064cc9f905d5db7e61c851e0c",
+ "completed_links": 7,
+ "constraints_fingerprint": "0912cbc3d32850ab1fc0b6e3a68be80f562e2c2c940dc994bc4f80ff63ef6d3b",
+ "cost": null,
+ "fanout": [],
+ "feasible_candidates": null,
+ "fill": {
+  "findings": [],
+  "serialization": {
+   "evidence": "C:\\Users\\Sovichea\\AppData\\Local\\Temp\\tmpj12zvjk1\\filled.kicad-scene-fill.json",
+   "format": "pcb-geometry/1",
+   "output": "C:\\Users\\Sovichea\\AppData\\Local\\Temp\\tmpj12zvjk1\\filled.json",
+   "schema": "kicad-scene-zone-fill-serialization/1",
+   "source": "C:\\Users\\Sovichea\\AppData\\Local\\Temp\\tmpj12zvjk1\\pre.json",
+   "unsupported": [],
+   "zones": 2
+  },
+  "status": "complete"
+ },
+ "findings": 0,
+ "groups": [],
+ "kernel": {
+  "backend": "native",
+  "compiled": true,
+  "diagnostic": "",
+  "numpy": "2.5.3",
+  "path": "C:\\Users\\Sovichea\\AppData\\Local\\kicad-scene\\routing\\corridor-24663b14210c8579.dll",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python_fallback": false,
+  "status": "available"
+ },
+ "net": null,
+ "open_nets": {},
+ "output": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\final-export-sensor-filter\\routed.json",
+ "passes": [
+  {
+   "joined": 7,
+   "open_nets": [],
+   "priority": [],
+   "required": 7,
+   "status": "accepted"
+  }
+ ],
+ "path_length_mm": 31.250967,
+ "provisional_planes": [
+  "plane:GND:In1.Cu:0",
+  "plane:GND:In2.Cu:0"
+ ],
+ "reason": null,
+ "repairs": null,
+ "required_links": 7,
+ "schema": null,
+ "status": "accepted",
+ "terminals": null,
+ "tracks": 8,
+ "unsupported": [],
+ "verification": {
+  "drc_status": "clean",
+  "findings": 0,
+  "new_findings": [],
+  "open_nets": 0,
+  "reason": null,
+  "shorts": 0,
+  "status": "accepted",
+  "unsupported": []
+ },
+ "vias": 2
+}

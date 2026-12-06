@@ -29,8 +29,8 @@ from kicad_scene.report import estimate_tokens, findings_text, index_text, repor
 
 KICAD = Path(r"C:/Program Files/KiCad/10.0")
 DEFAULT_TARGETS = [
-    ("brd4270b-sch", ROOT / "demo/brd4270b/brd4270b.kicad_sch"),
-    ("brd4270b-pcb", ROOT / "demo/brd4270b/brd4270b.kicad_pcb"),
+    ("uno-sch", ROOT / "outputs/uno-schematic/uno-compatible.kicad_sch"),
+    ("native-regression-pcb", ROOT / "tests/fixtures/native/minimal.kicad_pcb"),
     ("kicad-vme-wren", Path(r"C:/Program Files/KiCad/10.0/share/kicad/demos/vme-wren/vme-wren.kicad_pro")),
     ("kicad-stm32h7-symbols", Path(r"C:/Program Files/KiCad/10.0/share/kicad/symbols/MCU_ST_STM32H7.kicad_sym")),
     ("kicad-bga-footprints", Path(r"C:/Program Files/KiCad/10.0/share/kicad/footprints/Package_BGA.pretty")),

@@ -1,0 +1,2 @@
+# Export manifests hash the exact bytes produced by KiCad and the demo pipeline.
+demo/*/export/** -text whitespace=cr-at-eol

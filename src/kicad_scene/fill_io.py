@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 import re
 
-from . import constraints, pcb_model, zone_fill
+from . import constraints, pcb_model, zone_fill, zone_contours
 
 EVIDENCE_SCHEMA = "kicad-scene-zone-fill-evidence/1"
 
@@ -141,9 +141,9 @@ def serialize_native(source, board: pcb_model.Board, report: zone_fill.FillRepor
         "output": str(output),
         "evidence": str(evidence),
         "zones": len(report.fills),
-        "polygons": sum(len(zone_fill.serialize_geometry(geometry, layer))
+        "polygons": sum(len(zone_fill._polygons(geometry))
                         for layers in report.fills.values()
-                        for layer, geometry in layers.items()),
+                        for geometry in layers.values()),
         "unsupported": issues,
     }
 
@@ -165,10 +165,12 @@ def serialize_internal(source, board: pcb_model.Board, report: zone_fill.FillRep
             continue
         fills = []
         for layer, geometry in layers.items():
-            for item in zone_fill.serialize_geometry(geometry, layer):
+            for polygon in zone_fill._polygons(geometry):
                 fills.append({
-                    "layer": item["layer"],
-                    "shape": {"kind": "polygon", "outer": item["points"], "holes": []},
+                    "layer": layer,
+                    "shape": {"kind": "polygon",
+                              "outer": zone_contours.ring_points(polygon.exterior),
+                              "holes": [zone_contours.ring_points(ring) for ring in polygon.interiors]},
                 })
         if fills:
             entry["fills"] = fills

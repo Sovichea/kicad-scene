@@ -1,5 +1,7 @@
 # Validation
 
+> Historical evidence: measurements and commands referring to the retired original radio or experiments apply to the [archived revision](https://github.com/Sovichea/kicad-scene/tree/763074c41009474c68cbe4b74331b8c760f1caef), not the current demo layouts. Use `tools/build_demo.py` for current validation.
+
 This page separates **measured validation** from the design claims. Every check
 here is reproducible from the repository; generated artifacts stay under
 `outputs/` and are ignored by Git.
@@ -479,7 +481,7 @@ it has its own parity evidence.
 
 ## Review cost and changed-area checks
 
-See the public demo's [token measurements](demo/brd4270b/README.md) and the deterministic query benchmark in [BENCHMARK.md](BENCHMARK.md). Changed-area behavior is covered by `tests/test_review.py`.
+See the public demo's [token measurements](https://github.com/Sovichea/kicad-scene/tree/763074c41009474c68cbe4b74331b8c760f1caef/demo/brd4270b/README.md) and the deterministic query benchmark in [BENCHMARK.md](BENCHMARK.md). Changed-area behavior is covered by `tests/test_review.py`.
 
 ## Development cycle V1–V6
 

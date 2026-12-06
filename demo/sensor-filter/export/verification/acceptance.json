@@ -1,0 +1,10 @@
+{
+  "demo": "sensor-filter",
+  "status": "native-verified-candidate",
+  "pcb_sha256": "31fc76aaf2f1436947d1aeff8626357876c94798c82ec1e82b7b358da615b98f",
+  "native_kicad": "clean",
+  "renders": "complete",
+  "render_manifest_sha256": "c83107ee31431f1559c0eaf4bf2fd83e87236a919d1377baba3bf3237acf9696",
+  "electrical_qualification": "not established",
+  "manufacturing_release": false
+}

@@ -54,8 +54,8 @@ jobs:
       - name: Smoke test without KiCad
         run: |
           python -m kicad_scene --help
-          python -m kicad_scene lint demo/brd4270b/brd4270b.kicad_pro --no-fail
-          python -m kicad_scene nearest demo/brd4270b/brd4270b.kicad_pcb --ref C12 --layer F.Cu --limit 5
+          python -m kicad_scene lint tests/fixtures/native/minimal.kicad_pro --no-fail
+          python -m kicad_scene nearest tests/fixtures/native/minimal.kicad_pcb --ref R1 --layer F.Cu --limit 5
       - uses: actions/setup-node@v4
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
         with:
@@ -63,7 +63,7 @@ jobs:
       - name: Compile selected native library fixture
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
         run: |
-          kicad-scene library build --symbols demo/uno-compatible/input/symbols --footprints demo/uno-compatible/input/footprints --output outputs/authoring-catalog --source-version legacy-selected
+          kicad-scene library build --symbols demo/uno-compatible/source/input/symbols --footprints demo/uno-compatible/source/input/footprints --output outputs/authoring-catalog --source-version legacy-selected
           kicad-scene library verify outputs/authoring-catalog
       - name: Rebuild and test renderer
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
@@ -81,7 +81,7 @@ jobs:
           KICAD_SCENE_TEST_CATALOG: outputs/authoring-catalog/api/v1
         run: |
           node --test packages/authoring/authoring.test.mjs packages/authoring/pcb.test.mjs packages/authoring/compressed-catalog.test.mjs
-          node demo/uno-compatible/verify.mjs
+          node demo/uno-compatible/source/generate-schematic.mjs
 
   wheel:
     if: github.event_name == 'workflow_dispatch' && inputs.full_matrix
@@ -122,8 +122,8 @@ jobs:
       - name: Smoke test the wheel
         run: |
           wheel-venv/bin/python -m kicad_scene --help
-          wheel-venv/bin/python -m kicad_scene lint demo/brd4270b/brd4270b.kicad_pro --no-fail
-          wheel-venv/bin/python -m kicad_scene nearest demo/brd4270b/brd4270b.kicad_pcb --ref C12 --layer F.Cu --limit 5
+          wheel-venv/bin/python -m kicad_scene lint tests/fixtures/native/minimal.kicad_pro --no-fail
+          wheel-venv/bin/python -m kicad_scene nearest tests/fixtures/native/minimal.kicad_pcb --ref R1 --layer F.Cu --limit 5
           cd "$RUNNER_TEMP"
           "$GITHUB_WORKSPACE/wheel-venv/bin/python" -m kicad_scene capabilities --format json
           "$GITHUB_WORKSPACE/wheel-venv/bin/python" -m kicad_scene guide start

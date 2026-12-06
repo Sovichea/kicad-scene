@@ -28,7 +28,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from kicad_scene import pcb, probe, project, rules, select, spatial, suggestion  # noqa: E402
 from kicad_scene.report import estimate_tokens, findings_text  # noqa: E402
 
-DEMO = ROOT / "demo/brd4270b/brd4270b.kicad_pcb"
+DEMO = ROOT / "tests/fixtures/native/minimal.kicad_pcb"
 SUGGEST_FIXTURE = ROOT / "tests/fixtures/suggest/suggest.kicad_pcb"
 
 
@@ -300,10 +300,10 @@ def run_suggest_fixture(repeat: int) -> dict:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--project", action="append", default=[], help="KiCad project or board; defaults to the checked-in BRD4270B demo")
-    parser.add_argument("--near", default="U1")
-    parser.add_argument("--pair", default="C12,C13")
-    parser.add_argument("--probe-at", default="55,40")
+    parser.add_argument("--project", action="append", default=[], help="KiCad project or board; defaults to a small native regression fixture")
+    parser.add_argument("--near", default="R1")
+    parser.add_argument("--pair", default="R1,R2")
+    parser.add_argument("--probe-at", default="12,12")
     parser.add_argument("--probe-rotation", type=float, default=90.0)
     parser.add_argument("--repeat", type=int, default=5)
     parser.add_argument("--output", default="outputs/benchmark")

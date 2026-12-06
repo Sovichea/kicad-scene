@@ -72,7 +72,7 @@ def _generate(catalog: str, destination: Path) -> dict:
         shutil.rmtree(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
     run = subprocess.run(
-        ["node", "demo/buck-converter/generate.mjs", catalog, str(destination)],
+        ["node", "demo/buck-converter/source/generate-project.mjs", catalog, str(destination)],
         capture_output=True, text=True, timeout=900, check=False,
     )
     if run.returncode != 0:

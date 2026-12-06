@@ -1,8 +1,10 @@
 # Checkpoint
 
+> Historical evidence: measurements and commands referring to the retired original radio or experiments apply to the [archived revision](https://github.com/Sovichea/kicad-scene/tree/763074c41009474c68cbe4b74331b8c760f1caef), not the current demo layouts. Use `tools/build_demo.py` for current validation.
+
 ## Native schematic acceptance
 
-Tested source commit `38964790402c58f394758709627d328092bb3a50` on branch `develop/agent-native-schematic` with KiCad 10.0.8 on Windows 11 x64. Evidence is in [`experiments/native-schematic-acceptance/`](experiments/native-schematic-acceptance/README.md) with the structured result in [`report.json`](experiments/native-schematic-acceptance/report.json) and input hashes in [`input-hashes.json`](experiments/native-schematic-acceptance/input-hashes.json).
+Tested source commit `38964790402c58f394758709627d328092bb3a50` on branch `develop/agent-native-schematic` with KiCad 10.0.8 on Windows 11 x64. Evidence is in [`experiments/native-schematic-acceptance/`](https://github.com/Sovichea/kicad-scene/tree/763074c41009474c68cbe4b74331b8c760f1caef/experiments/native-schematic-acceptance/README.md) with the structured result in [`report.json`](https://github.com/Sovichea/kicad-scene/tree/763074c41009474c68cbe4b74331b8c760f1caef/experiments/native-schematic-acceptance/report.json) and input hashes in [`input-hashes.json`](https://github.com/Sovichea/kicad-scene/tree/763074c41009474c68cbe4b74331b8c760f1caef/experiments/native-schematic-acceptance/input-hashes.json).
 
 - Native loading, ERC, netlist parity and SVG export pass for both the Uno-compatible hierarchy and the passive sensor filter. Uno netlist parity is 54/54; sensor netlist parity is 3/3.
 - Both native ERC runs report 0 violations. The earlier Uno run had 282 violations and the earlier sensor run had 7.
@@ -20,7 +22,7 @@ Tested source commit `38964790402c58f394758709627d328092bb3a50` on branch `devel
 
 ## Library catalog evaluation (Task B)
 
-**Task B evaluation complete; V1 stabilized.** The installed KiCad 10.0.8 corpus was compiled and measured on Windows 11 x64. Evidence is in [`experiments/library-catalog-evaluation/`](experiments/library-catalog-evaluation/README.md), with the selection in [`decision.md`](experiments/library-catalog-evaluation/decision.md).
+**Task B evaluation complete; V1 stabilized.** The installed KiCad 10.0.8 corpus was compiled and measured on Windows 11 x64. Evidence is in [`experiments/library-catalog-evaluation/`](https://github.com/Sovichea/kicad-scene/tree/763074c41009474c68cbe4b74331b8c760f1caef/experiments/library-catalog-evaluation/README.md), with the selection in [`decision.md`](https://github.com/Sovichea/kicad-scene/tree/763074c41009474c68cbe4b74331b8c760f1caef/experiments/library-catalog-evaluation/decision.md).
 
 - Corpus: 223 packed symbol libraries, 22,911 symbols, 155 footprint libraries and 15,468 footprints. Input size 411,514,564 bytes.
 - V1 expanded catalog: 1,177,082,944 bytes, 38,761 files, 160.3 s build, 195,702,784 bytes peak RSS, 24.7 s verify, zero failures and zero integrity errors.
@@ -38,7 +40,7 @@ Tested source commit `38964790402c58f394758709627d328092bb3a50` on branch `devel
 **Task B+ complete and deployed.** The stabilized V1 catalog is packaged as
 `kicad-scene-library-package/1` with one independent Brotli stream per original
 library. Evidence is in
-[`experiments/library-packaging/`](experiments/library-packaging/README.md).
+[`experiments/library-packaging/`](https://github.com/Sovichea/kicad-scene/tree/763074c41009474c68cbe4b74331b8c760f1caef/experiments/library-packaging/README.md).
 
 - Selected Brotli quality 9 and 4 MB shards for libraries above 8 MB. Package:
   26,099,246 bytes in 527 files; package ID

@@ -44,6 +44,23 @@ manufacturing constraints. Preserve original files and review candidates
 before accepting. Check ERC, physical connectivity, parity, DRC and current
 zone fills as appropriate. Never weaken rules or hide incomplete checks.
 Use optional native KiCad only as a separate interoperability gate.
+For PCB routing, inspect the initial board using `route --audit --audit-review`.
+Use `route --checkpoint` for one branch or atomic group; inspect the actual
+copper delta, remaining ratsnest and review SVG before revising or selecting
+the next connection. Use a bounded invocation timeout where supported and
+retain every accepted checkpoint. Whole-board runs are explicit batch tasks.
+Use the installed kicad-scene references/checklist.md as the mandatory
+stage-transition protocol. Maintain evidence per item and stop for explicit
+human approval of the exact electrical design, completed schematic,
+placement, critical-path routing, completed routing and final delivery
+milestone revisions. The agent accepts individual checked blocks/branches,
+not its own milestones. Do not proceed with failed or pending checks;
+general permission to continue is not milestone approval.
+Review rendered circuit blocks before PCB placement; inspect unrouted
+engineering placement before routing. Follow the design guide's stage gates
+and record concrete review observations and decisions. Do not substitute
+per-pin labels, grid packing or batch routing for engineering design.
+Consult the engineering knowledge index at kicad-engineering/references/knowledge/index.md before design investigations. Reuse only applicable evidence, recalculate, and record new reusable findings, sources, calculations, failures and limitations even if blocked. Keep the knowledge index current.
 Report artifacts, actual verification results and remaining engineering checks.
 ```
 

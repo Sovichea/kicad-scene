@@ -329,6 +329,10 @@ def _check_vias(board, resolver, builder):
 def _pad_ring(pad) -> float:
     if pad.drill_mm <= 0:
         return math.inf
+    if _is_slot(pad) and pad.geometry is not None and pad.drill_geometry is not None:
+        if not pad.geometry.covers(pad.drill_geometry):
+            return -max(1e-6, pad.drill_geometry.difference(pad.geometry).area ** 0.5)
+        return pad.geometry.boundary.distance(pad.drill_geometry)
     width, height = pad.size
     if width <= 0 or height <= 0:
         bounds = pad.geometry.bounds if pad.geometry is not None else (0, 0, 0, 0)
@@ -339,9 +343,8 @@ def _pad_ring(pad) -> float:
 def _is_slot(pad) -> bool:
     if pad.drill_geometry is None:
         return False
-    bounds = pad.drill_geometry.bounds
-    width, height = bounds[2] - bounds[0], bounds[3] - bounds[1]
-    return max(width, height) > min(width, height) * 1.05
+    width, height = pad.drill_size_mm
+    return min(width, height) > 0 and abs(width-height) > 1e-6
 
 
 def _via_in_pad_ids(board) -> set[str]:
@@ -416,8 +419,7 @@ def _check_holes(board, resolver, builder):
                 context[f"{prefix}.Net"] = net or ""
                 context[f"{prefix}.NetClass"] = resolver.netclass_for(net)[0] if net else "Default"
                 context[f"{prefix}.Layer"] = ""
-                context[f"{prefix}.Hole_Size_X"] = candidate.diameter
-                context[f"{prefix}.Hole_Size_Y"] = candidate.diameter
+                context[f"{prefix}.Hole_Size_X"], context[f"{prefix}.Hole_Size_Y"] = candidate.size_mm or (candidate.diameter, candidate.diameter)
             spacing = hole.geometry.distance(other.geometry) if hole.geometry is not None and other.geometry is not None else 0.0
             effective = resolver.minimum("hole_to_hole", context=context)
             if effective is not None and spacing < effective.value - TOL:
@@ -452,17 +454,19 @@ def _check_holes(board, resolver, builder):
             a_type = "Via" if hole.id in owner_vias else ("Pad" if owner is not None else "Hole")
             a_pad_type = _pad_type(getattr(owner, "pad_type", "")) if owner is not None else ""
             b_pad_type = _pad_type(obj.pad_type) if obj.kind == "pad" else ""
-            if obj.kind == "pad":
-                b_hole_x, b_hole_y = obj.size
-            elif obj.kind == "via":
-                b_hole_x = b_hole_y = 0.0
+            other_pad = owner_pads.get(obj.id)
+            other_via = owner_vias.get(obj.id)
+            if other_pad is not None:
+                b_hole_x, b_hole_y = other_pad.drill_size_mm
+            elif other_via is not None:
+                b_hole_x = b_hole_y = other_via.drill
             else:
                 b_hole_x = b_hole_y = 0.0
             context = {
                 "A.Type": a_type, "A.Layer": "", "A.Net": owner_net or "",
                 "A.NetClass": resolver.netclass_for(owner_net)[0] if owner_net else "Default",
                 "A.Pad_Type": a_pad_type,
-                "A.Hole_Size_X": hole.diameter, "A.Hole_Size_Y": hole.diameter,
+                "A.Hole_Size_X": (hole.size_mm or (hole.diameter, hole.diameter))[0], "A.Hole_Size_Y": (hole.size_mm or (hole.diameter, hole.diameter))[1],
                 "B.Type": COPPER_KIND.get(obj.kind, obj.kind), "B.Layer": "",
                 "B.Net": obj.net or "",
                 "B.NetClass": resolver.netclass_for(obj.net)[0] if obj.net else "Default",

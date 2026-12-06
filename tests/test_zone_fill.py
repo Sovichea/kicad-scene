@@ -170,6 +170,12 @@ def test_internal_serialization_and_freshness(tmp_path):
     reloaded = pcb_model.load(output)
     assert reloaded.zones[0].status == "generated"
     assert reloaded.zones[0].fills
+    expected = report.fills["z1"]["F.Cu"]
+    actual = zone_fill._union(reloaded.zones[0].fills)
+    assert actual.symmetric_difference(expected).area <= expected.length * 1e-6
+    stored = json.loads(output.read_text(encoding="utf-8"))["regions"][0]["fills"]
+    assert sum(len(f["shape"]["holes"]) for f in stored) == sum(
+        len(p.interiors) for p in zone_fill._polygons(expected))
     resolver2 = resolver_for(output, reloaded)
     assert fill_io.freshness(reloaded, resolver2, output)["status"] == "fresh"
     check = drc.check(output, board_path=output, require_current_zones=True)
@@ -282,7 +288,10 @@ def test_native_serialization_roundtrip(tmp_path):
     reloaded = pcb_model.load(output)
     generated = next(zone for zone in reloaded.zones if not zone.is_keepout)
     assert generated.fills
-    assert all(not geometry.interiors for geometry in generated.fills)
+    expected = report.fills[generated.id]["F.Cu"]
+    restored = zone_fill._union(generated.fills)
+    assert len(restored.interiors) == 1
+    assert expected.symmetric_difference(restored).area < 1e-6
     assert fill_io.freshness(
         reloaded, constraints.ConstraintResolver(output, board_rules=reloaded.rules), output
     )["status"] == "fresh"

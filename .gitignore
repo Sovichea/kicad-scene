@@ -12,3 +12,15 @@ scratch/
 *.lck
 
 AUDIT_PACKET.md
+
+# Demo native projects are generated locally from source.
+/demo/*/export/project/
+/demo/**/*.kicad_pro
+/demo/**/*.kicad_pcb
+/demo/**/*.kicad_sch
+/demo/*/preview/symbol-cache/
+/demo/*/preview/sym-lib-table
+
+# Keep vector plots and manufacturing exports out of version control.
+*.svg
+/demo/*/export/manufacturing/

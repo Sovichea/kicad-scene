@@ -4,6 +4,13 @@
 
 Reuse the installed KiCad symbol for the exact device before drawing a custom one. A custom IC symbol must keep datasheet pin names and numbers visible, use the 100 mil pin grid, and preserve electrical types. Do not collapse a multi-pin IC into an anonymous passive block. Footprints follow the same reuse rule; custom footprint geometry is authored in millimetres from the manufacturer drawing.
 
+For a custom MCU or other multiplexed-pin IC, show the selected functional
+role alongside the datasheet port identity on the pin itself (for example
+a verified PA01 / SWCLK), not merely on a nearby net label. Follow
+[functional pin naming](../../../kicad-library/references/library/symbol-pins.md)
+and size the body to keep the names legible. General-purpose unused or
+unassigned GPIOs may retain their canonical identifiers.
+
 ### Compose recognizable circuits
 
 - Draw signal flow predominantly left to right and power flow from supply above toward ground below, unless a particular topology or symbol geometry warrants a different arrangement.

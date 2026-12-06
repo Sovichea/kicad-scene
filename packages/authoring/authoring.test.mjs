@@ -5,7 +5,7 @@ import {verifyNative,parse} from './verify.mjs';
 import {editNative,moveField,translateSymbol} from './edit.mjs';
 import {openCatalogSource} from './catalog-node.mjs';
 import {renderLibraryObject} from '../renderer/dist/index.js';
-import {sensor} from '../../demo/sensor-filter/compose.mjs';
+import {sensor} from '../../demo/sensor-filter/source/compose.mjs';
 const catalog=await openCatalogSource(process.env.KICAD_SCENE_TEST_CATALOG), out=await sensor(catalog,api,renderLibraryObject,verifyNative),get=(n,k)=>n.find(x=>Array.isArray(x)&&x[0]===k);
 const uid=s=>get(parse(s),'uuid')[1],nodes=(f,kind)=>api.topNodes(f).filter(n=>api.tag(n)===kind);
 const source=out.files[out.root],node=nodes(source,'symbol').find(n=>get(parse(n),'lib_id')[1]==='Device:R');
@@ -15,7 +15,35 @@ test('emitted project resolves embedded symbols from an exact cache',()=>{assert
 test('page layout reserves the frame and title block',()=>{const a4=api.pageLayout('A4'),a3=api.pageLayout('A3');assert.deepEqual(a4.frame,{a:[8,8],b:[225,157]});assert.deepEqual(a4.content,{a:[10,10],b:[224,155]});assert.deepEqual(a4.titleBlock,{a:[139,130],b:[225,156]});assert.deepEqual(a3.titleBlock,{a:[236,199],b:[322,225]});const u=api.uuidFactory(),id=u(),s=new api.Sheet({id:'layout',title:'layout',parts:[],objects:{},definitions:{},rootId:id,fileId:id,project:'layout',uuid:u,powerReference:()=>''});s.block('bad',180,140,200,150);assert.throws(()=>s.validate(),/title block/);});
 const customLayout=()=>{const layout=api.pageLayout('A4');layout.titleBlock={a:[50,50],b:[100,100]};return layout};
 const blankSheet=layout=>{const u=api.uuidFactory(),id=u();return new api.Sheet({id:'check',title:'check',parts:[],objects:{},definitions:{},rootId:id,fileId:id,project:'check',uuid:u,powerReference:()=>'#PWR0001',layout})};
-test('title block rejects endpoints, wires and field anchors',async()=>{const fresh=async()=>{const sheet=(await sensor(catalog,api,renderLibraryObject,verifyNative)).sheet;sheet.layout=customLayout();return sheet};const endpoint=await fresh(),ep=endpoint.pin('R1',2);endpoint.connect('OUT',ep,[ep[0],60],[60,60]);assert.throws(()=>endpoint.validate(),/site overlaps title block/);const wire=await fresh(),wp=wire.pin('R1',2);wire.connect('OUT',wp,[wp[0],60],[120,60]);assert.throws(()=>wire.validate(),/wire crosses title block/);const field=await fresh();field.symbols.get('R1:1').fields.Reference.at=[60,60];assert.throws(()=>field.validate(),/field overlaps title block/);const valid=await sensor(catalog,api,renderLibraryObject,verifyNative);assert.doesNotThrow(()=>valid.sheet.validate());});
+test('title block rejects endpoints, wires and field anchors', async () => {
+  const resistor = await catalog.symbol('Device:R');
+  const fresh = () => {
+    const uuid = api.uuidFactory(), id = uuid();
+    const sheet = new api.Sheet({
+      id: 'layout', title: 'Layout',
+      parts: [{ref: 'R1', k: 'r', unit: 1, value: '1k', footprint: '', pins: {'1': 'OUT', '2': null}}],
+      objects: {r: resistor.object}, definitions: {[resistor.object.id]: resistor.definition},
+      rootId: id, fileId: id, project: 'layout', uuid,
+      powerReference: () => '', layout: customLayout(),
+    });
+    sheet.placeSymbol('R1', 30, 30).fieldPair('R1', 30, 24);
+    sheet.noConnect('R1', 2);
+    return sheet;
+  };
+  const endpoint = fresh(), endpointPin = endpoint.pin('R1', 1);
+  endpoint.connect('OUT', endpointPin, [42, endpointPin[1]], [42, 60], [60, 60]);
+  assert.throws(() => endpoint.validate(), /site overlaps title block/);
+
+  const wire = fresh(), wirePin = wire.pin('R1', 1);
+  wire.connect('OUT', wirePin, [42, wirePin[1]], [42, 60], [120, 60]);
+  assert.throws(() => wire.validate(), /wire crosses title block/);
+
+  const field = fresh(), fieldPin = field.pin('R1', 1);
+  field.connect('OUT', fieldPin, [42, fieldPin[1]]);
+  assert.doesNotThrow(() => field.validate());
+  field.symbols.get('R1:1').fields.Reference.at = [60, 60];
+  assert.throws(() => field.validate(), /field overlaps title block/);
+});
 test('pwr flag is not a net identity terminal and does not force global scope',async()=>{const orphan=blankSheet(api.pageLayout('A4'));orphan.connect('X',[40,40],[42,40]);orphan.powerFlag('X',[42,40]);assert.throws(()=>orphan.validate(),/wire island without pin/);const o=await catalog.symbol('Device:R'),u=api.uuidFactory(),id=u(),s=new api.Sheet({id:'flag',title:'flag',parts:[{ref:'R1',k:'r',unit:1,value:'1k',footprint:'',pins:{'1':'N','2':null}}],objects:{r:o.object},definitions:{[o.object.id]:o.definition},rootId:id,fileId:id,project:'flag',uuid:u,powerReference:()=>'#PWR0001'});s.placeSymbol('R1',30,30).fieldPair('R1',30,22);const pin=s.pin('R1',1),end=[pin[0]+2,pin[1]];s.connect('N',pin,end);s.label('N',end,'R','local');s.powerFlag('N',end);s.noConnect('R1',2);assert.doesNotThrow(()=>s.validate());});
 test('field move preserves unrelated native bytes and all UUIDs',()=>{const e={file:out.root,uuid:uid(node),before:node,after:moveField(node,'Reference',[32,15.75])};const edited=editNative(out.files,out.root,[e],out.intended,out.nc);assert.equal(edited.files[out.root],source.replace(node,e.after));assert.deepEqual(edited.report,out.report);assert.throws(()=>editNative(edited.files,out.root,[e],out.intended,out.nc),/stale/);});
 test('reject connectivity regression and changed component identity',()=>{const wire=nodes(source,'wire')[0],a=wire.replace(/\(xy [^)]*\)/,'(xy 25.4 25.4)');assert.throws(()=>editNative(out.files,out.root,[{file:out.root,uuid:uid(wire),before:wire,after:a}],out.intended,out.nc));assert.throws(()=>editNative(out.files,out.root,[{file:out.root,uuid:uid(node),before:node,after:node.replace('(lib_id "Device:R")','(lib_id "Device:C")')}],out.intended,out.nc));});

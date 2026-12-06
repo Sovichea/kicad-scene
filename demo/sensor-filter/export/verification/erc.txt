@@ -1,0 +1,2 @@
+ERC clean (scene-erc-v2): 1 sheets, 20 pins, 11 nets, 0 findings
+Independent scene profile. Supports documented scalar connectivity, bus vectors/groups/aliases, hierarchical sheets, power symbols, duplicate-pin jumpers and a configurable pin-conflict matrix. KiCad library, footprint and simulation checks are out of scope.

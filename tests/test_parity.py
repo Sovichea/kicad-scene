@@ -72,8 +72,8 @@ def test_parity_clean_and_mutations(tmp_path):
     assert "PARITY-MISSING-CONNECTION" in {finding["rule"] for finding in report["findings"]}
 
 
-def test_brd_demo_parity_is_clean():
+def test_native_fixture_parity_is_clean():
     root = Path(__file__).resolve().parents[1]
-    report = parity.check(root / "demo" / "brd4270b" / "brd4270b.kicad_pro")
+    report = parity.check(root / "tests" / "fixtures" / "native" / "minimal.kicad_pro")
     assert report["status"] == "clean", report
     assert report["summary"]["partition_expected"] == report["summary"]["partition_actual"]

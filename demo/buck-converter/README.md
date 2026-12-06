@@ -1,20 +1,46 @@
 # 24 V to 3.3 V / 2 A buck converter demo
 
-Task C/D first increment. This is a preview and geometry experiment, not a native KiCad board or a validated power supply. The 24 V to 3.3 V / 2 A circuit uses LMR33630ADDA, 6.8 uH, 100k/43.2k feedback, 10uF + 220nF input and four 22uF output capacitors. Datasheet: https://www.ti.com/lit/ds/symlink/lmr33630.pdf. Nominal input 24 V, assumed 18–30 V regulated source, no surge qualification.
+This is an authored PCB candidate, not a validated power supply. The 24 V to 3.3 V / 2 A circuit uses LMR33630ADDA, 6.8 uH, 100k/43.2k feedback, 10uF + 220nF input and four 22uF output capacitors. Datasheet: https://www.ti.com/lit/ds/symlink/lmr33630.pdf. Nominal input 24 V, assumed 18–30 V regulated source, no surge qualification.
 
 Both schematic and PCB share one explicit electrical intent. Components are fetched from the pinned KiCad 10.0.8 public catalog, including derived symbol inheritance; pin maps are verified before placement. The 50 x 30 mm board has four copper layers, explicit top-layer routes and an In1 ground plane with positive-terminal cutouts. The production workflow can export a complete native project with project-local footprints and symbols.
 
-Run from the repository root:
+## Manufacturing configuration
+
+All PCB candidates select JLCPCB `fr4-4l-o1-i0.5-standard-color-routed` and physical stackup
+`JLC04161H-1080A`: four layers, nominal 1.6 mm FR4, 1 oz outer copper and
+0.5 oz inner copper. The normalized physical sum is 1.54716 mm, including
+the catalog copper and mask conventions. The built-in subset derives
+from public JLCPCB data; `--dataset` accepts the full local normalized
+archive. A profile is not a confirmed order or assembly quote.
+
+The generator writes `board.json`, `fabrication.json` and PCB previews.
+Mechanical positions are explicitly authored and locked reference-design
+proposals, not user-approved enclosure fits. Routing, fill, native export
+and strict verification must pass on the exact generated candidate.
+
+The manually authored copper already uses different widths for input,
+switch node, output, feedback and ground. The shared build workflow
+preserves those power-loop routes, fills the zones and verifies the actual
+selected manufacturing rules rather than relying only on a geometry audit.
 
 ```sh
-mkdir -p outputs
-node demo/buck-converter/generate.mjs https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ outputs/buck
-kicad-scene route outputs/buck/board.json --audit -o outputs/buck/audit.json
-python demo/buck-converter/check.py outputs/buck/audit.json
+python tools/build_demo.py buck-converter --output outputs/buck
 ```
 
-NumPy and Shapely >=2 required. The same command accepts a local compressed package directory. The independent auditor measures physical contact, clearance, placement and connectivity. All findings are unresolved until measured clean. Renderer output is a preview. Native ERC/DRC, zone fill and complete native export are available through the production workflow; thermal, electrical, EMC and fabrication approval remain out of scope. The bounded router is not a general autorouter.
+## Historical evidence
 
-## Measured acceptance
+The following measured acceptance predates this refactor:
 
-Commit `e70a319` was tested by the [Greenfield PCB benchmark](https://github.com/Sovichea/kicad-scene/actions/runs/47062949121). The artifact `buck-geometry` contains the exact schematic/top/ground-plane SVGs, board model, scene snapshot, intent, and independent audit. All seven named nets are single connected components, with 36/36 required pad links, zero modeled geometry findings, zero source-pad observations, and zero fixed placement overlaps. The schematic has 35 physical pins, 34 connected and one deliberate NC, 57 wire segments and zero crossings. Both PCB views report zero renderer warnings. See `report.json` for identities and SVG hashes. The renderer reproducibility gate initially failed because the checked-in generated module was not byte-identical to TypeScript output; the generated files have been synchronized without changing their rendering semantics.
+Commit `e70a319` was tested by the [Greenfield PCB benchmark](https://github.com/Sovichea/kicad-scene/actions/runs/47062949121). The artifact `buck-geometry` contains the exact schematic/top/ground-plane SVGs, board model, scene snapshot, intent, and independent audit. All seven named nets are single connected components, with 36/36 required pad links, zero modeled geometry findings, zero source-pad observations, and zero fixed placement overlaps. The schematic has 35 physical pins, 34 connected and one deliberate NC, 57 wire segments and zero crossings. Both PCB views report zero renderer warnings. The workflow artifact records identities and SVG hashes. The renderer reproducibility gate initially failed because the checked-in generated module was not byte-identical to TypeScript output; the generated files have been synchronized without changing their rendering semantics.
+
+## Checked-in export
+
+See [export/](export/). Generate and publish verified PNGs and reports:
+
+```sh
+python tools/build_demo.py buck-converter --output outputs/buck-converter --publish
+```
+
+Use `--manufacturing` to generate Gerber, drill, BOM and placement
+files with KiCad in the local build directory. If verification fails, the previous checked-in export
+is preserved; inspect the candidate in the output directory.

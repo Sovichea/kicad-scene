@@ -31,12 +31,11 @@ Manual runs have separate concurrency groups.
 
 ## Specialist validation
 
-All specialist workflows are manual. Their original acceptance steps
-and artifacts remain available:
+All specialist workflows are manual. Their current acceptance workflows use the shared demo builder; the historical artifacts remain available in Git history:
 
 | Workflow | Scope |
 | --- | --- |
-| authoring.yml | Full schematic generation and review |
+| authoring.yml | Schematic tests plus sensor and Uno PCB generation/verification |
 | renderer.yml | Renderer build and reproducibility |
 | pcb-authoring.yml | Greenfield buck geometry |
 | compact-radio.yml | Compact radio route, fill, render and acceptance |
@@ -63,3 +62,9 @@ If branch protection requires old matrix or specialist checks, update
 the required check to the surviving baseline
 `tests (ubuntu-latest, Python 3.12)`. Do not treat skipped specialist
 jobs as evidence of validation.
+
+The manual `demo-export.yml` workflow installs KiCad 10, component 3D models and librsvg, generates a
+selected demo or all four and uploads candidate exports. It does not run
+on push/PR and has read-only repository permissions. Review each
+acceptance and render manifests before copying the corresponding export into the
+repository.

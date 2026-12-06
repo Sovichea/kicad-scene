@@ -30,6 +30,8 @@ Load relevant electrical specialists only when the task needs them: [power](../k
 [simulation](../kicad-simulation/SKILL.md). The engineering coordinator links
 mechanical specialties. Do not load every reference or all catalog geometry.
 
+For new design or substantial redesign, use the [engineering execution checklist](references/checklist.md) as the mandatory stage-transition protocol, together with the [design-stage acceptance gates](references/design.md). Record evidence and stop for explicit human approval of the exact milestone revision: electrical design, schematic, placement, critical-path routing, complete routing and delivery. The agent owns individual block and route reviews, not milestone approval. Do not proceed with failed or pending mandatory checks. A clean ERC or DRC does not substitute for visual or engineering review.
+
 ## Work in a bounded feedback loop
 
 1. Identify the project, exact component definitions, requirements, baseline
@@ -46,12 +48,18 @@ mechanical specialties. Do not load every reference or all catalog geometry.
 4. Express intent explicitly: net/pin identities, positions, constraints,
    allowed layers, route budgets and fixed objects. Use the deterministic
    authoring and routing interfaces rather than inventing geometry from names.
+   Use 0.20 mm as the default trace width and plan a dedicated via for each
+   ground pin. See the [routing guide](references/routing.md) for
+   impedance-controlled traces and ground returns.
+   For PCB design use the [incremental routing loop](references/routing.md): one branch or atomic group, inspect report and review SVG, revise or accept the candidate, update the ratsnest, then choose the next connection. Unattended whole-board routing is only for explicitly authorized batch workflows.
 5. Evaluate a candidate on a separate artifact. Compare against the immutable
    baseline and check electrical connectivity as well as visual geometry.
 6. Accept only when required checks completed within declared scope. Revise
    or report blocked/incomplete; do not silently weaken a rule or use
    `--no-verify`, `--allow-partial` or placeholder footprints as production shortcuts.
-7. Export complete native files, verify the final serialized artifact, and
+7. Export complete native files. Position newly exported PCBs inside the
+   KiCad worksheet using the [native delivery guide](references/delivery.md).
+   Verify the final serialized artifact and
    record remaining engineering checks. A clean ERC/DRC is not proof of
    electrical function, SI/PI, thermal, EMC or fabrication acceptance.
 

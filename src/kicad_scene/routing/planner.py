@@ -13,12 +13,13 @@ import math
 from shapely.geometry import LineString, Point
 from shapely.ops import unary_union
 
-from .geometry import audit, clearance, copper, digest, holes, shape
+from .geometry import audit, clearance, copper, digest, hole_spacing, holes, shape
 from .group import audit_group, group_nets, route_group, validate_group
 from .fanout import plan_fanout
 from .intent import DEFAULT_COSTS, plane_layers
 from .kernel import RoutingKernel, load_kernel
 from .transaction import run
+from .lookahead import options as lookahead_options, route_with_lookahead
 
 
 def _merged(defaults: dict, values: dict | None) -> dict:
@@ -86,7 +87,7 @@ def plane_escape(board: dict, pad: dict, policy: dict) -> bool:
         if other != net
     ])
     hole_obstacles = unary_union([
-        geometry.buffer(_hole_clearance(board) + 0.012)
+        geometry.buffer(hole_spacing(board) + 0.012)
         for _identifier, geometry, _kind in holes(board)
     ])
     from .geometry import smd_drill_policy, smd_lands
@@ -219,6 +220,8 @@ def _route_pass(base: dict, planes: dict, policy: dict, priority=(),
     order = [net for net in board["nets"] if net not in planes and net not in grouped]
     rank = {net: index for index, net in enumerate(priority)}
     rf_nets = set(policy.get("rf_nets") or [])
+    lookahead = lookahead_options(policy.get("lookahead"))
+    excluded = grouped | set(planes) | rf_nets | set(policy.get("protected_nets", []))
     order.sort(key=lambda net: (
         (0, rank[net]) if net in rank else (1 if net in rf_nets else 2, net)
     ))
@@ -279,7 +282,12 @@ def _route_pass(base: dict, planes: dict, policy: dict, priority=(),
                     "region_mm": region,
                     "costs": settings["costs"],
                 }
-                candidate, report = run(board, intent, kernel)
+                if lookahead is not None and net not in excluded:
+                    candidate, report = route_with_lookahead(
+                        board, intent, kernel, lambda n: net_policy(policy, n),
+                        excluded, lookahead)
+                else:
+                    candidate, report = run(board, intent, kernel)
                 if report["status"] == "accepted":
                     board = candidate
                     ok = True
@@ -290,6 +298,7 @@ def _route_pass(base: dict, planes: dict, policy: dict, priority=(),
                 "terminals": [first, second],
                 "status": "accepted" if ok else "blocked",
                 "reason": report.get("reason"),
+                **({"lookahead": report["lookahead"]} if "lookahead" in report else {}),
             })
     for net, layers in plane_layers(planes).items():
         for layer in layers:
@@ -377,7 +386,8 @@ def _repair_open(base: dict, board: dict, report: dict, planes: dict,
     }
     current = copper(board)
     distances = {}
-    for group in audit_report["nets"][net]["groups"]:
+    groups = audit_report["nets"][net]["groups"]
+    for group in groups:
         for identifier in group:
             pad = pads[identifier]
             pad_shape = shape(pad["shape"])
@@ -390,6 +400,22 @@ def _repair_open(base: dict, board: dict, report: dict, planes: dict,
                     distance = pad_shape.distance(geometry)
                     if distance <= 1.5:
                         distances[other_net] = min(distances.get(other_net, math.inf), distance)
+    # A route can be blocked across the corridor even when both pad exits
+    # are clear. Prefer terminal obstructions, then rank corridor copper.
+    first, second = min(
+        ((pads[a]["at"], pads[b]["at"])
+         for index, group in enumerate(groups) for other in groups[index + 1:]
+         for a in group for b in other),
+        key=lambda pair: math.dist(*pair),
+    )
+    corridor = LineString([first, second])
+    for layer in net_policy(policy, net)["active_layers"]:
+        for identifier, other_net, geometry, _kind, _bridge in current[layer]:
+            if identifier not in generated or other_net == net or other_net in planes or other_net in protected:
+                continue
+            distance = corridor.distance(geometry)
+            if distance <= 1.5:
+                distances[other_net] = min(distances.get(other_net, math.inf), 1.5 + distance)
     kernel = kernel or load_kernel()
     limits = shape(board["outline"]).bounds
     trials = []

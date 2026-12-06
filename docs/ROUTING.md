@@ -99,6 +99,79 @@ rejected. The compact-radio generator now writes a separate explicit
 `routing-intent.json`. Design-specific widths, layers, via limits and costs
 remain in that demo configuration, not in the routing engine.
 
+## Agent-directed incremental routing (default design workflow)
+
+For new PCB design and engineering repair, do **not** send the entire board
+to the unattended board planner. Maintain a persistent board intent and
+per-net electrical policy, but issue only one explicit branch, two-terminal
+rebuild or atomic ordered group per review cycle. Choose the next connection
+using schematic blocks, actual open terminal groups, electrical priority,
+remaining ratsnest vectors, available escape/via sites and reference paths.
+The whole-board planner remains available for an explicitly authorized
+batch benchmark or reproducible non-interactive run; it is not the default
+agent design workflow.
+
+1. Audit the current board with `--audit --audit-review`; inspect its initial layer/ratsnest SVG and record the digest and approved mechanical anchors.
+2. Select the next branch or atomic group. Specify real pad IDs, justified
+   widths, layer/via budgets, bounded search region and protected copper.
+3. Run `route --checkpoint` into a new immutable candidate path. Do not
+   request `--fill`, `--allow-partial` or `--no-verify` in checkpoint mode.
+4. Read the returned report **and inspect the review SVG** (each physical
+   layer is shown, new copper highlighted, unassigned ratsnest dashed).
+   Review added/removed segments, lengths, via access, possible future
+   crossings, power/return paths and electrical/assembly constraints.
+   A potential crossing is advisory, not a hard routing obstacle.
+5. Accept only a good engineering result, not merely a legal route. If the
+   route is poor, keep the same parent checkpoint, revise region, permitted
+   layers, launch/escape, priorities, justified costs or explicitly
+   authorized flexible component positions and try again. Do not relax
+   requirements or move mechanical anchors. Bound alternatives (for example
+   three per local problem); use a bounded tool-invocation timeout where available. Diagnose a blocked or timed-out search rather than launching an unattended long run.
+6. Promote only the reviewed candidate to the next baseline; retain the
+   parent and report for rollback. Recalculate the remaining ratsnest and
+   decide the next connection **after** review, not in advance for the
+   entire board. Never invoke checkpoint routing in an unattended loop.
+7. At completion create/fill actual planes; independently recheck all
+   groups and final reference copper, strict full DRC, physical connectivity,
+   schematic parity, native project/export and applicable electrical gates.
+
+Example using the existing branch schema, an explicit baseline_digest
+from `route --audit`, and the actual profile and stackup:
+
+```sh
+kicad-scene route current.json --audit --audit-review -o current-audit.json
+kicad-scene route current.json --checkpoint --intent next-branch.json \
+  --manufacturer jlcpcb --profile <actual-profile> --stackup <actual-stackup> \
+  -o candidate-001.json --report candidate-001-report.json --format json
+```
+
+On success: `checkpoint-accepted`, exit 0, candidate JSON and
+`candidate-001.review.svg`. The report includes exact delta, before/after
+length and vias, actual remaining connected groups, MST-style ratsnest
+vectors, sheet instances where present and possible crossings of new
+copper. This is **not** final routing acceptance. Only DRC-OPEN findings
+are deferred; shorts, non-open DRC findings, lost connections, changed
+unrelated copper and incomplete coverage still reject the checkpoint.
+Failure does not publish a candidate. Each output/report/review path
+must be new. A rebuild uses the existing `pcb-route-intent/1` schema
+and exactly two pads on that net; otherwise retry from a retained parent
+or use a scoped, independently audited repair. Do not route paired nets
+independently.
+
+For one atomic ordered group, use `pcb-route-group/1` with the exact
+input baseline_digest, optional constraints_fingerprint, explicit
+protected_nets/protected_layers and a `group` object with the existing
+ordered group specification (members, width, gap, skew, layers, escapes,
+optional sections and reference). The independent group geometry audit
+runs before checkpoint verification. Unresolved reference coverage is
+reported as pending intermediate evidence; final reference recheck
+after real fill is mandatory. Keep the original group spec and report.
+Pre-fill only: do not use stale filled copper as final reference evidence.
+
+Checkpoint routing does not implement autonomous scheduling, global
+congestion optimization, general push-and-shove or a wall-clock guarantee.
+The agent owns review, alternative selection, rollback and promotion.
+
 ## Branch intent
 
 ```json
@@ -158,6 +231,11 @@ Independent geometry audit:
 ```bash
 kicad-scene route board.json --audit -o audit.json
 ```
+
+Set each footprint's mounting side with `parts[].layer` (`F.Cu` or
+`B.Cu`). Legacy entries without a layer default to `F.Cu`. The
+courtyard audit compares footprints on the same side. Copper and drill
+clearance checks still use the actual pad layers and hole geometry.
 
 The output board is not written unless the candidate is accepted, or
 `--allow-partial` is passed for inspection. The input is never overwritten.
@@ -544,3 +622,48 @@ and tries at most eight endpoint combinations. There are no synthetic pad
 aliases, and the final independent connectivity gate still uses the real
 physical pad IDs. The via mask and same-transaction via spacing now use
 the effective hole-to-hole minimum in addition to the board hole rule.
+
+### Circular courtyards and slotted pads
+
+The authoring adapter supports a single circular courtyard as a circle;
+mixed line, rectangle and circle primitives use a conservative bounding
+rectangle. Circular anchors participate in the normal geometry audit.
+Plated and non-plated slots use the optional pad field
+`drill_slot: {"size_mm": [1, 3], "angle_deg": 90}`. Its dimensions are
+the original local drill axes; its angle is clockwise in board
+coordinates. Set `drill_mm` to the smaller dimension. Native parsing,
+routing hole masks and independent hole clearance checks use the same
+capsule geometry. DRC uses the actual slot width and physical annular
+ring, not a bounding-box aspect ratio. The original native footprint is
+required for slot export; no round-hole fallback is permitted. Offset
+drills remain unsupported by the authoring adapter. Preview drill labels
+may show minimum width rather than complete slot geometry.
+
+## Experimental ratsnest-aware sequential routing
+
+Opt in with `"lookahead": {"max_neighbors": 2, "margin_mm": 5}` in
+`pcb-route-board/1`. Leave absent for unchanged ordinary routing.
+Remaining ratsnest vectors connect real audited disconnected copper groups
+using a minimum spanning forest. A new branch is evaluated against nearby
+future vectors on compatible layers, prioritizing constrained nets. The
+existing branch solver probes current-first and future-first copper on
+copies of the board; only the current branch survives. Choose a strict
+improvement in projected open links, then added via count, then added
+length. Grouped, plane, RF and protected nets are excluded from the
+ordinary lookahead. Normal alternate-order passes and repair remain
+available. No route-rule relaxation, kernel change, component motion or
+permanent speculative copper. This is a limited feasibility witness, not
+complete future-demand prediction or a global congestion solver.
+
+The per-branch neighbor budget is 1–4 (default 2), probe margin 0–30 mm
+(strictly positive, default 5). Worst case is 2+3*k branch calls for k
+neighbors. This can be expensive on dense boards; keep disabled by
+default. Placement-aware ratsnest ranking and spatial demand costs are
+not implemented in this prototype. Verify with the ordinary acceptance
+pipeline. See the research benchmark notes for measured scope.
+
+The lookahead shares the audited ratsnest forest with the checkpoint review,
+but this research option is currently available only for explicitly authorized
+`pcb-route-board/1` batch runs. `route --checkpoint` still executes exactly
+one agent-selected transaction; it does not invoke lookahead or schedule the
+remaining nets. Checkpoint review and final acceptance requirements are unchanged.

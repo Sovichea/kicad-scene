@@ -1,5 +1,0 @@
-(sym_lib_table
-  (lib (name "Connector_Generic")(type "KiCad")(uri "${KIPRJMOD}/symbol-cache/Connector_Generic.kicad_sym")(options "")(descr "Generated symbol cache"))
-  (lib (name "Device")(type "KiCad")(uri "${KIPRJMOD}/symbol-cache/Device.kicad_sym")(options "")(descr "Generated symbol cache"))
-  (lib (name "power")(type "KiCad")(uri "${KIPRJMOD}/symbol-cache/power.kicad_sym")(options "")(descr "Generated symbol cache"))
-)

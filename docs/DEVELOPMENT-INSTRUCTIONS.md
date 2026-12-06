@@ -56,7 +56,7 @@ mean declaring it universally complete.
 
 A validated experiment may remain experimental when its practical value does
 not justify production maintenance. Rejected or superseded prototypes and
-their measured evidence stay under `experiments/` with the tested revision,
+their measured evidence stay with the tested revision in a dedicated research branch or archived artifact,
 environment, provenance and historical status.
 
 Production runtime code must not import from `experiments/`. Experiments may
@@ -71,7 +71,7 @@ Before modifying the implementation, establish a reproducible baseline.
 Run the existing test suite and available validation tools against:
 
 - Existing unit-test fixtures.
-- BRD4270B demonstration project.
+- Maintained PCB demos and small native regression fixtures.
 - KiCad demonstration corpus.
 - Representative stock symbol and footprint libraries.
 
@@ -182,7 +182,7 @@ Acceptance criteria:
 - All existing tests continue to pass, except explicitly corrected expectations.
 - No unexplained regression in previously validated geometry.
 - Previously validated public-fixture geometry accuracy is preserved.
-- Existing BRD4270B findings remain consistent, except for justified corrections.
+- Existing production regression findings remain consistent, except for justified corrections.
 - Every changed finding is explained.
 
 ## 5. Phase 2: Scene and review reliability
@@ -333,7 +333,7 @@ Verify that:
 - Impossible placement requests return no valid candidates.
 - Results are deterministic across repeated runs.
 
-Test against BRD4270B and standalone regression fixtures.
+Test against the maintained PCB demos and standalone regression fixtures.
 
 Default query output should normally remain below 300 estimated tokens for five results. Provide expansion options when detailed geometry is needed.
 

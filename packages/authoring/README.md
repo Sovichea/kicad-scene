@@ -31,7 +31,7 @@ Electrical coordinates are integer 50 mil grid units. Explicit field coordinates
 
 `placeSymbol(ref,x,y,angle,unit,{mirror:'x'|'y'|null,style:1})` supports cardinal rotations and pre-rotation reflections in the KiCad convention. Text in the SVG is compensated for reflection. Native SVG export is recorded for the fixtures; preview geometry is not a pixel-parity claim. `editNative(files, rootName, edits, intended, expectedNC)` performs explicit UUID-addressed top-level node replacements, rejects stale source nodes and verifies the resulting pin partitions. It returns new file strings; no automatic rerouting or file mutation. `moveField` provides a fine-grid field edit; `translateSymbol` shifts the native symbol and its field anchors. Wire endpoint changes are separate explicit edits in the same atomic transaction. The transaction preserves bytes outside replaced nodes, and symbol instance/pin UUIDs. Scope is the supported flat/one-level non-repeated hierarchy and grid-aligned native wire geometry; arbitrary legacy syntax, nested/repeated sheets, stacked physical pins and arbitrary semantic edits are not supported by this verifier. Source ERC and native netlist parity remain independent requirements.
 
-Run the `Schematic authoring` workflow or reproduce its commands. The standalone sensor fixture exercises the compiled catalog and mirrored connector, and existing scene lint/zoom/nearest consume the emitted native schematic. Findings are evidence for visual refinement, not automatically waived. The Uno hierarchy and sensor fixture pass native KiCad load, ERC and netlist parity; see `experiments/native-schematic-acceptance/`.
+Run the `Schematic authoring` workflow or reproduce its commands. The standalone sensor fixture exercises the compiled catalog and mirrored connector, and existing scene lint/zoom/nearest consume the emitted native schematic. Findings are evidence for visual refinement, not automatically waived. The Uno hierarchy and sensor fixture pass native KiCad load, ERC and netlist parity; see [historical native acceptance](https://github.com/Sovichea/kicad-scene/blob/763074c41009474c68cbe4b74331b8c760f1caef/experiments/native-schematic-acceptance/README.md).
 
 ## Limits
 
@@ -43,4 +43,10 @@ Run the `Schematic authoring` workflow or reproduce its commands. The standalone
 
 ## SVG-first PCB composition (Task D increment)
 
-`pcb.mjs` exposes `Board` and `boardToScene`: verified catalog footprint placement, numbered pad coverage, cardinal rotation, explicit tracks/vias/regions and a `pcb-geometry/1` to `kicad-scene/2` adapter. Roundrect/oval pad envelopes are conservative. Unsupported pad and courtyard shapes fail explicitly. The independent geometry audit is required. No automatic routing or native PCB export is provided.
+`pcb.mjs` exposes `Board` and `boardToScene`: verified catalog footprint placement, numbered pad coverage, cardinal rotation, explicit tracks/vias/regions and a `pcb-geometry/1` to `kicad-scene/2` adapter. Roundrect/oval copper pad envelopes are conservative. Single circular
+courtyards retain a circular envelope, and mixed supported courtyard
+primitives use conservative bounding boxes. Plated and non-plated oval
+drills preserve both axis dimensions and board rotation in drill_slot.
+The scalar drill_mm is the smaller dimension. Offset drills and other
+unsupported geometry fail explicitly. Slot export requires the original
+native footprint. The independent geometry audit is required. No automatic routing or native PCB export is provided.

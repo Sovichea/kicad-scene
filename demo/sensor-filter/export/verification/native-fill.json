@@ -1,0 +1,402 @@
+{
+ "schema": "kicad-scene-fill-result/1",
+ "source": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\demo-png-fix-sensor\\export\\project\\sensor-filter.kicad_pcb",
+ "output": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\demo-png-fix-sensor\\export\\project\\sensor-filter.kicad_pcb",
+ "serialization": {
+  "schema": "kicad-scene-zone-fill-serialization/1",
+  "format": "kicad_pcb",
+  "source": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\demo-png-fix-sensor\\export\\project\\sensor-filter.kicad_pcb",
+  "output": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\demo-png-fix-sensor\\export\\project\\sensor-filter.kicad_pcb",
+  "evidence": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\demo-png-fix-sensor\\export\\project\\sensor-filter.kicad-scene-fill.json",
+  "zones": 2,
+  "polygons": 2,
+  "unsupported": []
+ },
+ "fill": {
+  "schema": "kicad-scene-zone-fill/2",
+  "algorithm": "thermal-priority-width/3",
+  "status": "complete",
+  "fingerprint": "c078d7dc66b936e7512446cfb4ce19378a0bf3619640539dc74762a42b5bfd52",
+  "thermal": "pad-specific",
+  "generated_polygons": 2,
+  "priority_order": [
+   {
+    "layer": "In1.Cu",
+    "zone": "222308bd-6ca7-62d5-9757-cb675352b673",
+    "priority": 0
+   },
+   {
+    "layer": "In2.Cu",
+    "zone": "f957f077-81ee-8ef0-8c69-55fe2449c754",
+    "priority": 0
+   }
+  ],
+  "connections": [
+   {
+    "pad": "J1:2:f6d6619e-e82e-b3f8-8775-16391872f6a5",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "J2:2:dc6c65dc-49fe-d962-3795-4b2a95fb98ca",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "J1:2:f6d6619e-e82e-b3f8-8775-16391872f6a5",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "J2:2:dc6c65dc-49fe-d962-3795-4b2a95fb98ca",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   }
+  ],
+  "findings": [],
+  "unsupported": [],
+  "notes": [],
+  "comparisons": [
+   {
+    "zone": "222308bd-6ca7-62d5-9757-cb675352b673",
+    "layer": "In1.Cu",
+    "stored_area": 881.518,
+    "generated_area": 883.785,
+    "islands": 1,
+    "iou": 0.9974
+   },
+   {
+    "zone": "f957f077-81ee-8ef0-8c69-55fe2449c754",
+    "layer": "In2.Cu",
+    "stored_area": 881.518,
+    "generated_area": 883.785,
+    "islands": 1,
+    "iou": 0.9974
+   }
+  ]
+ },
+ "verification": {
+  "schema": "kicad-scene-drc/1",
+  "status": "clean",
+  "source": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\demo-png-fix-sensor\\export\\project\\sensor-filter.kicad_pcb",
+  "project": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\demo-png-fix-sensor\\export\\project\\sensor-filter.kicad_pro",
+  "manufacturer": "jlcpcb",
+  "profile": "fr4-4l-o1-i0.5-standard-color-routed",
+  "stackup": "JLC04161H-1080A",
+  "dataset_version": "builtin-2026-12-04",
+  "constraints": {
+   "schema": "kicad-scene-constraints/1",
+   "manufacturer": "jlcpcb",
+   "profile": "fr4-4l-o1-i0.5-standard-color-routed",
+   "dataset_version": "builtin-2026-12-04",
+   "stackup": "JLC04161H-1080A",
+   "rules": 32,
+   "unsupported": [],
+   "warnings": []
+  },
+  "summary": {
+   "pads": 18,
+   "tracks": 13,
+   "vias": 2,
+   "holes": 14,
+   "copper_objects": 35,
+   "physical_components": 11,
+   "logical_nets": 11,
+   "open_nets": 0,
+   "shorts": 0,
+   "findings": 0,
+   "errors": 0,
+   "warnings": 0,
+   "suppressed": 0,
+   "near_misses": 0,
+   "unsupported": 0
+  },
+  "findings": [],
+  "near_misses": [],
+  "suppressed": [],
+  "connectivity": {
+   "summary": {
+    "copper_objects": 35,
+    "components": 11,
+    "nets": 11,
+    "open_nets": 0,
+    "shorts": 0,
+    "unsupported": 0
+   },
+   "nets": {
+    "/IN": {
+     "terminals": [
+      "J1:1:21cfe5f2-095b-c594-e25e-e1ed0e444fcb",
+      "R1:1:0a0c4064-6a2a-b2ef-fd64-185bd5e48764"
+     ],
+     "terminal_count": 2,
+     "physical_components": [
+      [
+       "J1:1:21cfe5f2-095b-c594-e25e-e1ed0e444fcb",
+       "R1:1:0a0c4064-6a2a-b2ef-fd64-185bd5e48764"
+      ]
+     ],
+     "component_count": 1,
+     "required_connections": 1,
+     "completed_connections": 1,
+     "missing_connections": 0,
+     "status": "connected"
+    },
+    "/OUT": {
+     "terminals": [
+      "C1:1:ac54e0d0-2183-77aa-7da4-92d04ecebbbe",
+      "J2:1:c99860fb-040e-5ef3-94c0-d2513cfe832f",
+      "R1:2:cd6d5438-3cde-f4b5-e4ca-a2c7509b01a9",
+      "R2:1:b34f358b-04f1-6415-5a96-58bef033e627"
+     ],
+     "terminal_count": 4,
+     "physical_components": [
+      [
+       "C1:1:ac54e0d0-2183-77aa-7da4-92d04ecebbbe",
+       "J2:1:c99860fb-040e-5ef3-94c0-d2513cfe832f",
+       "R1:2:cd6d5438-3cde-f4b5-e4ca-a2c7509b01a9",
+       "R2:1:b34f358b-04f1-6415-5a96-58bef033e627"
+      ]
+     ],
+     "component_count": 1,
+     "required_connections": 3,
+     "completed_connections": 3,
+     "missing_connections": 0,
+     "status": "connected"
+    },
+    "GND": {
+     "terminals": [
+      "C1:2:6e366aa5-aabe-489e-4406-f082b27b25ce",
+      "J1:2:f6d6619e-e82e-b3f8-8775-16391872f6a5",
+      "J2:2:dc6c65dc-49fe-d962-3795-4b2a95fb98ca",
+      "R2:2:6caf89c9-8f17-d7df-6ee8-5f6c5b34aaf0"
+     ],
+     "terminal_count": 4,
+     "physical_components": [
+      [
+       "C1:2:6e366aa5-aabe-489e-4406-f082b27b25ce",
+       "J1:2:f6d6619e-e82e-b3f8-8775-16391872f6a5",
+       "J2:2:dc6c65dc-49fe-d962-3795-4b2a95fb98ca",
+       "R2:2:6caf89c9-8f17-d7df-6ee8-5f6c5b34aaf0"
+      ]
+     ],
+     "component_count": 1,
+     "required_connections": 3,
+     "completed_connections": 3,
+     "missing_connections": 0,
+     "status": "connected"
+    },
+    "unconnected-(J1-Pin_3-Pad3)": {
+     "terminals": [
+      "J1:3:bfa59fb6-5c77-1efb-2a83-7f350bea4526"
+     ],
+     "terminal_count": 1,
+     "physical_components": [
+      [
+       "J1:3:bfa59fb6-5c77-1efb-2a83-7f350bea4526"
+      ]
+     ],
+     "component_count": 1,
+     "required_connections": 0,
+     "completed_connections": 0,
+     "missing_connections": 0,
+     "status": "connected"
+    },
+    "unconnected-(J1-Pin_4-Pad4)": {
+     "terminals": [
+      "J1:4:68983bfe-d1c8-5012-df26-5847423e5f28"
+     ],
+     "terminal_count": 1,
+     "physical_components": [
+      [
+       "J1:4:68983bfe-d1c8-5012-df26-5847423e5f28"
+      ]
+     ],
+     "component_count": 1,
+     "required_connections": 0,
+     "completed_connections": 0,
+     "missing_connections": 0,
+     "status": "connected"
+    },
+    "unconnected-(J1-Pin_5-Pad5)": {
+     "terminals": [
+      "J1:5:f9ec28a3-bd2b-567f-2444-b18e5a14e524"
+     ],
+     "terminal_count": 1,
+     "physical_components": [
+      [
+       "J1:5:f9ec28a3-bd2b-567f-2444-b18e5a14e524"
+      ]
+     ],
+     "component_count": 1,
+     "required_connections": 0,
+     "completed_connections": 0,
+     "missing_connections": 0,
+     "status": "connected"
+    },
+    "unconnected-(J1-Pin_6-Pad6)": {
+     "terminals": [
+      "J1:6:d3ace57e-4264-c0aa-eb42-9bb8e897a37e"
+     ],
+     "terminal_count": 1,
+     "physical_components": [
+      [
+       "J1:6:d3ace57e-4264-c0aa-eb42-9bb8e897a37e"
+      ]
+     ],
+     "component_count": 1,
+     "required_connections": 0,
+     "completed_connections": 0,
+     "missing_connections": 0,
+     "status": "connected"
+    },
+    "unconnected-(J2-Pin_3-Pad3)": {
+     "terminals": [
+      "J2:3:5fed1875-1f66-c0b7-85c2-a80184331528"
+     ],
+     "terminal_count": 1,
+     "physical_components": [
+      [
+       "J2:3:5fed1875-1f66-c0b7-85c2-a80184331528"
+      ]
+     ],
+     "component_count": 1,
+     "required_connections": 0,
+     "completed_connections": 0,
+     "missing_connections": 0,
+     "status": "connected"
+    },
+    "unconnected-(J2-Pin_4-Pad4)": {
+     "terminals": [
+      "J2:4:02a0d0ff-2acc-1c98-6add-c22687de36af"
+     ],
+     "terminal_count": 1,
+     "physical_components": [
+      [
+       "J2:4:02a0d0ff-2acc-1c98-6add-c22687de36af"
+      ]
+     ],
+     "component_count": 1,
+     "required_connections": 0,
+     "completed_connections": 0,
+     "missing_connections": 0,
+     "status": "connected"
+    },
+    "unconnected-(J2-Pin_5-Pad5)": {
+     "terminals": [
+      "J2:5:17a4f6b2-7c52-099c-5447-c74aed56b548"
+     ],
+     "terminal_count": 1,
+     "physical_components": [
+      [
+       "J2:5:17a4f6b2-7c52-099c-5447-c74aed56b548"
+      ]
+     ],
+     "component_count": 1,
+     "required_connections": 0,
+     "completed_connections": 0,
+     "missing_connections": 0,
+     "status": "connected"
+    },
+    "unconnected-(J2-Pin_6-Pad6)": {
+     "terminals": [
+      "J2:6:f0f864a8-9398-a1c3-de8c-b69483a0bd12"
+     ],
+     "terminal_count": 1,
+     "physical_components": [
+      [
+       "J2:6:f0f864a8-9398-a1c3-de8c-b69483a0bd12"
+      ]
+     ],
+     "component_count": 1,
+     "required_connections": 0,
+     "completed_connections": 0,
+     "missing_connections": 0,
+     "status": "connected"
+    }
+   },
+   "shorts": [],
+   "opens": []
+  },
+  "coverage": {
+   "evaluated": [
+    "clearance",
+    "connectivity",
+    "edge_clearance",
+    "holes",
+    "keepout",
+    "mask",
+    "outline",
+    "silk",
+    "track_width",
+    "via",
+    "zones"
+   ],
+   "not_run": [],
+   "unsupported": []
+  },
+  "zone_fill": null,
+  "zone_freshness": {
+   "status": "fresh",
+   "fingerprint": "c078d7dc66b936e7512446cfb4ce19378a0bf3619640539dc74762a42b5bfd52",
+   "evidence": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\demo-png-fix-sensor\\export\\project\\sensor-filter.kicad-scene-fill.json",
+   "evidence_fingerprint": "c078d7dc66b936e7512446cfb4ce19378a0bf3619640539dc74762a42b5bfd52",
+   "evidence_algorithm": "thermal-priority-width/3"
+  },
+  "constraints_freshness": null,
+  "manufacturer_compatibility": {
+   "status": "pass",
+   "profile": "fr4-4l-o1-i0.5-standard-color-routed",
+   "stackup": "JLC04161H-1080A",
+   "checks": [
+    {
+     "name": "copper layer count",
+     "expected": 4,
+     "actual": 4
+    },
+    {
+     "name": "outer copper weight",
+     "expected": 1,
+     "actual": 1.0,
+     "layer": "F.Cu"
+    },
+    {
+     "name": "outer copper weight",
+     "expected": 1,
+     "actual": 1.0,
+     "layer": "B.Cu"
+    },
+    {
+     "name": "board material",
+     "expected": "fr4",
+     "actual": "fr-4 1080"
+    },
+    {
+     "name": "board thickness",
+     "expected": 1.54716,
+     "actual": 1.54716
+    }
+   ],
+   "errors": [],
+   "warnings": [],
+   "unknown": []
+  },
+  "policy": "Standalone physical connectivity, copper, hole, edge and keepout checks. Unsupported rules are incomplete, not clean."
+ }
+}

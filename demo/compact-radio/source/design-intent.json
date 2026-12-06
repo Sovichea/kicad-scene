@@ -1,0 +1,884 @@
+{
+  "schema": "compact-radio-design-intent/1",
+  "scope": {
+    "modulation": "915 MHz FSK only",
+    "usb_input_v": [
+      4.75,
+      5.25
+    ],
+    "ambient_c": [
+      0,
+      40
+    ],
+    "supply_3v3": true,
+    "dc_dc_enabled": false,
+    "max_total_design_load_ma": 150,
+    "current_budget_ma": {
+      "mcu_radio_all_rails": 120,
+      "flash": 15,
+      "external_gpio_and_header": 10,
+      "reserve": 5
+    },
+    "conducted_commissioning_dbm": [
+      0,
+      12
+    ],
+    "max_capability_target_dbm": 16,
+    "power_header": "output/reference only; no back-powering",
+    "gpio": "3.3 V only; aggregate external load within budget",
+    "test_environment": "dedicated current-limited USB supply; conducted 50-ohm RF load before any permitted on-air operation"
+  },
+  "parts": [
+    {
+      "ref": "U1",
+      "k": "u",
+      "value": "EFR32FG25B222F1920IM56-B",
+      "footprint": "Compact:EFR32FG25_QFN56_EP4.8",
+      "pins": {
+        "1": "FLASH_MOSI",
+        "2": "FLASH_MISO",
+        "3": "FLASH_SCLK",
+        "4": "FLASH_CS",
+        "5": "PC04",
+        "6": "PC05",
+        "7": "PC06",
+        "8": "VMCU",
+        "9": "PC07",
+        "10": "PC08",
+        "11": "PC09",
+        "12": null,
+        "13": "HF_I",
+        "14": "HF_O",
+        "15": "RESET",
+        "16": "RFVDD",
+        "17": "GND",
+        "18": "RF_RX",
+        "19": "GND",
+        "20": "RF_P",
+        "21": "RF_N",
+        "22": "PAVDD",
+        "23": null,
+        "24": null,
+        "25": "PB03",
+        "26": "PB02",
+        "27": "PB01",
+        "28": "PB00",
+        "29": "PA00",
+        "30": "SWCLK",
+        "31": "SWDIO",
+        "32": "SWO",
+        "33": "PA04",
+        "34": null,
+        "35": null,
+        "36": null,
+        "37": "PA08",
+        "38": "PA09",
+        "39": null,
+        "40": null,
+        "41": "VMCU",
+        "42": "DECOUPLE",
+        "43": null,
+        "44": "VMCU",
+        "45": "GND",
+        "46": "VMCU",
+        "47": "VMCU",
+        "48": "PD07",
+        "49": "PD06",
+        "50": "VMCU",
+        "51": null,
+        "52": null,
+        "53": null,
+        "54": null,
+        "55": "LF_I",
+        "56": "LF_O",
+        "57": "GND"
+      },
+      "unit": 1,
+      "mpn": "EFR32FG25B222F1920IM56-B",
+      "symbol": "Compact:EFR32FG25"
+    },
+    {
+      "ref": "U2",
+      "k": "flash",
+      "value": "MX25R3235FM1IL0",
+      "footprint": "Package_SO:JEITA_SOIC-8_3.9x4.9mm_P1.27mm",
+      "pins": {
+        "1": "FLASH_CS",
+        "2": "FLASH_MISO",
+        "3": "FLASH_WP",
+        "4": "GND",
+        "5": "FLASH_MOSI",
+        "6": "FLASH_SCLK",
+        "7": "FLASH_RESET",
+        "8": "VMCU"
+      },
+      "unit": 1,
+      "mpn": "MX25R3235FM1IL0",
+      "symbol": "Memory_Flash:MX25R3235FM1xx0"
+    },
+    {
+      "ref": "U3",
+      "k": "ldo",
+      "value": "AP2112K-3.3TRG1",
+      "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+      "pins": {
+        "1": "USB_5V",
+        "2": "GND",
+        "3": "USB_5V",
+        "4": null,
+        "5": "VMCU"
+      },
+      "unit": 1,
+      "mpn": "AP2112K-3.3TRG1",
+      "symbol": "Regulator_Linear:AP2112K-3.3"
+    },
+    {
+      "ref": "U4",
+      "k": "bal",
+      "value": "0900BL15C0050001E",
+      "footprint": "Compact:Johanson_0900BL15C050",
+      "pins": {
+        "1": "RF_UB",
+        "2": "GND",
+        "3": "RF_BN",
+        "4": "RF_BP",
+        "5": "GND",
+        "6": null
+      },
+      "unit": 1,
+      "mpn": "0900BL15C0050001E",
+      "symbol": "Compact:BALUN_0900BL15C050"
+    },
+    {
+      "ref": "J1",
+      "k": "sma",
+      "value": "SMA 50R",
+      "footprint": "Connector_Coaxial:SMA_Amphenol_132134_Vertical",
+      "pins": {
+        "1": "ANT",
+        "2": "GND"
+      },
+      "unit": 1,
+      "mpn": "132134",
+      "symbol": "Connector:Conn_Coaxial"
+    },
+    {
+      "ref": "J2",
+      "k": "usb",
+      "value": "USB power only",
+      "footprint": "Connector_USB:USB_Micro-B_Molex_47346-0001",
+      "pins": {
+        "1": "USB_5V",
+        "2": null,
+        "3": null,
+        "4": null,
+        "5": "GND",
+        "SH": "GND"
+      },
+      "unit": 1,
+      "mpn": "47346-0001",
+      "symbol": "Connector:USB_B_Micro"
+    },
+    {
+      "ref": "J3",
+      "k": "hdr",
+      "value": "LEFT / underside",
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x12_P2.54mm_Vertical",
+      "pins": {
+        "1": "GND",
+        "2": "PB03",
+        "3": "PB02",
+        "4": "PB01",
+        "5": "PB00",
+        "6": "PA00",
+        "7": "SWCLK",
+        "8": "SWDIO",
+        "9": "SWO",
+        "10": "PA04",
+        "11": "RESET",
+        "12": "VMCU"
+      },
+      "unit": 1,
+      "mpn": "M20-9991245",
+      "symbol": "Connector_Generic:Conn_01x12"
+    },
+    {
+      "ref": "J4",
+      "k": "hdr",
+      "value": "RIGHT / underside",
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x12_P2.54mm_Vertical",
+      "pins": {
+        "1": "GND",
+        "2": "PC04",
+        "3": "PC05",
+        "4": "PC06",
+        "5": "PC07",
+        "6": "PC08",
+        "7": "PC09",
+        "8": "PD07",
+        "9": "PD06",
+        "10": "PA08",
+        "11": "PA09",
+        "12": "GND"
+      },
+      "unit": 1,
+      "mpn": "M20-9991245",
+      "symbol": "Connector_Generic:Conn_01x12"
+    },
+    {
+      "ref": "X1",
+      "k": "hf",
+      "value": "ECS-390-CDX-1932-TR3",
+      "footprint": "Crystal:Crystal_SMD_2016-4Pin_2.0x1.6mm",
+      "pins": {
+        "1": "HF_I",
+        "2": "GND",
+        "3": "HF_O",
+        "4": "GND"
+      },
+      "unit": 1,
+      "mpn": "ECS-390-CDX-1932-TR3",
+      "symbol": "Device:Crystal_GND24"
+    },
+    {
+      "ref": "X2",
+      "k": "lf",
+      "value": "X1A000161000216",
+      "footprint": "Crystal:Crystal_SMD_3215-2Pin_3.2x1.5mm",
+      "pins": {
+        "1": "LF_I",
+        "2": "LF_O"
+      },
+      "unit": 1,
+      "mpn": "X1A000161000216",
+      "symbol": "Device:Crystal"
+    },
+    {
+      "ref": "LN1",
+      "k": "l",
+      "value": "0.8nH",
+      "footprint": "Inductor_SMD:L_0201_0603Metric",
+      "pins": {
+        "1": "RF_N",
+        "2": "RF_N1"
+      },
+      "unit": 1,
+      "mpn": "LQP03TN0N8B02D",
+      "symbol": "Device:L"
+    },
+    {
+      "ref": "LN2",
+      "k": "l",
+      "value": "0.9nH",
+      "footprint": "Inductor_SMD:L_0201_0603Metric",
+      "pins": {
+        "1": "RF_N1",
+        "2": "RF_N2"
+      },
+      "unit": 1,
+      "mpn": "LQP03TN0N9B02D",
+      "symbol": "Device:L"
+    },
+    {
+      "ref": "CN2",
+      "k": "c",
+      "value": "5.7pF",
+      "footprint": "Capacitor_SMD:C_0201_0603Metric",
+      "pins": {
+        "1": "RF_N1",
+        "2": "RF_N2"
+      },
+      "unit": 1,
+      "mpn": "GRM0335C2A5R7BA01J",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "LP1",
+      "k": "l",
+      "value": "0.8nH",
+      "footprint": "Inductor_SMD:L_0201_0603Metric",
+      "pins": {
+        "1": "RF_P",
+        "2": "RF_P1"
+      },
+      "unit": 1,
+      "mpn": "LQP03TN0N8B02D",
+      "symbol": "Device:L"
+    },
+    {
+      "ref": "LP2",
+      "k": "l",
+      "value": "0.9nH",
+      "footprint": "Inductor_SMD:L_0201_0603Metric",
+      "pins": {
+        "1": "RF_P1",
+        "2": "RF_P2"
+      },
+      "unit": 1,
+      "mpn": "LQP03TN0N9B02D",
+      "symbol": "Device:L"
+    },
+    {
+      "ref": "CP2",
+      "k": "c",
+      "value": "5.7pF",
+      "footprint": "Capacitor_SMD:C_0201_0603Metric",
+      "pins": {
+        "1": "RF_P1",
+        "2": "RF_P2"
+      },
+      "unit": 1,
+      "mpn": "GRM0335C2A5R7BA01J",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "CD1",
+      "k": "c",
+      "value": "4.2pF",
+      "footprint": "Capacitor_SMD:C_0201_0603Metric",
+      "pins": {
+        "1": "RF_N2",
+        "2": "RF_P2"
+      },
+      "unit": 1,
+      "mpn": "GRM0335C2A4R2CA01J",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "CN4",
+      "k": "c",
+      "value": "220pF",
+      "footprint": "Capacitor_SMD:C_0201_0603Metric",
+      "pins": {
+        "1": "RF_N2",
+        "2": "RF_BN"
+      },
+      "unit": 1,
+      "mpn": "GRM0335C1E221JA01D",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "CP4",
+      "k": "c",
+      "value": "220pF",
+      "footprint": "Capacitor_SMD:C_0201_0603Metric",
+      "pins": {
+        "1": "RF_P2",
+        "2": "RF_BP"
+      },
+      "unit": 1,
+      "mpn": "GRM0335C1E221JA01D",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "CM1",
+      "k": "c",
+      "value": "2.2pF",
+      "footprint": "Capacitor_SMD:C_0201_0603Metric",
+      "pins": {
+        "1": "RF_UB",
+        "2": "GND"
+      },
+      "unit": 1,
+      "mpn": "GRM0335C2A2R2CA01J",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "LM1",
+      "k": "l",
+      "value": "7.5nH",
+      "footprint": "Inductor_SMD:L_0201_0603Metric",
+      "pins": {
+        "1": "RF_UB",
+        "2": "ANT"
+      },
+      "unit": 1,
+      "mpn": "LQP03TN7N5H02D",
+      "symbol": "Device:L"
+    },
+    {
+      "ref": "CM2",
+      "k": "c",
+      "value": "4.4pF",
+      "footprint": "Capacitor_SMD:C_0201_0603Metric",
+      "pins": {
+        "1": "ANT",
+        "2": "GND"
+      },
+      "unit": 1,
+      "mpn": "GRM0335C2A4R4CA01J",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "LR1",
+      "k": "l",
+      "value": "18nH",
+      "footprint": "Inductor_SMD:L_0201_0603Metric",
+      "pins": {
+        "1": "RF_RX",
+        "2": "ANT"
+      },
+      "unit": 1,
+      "mpn": "LQP03HQ18NH02D",
+      "symbol": "Device:L"
+    },
+    {
+      "ref": "FB1",
+      "k": "bead",
+      "value": "BLM03AG700SN1D",
+      "footprint": "Inductor_SMD:L_0201_0603Metric",
+      "pins": {
+        "1": "VMCU",
+        "2": "RFVDD"
+      },
+      "unit": 1,
+      "mpn": "BLM03AG700SN1D",
+      "symbol": "Device:FerriteBead"
+    },
+    {
+      "ref": "FB2",
+      "k": "bead",
+      "value": "BLM03PG330SN1D",
+      "footprint": "Inductor_SMD:L_0201_0603Metric",
+      "pins": {
+        "1": "VMCU",
+        "2": "PAVDD"
+      },
+      "unit": 1,
+      "mpn": "BLM03PG330SN1D",
+      "symbol": "Device:FerriteBead"
+    },
+    {
+      "ref": "C1",
+      "k": "c",
+      "value": "1u",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "pins": {
+        "1": "RFVDD",
+        "2": "GND"
+      },
+      "unit": 1,
+      "mpn": "C2012X7R1H105K125AB",
+      "role": "U1.16 RFVDD post-filter bulk",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "C2",
+      "k": "c",
+      "value": "100p",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "pins": {
+        "1": "RFVDD",
+        "2": "GND"
+      },
+      "unit": 1,
+      "mpn": "GRM1555C1H101JA01D",
+      "role": "U1.16 RFVDD post-filter HF",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "C3",
+      "k": "c",
+      "value": "470n",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "pins": {
+        "1": "VMCU",
+        "2": "GND"
+      },
+      "unit": 1,
+      "mpn": "GRM188R71C474KA88D",
+      "role": "FB2 upstream PAVDD bulk",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "C4",
+      "k": "c",
+      "value": "100p",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "pins": {
+        "1": "VMCU",
+        "2": "GND"
+      },
+      "unit": 1,
+      "mpn": "GRM1555C1H101JA01D",
+      "role": "FB2 upstream PAVDD HF",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "C5",
+      "k": "c",
+      "value": "100p",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "pins": {
+        "1": "PAVDD",
+        "2": "GND"
+      },
+      "unit": 1,
+      "mpn": "GRM1555C1H101JA01D",
+      "role": "U1.22 PAVDD post-filter HF",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "C6",
+      "k": "c",
+      "value": "100n",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "pins": {
+        "1": "DECOUPLE",
+        "2": "GND"
+      },
+      "unit": 1,
+      "mpn": "GRM188R72A104KA35D",
+      "role": "U1.42 DECOUPLE HF",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "C7",
+      "k": "c",
+      "value": "1u",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "pins": {
+        "1": "DECOUPLE",
+        "2": "GND"
+      },
+      "unit": 1,
+      "mpn": "C2012X7R1H105K125AB",
+      "role": "U1.42 DECOUPLE bulk",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "C8",
+      "k": "c",
+      "value": "100n",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "pins": {
+        "1": "VMCU",
+        "2": "GND"
+      },
+      "unit": 1,
+      "mpn": "GRM188R72A104KA35D",
+      "role": "U1.8 IOVDD0 HF",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "C9",
+      "k": "c",
+      "value": "1u",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "pins": {
+        "1": "VMCU",
+        "2": "GND"
+      },
+      "unit": 1,
+      "mpn": "C2012X7R1H105K125AB",
+      "role": "U1.8 IOVDD0 bulk",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "C10",
+      "k": "c",
+      "value": "100n",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "pins": {
+        "1": "VMCU",
+        "2": "GND"
+      },
+      "unit": 1,
+      "mpn": "GRM188R72A104KA35D",
+      "role": "U1.41 IOVDD1 HF",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "C11",
+      "k": "c",
+      "value": "1u",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "pins": {
+        "1": "VMCU",
+        "2": "GND"
+      },
+      "unit": 1,
+      "mpn": "C2012X7R1H105K125AB",
+      "role": "U1.41 IOVDD1 bulk",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "C12",
+      "k": "c",
+      "value": "100n",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "pins": {
+        "1": "VMCU",
+        "2": "GND"
+      },
+      "unit": 1,
+      "mpn": "GRM188R72A104KA35D",
+      "role": "U1.46 DVDD HF",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "C13",
+      "k": "c",
+      "value": "10u",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "pins": {
+        "1": "VMCU",
+        "2": "GND"
+      },
+      "unit": 1,
+      "mpn": "GRM21BR71A106KA73K",
+      "role": "U1.46 DVDD bulk",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "C14",
+      "k": "c",
+      "value": "10n",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "pins": {
+        "1": "VMCU",
+        "2": "GND"
+      },
+      "unit": 1,
+      "mpn": "GRM188R72A103KA01D",
+      "role": "U1.47 AVDD HF",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "C15",
+      "k": "c",
+      "value": "1u",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "pins": {
+        "1": "VMCU",
+        "2": "GND"
+      },
+      "unit": 1,
+      "mpn": "C2012X7R1H105K125AB",
+      "role": "U1.47 AVDD bulk",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "C16",
+      "k": "c",
+      "value": "100n",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "pins": {
+        "1": "VMCU",
+        "2": "GND"
+      },
+      "unit": 1,
+      "mpn": "GRM188R72A104KA35D",
+      "role": "U1.50 IOVDD2 HF",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "C17",
+      "k": "c",
+      "value": "1u",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "pins": {
+        "1": "VMCU",
+        "2": "GND"
+      },
+      "unit": 1,
+      "mpn": "C2012X7R1H105K125AB",
+      "role": "U1.50 IOVDD2 bulk",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "C18",
+      "k": "c",
+      "value": "100n",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "pins": {
+        "1": "VMCU",
+        "2": "GND"
+      },
+      "unit": 1,
+      "mpn": "GRM188R72A104KA35D",
+      "role": "U2.8 SPI flash local bypass",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "C19",
+      "k": "c",
+      "value": "100n",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "pins": {
+        "1": "VMCU",
+        "2": "GND"
+      },
+      "unit": 1,
+      "mpn": "GRM188R72A104KA35D",
+      "role": "U1.44 VREGVDD HF",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "C20",
+      "k": "c",
+      "value": "10u",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "pins": {
+        "1": "VMCU",
+        "2": "GND"
+      },
+      "unit": 1,
+      "mpn": "GRM21BR71A106KA73K",
+      "role": "U1.44 VREGVDD bulk",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "C21",
+      "k": "c",
+      "value": "1u",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "pins": {
+        "1": "USB_5V",
+        "2": "GND"
+      },
+      "unit": 1,
+      "mpn": "C2012X7R1H105K125AB",
+      "role": "U3.1 LDO input bulk 1",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "C22",
+      "k": "c",
+      "value": "1u",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "pins": {
+        "1": "USB_5V",
+        "2": "GND"
+      },
+      "unit": 1,
+      "mpn": "C2012X7R1H105K125AB",
+      "role": "U3.1 LDO input bulk 2",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "C23",
+      "k": "c",
+      "value": "1u",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "pins": {
+        "1": "VMCU",
+        "2": "GND"
+      },
+      "unit": 1,
+      "mpn": "C2012X7R1H105K125AB",
+      "role": "U3.5 LDO output bulk 1",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "C24",
+      "k": "c",
+      "value": "1u",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "pins": {
+        "1": "VMCU",
+        "2": "GND"
+      },
+      "unit": 1,
+      "mpn": "C2012X7R1H105K125AB",
+      "role": "U3.5 LDO output bulk 2",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "C25",
+      "k": "c",
+      "value": "100n",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "pins": {
+        "1": "RESET",
+        "2": "GND"
+      },
+      "unit": 1,
+      "mpn": "GRM188R72A104KA35D",
+      "role": "U1.15 RESETn filter",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "R1",
+      "k": "r",
+      "value": "10k",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "pins": {
+        "1": "RESET",
+        "2": "VMCU"
+      },
+      "unit": 1,
+      "mpn": "RC0402FR-0710KL",
+      "symbol": "Device:R"
+    },
+    {
+      "ref": "R2",
+      "k": "r",
+      "value": "10k",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "pins": {
+        "1": "FLASH_CS",
+        "2": "VMCU"
+      },
+      "unit": 1,
+      "mpn": "RC0402FR-0710KL",
+      "symbol": "Device:R"
+    },
+    {
+      "ref": "R3",
+      "k": "r",
+      "value": "10k",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "pins": {
+        "1": "FLASH_WP",
+        "2": "VMCU"
+      },
+      "unit": 1,
+      "mpn": "RC0402FR-0710KL",
+      "symbol": "Device:R"
+    },
+    {
+      "ref": "R4",
+      "k": "r",
+      "value": "10k",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "pins": {
+        "1": "FLASH_RESET",
+        "2": "VMCU"
+      },
+      "unit": 1,
+      "mpn": "RC0402FR-0710KL",
+      "symbol": "Device:R"
+    },
+    {
+      "ref": "C26",
+      "k": "c",
+      "value": "DNP (12p option)",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "pins": {
+        "1": "LF_I",
+        "2": "GND"
+      },
+      "unit": 1,
+      "dnp": true,
+      "mpn": null,
+      "role": "Optional oscillator tuning position; do not populate for 9pF crystal.",
+      "symbol": "Device:C"
+    },
+    {
+      "ref": "C27",
+      "k": "c",
+      "value": "DNP (12p option)",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "pins": {
+        "1": "LF_O",
+        "2": "GND"
+      },
+      "unit": 1,
+      "dnp": true,
+      "mpn": null,
+      "role": "Optional oscillator tuning position; do not populate for 9pF crystal.",
+      "symbol": "Device:C"
+    }
+  ]
+}

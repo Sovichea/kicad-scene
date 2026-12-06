@@ -28,7 +28,7 @@ Open `http://127.0.0.1:8137/`. The browser fetches only `latest.json`, the
 package manifest and the compressed search index on first load. Selecting a
 result fetches its library or shard.
 
-`experiments/library-packaging/scripts/browser_test.mjs` uses headless Chrome to
+[Historical browser test](https://github.com/Sovichea/kicad-scene/blob/763074c41009474c68cbe4b74331b8c760f1caef/experiments/library-packaging/scripts/browser_test.mjs) uses headless Chrome to
 verify search, pagination, detail rendering, native export controls, mobile
 layout, request counts and console errors. It writes `network-report.json` and
 desktop/mobile screenshots next to the given output directory.

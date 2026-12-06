@@ -12,14 +12,41 @@ const corners=b=>[[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]];
 const get=(node,key)=>node.find(v=>Array.isArray(v)&&v[0]===key);
 const copperLayers=(layers,physical)=>physical.filter(l=>layers.includes(l)||layers.includes('*.Cu')||layers.includes('F&B.Cu')&&['F.Cu','B.Cu'].includes(l));
 const nodePoint=(n,k)=>{const a=get(n,k);if(!a)throw Error('missing '+k);return [Number(a[1]),Number(a[2])].map(finite)};
+const shapeBounds=s=>s.kind==='circle'?[s.at[0]-s.diameter/2,s.at[1]-s.diameter/2,s.at[0]+s.diameter/2,s.at[1]+s.diameter/2]:s.bounds;
+function arcExtrema(node){
+ const start=nodePoint(node,'start'),mid=nodePoint(node,'mid'),end=nodePoint(node,'end');
+ const [ux,uy]=mid.map((v,i)=>v-start[i]),[vx,vy]=end.map((v,i)=>v-start[i]);
+ const determinant=2*(ux*vy-uy*vx);
+ if(Math.abs(determinant)<1e-10)throw Error('degenerate courtyard arc');
+ const u2=ux*ux+uy*uy,v2=vx*vx+vy*vy;
+ const x=start[0]+(vy*u2-uy*v2)/determinant;
+ const y=start[1]+(ux*v2-vx*u2)/determinant;
+ const radius=Math.hypot(start[0]-x,start[1]-y);
+ const angle=([px,py])=>Math.atan2(py-y,px-x);
+ const turn=2*Math.PI,normalize=a=>(a%turn+turn)%turn;
+ const first=angle(start),last=angle(end);
+ const forward=normalize(angle(mid)-first)<=normalize(last-first);
+ const from=forward?first:last,to=forward?last:first;
+ const points=[start,mid,end];
+ for(const [at,point] of [[0,[x+radius,y]],[Math.PI/2,[x,y+radius]],[Math.PI,[x-radius,y]],[3*Math.PI/2,[x,y-radius]]]){
+  if(normalize(at-from)<=normalize(to-from)+1e-10)points.push(point);
+ }
+ return points;
+}
 function courtyard(object){
- const ps=[];
+ const ps=[],circles=[];
  for(const n of object.geometry.graphics){
   if(get(n,'layer')?.[1]!=='F.CrtYd')continue;
   if(['fp_line','fp_rect'].includes(n[0]))ps.push(nodePoint(n,'start'),nodePoint(n,'end'));
-  else throw Error('unsupported courtyard primitive '+n[0]);
+  else if(n[0]==='fp_arc')ps.push(...arcExtrema(n));
+  else if(n[0]==='fp_circle'){
+   const at=nodePoint(n,'center'),end=nodePoint(n,'end'),diameter=pos(2*Math.hypot(end[0]-at[0],end[1]-at[1]));
+   circles.push({kind:'circle',at,diameter});
+  }else throw Error('unsupported courtyard primitive '+n[0]);
  }
- if(!ps.length)throw Error('missing rectangular/linear courtyard '+object.id);
+ if(!ps.length&&circles.length===1)return circles[0];
+ for(const c of circles)ps.push(...corners(shapeBounds(c)));
+ if(!ps.length)throw Error('missing courtyard '+object.id);
  return rectangle(bounds(ps));
 }
 function padShape(p,at,angle){
@@ -55,8 +82,10 @@ export class Board{
  place(part,object,at,angle=0,{fixed=false,referenceAt=null}={}){
   at=point(at);if(![0,90,180,270].includes(angle)||this.objects.has(part.ref))throw Error('invalid or duplicate placement '+part.ref);
   if(object.schema!=='kicad-scene-library-object/1'||object.kind!=='footprint'||object.id!==part.footprint)throw Error('footprint identity mismatch '+part.ref);
-  const env=rectangle(bounds(corners(courtyard(object).bounds).map(p=>move(p,at,angle))));
-  this._checkBox(env.bounds,'placement '+part.ref);
+  const local=courtyard(object);
+  const env=local.kind==='circle'?{...local,at:move(local.at,at,angle)}:rectangle(bounds(corners(local.bounds).map(p=>move(p,at,angle))));
+  const envBounds=shapeBounds(env);
+  this._checkBox(envBounds,'placement '+part.ref);
   const pnums=new Set(object.geometry.pads.filter(p=>p.number&&p.type!=='np_thru_hole'&&copperLayers(p.layers,this.model.layers).length).map(p=>p.number));
   if(Object.keys(part.pins).some(n=>!pnums.has(n))||[...pnums].some(n=>!(n in part.pins)))throw Error('pin/pad number mismatch '+part.ref);
   const pads=[];
@@ -65,13 +94,25 @@ export class Board{
    if(!['smd','thru_hole','np_thru_hole'].includes(p.type))throw Error('unsupported pad type '+p.type);
    const net=p.type==='np_thru_hole'||!p.number?null:part.pins[p.number];if(net!==null&&!this.model.nets.includes(net))throw Error('unknown pad net '+net);
    const center=move(p.at.slice(0,2),at,angle);
-   const drill=p.drill||[];if(!Array.isArray(drill)||drill.some(x=>typeof x==='object'||x==='oval')||drill.length>1)throw Error('unsupported drill geometry '+part.ref);
-   const dia=drill.length?pos(Number(drill[0])):0;
+   const drill=p.drill||[];
+   if(!Array.isArray(drill)||drill.some(x=>typeof x==='object')||(p.geometry_options||[]).some(x=>Array.isArray(x)&&x[0]==='offset'))throw Error('unsupported offset drill geometry '+part.ref);
+   let dia=0,slot=null;
+   if(drill[0]==='oval'){
+    if(drill.length!==3)throw Error('invalid slot geometry '+part.ref);
+    const size_mm=drill.slice(1).map(v=>pos(Number(v)));
+    dia=Math.min(...size_mm);
+    // Internal angles are clockwise on the board; KiCad footprint pad
+    // angles are counterclockwise relative to the footprint.
+    slot={size_mm,angle_deg:((angle-Number(p.at[2]||0))%360+360)%360};
+   }else{
+    if(drill.length>1)throw Error('unsupported drill geometry '+part.ref);
+    dia=drill.length?pos(Number(drill[0])):0;
+   }
    if((p.type==='thru_hole'||p.type==='np_thru_hole')!==Boolean(dia))throw Error('drill/type mismatch '+part.ref);
    if(p.type==='smd'&&ls.length!==1)throw Error('multilayer SMD pad unsupported');
-   pads.push({id:part.ref+':'+p.number+':'+i,part:part.ref,pin:p.number,at:center,net,shape:padShape(p,center,angle),drill_mm:dia,plated:p.type==='thru_hole',layers:ls});
+   pads.push({id:part.ref+':'+p.number+':'+i,part:part.ref,pin:p.number,at:center,net,shape:padShape(p,center,angle),drill_mm:dia,...(slot?{drill_slot:slot}:{}),plated:p.type==='thru_hole',layers:ls});
   }
-  const record={id:part.ref,origin:at,angle,fixed:!!fixed,sheet_instance:'/',envelope:env,footprint:object.id,value:part.value,reference_at:referenceAt?point(referenceAt):[at[0],round(env.bounds[1]-.8)],pins:{...part.pins},footprint_native:object.native?.text||null,footprint_sha256:object.native?.sha256||null,footprint_source:object.native?.source||null,catalog_id:this.model.catalog_id};
+  const record={id:part.ref,origin:at,angle,fixed:!!fixed,sheet_instance:'/',envelope:env,footprint:object.id,value:part.value,reference_at:referenceAt?point(referenceAt):[at[0],round(envBounds[1]-.8)],pins:{...part.pins},footprint_native:object.native?.text||null,footprint_sha256:object.native?.sha256||null,footprint_source:object.native?.source||null,catalog_id:this.model.catalog_id};
   this.model.parts.push(record);this.model.pads.push(...pads);this.objects.set(part.ref,object);return this;
  }
  pad(ref,pin){const p=this.model.pads.filter(p=>p.part===ref&&p.pin===String(pin)&&p.layers.includes('F.Cu'));if(p.length!==1)throw Error('ambiguous/missing physical pad '+ref+'.'+pin);return p[0].at.slice()}
@@ -90,11 +131,11 @@ export function boardToScene(model,objects,title='PCB'){
  add('outline','outline','Edge.Cuts',box,[{...poly(model.outline),w:.12}]);
  for(const z of model.regions)add(z.id,'zone',z.layer,shape(z.shape).box,[poly(z.shape)],{explicit_copper:true,rings:[z.shape.outer,...z.shape.holes]},{net:z.net});
  for(const t of model.tracks){const b=bounds([t.a,t.b]).map((v,i)=>v+(i<2?-1:1)*t.width_mm/2);add(t.id,'track',t.layer,b,[{t:'s',a:t.a,b:t.b,w:t.width_mm}],{},{net:t.net})}
- for(const p of model.pads)add(p.id,'pad',p.layers.join(','),shape(p.shape).box,[poly(p.shape)],{center:p.at,drill:p.drill_mm},{ref:p.part,pin:p.pin,net:p.net,parent:p.part});
+ for(const p of model.pads)add(p.id,'pad',p.layers.join(','),shape(p.shape).box,[poly(p.shape)],{center:p.at,drill:p.drill_mm,...(p.drill_slot?{drill_slot:p.drill_slot}:{} )},{ref:p.part,pin:p.pin,net:p.net,parent:p.part});
  for(const v of model.vias){const s={kind:'circle',at:v.at,diameter:v.diameter_mm};add(v.id,'via',v.layers.join(','),shape(s).box,[poly(s)],{at:v.at,drill:v.drill_mm,size:v.diameter_mm,layers:v.layers},{net:v.net})}
  for(const part of model.parts){
   const object=objects.get(part.id);if(!object||object.id!==part.footprint)throw Error('missing footprint preview '+part.id);
-  add(part.id,'footprint','F.SilkS',part.envelope.bounds,[],{origin:part.origin,angle:part.angle,library_graphics:object.geometry.graphics,lib_id:object.id},{ref:part.id});
+  add(part.id,'footprint','F.SilkS',shapeBounds(part.envelope),[],{origin:part.origin,angle:part.angle,library_graphics:object.geometry.graphics,lib_id:object.id},{ref:part.id});
   const [x,y]=part.reference_at;add(part.id+':ref','text','F.SilkS',[x-1.5,y-.6,x+1.5,y+.6],[],{anchor:[x,y],hjust:'center'},{text:part.id,size:.9,ref:part.id,parent:part.id});
  }
  return {schema:'kicad-scene/2',project:title,docs:[{name:doc,kind:'board',paper:[0,0],items,meta:{outline:box,preview:'conservative copper model'}}],findings:[],errors:[]};

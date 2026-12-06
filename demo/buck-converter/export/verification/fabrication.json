@@ -1,0 +1,310 @@
+{
+  "manufacturer": "jlcpcb",
+  "profile": "fr4-4l-o1-i0.5-standard-color-routed",
+  "stackup_id": "JLC04161H-1080A",
+  "dataset_version": "builtin-2026-12-04",
+  "capabilities": {
+    "dataset_version": "builtin-2026-12-04",
+    "edge": "routed",
+    "edge_mm": 0.2,
+    "flex": false,
+    "id": "fr4-4l-o1-i0.5-standard-color-routed",
+    "inner_oz": 0.5,
+    "inner_width": 0.09,
+    "layers": 4,
+    "mask": "color",
+    "mask_bridge": 0.1,
+    "mask_margin": 0,
+    "mask_to_copper": 0.09,
+    "material": "fr4",
+    "metal": false,
+    "mode": "standard",
+    "no_via": false,
+    "npth_drill": 0.5,
+    "npth_slot": 1,
+    "outer_oz": 1,
+    "provenance": "conservative built-in subset derived from public JLCPCB capability pages",
+    "pth_drill": 0.3,
+    "pth_ring": 0.15,
+    "rf": false,
+    "rules": [
+      {
+        "assertion": "",
+        "condition": "",
+        "dataset_version": "builtin-2026-12-04",
+        "kind": "clearance",
+        "layer": "",
+        "max": null,
+        "min": 0.09,
+        "name": "base clearance",
+        "source": "manufacturer profile"
+      },
+      {
+        "assertion": "",
+        "condition": "",
+        "dataset_version": "builtin-2026-12-04",
+        "kind": "track_width",
+        "layer": "",
+        "max": null,
+        "min": 0.09,
+        "name": "base track width",
+        "source": "manufacturer profile"
+      },
+      {
+        "assertion": "",
+        "condition": "",
+        "dataset_version": "builtin-2026-12-04",
+        "kind": "track_width",
+        "layer": "outer",
+        "max": null,
+        "min": 0.09,
+        "name": "outer track width",
+        "source": "manufacturer profile"
+      },
+      {
+        "assertion": "",
+        "condition": "",
+        "dataset_version": "builtin-2026-12-04",
+        "kind": "clearance",
+        "layer": "outer",
+        "max": null,
+        "min": 0.09,
+        "name": "outer clearance",
+        "source": "manufacturer profile"
+      },
+      {
+        "assertion": "",
+        "condition": "",
+        "dataset_version": "builtin-2026-12-04",
+        "kind": "track_width",
+        "layer": "inner",
+        "max": null,
+        "min": 0.09,
+        "name": "inner track width",
+        "source": "manufacturer profile"
+      },
+      {
+        "assertion": "",
+        "condition": "",
+        "dataset_version": "builtin-2026-12-04",
+        "kind": "clearance",
+        "layer": "inner",
+        "max": null,
+        "min": 0.09,
+        "name": "inner clearance",
+        "source": "manufacturer profile"
+      },
+      {
+        "assertion": "",
+        "condition": "(A.Type == 'Pad' && B.Type == 'Track') || (B.Type == 'Pad' && A.Type == 'Track')",
+        "dataset_version": "builtin-2026-12-04",
+        "kind": "clearance",
+        "layer": "outer",
+        "max": null,
+        "min": 0.1,
+        "name": "pad to track",
+        "source": "manufacturer profile"
+      },
+      {
+        "assertion": "",
+        "condition": "A.Pad_Type == 'SMD' && B.Pad_Type == 'SMD'",
+        "dataset_version": "builtin-2026-12-04",
+        "kind": "clearance",
+        "layer": "outer",
+        "max": null,
+        "min": 0.15,
+        "name": "SMD pad spacing",
+        "source": "manufacturer profile"
+      },
+      {
+        "assertion": "",
+        "condition": "",
+        "dataset_version": "builtin-2026-12-04",
+        "kind": "edge_clearance",
+        "layer": "",
+        "max": null,
+        "min": 0.2,
+        "name": "copper to edge",
+        "source": "manufacturer profile"
+      },
+      {
+        "assertion": "",
+        "condition": "",
+        "dataset_version": "builtin-2026-12-04",
+        "kind": "via_diameter",
+        "layer": "",
+        "max": null,
+        "min": 0.45,
+        "name": "via diameter",
+        "source": "manufacturer profile"
+      },
+      {
+        "assertion": "",
+        "condition": "",
+        "dataset_version": "builtin-2026-12-04",
+        "kind": "via_drill",
+        "layer": "",
+        "max": null,
+        "min": 0.2,
+        "name": "via drill",
+        "source": "manufacturer profile"
+      },
+      {
+        "assertion": "",
+        "condition": "",
+        "dataset_version": "builtin-2026-12-04",
+        "kind": "via_ring",
+        "layer": "",
+        "max": null,
+        "min": 0.075,
+        "name": "via annular ring",
+        "source": "manufacturer profile"
+      },
+      {
+        "assertion": "",
+        "condition": "",
+        "dataset_version": "builtin-2026-12-04",
+        "kind": "pth_drill",
+        "layer": "",
+        "max": null,
+        "min": 0.3,
+        "name": "PTH drill",
+        "source": "manufacturer profile"
+      },
+      {
+        "assertion": "",
+        "condition": "",
+        "dataset_version": "builtin-2026-12-04",
+        "kind": "slot",
+        "layer": "",
+        "max": null,
+        "min": 0.35,
+        "name": "PTH slot width",
+        "source": "manufacturer profile"
+      },
+      {
+        "assertion": "",
+        "condition": "",
+        "dataset_version": "builtin-2026-12-04",
+        "kind": "npth_drill",
+        "layer": "",
+        "max": null,
+        "min": 0.5,
+        "name": "NPTH drill",
+        "source": "manufacturer profile"
+      },
+      {
+        "assertion": "",
+        "condition": "",
+        "dataset_version": "builtin-2026-12-04",
+        "kind": "npth_slot",
+        "layer": "",
+        "max": null,
+        "min": 1,
+        "name": "NPTH slot width",
+        "source": "manufacturer profile"
+      },
+      {
+        "assertion": "",
+        "condition": "",
+        "dataset_version": "builtin-2026-12-04",
+        "kind": "pth_ring",
+        "layer": "",
+        "max": null,
+        "min": 0.15,
+        "name": "PTH annular ring",
+        "source": "manufacturer profile"
+      },
+      {
+        "assertion": "",
+        "condition": "",
+        "dataset_version": "builtin-2026-12-04",
+        "kind": "hole_to_hole",
+        "layer": "",
+        "max": null,
+        "min": 0.45,
+        "name": "mechanical hole spacing",
+        "source": "manufacturer profile"
+      },
+      {
+        "assertion": "",
+        "condition": "A.Type == 'Via' && B.Type == 'Via'",
+        "dataset_version": "builtin-2026-12-04",
+        "kind": "hole_to_hole",
+        "layer": "",
+        "max": null,
+        "min": 0.2,
+        "name": "via to via spacing",
+        "source": "manufacturer profile"
+      }
+    ],
+    "slot": 0.35,
+    "source": "https://jlcpcb.com/capabilities/",
+    "validation_status": "conservative_builtin",
+    "via_diameter": 0.45,
+    "via_drill": 0.2,
+    "via_ring": 0.075,
+    "width": 0.09
+  },
+  "physical": {
+    "calculated_total_mm": 1.54716,
+    "copper_mm": [
+      0.035,
+      0.0152,
+      0.0152,
+      0.035
+    ],
+    "copper_oz": [
+      1,
+      0.5,
+      0.5,
+      1
+    ],
+    "gaps": [
+      [
+        {
+          "er": 3.91,
+          "kind": "prepreg",
+          "material": "FR-4 1080",
+          "thickness": 0.084
+        },
+        {
+          "er": 3.91,
+          "kind": "prepreg",
+          "material": "FR-4 1080",
+          "thickness": 0.0764
+        }
+      ],
+      [
+        {
+          "er": 4.43,
+          "kind": "core",
+          "material": "NP-155F FR-4 core",
+          "thickness": 1.065
+        }
+      ],
+      [
+        {
+          "er": 3.91,
+          "kind": "prepreg",
+          "material": "FR-4 1080",
+          "thickness": 0.0764
+        },
+        {
+          "er": 3.91,
+          "kind": "prepreg",
+          "material": "FR-4 1080",
+          "thickness": 0.084
+        }
+      ]
+    ],
+    "id": "JLC04161H-1080A",
+    "layers": 4,
+    "mask_mm": 0.03048,
+    "nominal_mm": 1.6,
+    "provenance": "published dielectric stackup; copper/mask dimensions follow dataset convention",
+    "source": "https://jlcpcb.com/impedance"
+  },
+  "source": "https://jlcpcb.com/impedance",
+  "notice": "Not an official JLCPCB release. Conservative built-in subset with two public four-layer stackups; import the supplied dataset for all 115 profiles and 49 stackups."
+}

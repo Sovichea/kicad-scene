@@ -1,0 +1,58 @@
+name: Demo manufacturing exports
+on:
+  workflow_dispatch:
+    inputs:
+      demo:
+        description: Demo to generate
+        type: choice
+        options:
+          - sensor-filter
+          - buck-converter
+          - compact-radio
+          - uno-compatible
+          - all
+        default: sensor-filter
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  exports:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install -e '.[routing,dev]'
+      - name: Install native KiCad 10 and image tools
+        run: |
+          sudo add-apt-repository -y ppa:kicad/kicad-10.0-releases
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends kicad kicad-packages3d librsvg2-bin
+          kicad-cli version
+      - name: Generate verified exports
+        env:
+          DEMO: ${{ inputs.demo }}
+        run: |
+          case "$DEMO" in
+            all) demos="sensor-filter buck-converter compact-radio uno-compatible";;
+            sensor-filter|buck-converter|compact-radio|uno-compatible) demos="$DEMO";;
+            *) exit 2;;
+          esac
+          status=0
+          for demo in $demos; do
+            python tools/build_demo.py "$demo" --output "outputs/$demo" --manufacturing || status=1
+          done
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: demo-export-candidates
+          path: outputs/
+          if-no-files-found: warn

@@ -39,6 +39,8 @@ capability pages. They are not an official JLCPCB release.
 | `fr4-4l-o1-i0.5-standard-color-routed` | 4 | 1 oz | 0.5 oz | 0.09 mm | 0.09 mm | 0.45 / 0.20 mm |
 | `fr4-6l-o1-i0.5-standard-color-routed` | 6 | 1 oz | 0.5 oz | 0.09 mm | 0.09 mm | 0.45 / 0.20 mm |
 
+The built-in catalog also includes the public JLC04161H-1080 and JLC04161H-1080A physical four-layer stackups. Both PCB demos use the latter nominal 1.6 mm stackup. Copper/mask thicknesses follow the normalized dataset conventions; actual order availability, tolerances and controlled impedance require manufacturer confirmation.
+
 Each profile carries minimum track width, inner and outer track width,
 clearance, via diameter, via drill, via annular ring, PTH and NPTH drill,
 PTH annular ring, hole spacing, edge clearance, solder-mask web and mask to

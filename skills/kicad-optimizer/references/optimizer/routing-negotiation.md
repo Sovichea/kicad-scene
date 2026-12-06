@@ -2,7 +2,7 @@
 
 ## Engineering practice
 
-Try legal paths on permitted layers with configurable costs. For the current four-layer experiment, outer costs are equal, In2 higher and In1 protected. On blockage, identify candidate obstacles, authorize specific local spur or two-terminal-net rebuilds, work on a copy, reroute the target then restore displaced copper. Evaluate bounded alternatives and roll back failed candidates. Never remove an entire shared net casually. Current V9 has explicit trial lists, not automatic blocker discovery, generic branching repair or global optimization.
+Try legal paths on permitted layers with configurable costs. Use one reviewed checkpoint at a time: compare actual candidate geometry, via access and remaining ratsnest vectors; revise from the unchanged parent when needed. A legal route is not automatically an engineering-approved route. Preserve a checkpoint history and do not choose the next connection until review is complete. For the current four-layer experiment, outer costs are equal, In2 higher and In1 protected. On blockage, identify candidate obstacles, authorize specific local spur or two-terminal-net rebuilds, work on a copy, reroute the target then restore displaced copper. Evaluate bounded alternatives and roll back failed candidates. Never remove an entire shared net casually. Current V9 has explicit trial lists, not automatic blocker discovery, generic branching repair or global optimization.
 
 ## Inspection and acceptance
 

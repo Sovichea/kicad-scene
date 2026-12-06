@@ -7,13 +7,13 @@ the native file, reloading it, and comparing the two scenes.
 Run board scenarios with KiCad's bundled Python:
 
     "C:/Program Files/KiCad/10.0/bin/python.exe" tools/probe_parity.py \
-        --board demo/brd4270b/brd4270b.kicad_pcb --ref C12 --at 55,40 \
+        --board tests/fixtures/native/minimal.kicad_pcb --ref R1 --at 12,5 \
         --rotation 90
 
 Run every declared transformation on the demo project:
 
     "C:/Program Files/KiCad/10.0/bin/python.exe" tools/probe_parity.py \
-        --project demo/brd4270b/brd4270b.kicad_pro --matrix \
+        --project tests/fixtures/native/minimal.kicad_pro --matrix \
         --output outputs/probe-parity.json
 
 PCB footprints and texts are edited with ``pcbnew``.  Schematic symbols and

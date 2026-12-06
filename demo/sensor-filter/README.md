@@ -1,19 +1,45 @@
 # Passive sensor attenuator / low-pass filter
 
-A standalone schematic authoring fixture, independent of the Uno topology. A 10k/10k divider and 100n shunt capacitor produce nominal 0.5 DC gain and approximately 318 Hz pole for a low-impedance source and high-impedance load. This is a schematic test, not a qualified ADC front end. The two six-pin connectors intentionally leave four contacts each unused; no footprint assignments or PCB are claimed. Mirror-y on the input connector makes its pins face right. Local wires expose the divider and capacitor topology.
+A 10k/10k divider and 100n shunt capacitor give nominal 0.5 DC gain and
+approximately 318 Hz pole for a low-impedance source and high-impedance
+load. The 40 × 24 mm PCB uses two six-pin 2.54 mm headers and 0603
+resistors/capacitor. Four pins on each header remain intentionally unused.
+The generator places both connectors manually and locks their poses,
+then replays fixed top-layer signal and ground branches through checkpoint
+acceptance. Both inner layers are dedicated ground planes.
 
-Run from repository root after building the fixture catalog as in the authoring CI workflow:
+## Manufacturing configuration
+
+All PCB candidates select JLCPCB `fr4-4l-o1-i0.5-standard-color-routed` and physical stackup
+`JLC04161H-1080A`: four layers, nominal 1.6 mm FR4, 1 oz outer copper and
+0.5 oz inner copper. The normalized physical sum is 1.54716 mm, including
+the catalog copper and mask conventions. The built-in subset derives
+from public JLCPCB data; `--dataset` accepts the full local normalized
+archive. A profile is not a confirmed order or assembly quote.
+
+The generator writes `board.json`, `fabrication.json` and PCB previews.
+Mechanical positions are explicitly authored and locked reference-design
+proposals, not user-approved enclosure fits. Routing, fill, native export
+and strict verification must pass on the exact generated candidate.
 
 ```sh
-node demo/sensor-filter/generate.mjs outputs/authoring-catalog/api/v1 outputs/sensor-filter
-kicad-scene lint outputs/sensor-filter/sensor-filter.kicad_sch --no-fail
-kicad-scene zoom outputs/sensor-filter/sensor-filter.kicad_sch --near R1 --radius 12
+python tools/build_demo.py sensor-filter --output outputs/sensor-filter
 ```
 
-The generator refuses to overwrite an output directory and independently verifies three pin partitions and eight intentional no-connects. Native KiCad load, ERC, netlist export parity and SVG export pass in KiCad 10.0.8, with `PWR_FLAG` on the standalone GND reference. The output includes a project file, symbol table and exact symbol cache. The A4 page frame and title block are reserved by the authoring layer and rechecked by the scene audit. Physical validation is out of scope. CI compiles the catalog from native fixture files and uses real SHA-256; the committed preview was generated with the same source symbol geometry and a descriptor test harness, not a full installed official KiCad catalog.
+The earlier schematic-only fixture had three pin partitions and eight
+intentional no-connects. The new physical layout, actual footprint
+mapping, routing closure and native board must be verified afresh.
+This is not a qualified ADC front end.
 
-## Optional native acceptance
+## Checked-in export
+
+The [export/](export/) contains the published artifacts. To regenerate the
+PNG previews and verification reports in a fresh output directory:
 
 ```sh
-python tools/verify_authoring_native.py --schematic outputs/sensor-filter/sensor-filter.kicad_sch --intent demo/sensor-filter/native-intent.json --output outputs/sensor-native-acceptance
+python tools/build_demo.py sensor-filter --output outputs/sensor-filter --publish
 ```
+
+Use `--manufacturing` to generate Gerber, drill, BOM and placement
+files with KiCad in the local build directory. If verification fails, the previous checked-in export
+is preserved; inspect the candidate in the output directory.

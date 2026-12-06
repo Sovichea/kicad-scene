@@ -149,3 +149,19 @@ def test_builtin_profiles_have_provenance_and_supported_rules():
                    for rule in profile["rules"])
     result = manufacturer.filter_profiles(catalog, layers=4)
     assert len(result) == 1
+
+
+def test_demo_stackups_are_physical_and_compatible():
+    from kicad_scene.pcb_export import stackup_setup
+
+    catalog = manufacturer.builtin_catalog()
+    assert manufacturer.validate_catalog(catalog)["status"] == "pass"
+    for sid, expected in (("JLC04161H-1080", 1.57916), ("JLC04161H-1080A", 1.54716)):
+        profile, stackup = manufacturer.select_profile(
+            catalog, "fr4-4l-o1-i0.5-standard-color-routed", stackup_id=sid)
+        assert profile["layers"] == stackup["layers"] == 4
+        assert stackup["copper_oz"] == [1, .5, .5, 1]
+        assert stackup["source"] == "https://jlcpcb.com/impedance"
+        native, thickness = stackup_setup(stackup, ["F.Cu", "In1.Cu", "In2.Cu", "B.Cu"])
+        assert abs(thickness - expected) < 1e-6
+        assert "NP-155F FR-4 core" in native

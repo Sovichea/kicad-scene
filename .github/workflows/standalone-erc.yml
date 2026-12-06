@@ -21,12 +21,12 @@ jobs:
         with:
           node-version: '22'
       - run: python -m pip install -e ".[dev]"
-      - name: Generate real schematics from pinned catalog
+      - name: Generate legacy ERC regression schematics from pinned catalog
         run: |
           mkdir -p outputs
-          kicad-scene library build --symbols demo/brd4270b/compact/library/symbols --footprints demo/brd4270b/compact/library/footprints --output outputs/radio-local --source-version compact-radio-local
-          node demo/buck-converter/generate.mjs https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ outputs/buck
-          node demo/brd4270b/compact/generate.mjs https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ outputs/radio-local/api/v1 outputs/radio
+          kicad-scene library build --symbols demo/compact-radio/source/library/symbols --footprints demo/compact-radio/source/library/footprints --output outputs/radio-local --source-version compact-radio-local
+          node demo/buck-converter/source/generate-project.mjs https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ outputs/buck
+          node demo/compact-radio/source/legacy/generate.mjs https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ outputs/radio-local/api/v1 outputs/radio
       - name: Standalone electrical and connectivity acceptance
         run: python tools/validate_erc_demos.py --buck outputs/buck --compact outputs/radio --output outputs/erc-acceptance.json
       - name: Standalone defect injection

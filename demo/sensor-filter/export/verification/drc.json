@@ -1,0 +1,183 @@
+{
+ "schema": "kicad-scene-drc/1",
+ "status": "clean",
+ "source": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\demo-final-sensor\\routed.json",
+ "project": null,
+ "manufacturer": "jlcpcb",
+ "profile": "fr4-4l-o1-i0.5-standard-color-routed",
+ "stackup": "JLC04161H-1080A",
+ "dataset_version": "builtin-2026-12-04",
+ "constraints": {
+  "schema": "kicad-scene-constraints/1",
+  "manufacturer": "jlcpcb",
+  "profile": "fr4-4l-o1-i0.5-standard-color-routed",
+  "dataset_version": "builtin-2026-12-04",
+  "stackup": "JLC04161H-1080A",
+  "rules": 32,
+  "unsupported": [],
+  "warnings": []
+ },
+ "summary": {
+  "pads": 18,
+  "tracks": 13,
+  "vias": 2,
+  "holes": 14,
+  "copper_objects": 35,
+  "physical_components": 11,
+  "logical_nets": 3,
+  "open_nets": 0,
+  "shorts": 0,
+  "findings": 0,
+  "errors": 0,
+  "warnings": 0,
+  "suppressed": 0,
+  "near_misses": 0,
+  "unsupported": 0
+ },
+ "findings": [],
+ "near_misses": [],
+ "suppressed": [],
+ "connectivity": {
+  "summary": {
+   "copper_objects": 35,
+   "components": 11,
+   "nets": 3,
+   "open_nets": 0,
+   "shorts": 0,
+   "unsupported": 0
+  },
+  "nets": {
+   "GND": {
+    "terminals": [
+     "C1:2:1",
+     "J1:2:1",
+     "J2:2:1",
+     "R2:2:1"
+    ],
+    "terminal_count": 4,
+    "physical_components": [
+     [
+      "C1:2:1",
+      "J1:2:1",
+      "J2:2:1",
+      "R2:2:1"
+     ]
+    ],
+    "component_count": 1,
+    "required_connections": 3,
+    "completed_connections": 3,
+    "missing_connections": 0,
+    "status": "connected"
+   },
+   "IN": {
+    "terminals": [
+     "J1:1:0",
+     "R1:1:0"
+    ],
+    "terminal_count": 2,
+    "physical_components": [
+     [
+      "J1:1:0",
+      "R1:1:0"
+     ]
+    ],
+    "component_count": 1,
+    "required_connections": 1,
+    "completed_connections": 1,
+    "missing_connections": 0,
+    "status": "connected"
+   },
+   "OUT": {
+    "terminals": [
+     "C1:1:0",
+     "J2:1:0",
+     "R1:2:1",
+     "R2:1:0"
+    ],
+    "terminal_count": 4,
+    "physical_components": [
+     [
+      "C1:1:0",
+      "J2:1:0",
+      "R1:2:1",
+      "R2:1:0"
+     ]
+    ],
+    "component_count": 1,
+    "required_connections": 3,
+    "completed_connections": 3,
+    "missing_connections": 0,
+    "status": "connected"
+   }
+  },
+  "shorts": [],
+  "opens": []
+ },
+ "coverage": {
+  "evaluated": [
+   "clearance",
+   "connectivity",
+   "edge_clearance",
+   "holes",
+   "keepout",
+   "mask",
+   "outline",
+   "track_width",
+   "via",
+   "zones"
+  ],
+  "not_run": [],
+  "unsupported": []
+ },
+ "zone_fill": null,
+ "zone_freshness": {
+  "status": "fresh",
+  "fingerprint": "3bd52d9b0ce403b5487401b223e4b98c17d0df41258c0e0025ba5740467ebd0f",
+  "evidence": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\demo-final-sensor\\routed.kicad-scene-fill.json",
+  "evidence_fingerprint": "3bd52d9b0ce403b5487401b223e4b98c17d0df41258c0e0025ba5740467ebd0f",
+  "evidence_algorithm": "thermal-priority-width/3"
+ },
+ "constraints_freshness": {
+  "status": "fresh",
+  "recorded": "0912cbc3d32850ab1fc0b6e3a68be80f562e2c2c940dc994bc4f80ff63ef6d3b",
+  "expected": "0912cbc3d32850ab1fc0b6e3a68be80f562e2c2c940dc994bc4f80ff63ef6d3b"
+ },
+ "manufacturer_compatibility": {
+  "status": "pass",
+  "profile": "fr4-4l-o1-i0.5-standard-color-routed",
+  "stackup": "JLC04161H-1080A",
+  "checks": [
+   {
+    "name": "copper layer count",
+    "expected": 4,
+    "actual": 4
+   },
+   {
+    "name": "outer copper weight",
+    "expected": 1,
+    "actual": 1.0,
+    "layer": "F.Cu"
+   },
+   {
+    "name": "outer copper weight",
+    "expected": 1,
+    "actual": 1.0,
+    "layer": "B.Cu"
+   },
+   {
+    "name": "board material",
+    "expected": "fr4",
+    "actual": "fr4"
+   },
+   {
+    "name": "board thickness",
+    "expected": 1.54716,
+    "actual": 1.54716
+   }
+  ],
+  "errors": [],
+  "warnings": [],
+  "unknown": []
+ },
+ "policy": "Standalone physical connectivity, copper, hole, edge and keepout checks. Unsupported rules are incomplete, not clean."
+}

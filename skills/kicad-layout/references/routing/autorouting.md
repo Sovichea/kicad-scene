@@ -1,7 +1,7 @@
 # Autorouting
 
 ## Engineering practice
-Pre-route/lock critical structures and specify real constraints; audit imported routes and refill.
+Pre-route/lock critical structures and specify real constraints; audit imported routes and refill. During engineering design route one branch or atomic group with `route --checkpoint`; inspect actual copper and remaining ratsnest, revise a poor candidate from its parent, then accept and choose the next connection. Whole-board routing is a separately authorized batch operation, not a substitute for this feedback loop.
 
 ## Inspection and acceptance
 Compare baseline, native checks, return paths and SI/PI. For geometric observations use targeted kicad-scene queries and native objects; electrical conclusions require the appropriate independent evidence.

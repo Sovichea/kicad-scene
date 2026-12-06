@@ -1,0 +1,1 @@
+parity clean: 5 components, 18 schematic pins, 18 board pins, 0 findings
