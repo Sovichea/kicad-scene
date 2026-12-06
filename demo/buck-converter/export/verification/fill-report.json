@@ -1,31 +1,230 @@
 {
  "schema": "kicad-scene-fill-result/1",
- "source": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\final-export-buck-converter\\board.json",
- "output": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\final-export-buck-converter\\routed.json",
+ "source": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\board.json",
+ "output": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\routed.json",
  "serialization": {
   "schema": "kicad-scene-zone-fill-serialization/1",
   "format": "pcb-geometry/1",
-  "source": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\final-export-buck-converter\\board.json",
-  "output": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\final-export-buck-converter\\routed.json",
-  "evidence": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\final-export-buck-converter\\routed.kicad-scene-fill.json",
-  "zones": 1,
+  "source": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\board.json",
+  "output": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\routed.json",
+  "evidence": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\routed.kicad-scene-fill.json",
+  "zones": 3,
   "unsupported": []
  },
  "fill": {
   "schema": "kicad-scene-zone-fill/2",
-  "algorithm": "thermal-priority-width/2",
+  "algorithm": "thermal-priority-width/3",
   "status": "complete",
-  "fingerprint": "9ae4043aef453bf1bbd66a6aace01c1896b472bea0c5c3018ba7672bc7602809",
+  "fingerprint": "44e0030b4cb2fae6684ea8024ae8e6635ba4e03aa6e22ba9c893449bb2745915",
   "thermal": "pad-specific",
-  "generated_polygons": 1,
+  "generated_polygons": 3,
   "priority_order": [
+   {
+    "layer": "B.Cu",
+    "zone": "z2",
+    "priority": 0
+   },
    {
     "layer": "In1.Cu",
     "zone": "z0",
     "priority": 0
+   },
+   {
+    "layer": "In2.Cu",
+    "zone": "z1",
+    "priority": 0
    }
   ],
   "connections": [
+   {
+    "pad": "U1:9:10",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "U1:9:11",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "U1:9:12",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "U1:9:13",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "U1:9:15",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "U1:9:16",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "U1:9:17",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "U1:9:18",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "U1:9:19",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "J1:2:1",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "J2:2:1",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "U1:9:10",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "U1:9:11",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "U1:9:12",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "U1:9:13",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "U1:9:16",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "U1:9:17",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "U1:9:18",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "U1:9:19",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "J1:2:1",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
+   {
+    "pad": "J2:2:1",
+    "mode": "solid",
+    "gap_mm": 0.0,
+    "spoke_width_mm": 0.0,
+    "spokes": 0,
+    "status": "ok",
+    "reason": ""
+   },
    {
     "pad": "U1:9:10",
     "mode": "solid",
@@ -128,13 +327,29 @@
     "generated_area": 1399.22,
     "islands": 1,
     "iou": 1.0
+   },
+   {
+    "zone": "z1",
+    "layer": "In2.Cu",
+    "stored_area": 1399.22,
+    "generated_area": 1399.22,
+    "islands": 1,
+    "iou": 1.0
+   },
+   {
+    "zone": "z2",
+    "layer": "B.Cu",
+    "stored_area": 1399.22,
+    "generated_area": 1399.22,
+    "islands": 1,
+    "iou": 1.0
    }
   ]
  },
  "verification": {
   "schema": "kicad-scene-drc/1",
   "status": "clean",
-  "source": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\final-export-buck-converter\\routed.json",
+  "source": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\routed.json",
   "project": null,
   "manufacturer": "jlcpcb",
   "profile": "fr4-4l-o1-i0.5-standard-color-routed",
@@ -152,10 +367,10 @@
   },
   "summary": {
    "pads": 44,
-   "tracks": 41,
+   "tracks": 45,
    "vias": 9,
    "holes": 21,
-   "copper_objects": 95,
+   "copper_objects": 101,
    "physical_components": 8,
    "logical_nets": 7,
    "open_nets": 0,
@@ -172,7 +387,7 @@
   "suppressed": [],
   "connectivity": {
    "summary": {
-    "copper_objects": 95,
+    "copper_objects": 101,
     "components": 8,
     "nets": 7,
     "open_nets": 0,
@@ -387,10 +602,10 @@
   "zone_fill": null,
   "zone_freshness": {
    "status": "fresh",
-   "fingerprint": "9ae4043aef453bf1bbd66a6aace01c1896b472bea0c5c3018ba7672bc7602809",
-   "evidence": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\final-export-buck-converter\\routed.kicad-scene-fill.json",
-   "evidence_fingerprint": "9ae4043aef453bf1bbd66a6aace01c1896b472bea0c5c3018ba7672bc7602809",
-   "evidence_algorithm": "thermal-priority-width/2"
+   "fingerprint": "44e0030b4cb2fae6684ea8024ae8e6635ba4e03aa6e22ba9c893449bb2745915",
+   "evidence": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\routed.kicad-scene-fill.json",
+   "evidence_fingerprint": "44e0030b4cb2fae6684ea8024ae8e6635ba4e03aa6e22ba9c893449bb2745915",
+   "evidence_algorithm": "thermal-priority-width/3"
   },
   "constraints_freshness": null,
   "manufacturer_compatibility": {

@@ -1,8 +1,8 @@
 {
  "project": "buck",
  "documents": 2,
- "items": 540,
- "findings": 7,
+ "items": 546,
+ "findings": 3,
  "errors": 0,
  "rules": {
   "values": {

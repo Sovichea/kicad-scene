@@ -1,7 +1,7 @@
 {
  "schema": "kicad-scene-drc/1",
  "status": "clean",
- "source": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\final-export-sensor-filter\\routed.json",
+ "source": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\demo-final-sensor\\routed.json",
  "project": null,
  "manufacturer": "jlcpcb",
  "profile": "fr4-4l-o1-i0.5-standard-color-routed",
@@ -19,10 +19,10 @@
  },
  "summary": {
   "pads": 18,
-  "tracks": 8,
+  "tracks": 13,
   "vias": 2,
   "holes": 14,
-  "copper_objects": 30,
+  "copper_objects": 35,
   "physical_components": 11,
   "logical_nets": 3,
   "open_nets": 0,
@@ -39,7 +39,7 @@
  "suppressed": [],
  "connectivity": {
   "summary": {
-   "copper_objects": 30,
+   "copper_objects": 35,
    "components": 11,
    "nets": 3,
    "open_nets": 0,
@@ -126,16 +126,16 @@
    "via",
    "zones"
   ],
-  "not_run": [
-   "zone fill freshness: unknown"
-  ],
+  "not_run": [],
   "unsupported": []
  },
  "zone_fill": null,
  "zone_freshness": {
-  "status": "unknown",
-  "fingerprint": "1deba0304c81478639341d32edd3a42b0e554619b8c711fa27500adaf60c8c81",
-  "evidence": null
+  "status": "fresh",
+  "fingerprint": "3bd52d9b0ce403b5487401b223e4b98c17d0df41258c0e0025ba5740467ebd0f",
+  "evidence": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\demo-final-sensor\\routed.kicad-scene-fill.json",
+  "evidence_fingerprint": "3bd52d9b0ce403b5487401b223e4b98c17d0df41258c0e0025ba5740467ebd0f",
+  "evidence_algorithm": "thermal-priority-width/3"
  },
  "constraints_freshness": {
   "status": "fresh",

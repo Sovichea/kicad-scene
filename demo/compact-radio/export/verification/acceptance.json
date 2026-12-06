@@ -1,0 +1,10 @@
+{
+  "demo": "compact-radio",
+  "status": "native-verified-candidate",
+  "pcb_sha256": "00757fd387c883a1f85b14d8bb61a8af7f2a996552540133f80548f2e1658073",
+  "native_kicad": "clean",
+  "renders": "complete",
+  "render_manifest_sha256": "183b9c6b60ac7174d9a3767514b76d41da481ff2bdde41db7109917d35d5b3f5",
+  "electrical_qualification": "not established",
+  "manufacturing_release": false
+}

@@ -1,7 +1,7 @@
 {
   "status": "complete",
   "kicad_version": "10.0.8",
-  "pcb_sha256": "b5b9cda1a218a3abac267c197db245302a578983c781005ae8c617f5cf821895",
+  "pcb_sha256": "1b0956f6d72bf76f3f43854760677bf3a44d27a8c00b1024f97b21e0a7cf91a5",
   "project_sources": {
     "buck-Capacitor_SMD.pretty/C_0603_1608Metric.kicad_mod": "25f3d729420513dab94a4103aecf807fe654e709fe91607b52aaf40946a3487f",
     "buck-Capacitor_SMD.pretty/C_1210_3225Metric.kicad_mod": "3a1b5c399a71afc6968bd73851e30246de5086a070e3428c91fc3530ca6e1adf",
@@ -13,9 +13,9 @@
     "buck-Regulator_Switching.kicad_sym": "3ef1782a38e238764a843778c8fc73f8f6e0b8600fc78e21a483dd99a3aaa2bb",
     "buck-Resistor_SMD.pretty/R_0603_1608Metric.kicad_mod": "8cfc1b9a8069075db2f8d99a58baccc029d2e72f64ee8539a89c9f7db69cd84f",
     "buck-TerminalBlock_Phoenix.pretty/TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal.kicad_mod": "5429e48d5a525afd33fe155cdfe5df346432cc48a63da34303ba5d1c6d33b717",
-    "buck.kicad_pcb": "b5b9cda1a218a3abac267c197db245302a578983c781005ae8c617f5cf821895",
+    "buck.kicad_pcb": "1b0956f6d72bf76f3f43854760677bf3a44d27a8c00b1024f97b21e0a7cf91a5",
     "buck.kicad_pro": "f0e47e72d003c023b2eb8eda6ed5f5a739be9b9b05638cd88c5c0ee577331ad7",
-    "buck.kicad_sch": "fa9ebfc7fc966f7824b6f6f1be94aca369e26102abb139514f050f3608d8cde6",
+    "buck.kicad_sch": "7b6f9150f7ff329decd5be2829fb9d28f91110854892432535a5b6a2be322bd5",
     "fp-lib-table": "51713073849eb04e53809f40ac5335d748255f01692423ecd086ebc5897006a3",
     "sym-lib-table": "d5eadf78174e9dbc67c375a48102a56cac965ae249138086b89e2691b7159037"
   },
@@ -38,63 +38,63 @@
   ],
   "files": {
     "pcb-all-layers.png": {
-      "sha256": "57b85d82911287121f6ecab809d2713aafefd5756e4870f9950318c41ec42080",
+      "sha256": "5a7549c459bfb2ce9aa4ca76f8aa66cda93773651632a7cde9735437c47721a3",
       "pixels": [
         2200,
         1320
       ]
     },
     "pcb-bottom-3d.png": {
-      "sha256": "c924d744f7477a5deb2f8e73026d7f1989b23da1c94ae62776b324264601b8b9",
+      "sha256": "a5597dbe84f0e7335b393285a4d696bf2b5d53f6718194c941efda82ad51f42f",
       "pixels": [
         1992,
         1568
       ]
     },
     "pcb-bottom.png": {
-      "sha256": "c1bd209cf1f5615035c16dae5a391c518d917cad780deb8bb7b9a166184aa14e",
+      "sha256": "ed591c1711274775e9fc62a17bc68f443d9db585c977dff8cb2ced7161b8b55a",
       "pixels": [
         2200,
         1320
       ]
     },
     "pcb-inner1.png": {
-      "sha256": "4f7f7f7eab22615f43bbddf30b7ae1edbafc9d1c92a5a9c0bb6c2e491c543b0b",
+      "sha256": "2e48757804592eaab72263f70090a63a1bbd7ba7958988c8654ee871d2e159ee",
       "pixels": [
         2200,
         1320
       ]
     },
     "pcb-inner2.png": {
-      "sha256": "b00de9776a2da6cc8ab7c0b962c897988d878c3e907a77bb0af9cdd50c90c68c",
+      "sha256": "b8e2d1d0e352f8748ae7e0eb1c4454becc64a74d029cdacaf1f1998db762b76e",
       "pixels": [
         2200,
         1320
       ]
     },
     "pcb-top-3d.png": {
-      "sha256": "a581bafdf6d10028761bb3b27495abece8194d67bc44947b2376d18e55584d80",
+      "sha256": "f1660b3bc5cb4db9b80ea853c72d7e25cb506e364406270a5987f1d5766cdaee",
       "pixels": [
         1992,
         1568
       ]
     },
     "pcb-top.png": {
-      "sha256": "015b1591f5d2ae50a75675ffdb60c7a9f03c89264dcdd317211f5d619af20595",
+      "sha256": "3acc572946bbfb385b42b42f3aac8d38636220c11c0f5a644574bdb2dc801e2d",
       "pixels": [
         2200,
         1320
       ]
     },
     "schematic-sheets/buck.png": {
-      "sha256": "71b7f11d8879796a62478c39257edfc285e5d94894869546515c1fa78905b4ca",
+      "sha256": "c86a35fc0224ba128d79de5767fde21a0d02282a9c01961115de376155a275aa",
       "pixels": [
         2800,
         1980
       ]
     },
     "schematic.png": {
-      "sha256": "71b7f11d8879796a62478c39257edfc285e5d94894869546515c1fa78905b4ca",
+      "sha256": "c86a35fc0224ba128d79de5767fde21a0d02282a9c01961115de376155a275aa",
       "pixels": [
         2800,
         1980

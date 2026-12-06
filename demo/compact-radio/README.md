@@ -71,3 +71,15 @@ To check the generated files independently with KiCad 10:
 kicad-cli sch erc --exit-code-violations outputs/radio/export/project/radio.kicad_sch
 kicad-cli pcb drc --schematic-parity --exit-code-violations outputs/radio/export/project/radio.kicad_pcb
 ```
+
+
+## PNG previews
+
+Open the [schematic](export/render/schematic.png), its
+[six functional sheets](export/render/schematic-sheets/), or the
+[PCB preview](export/render/pcb-top-3d.png).
+To regenerate the published PNGs with KiCad 10 and a rasterizer:
+
+```sh
+python tools/build_demo.py compact-radio --output outputs/radio-preview --publish
+```

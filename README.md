@@ -40,7 +40,7 @@ packages include PNG copper plots and underside views alongside verification rep
 | --- | --- | --- | --- |
 | [Sensor filter](demo/sensor-filter/README.md) | 40 × 24 mm | <img src="demo/sensor-filter/export/render/pcb-top-3d.png" alt="Sensor filter PCB, top 3D view" width="220"> | [Export](demo/sensor-filter/export/) · [Schematic](demo/sensor-filter/export/render/schematic.png) |
 | [Buck converter](demo/buck-converter/README.md) | 50 × 30 mm | <img src="demo/buck-converter/export/render/pcb-top-3d.png" alt="Buck converter PCB, top 3D view" width="220"> | [Export](demo/buck-converter/export/) · [Schematic](demo/buck-converter/export/render/schematic.png) |
-| [Compact radio](demo/compact-radio/README.md) | 21.4 × 53 mm | Regenerate locally | [Reviewed design sources](demo/compact-radio/source/layout-source/) |
+| [Compact radio](demo/compact-radio/README.md) | 21.4 × 53 mm | <img src="demo/compact-radio/export/render/pcb-top-3d.png" alt="Compact radio PCB, top 3D view" width="220"> | [Export](demo/compact-radio/export/) · [Schematic](demo/compact-radio/export/render/schematic.png) |
 | [Uno-inspired controller](demo/uno-compatible/README.md) | 100 × 78 mm | <img src="demo/uno-compatible/export/render/pcb-top-3d.png" alt="Uno-compatible controller placement, top 3D view" width="220"> | [Unrouted placement preview](demo/uno-compatible/export/) |
 Circular courtyards and plated/non-plated oval slots are represented in the authoring and routing contracts; native footprint definitions preserve their geometry. The original BRD4270B native demonstration and research experiments have
 been retired from the active tree. Historical results remain in
@@ -79,6 +79,7 @@ Generate native exports using KiCad 10, its component 3D models, a rasterizer
 ```sh
 python tools/build_demo.py sensor-filter --output outputs/sensor-filter --publish
 python tools/build_demo.py buck-converter --output outputs/buck --publish
+python tools/build_demo.py compact-radio --output outputs/radio --publish
 ```
 
 The `--publish` option copies verified PNG previews and reports into the demo's

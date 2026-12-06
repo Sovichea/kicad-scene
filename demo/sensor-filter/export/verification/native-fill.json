@@ -1,22 +1,22 @@
 {
  "schema": "kicad-scene-fill-result/1",
- "source": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\final-export-sensor-filter\\export\\project\\sensor-filter.kicad_pcb",
- "output": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\final-export-sensor-filter\\export\\project\\sensor-filter.kicad_pcb",
+ "source": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\demo-png-fix-sensor\\export\\project\\sensor-filter.kicad_pcb",
+ "output": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\demo-png-fix-sensor\\export\\project\\sensor-filter.kicad_pcb",
  "serialization": {
   "schema": "kicad-scene-zone-fill-serialization/1",
   "format": "kicad_pcb",
-  "source": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\final-export-sensor-filter\\export\\project\\sensor-filter.kicad_pcb",
-  "output": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\final-export-sensor-filter\\export\\project\\sensor-filter.kicad_pcb",
-  "evidence": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\final-export-sensor-filter\\export\\project\\sensor-filter.kicad-scene-fill.json",
+  "source": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\demo-png-fix-sensor\\export\\project\\sensor-filter.kicad_pcb",
+  "output": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\demo-png-fix-sensor\\export\\project\\sensor-filter.kicad_pcb",
+  "evidence": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\demo-png-fix-sensor\\export\\project\\sensor-filter.kicad-scene-fill.json",
   "zones": 2,
   "polygons": 2,
   "unsupported": []
  },
  "fill": {
   "schema": "kicad-scene-zone-fill/2",
-  "algorithm": "thermal-priority-width/2",
+  "algorithm": "thermal-priority-width/3",
   "status": "complete",
-  "fingerprint": "8959705a2845be464151f4c6fbc019f8f0f19128af0190c0e73540b2cde07b86",
+  "fingerprint": "c078d7dc66b936e7512446cfb4ce19378a0bf3619640539dc74762a42b5bfd52",
   "thermal": "pad-specific",
   "generated_polygons": 2,
   "priority_order": [
@@ -76,26 +76,26 @@
    {
     "zone": "222308bd-6ca7-62d5-9757-cb675352b673",
     "layer": "In1.Cu",
-    "stored_area": 876.634,
+    "stored_area": 881.518,
     "generated_area": 883.785,
     "islands": 1,
-    "iou": 0.9919
+    "iou": 0.9974
    },
    {
     "zone": "f957f077-81ee-8ef0-8c69-55fe2449c754",
     "layer": "In2.Cu",
-    "stored_area": 876.634,
+    "stored_area": 881.518,
     "generated_area": 883.785,
     "islands": 1,
-    "iou": 0.9919
+    "iou": 0.9974
    }
   ]
  },
  "verification": {
   "schema": "kicad-scene-drc/1",
   "status": "clean",
-  "source": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\final-export-sensor-filter\\export\\project\\sensor-filter.kicad_pcb",
-  "project": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\final-export-sensor-filter\\export\\project\\sensor-filter.kicad_pro",
+  "source": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\demo-png-fix-sensor\\export\\project\\sensor-filter.kicad_pcb",
+  "project": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\demo-png-fix-sensor\\export\\project\\sensor-filter.kicad_pro",
   "manufacturer": "jlcpcb",
   "profile": "fr4-4l-o1-i0.5-standard-color-routed",
   "stackup": "JLC04161H-1080A",
@@ -112,10 +112,10 @@
   },
   "summary": {
    "pads": 18,
-   "tracks": 8,
+   "tracks": 13,
    "vias": 2,
    "holes": 14,
-   "copper_objects": 30,
+   "copper_objects": 35,
    "physical_components": 11,
    "logical_nets": 11,
    "open_nets": 0,
@@ -132,7 +132,7 @@
   "suppressed": [],
   "connectivity": {
    "summary": {
-    "copper_objects": 30,
+    "copper_objects": 35,
     "components": 11,
     "nets": 11,
     "open_nets": 0,
@@ -140,29 +140,7 @@
     "unsupported": 0
    },
    "nets": {
-    "GND": {
-     "terminals": [
-      "C1:2:6e366aa5-aabe-489e-4406-f082b27b25ce",
-      "J1:2:f6d6619e-e82e-b3f8-8775-16391872f6a5",
-      "J2:2:dc6c65dc-49fe-d962-3795-4b2a95fb98ca",
-      "R2:2:6caf89c9-8f17-d7df-6ee8-5f6c5b34aaf0"
-     ],
-     "terminal_count": 4,
-     "physical_components": [
-      [
-       "C1:2:6e366aa5-aabe-489e-4406-f082b27b25ce",
-       "J1:2:f6d6619e-e82e-b3f8-8775-16391872f6a5",
-       "J2:2:dc6c65dc-49fe-d962-3795-4b2a95fb98ca",
-       "R2:2:6caf89c9-8f17-d7df-6ee8-5f6c5b34aaf0"
-      ]
-     ],
-     "component_count": 1,
-     "required_connections": 3,
-     "completed_connections": 3,
-     "missing_connections": 0,
-     "status": "connected"
-    },
-    "Net-(J1-Pin_1)": {
+    "/IN": {
      "terminals": [
       "J1:1:21cfe5f2-095b-c594-e25e-e1ed0e444fcb",
       "R1:1:0a0c4064-6a2a-b2ef-fd64-185bd5e48764"
@@ -180,7 +158,7 @@
      "missing_connections": 0,
      "status": "connected"
     },
-    "Net-(J2-Pin_1)": {
+    "/OUT": {
      "terminals": [
       "C1:1:ac54e0d0-2183-77aa-7da4-92d04ecebbbe",
       "J2:1:c99860fb-040e-5ef3-94c0-d2513cfe832f",
@@ -194,6 +172,28 @@
        "J2:1:c99860fb-040e-5ef3-94c0-d2513cfe832f",
        "R1:2:cd6d5438-3cde-f4b5-e4ca-a2c7509b01a9",
        "R2:1:b34f358b-04f1-6415-5a96-58bef033e627"
+      ]
+     ],
+     "component_count": 1,
+     "required_connections": 3,
+     "completed_connections": 3,
+     "missing_connections": 0,
+     "status": "connected"
+    },
+    "GND": {
+     "terminals": [
+      "C1:2:6e366aa5-aabe-489e-4406-f082b27b25ce",
+      "J1:2:f6d6619e-e82e-b3f8-8775-16391872f6a5",
+      "J2:2:dc6c65dc-49fe-d962-3795-4b2a95fb98ca",
+      "R2:2:6caf89c9-8f17-d7df-6ee8-5f6c5b34aaf0"
+     ],
+     "terminal_count": 4,
+     "physical_components": [
+      [
+       "C1:2:6e366aa5-aabe-489e-4406-f082b27b25ce",
+       "J1:2:f6d6619e-e82e-b3f8-8775-16391872f6a5",
+       "J2:2:dc6c65dc-49fe-d962-3795-4b2a95fb98ca",
+       "R2:2:6caf89c9-8f17-d7df-6ee8-5f6c5b34aaf0"
       ]
      ],
      "component_count": 1,
@@ -354,10 +354,10 @@
   "zone_fill": null,
   "zone_freshness": {
    "status": "fresh",
-   "fingerprint": "8959705a2845be464151f4c6fbc019f8f0f19128af0190c0e73540b2cde07b86",
-   "evidence": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\final-export-sensor-filter\\export\\project\\sensor-filter.kicad-scene-fill.json",
-   "evidence_fingerprint": "8959705a2845be464151f4c6fbc019f8f0f19128af0190c0e73540b2cde07b86",
-   "evidence_algorithm": "thermal-priority-width/2"
+   "fingerprint": "c078d7dc66b936e7512446cfb4ce19378a0bf3619640539dc74762a42b5bfd52",
+   "evidence": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\demo-png-fix-sensor\\export\\project\\sensor-filter.kicad-scene-fill.json",
+   "evidence_fingerprint": "c078d7dc66b936e7512446cfb4ce19378a0bf3619640539dc74762a42b5bfd52",
+   "evidence_algorithm": "thermal-priority-width/3"
   },
   "constraints_freshness": null,
   "manufacturer_compatibility": {

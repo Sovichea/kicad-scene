@@ -1,7 +1,7 @@
 {
   "status": "complete",
   "kicad_version": "10.0.8",
-  "pcb_sha256": "5cc3fc8eb9f7d8a36e039ef8777c5850c3b161aa02c9f0b39e71254d74a89153",
+  "pcb_sha256": "31fc76aaf2f1436947d1aeff8626357876c94798c82ec1e82b7b358da615b98f",
   "project_sources": {
     "fp-lib-table": "18697f40437f1e680a2462d91b98e23e613fb91e712899cddc9dd704a3544a18",
     "sensor-filter-Capacitor_SMD.pretty/C_0603_1608Metric.kicad_mod": "25f3d729420513dab94a4103aecf807fe654e709fe91607b52aaf40946a3487f",
@@ -10,9 +10,9 @@
     "sensor-filter-Device.kicad_sym": "eb8b8e6e987237765d974fc074946a0d83c69564e99098d0dfbe00d7e681b19a",
     "sensor-filter-power.kicad_sym": "2b13df0f2e35942050122d439364967138202ff89c8af248d52f7b3e4928c905",
     "sensor-filter-Resistor_SMD.pretty/R_0603_1608Metric.kicad_mod": "8cfc1b9a8069075db2f8d99a58baccc029d2e72f64ee8539a89c9f7db69cd84f",
-    "sensor-filter.kicad_pcb": "5cc3fc8eb9f7d8a36e039ef8777c5850c3b161aa02c9f0b39e71254d74a89153",
+    "sensor-filter.kicad_pcb": "31fc76aaf2f1436947d1aeff8626357876c94798c82ec1e82b7b358da615b98f",
     "sensor-filter.kicad_pro": "20272fec61c3aef874251bf6580cf4f5a32845029ecf3eb287d9fa956e3445bc",
-    "sensor-filter.kicad_sch": "a5f8ea04538e71636f262e3657147d28f11db340f5fbed97323133edba3ad205",
+    "sensor-filter.kicad_sch": "9040f59eb289710e302546f57329a1a68fbdd3d2fc6432d42e14d17d83ae7669",
     "sym-lib-table": "b7631e2ec6b68d14790955c1bf2ccf18fe3f12434fac7b186dd50d377d734f33"
   },
   "schematic_sheet_count": 1,
@@ -34,63 +34,63 @@
   ],
   "files": {
     "pcb-all-layers.png": {
-      "sha256": "96c5d90ebe1278717fffd01e8157874a370d5cddd57e684cc4dc0a62dbb55673",
+      "sha256": "e2788155bc0d0a944b15e3cc6701e8fd9309b03b016431b48590c61d831c1788",
       "pixels": [
         2200,
         1319
       ]
     },
     "pcb-bottom-3d.png": {
-      "sha256": "b2241eba6c47060a6ae906028e2cb82d9ccb2b6429f9ba2ae12d9c79b8bea33b",
+      "sha256": "6953396aae10022adeea13940413d4e76044857e37f5f2d6e47a020c028b9578",
       "pixels": [
         1992,
         1568
       ]
     },
     "pcb-bottom.png": {
-      "sha256": "442cdcac24aa991ce8cd065a49b0c391fa153ecd91c8d394e4e8b45bb003a71b",
+      "sha256": "178620a03e79da51b953ddc4031f9b1df6fb36abde9d44f7489d0cf0306fc950",
       "pixels": [
         2200,
         1319
       ]
     },
     "pcb-inner1.png": {
-      "sha256": "3b2945ff5ad74ea5812dd504ad216da97010149068b04c066c726906f348f21f",
+      "sha256": "8e862d32ab4681e9aa81f18ed868796faf36cb25df1f9ebfebba9f68fd93b0f6",
       "pixels": [
         2200,
         1319
       ]
     },
     "pcb-inner2.png": {
-      "sha256": "aa7b6ddc5dd8abe86cb9006dbd203381d67f22fe2addaccdc835a06bc62a49b0",
+      "sha256": "8ab60c8d7e18529d8d4d3173e1a61c67776fb2269c96a4d87f52afbeeb380285",
       "pixels": [
         2200,
         1319
       ]
     },
     "pcb-top-3d.png": {
-      "sha256": "13da31c72b1774d3f587fd6b95c184d162ca3be75fe5d05238eac2294d504ab6",
+      "sha256": "59b40687609d71af3a2c96aa36393c131a98378a750538a54697765e8553d809",
       "pixels": [
         1992,
         1568
       ]
     },
     "pcb-top.png": {
-      "sha256": "14c9760769acba94a0e6722c86f483bdb542c626e5a8f463b49d5ca7a156bf4d",
+      "sha256": "0bbb2e8b9253c2b6c29c7e97f0599fa8a9b64d825ac8d1ac7a867dad579ce0c8",
       "pixels": [
         2200,
         1319
       ]
     },
     "schematic-sheets/sensor-filter.png": {
-      "sha256": "b7b2c5b1fb7ff4743006ce3dfc3a506793f70b29f4eaee57e6567a360f468a0a",
+      "sha256": "055fd299b8a1f80368ee8992a4d7b928e4f5411cd89f22028791af1e05686f78",
       "pixels": [
         2800,
         1980
       ]
     },
     "schematic.png": {
-      "sha256": "b7b2c5b1fb7ff4743006ce3dfc3a506793f70b29f4eaee57e6567a360f468a0a",
+      "sha256": "055fd299b8a1f80368ee8992a4d7b928e4f5411cd89f22028791af1e05686f78",
       "pixels": [
         2800,
         1980

@@ -1,7 +1,7 @@
 {
  "schema": "kicad-scene-drc/1",
  "status": "clean",
- "source": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\final-export-buck-converter\\routed.json",
+ "source": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\routed.json",
  "project": null,
  "manufacturer": "jlcpcb",
  "profile": "fr4-4l-o1-i0.5-standard-color-routed",
@@ -19,10 +19,10 @@
  },
  "summary": {
   "pads": 44,
-  "tracks": 41,
+  "tracks": 45,
   "vias": 9,
   "holes": 21,
-  "copper_objects": 95,
+  "copper_objects": 101,
   "physical_components": 8,
   "logical_nets": 7,
   "open_nets": 0,
@@ -39,7 +39,7 @@
  "suppressed": [],
  "connectivity": {
   "summary": {
-   "copper_objects": 95,
+   "copper_objects": 101,
    "components": 8,
    "nets": 7,
    "open_nets": 0,
@@ -254,10 +254,10 @@
  "zone_fill": null,
  "zone_freshness": {
   "status": "fresh",
-  "fingerprint": "9ae4043aef453bf1bbd66a6aace01c1896b472bea0c5c3018ba7672bc7602809",
-  "evidence": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\final-export-buck-converter\\routed.kicad-scene-fill.json",
-  "evidence_fingerprint": "9ae4043aef453bf1bbd66a6aace01c1896b472bea0c5c3018ba7672bc7602809",
-  "evidence_algorithm": "thermal-priority-width/2"
+  "fingerprint": "44e0030b4cb2fae6684ea8024ae8e6635ba4e03aa6e22ba9c893449bb2745915",
+  "evidence": "C:\\Users\\Sovichea\\Documents\\git\\kicad-scene\\outputs\\png-manufacturing-buck\\routed.kicad-scene-fill.json",
+  "evidence_fingerprint": "44e0030b4cb2fae6684ea8024ae8e6635ba4e03aa6e22ba9c893449bb2745915",
+  "evidence_algorithm": "thermal-priority-width/3"
  },
  "constraints_freshness": null,
  "manufacturer_compatibility": {

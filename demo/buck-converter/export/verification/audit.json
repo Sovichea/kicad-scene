@@ -1,6 +1,6 @@
 {
   "schema": "pcb-geometry-audit/1",
-  "digest": "881603090990584027038388e778b046bf42be340750baaf32f39a479f43ca32",
+  "digest": "6f6bb5204d466b59db8b20bd575c294b171cb21cac62fe1144e68d9f3d7ce833",
   "nets": {
     "GND": {
       "terminals": 21,
