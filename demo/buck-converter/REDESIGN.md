@@ -1,6 +1,6 @@
 # Buck converter redesign intent (proposal)
 
-Status: BLOCKED at G0/G1. No milestone approval or new board acceptance.
+Status: historical baseline reproduced; G1 electrical intent pending. No milestone approval or new board acceptance.
 Baseline: uploaded repository with policy/render patch `2f70944`.
 See the [engineering record](../../skills/kicad-engineering/references/knowledge/lmr33630-dda-buck.md)
 for source, calculations and limits.
@@ -51,13 +51,22 @@ F.Cu/B.Cu equal base cost under the existing four-layer policy.
 - Obtain connector/outline approval before G3. Obtain M1 and M2 approval
   before placement, and M3 approval before actual copper routing.
 
-G0: CLI capability discovery and Node v22.16.0 executed; Python fallback
-routing available. Remote pinned catalog lookup failed with DNS EAI_AGAIN.
-No pinned local catalog in checkout. The supplied AppImage tar header
-declares a 316531475-byte member, but only 205520384 bytes remain after
-the member header. Extraction fails with unexpected end of data.
-Native KiCad execution and fresh footprint geometry verification are
-blocked. Restore complete inputs before attempting new native delivery.
+G0 toolchain recovery: the two supplied 7z volumes extracted the complete
+316531475-byte AppImage; its extracted CLI reports 10.0.8. The supplied
+library snapshot contains the exact pinned compressed package
+`2775124082b4807012d6111788fac5283e4b1179f059afcdbffa5057322c3810`.
+The buck generator accepted the package locally. Node v22.16.0, Python
+and CairoSVG were used. The historical layout reproduced through the
+complete `tools/build_demo.py buck-converter --manufacturing` pipeline
+without publication: 36/36 required links, zero standalone findings,
+native ERC/DRC/parity clean, manufacturing files and all renders generated.
+The baseline PCB SHA-256 is
+`1b0956f6d72bf76f3f43854760677bf3a44d27a8c00b1024f97b21e0a7cf91a5`.
+The render manifest records top-view orientation for every 2D layer.
+3D previews show bare board/pads rather than populated models; model
+coverage and mechanical fit remain unverified. This is historical baseline
+evidence, not electrical qualification, manufacturing release or approval
+to advance the redesign.
 
 G1: nominal topology and historical pin/net intent reviewed; calculations
 recorded. Exact passive selection and applicable performance budgets
