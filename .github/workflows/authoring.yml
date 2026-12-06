@@ -30,7 +30,7 @@ jobs:
         run: node --test packages/authoring/authoring.test.mjs
       - name: Compressed catalog reader tests
         run: node --test packages/authoring/compressed-catalog.test.mjs
-      - run: node demo/uno-compatible/verify.mjs
+      - run: node demo/uno-compatible/verify.mjs --output outputs/uno-schematic
       - name: Generate and verify all retained schematic/PCB companions
         run: |
           status=0
@@ -43,8 +43,8 @@ jobs:
           kicad-scene lint outputs/sensor-filter/sensor-filter.kicad_sch
           kicad-scene zoom outputs/sensor-filter/sensor-filter.kicad_sch --near R1 --radius 12
           kicad-scene nearest outputs/sensor-filter/sensor-filter.kicad_sch --ref R1 --limit 5
-          kicad-scene build demo/uno-compatible/preview/uno-compatible.kicad_sch -o outputs/uno-review || test -f outputs/uno-review/scene.json
-          kicad-scene lint demo/uno-compatible/preview/uno-compatible.kicad_sch
+          kicad-scene build outputs/uno-schematic/uno-compatible.kicad_sch -o outputs/uno-review || test -f outputs/uno-review/scene.json
+          kicad-scene lint outputs/uno-schematic/uno-compatible.kicad_sch
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -54,6 +54,5 @@ jobs:
             outputs/sensor-review
             outputs/uno-review
             outputs/uno-compatible
-            demo/uno-compatible/preview/render
-            demo/uno-compatible/preview/composition-report.json
+            outputs/uno-schematic
           if-no-files-found: warn

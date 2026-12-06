@@ -37,7 +37,7 @@ def main():
     parser.add_argument("--kicad-cli", help="path to KiCad 10 CLI")
     parser.add_argument("--rasterizer", help="path to rsvg-convert; otherwise RSVG_CONVERT or PATH")
     parser.add_argument("--manufacturing", action="store_true", help="require native checks, manufacturing files and rendered previews")
-    parser.add_argument("--publish", action="store_true", help="copy a successful complete export into demo/<name>/export; implies --manufacturing")
+    parser.add_argument("--publish", action="store_true", help="publish verified renders, reports and manufacturing files; implies --manufacturing")
     args = parser.parse_args()
     out = args.output.resolve()
     if out.exists():
@@ -221,8 +221,10 @@ def main():
         target = source/"export"
         with tempfile.TemporaryDirectory(prefix=".export-stage-",dir=source) as tmp:
             staged,previous = Path(tmp)/"new",Path(tmp)/"old"
-            shutil.copytree(export,staged)
-            verify_renders(staged, stem)
+            verify_renders(export, stem)
+            staged.mkdir()
+            for name in ("manufacturing", "render", "verification"):
+                shutil.copytree(export / name, staged / name)
             if target.exists():
                 target.rename(previous)
             try:
@@ -231,7 +233,7 @@ def main():
                 if previous.exists():
                     previous.rename(target)
                 raise
-        print(f"Published candidate to {target}; review and commit the export directory.")
+        print(f"Published review and manufacturing artifacts to {target}. Native project: {project}")
     return int(status not in ("standalone-candidate-accepted","native-verified-manufacturing-candidate"))
 
 

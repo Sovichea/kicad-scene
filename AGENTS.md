@@ -135,3 +135,7 @@ treat human approval as a waiver of failed mandatory checks.
 For repository demos, follow `docs/DEMO-REDESIGN.md`; reproduce the
 reviewed design from source and publish through the shared export pipeline.
 Do not treat a batch-routed board or a partial export as a completed demo.
+
+Generate native demo KiCad projects under ignored build outputs. Keep the
+authoring sources and build scripts in Git. Published demo exports may
+contain renders, reports and manufacturing artifacts.

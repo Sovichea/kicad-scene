@@ -1,15 +1,14 @@
 # Demo projects
 
 Each demo keeps its generators and design inputs alongside its README.
-Open native deliverables in `export/project/`. Schematic-only previews use
-`preview/`. Build into a new directory under `outputs/` so local builds
-stay separate from checked-in exports.
+Generate native projects under `outputs/` and open them from the build directory.
+The checked-in exports carry review and manufacturing artifacts.
 
 | Demo | Native project workflow |
 | --- | --- |
 | [Buck converter](buck-converter/) | `python tools/build_demo.py buck-converter --output outputs/buck` |
 | [Sensor filter](sensor-filter/) | `python tools/build_demo.py sensor-filter --output outputs/sensor` |
-| [Uno-compatible](uno-compatible/) | `python tools/build_demo.py uno-compatible --output outputs/uno` for the historical PCB companion, or open the checked-in [schematic preview](uno-compatible/preview/uno-compatible.kicad_pro) |
+| [Uno-compatible](uno-compatible/) | [Generate the historical PCB placement](uno-compatible/README.md#generate-the-native-placement-preview), or run `node demo/uno-compatible/verify.mjs --output outputs/uno-schematic` for the schematic project |
 | [Compact radio](compact-radio/) | `python demo/compact-radio/build-project.py outputs/radio` |
 
 ## Export an existing board model

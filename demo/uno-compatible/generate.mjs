@@ -1,9 +1,10 @@
-// PCB companion to the existing verified hierarchical schematic fixture.
+// PCB companion to the authored hierarchical schematic.
 // Mechanical interfaces use a documented authored proposal, not an
 // Arduino shield geometry claim. Preserve the original plated-slot barrel jack.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {openDemoCatalog,layout,writeLayout} from '../layout.mjs';
+import {verifiedSchematic} from './verify.mjs';
 const [source,dest,mode]=process.argv.slice(2);
 if(!source||!dest)throw Error('usage: node generate.mjs <catalog directory or URL> <output directory> [render]');
 const read=n=>fs.readFile(new URL(n,import.meta.url),'utf8');
@@ -40,11 +41,12 @@ const pcb=await layout(catalog,{title:'Uno-inspired controller (non-shield layou
  priority:['USB_DP','USB_DM','U_DP','U_DM','XTAL1','XTAL2','USB_XTAL1','USB_XTAL2']});
 if(mode!=='render'){
  await fs.mkdir(dest,{recursive:false});
- for(const n of [plan.name+'.kicad_sch',...plan.sheets.map(s=>s.id+'.kicad_sch')]){
-  await fs.writeFile(path.join(dest,n),await read(n));
+ const {files}=verifiedSchematic();
+ for(const [name,data] of Object.entries(files)){
+  const file=path.join(dest,name);
+  await fs.mkdir(path.dirname(file),{recursive:true});
+  await fs.writeFile(file,data);
  }
- for(const n of [plan.name+'.kicad_pro','sym-lib-table'])await fs.writeFile(path.join(dest,n),await read(n));
- await fs.cp(new URL('symbol-cache/',import.meta.url),path.join(dest,'symbol-cache'),{recursive:true});
  await fs.writeFile(path.join(dest,'intent.json'),JSON.stringify({parts},null,2)+'\n');
 }
 await writeLayout(pcb,dest,mode);

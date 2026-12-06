@@ -152,6 +152,9 @@ the intended final command is:
 python tools/build_demo.py <demo> --output outputs/<demo>-reviewed --publish
 ```
 
+The native KiCad project stays under the build output. Commit the demo source
+and publish the verified renders, reports and manufacturing artifacts.
+
 Substitute the actual demo name and a new output path. Discover the current
 interface; first ensure the builder reproduces the reviewed candidate and
 does not silently reroute it. Use the same manufacturer, profile and
