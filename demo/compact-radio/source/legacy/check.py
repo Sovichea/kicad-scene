@@ -3,7 +3,7 @@ import json
 import sys
 from pathlib import Path
 
-root = Path(__file__).resolve().parents[2]
+root = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(root / 'src'))
 from kicad_scene.routing import audit
 

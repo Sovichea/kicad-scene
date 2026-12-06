@@ -81,7 +81,7 @@ Reject arbitrary grid packing. Use the applicable specialists:
 - Uno: use official Arduino UNO through-hole Rev3e (A000066) board outline,
   mounting holes, connector positions/pin order and functional component
   layout as the approved mechanical baseline. The extracted reference in
-  `demo/uno-compatible/reference/` supersedes the oversized historical
+  `demo/uno-compatible/source/reference/` supersedes the oversized historical
   proposal. Account for footprint and circuit differences; create all
   copper independently. Review power, protection, MCU decoupling, clock,
   USB differential pair and return paths.
@@ -166,7 +166,7 @@ file names. If a gate fails, preserve the candidate and diagnostic evidence
 in working outputs, do not publish it as a complete demo, and report the
 actual blocker.
 
-All complete exports use the same contract:
+All complete local exports use the same contract:
 
 - project/: matching editable .kicad_pro, .kicad_sch (all child sheets),
   .kicad_pcb, actual project-local symbol and footprint libraries/tables
@@ -178,8 +178,11 @@ All complete exports use the same contract:
   including slots where used, manufacturing ZIP, BOM, assembly positions,
   fabrication selection and manifest.
 - verification/: final acceptance, ERC, DRC, parity, fill, constraints,
-  geometry and mechanical evidence, native reports and the concise design
-  review record with links to retained checkpoint evidence.
+  geometry and mechanical evidence, and native reports.
+
+The demo directory holds final source and published artifacts. Keep the
+editable project and working milestone records under the build output.
+Preserve reusable findings in the engineering knowledge collection.
 
 Use the existing publication verification. Check manifests against the
 committed bytes, exact native project, and actual inventory; check library

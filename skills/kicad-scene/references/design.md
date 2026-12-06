@@ -103,7 +103,7 @@ readiness.
 
 For a reproducible example, from the compatible checkout run:
 ```sh
-node demo/buck-converter/generate.mjs https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ outputs/buck
+node demo/buck-converter/source/generate-project.mjs https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ outputs/buck
 kicad-scene erc outputs/buck/buck.kicad_sch --strict
 kicad-scene parity outputs/buck/buck.kicad_sch --board outputs/buck/board.json --strict
 ```

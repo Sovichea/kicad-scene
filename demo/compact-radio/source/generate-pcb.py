@@ -1,7 +1,7 @@
-"""Author the reviewed compact-radio board from explicit placement and copper.
+"""Author the compact-radio board from explicit placement and copper.
 
 Run after generate-schematic.mjs. No prior KiCad project or board is an input.
-This replays reviewed design decisions, not a new autorouter run. Plane fills
+This reproduces the authored placement and copper. Plane fills
 are intentionally regenerated separately.
 """
 from __future__ import annotations

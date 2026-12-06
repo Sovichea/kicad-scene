@@ -3,10 +3,10 @@
 // Arduino shield geometry claim. Preserve the original plated-slot barrel jack.
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {openDemoCatalog,layout,writeLayout} from '../layout.mjs';
-import {verifiedSchematic} from './verify.mjs';
+import {openDemoCatalog,layout,writeLayout} from '../../common/layout.mjs';
+import {verifiedSchematic} from './generate-schematic.mjs';
 const [source,dest,mode]=process.argv.slice(2);
-if(!source||!dest)throw Error('usage: node generate.mjs <catalog directory or URL> <output directory> [render]');
+if(!source||!dest)throw Error('usage: node generate-project.mjs <catalog directory or URL> <output directory> [render]');
 const read=n=>fs.readFile(new URL(n,import.meta.url),'utf8');
 const plan=JSON.parse(await read('circuit-intent.json'));
 const byRef=new Map();

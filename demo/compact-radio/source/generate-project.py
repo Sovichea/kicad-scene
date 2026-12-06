@@ -1,4 +1,4 @@
-"""Rebuild the reviewed compact radio as a self-contained KiCad project."""
+"""Rebuild the compact radio as a self-contained KiCad project."""
 import argparse
 from pathlib import Path
 import subprocess
@@ -35,8 +35,8 @@ def main():
             "--source-version", f"compact-radio-{name}")
         catalogs.append(catalog / "api" / "v1")
     run("node", DEMO / "generate-schematic.mjs", *catalogs, project)
-    run(sys.executable, DEMO / "author-layout.py", project)
-    run(sys.executable, DEMO / "verify-authored-layout.py", project)
+    run(sys.executable, DEMO / "generate-pcb.py", project)
+    run(sys.executable, DEMO / "verify-pcb.py", project)
     native = project / "radio.kicad_pro"
     pcb = project / "radio.kicad_pcb"
     run(*cli, "erc", native, "--strict")

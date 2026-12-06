@@ -16,20 +16,7 @@ jobs:
         with:
           node-version: '22'
       - run: python -m pip install -e '.[dev]'
-      - name: Compile the source libraries
-        run: |
-          kicad-scene library build --symbols demo/compact-radio/library/pinned/symbols --footprints demo/compact-radio/library/pinned/footprints --output outputs/radio-pinned --source-version compact-radio-pinned
-          kicad-scene library build --symbols demo/compact-radio/library/symbols --footprints demo/compact-radio/library/footprints --output outputs/radio-local --source-version compact-radio-local
-      - name: Author schematic and board
-        run: |
-          node demo/compact-radio/generate-schematic.mjs outputs/radio-pinned/api/v1 outputs/radio-local/api/v1 outputs/radio
-          python demo/compact-radio/author-layout.py outputs/radio
-          python demo/compact-radio/verify-authored-layout.py outputs/radio
-      - name: Standalone electrical and geometric acceptance
-        run: |
-          kicad-scene erc outputs/radio/radio.kicad_pro --strict
-          kicad-scene parity outputs/radio/radio.kicad_pro --strict
-          kicad-scene drc outputs/radio/radio.kicad_pro --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed --stackup JLC04161H-1080A --refill-zones --strict
+      - run: python tools/build_demo.py compact-radio --output outputs/radio
       - uses: actions/upload-artifact@v4
         if: always()
         with:

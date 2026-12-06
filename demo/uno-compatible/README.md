@@ -4,12 +4,12 @@ Four native KiCad child sheets under a root sheet. The circuit uses actual legac
 
 ## Topology-first composition
 
-The separate authoring layer in `packages/authoring/` resolves actual symbol pins, places and rotates symbols, places fields, and emits explicitly specified wires, junctions, power symbols, labels, no-connects and hierarchical interfaces. `compose.mjs` describes the layout of the four functional sheets. There is no automatic row packing or label-every-pin fallback in this composition. The generic connector instances hide redundant Pin_N names and display pin numbers through presentation-only embedded definition overrides; original library inputs are unchanged. The old synthesizer is retained as the pin-intent and library fixture baseline; its report is not the revised drawing report.
+The separate authoring layer in `packages/authoring/` resolves actual symbol pins, places and rotates symbols, places fields, and emits explicitly specified wires, junctions, power symbols, labels, no-connects and hierarchical interfaces. `source/compose.mjs` describes the layout of the four functional sheets. There is no automatic row packing or label-every-pin fallback in this composition. The generic connector instances hide redundant Pin_N names and display pin numbers through presentation-only embedded definition overrides; original library inputs are unchanged. The old synthesizer is retained as the pin-intent and library fixture baseline; its report is not the revised drawing report.
 
 Run from repository root:
 
 ```sh
-node demo/uno-compatible/verify.mjs --output outputs/uno-schematic
+node demo/uno-compatible/source/generate-schematic.mjs --output outputs/uno-schematic
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
@@ -19,7 +19,7 @@ Native KiCad loading, ERC, netlist export parity and SVG export pass in KiCad 10
 
 The subset of converted symbol libraries and both MCU footprints can be passed to the existing offline compiler using:
 ```
-kicad-scene library build --symbols demo/uno-compatible/input/symbols --footprints demo/uno-compatible/input/footprints --output outputs/uno-library --source-version legacy-selected
+kicad-scene library build --symbols demo/uno-compatible/source/input/symbols --footprints demo/uno-compatible/source/input/footprints --output outputs/uno-library --source-version legacy-selected
 ```
 The full legacy corpus migration workflow runs independently.
 
@@ -28,7 +28,7 @@ The full legacy corpus migration workflow runs independently.
 With a compatible KiCad 10 CLI installed, from repository root run:
 
 ```sh
-python tools/verify_authoring_native.py --schematic outputs/uno-schematic/uno-compatible.kicad_sch --intent demo/uno-compatible/native-intent.json --output outputs/uno-native-acceptance
+python tools/verify_authoring_native.py --schematic outputs/uno-schematic/uno-compatible.kicad_sch --intent demo/uno-compatible/source/native-intent.json --output outputs/uno-native-acceptance
 ```
 
 The checker uses a temporary project copy, native ERC and native XML netlist export. It reports exact physical terminal partition mismatches; it cannot declare success when KiCad is unavailable. It does not replace the structural verifier's intentional no-connect geometry check. The current fixture passes with 0 ERC violations and 54/54 netlist partitions. Historical native SVG export and scene lint are preserved in [Git history](https://github.com/Sovichea/kicad-scene/blob/763074c41009474c68cbe4b74331b8c760f1caef/experiments/native-schematic-acceptance/README.md).
@@ -36,7 +36,7 @@ The checker uses a temporary project copy, native ERC and native XML netlist exp
 ## Official mechanical redesign target (pending implementation)
 
 The maintainer selected the official Arduino UNO through-hole Rev3e (A000066)
-PCB layout as the mechanical authority. The extracted [reference placement](reference/uno-rev3e-placement.json) records exact outline segments, four 3.2 mm holes, original component origins, connector and critical pad locations and reference mapping. It contains no original routing. The old 100 × 78 mm board below is historical and is not the accepted target. Match the official outline, mounting holes, shield/ICSP pin centers and pin ordering, and connector mating faces. Use the original component layout as the baseline; account explicitly for package and circuit differences, including discrete resistors versus arrays. Independently route all copper using the reviewed checkpoint workflow. The replacement board has not yet been built or verified.
+PCB layout as the mechanical authority. The extracted [reference placement](source/reference/uno-rev3e-placement.json) records exact outline segments, four 3.2 mm holes, original component origins, connector and critical pad locations and reference mapping. It contains no original routing. The old 100 × 78 mm board below is historical and is not the accepted target. Match the official outline, mounting holes, shield/ICSP pin centers and pin ordering, and connector mating faces. Use the original component layout as the baseline; account explicitly for package and circuit differences, including discrete resistors versus arrays. Independently route all copper using the incremental routing workflow. The replacement board has not yet been built or verified.
 
 ## Historical physical PCB companion
 
@@ -46,7 +46,7 @@ and exact pin identity. Every connector, reset button and user-facing
 indicator is locked. The original DC barrel-jack footprint and its plated slots are retained.
 The internal model records the slot dimensions and orientation; native
 export preserves the source footprint. The mechanical proposal still
-requires fit review. The actual selected catalog must pass
+requires fit verification. The actual selected catalog must pass
 pin/pad and drill geometry checks; no pad-only placeholder is allowed.
 
 ## Manufacturing configuration
@@ -75,14 +75,11 @@ by the Uno. Revised board acceptance is pending execution.
 
 ## Generate the native placement preview
 
-Generate the historical placement with the pinned KiCad catalog and export
-it to a native project:
+Generate the historical unrouted placement and open
+`outputs/uno-placement/export/project/uno-compatible.kicad_pro`.
 
 ```sh
-node demo/uno-compatible/generate.mjs https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ outputs/uno-placement
-kicad-scene export-native outputs/uno-placement/board.json -o outputs/uno-placement/export/project/uno-compatible.kicad_pcb --schematic outputs/uno-placement/uno-compatible.kicad_sch --project outputs/uno-placement/export/project/uno-compatible.kicad_pro --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed --stackup JLC04161H-1080A
+python tools/build_demo.py uno-compatible --placement-only --output outputs/uno-placement
 ```
 
-The exporter writes the project and reports open nets for the unrouted
-placement. Open `outputs/uno-placement/export/project/uno-compatible.kicad_pro`.
 See [export/](export/) for the historical placement renders.

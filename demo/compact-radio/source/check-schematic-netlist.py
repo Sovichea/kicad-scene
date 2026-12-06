@@ -22,7 +22,7 @@ MCU_FUNCTIONS = {
 
 
 def compare(project):
-    intent_path = Path(__file__).with_name("M1-INTENT.json")
+    intent_path = Path(__file__).with_name("design-intent.json")
     parts = json.loads(intent_path.read_text(encoding="utf-8"))["parts"]
     root = ElementTree.parse(project / "native-netlist.xml").getroot()
     components = {item.get("ref"): item for item in root.findall("./components/comp")}
@@ -91,7 +91,7 @@ def compare(project):
     expected_partitions = Counter(frozenset(pins) for pins in expected_nets.values())
     actual_partitions = Counter(actual_nets.values())
     if expected_partitions != actual_partitions:
-        errors.append("Native pin partitions differ from M1 intent")
+        errors.append("Native pin partitions differ from design intent")
     shared_nets = {
         "VMCU": "+3V3",
         "USB_5V": "+5V",

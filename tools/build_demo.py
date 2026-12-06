@@ -24,6 +24,7 @@ CATALOG = "https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.
 DEMOS = {
     "sensor-filter": "sensor-filter",
     "buck-converter": "buck",
+    "compact-radio": "radio",
     "uno-compatible": "uno-compatible",
 }
 
@@ -38,13 +39,21 @@ def main():
     parser.add_argument("--rasterizer", help="path to rsvg-convert; otherwise RSVG_CONVERT or PATH")
     parser.add_argument("--manufacturing", action="store_true", help="require native checks, manufacturing files and rendered previews")
     parser.add_argument("--publish", action="store_true", help="publish verified renders, reports and manufacturing files; implies --manufacturing")
+    parser.add_argument("--placement-only", action="store_true", help="export the unrouted Uno placement preview")
     args = parser.parse_args()
+    if args.placement_only and (args.demo != "uno-compatible" or args.publish or args.manufacturing):
+        parser.error("--placement-only is available for the Uno preview build")
     out = args.output.resolve()
     if out.exists():
         parser.error("output directory already exists")
     out.parent.mkdir(parents=True, exist_ok=True)
     stem = DEMOS[args.demo]
-    source = ROOT / "demo" / args.demo
+    demo = ROOT / "demo" / args.demo
+    source = demo / "source"
+    if args.demo == "compact-radio":
+        if args.manufacturing or args.publish:
+            parser.error("compact-radio currently supports native project generation")
+        return subprocess.call([sys.executable, str(source / "generate-project.py"), str(out)], cwd=ROOT)
     env = dict(os.environ, PYTHON=sys.executable)
     env.pop("JLCPCB_DATASET", None)
     if args.dataset:
@@ -78,7 +87,7 @@ def main():
     render_status = "not generated"
     export = out / "export"
     try:
-        generate = ["node", str(source / "generate.mjs"), args.catalog]
+        generate = ["node", str(source / "generate-project.mjs"), args.catalog]
         generate.append(str(out))
         run("compose schematic and PCB", generate)
         fab = json.loads((out / "fabrication.json").read_text(encoding="utf-8"))
@@ -95,6 +104,16 @@ def main():
             stdout=out / "erc.txt")
         cli("schematic parity", "parity", sch, "--board", board, "--strict",
             stdout=out / "parity.txt")
+        if args.placement_only:
+            project = export / "project" / f"{stem}.kicad_pro"
+            pcb = project.with_suffix(".kicad_pcb")
+            code = cli("export unrouted placement", "export-native", board, "-o", pcb,
+                       "--schematic", sch, "--project", project, *flags, required=False)
+            if code not in (0, 1) or not (project.is_file() and pcb.is_file()):
+                raise RuntimeError("placement project export failed")
+            cli("serialized native parity", "parity", project, "--strict")
+            print(f"Unrouted placement project: {project}")
+            return 0
         routed = out / "routed.json"
         if args.demo == "sensor-filter":
             prefill = out / "reviewed-prefill.json"
@@ -174,7 +193,6 @@ def main():
         if args.demo == "sensor-filter":
             shutil.copytree(out / "checkpoints", verification / "checkpoints")
             shutil.copyfile(out / "route-plan.json", verification / "route-plan.json")
-            shutil.copyfile(source / "DESIGN-REVIEW.md", verification / "design-review.md")
         status = "standalone-candidate-accepted"
         if args.manufacturing or args.publish:
             options = ["--kicad-cli", args.kicad_cli] if args.kicad_cli else []
@@ -218,7 +236,7 @@ def main():
     if args.publish and status == "native-verified-manufacturing-candidate":
         # Stage the replacement beside the destination. Never delete an
         # earlier verified export before a complete replacement exists.
-        target = source/"export"
+        target = demo/"export"
         with tempfile.TemporaryDirectory(prefix=".export-stage-",dir=source) as tmp:
             staged,previous = Path(tmp)/"new",Path(tmp)/"old"
             verify_renders(export, stem)

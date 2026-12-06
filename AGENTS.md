@@ -138,4 +138,6 @@ Do not treat a batch-routed board or a partial export as a completed demo.
 
 Generate native demo KiCad projects under ignored build outputs. Keep the
 authoring sources and build scripts in Git. Published demo exports may
-contain renders, reports and manufacturing artifacts.
+contain renders, reports and manufacturing artifacts. Keep the final design
+and intent in the demo tree. Keep milestone and review working records in
+build outputs and reusable findings in the engineering knowledge collection.

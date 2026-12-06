@@ -1,12 +1,12 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {openCompressedCatalog,createHttpSource} from '../../packages/authoring/compressed-catalog.mjs';
-import {openCompressedCatalogNode} from '../../packages/authoring/compressed-catalog-node.mjs';
+import {openCompressedCatalog,createHttpSource} from '../../../packages/authoring/compressed-catalog.mjs';
+import {openCompressedCatalogNode} from '../../../packages/authoring/compressed-catalog-node.mjs';
 import {brotliDecompressSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {buck} from './compose.mjs';
 const [source,dest]=process.argv.slice(2);
-if(!source||!dest)throw Error('usage: node generate.mjs <manifest-directory URL or local package directory> <new output directory>');
+if(!source||!dest)throw Error('usage: node generate-project.mjs <manifest-directory URL or local package directory> <new output directory>');
 const catalog=/^https?:\/\//.test(source)?await openCompressedCatalog(createHttpSource(source.endsWith('/')?source:source+'/'),{decompress:b=>new Uint8Array(brotliDecompressSync(b,{maxOutputLength:64*1024*1024})),sha256:b=>createHash('sha256').update(b).digest('hex')}):await openCompressedCatalogNode(source);
 if(catalog.manifest.package_id!=='2775124082b4807012d6111788fac5283e4b1179f059afcdbffa5057322c3810')throw Error('unexpected benchmark package');
 const out=await buck(catalog);await fs.mkdir(dest,{recursive:false});

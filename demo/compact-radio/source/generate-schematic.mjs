@@ -1,15 +1,15 @@
 // Compact radio schematic-only composition. All electrical coordinates use 50 mil units.
-// Read the corrected M1 part inventory. No PCB placement or routing is performed.
+// Generate the hierarchical schematic from the final part inventory.
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {openCatalog,openCatalogSource} from '../../packages/authoring/catalog-node.mjs';
-import {Sheet,uuidFactory,topNodes,tag,pt,effect,Q,projectFiles} from '../../packages/authoring/schematic.mjs';
-import {verifyNative,parse} from '../../packages/authoring/verify.mjs';
-import {renderLibraryObject} from '../../packages/renderer/dist/index.js';
+import {openCatalog,openCatalogSource} from '../../../packages/authoring/catalog-node.mjs';
+import {Sheet,uuidFactory,topNodes,tag,pt,effect,Q,projectFiles} from '../../../packages/authoring/schematic.mjs';
+import {verifyNative,parse} from '../../../packages/authoring/verify.mjs';
+import {renderLibraryObject} from '../../../packages/renderer/dist/index.js';
 const [source,custom,dest,only]=process.argv.slice(2);
 if(!source||!custom||!dest)throw Error('usage: node generate-schematic.mjs <pinned catalog> <compiled local catalog api/v1> <output> [sheet]');
 const remote=await openCatalogSource(source),local=openCatalog(custom);
-const original=JSON.parse(await fs.readFile(new URL('M1-INTENT.json',import.meta.url),'utf8'));
+const original=JSON.parse(await fs.readFile(new URL('design-intent.json',import.meta.url),'utf8'));
 const alias=n=>n==='VMCU'?'+3V3':n==='USB_5V'?'+5V':n;
 const parts=original.parts.map(p=>({...p,pins:Object.fromEntries(Object.entries(p.pins).map(([k,n])=>[k,alias(n)]))}));
 const by=Object.fromEntries(parts.map(p=>[p.ref,p])),objects={},definitions={};
@@ -192,8 +192,8 @@ if(!only||only==='usb'){
  for(const [r,x] of [['C21',43],['C22',55],['C23',96],['C24',108]])w('GND',p(r,2),[x,52]);w('GND',p('U3',2),[76,52]);w('GND',[43,52],[55,52],[76,52],[96,52],[108,52]);g([76,52]);done();
 }
 const files={};for(const s of sheets){
- let native=s.native().replace('(rev "PoC")','(rev "M2 candidate")');
- // Actual KiCad DNP status and exact candidate MPN, not just drawing text.
+ let native=s.native().replace('(rev "PoC")','(rev "1")');
+ // Actual KiCad DNP status and exact MPN in native properties.
  for(const n of topNodes(native).filter(n=>tag(n)==='symbol')){
  const ref=parse(n).find(x=>Array.isArray(x)&&x[0]==='property'&&x[1]==='Reference')?.[2],c=by[ref];
  if(!c)continue;
@@ -214,7 +214,7 @@ if(!only){
  nodes.push(`(sheet (at ${pt([x,y])}) (size ${pt([width,height])}) (stroke (width 0.254) (type default)) (fill (color 0 0 0 0)) (uuid ${Q(sheetIds[s.id])}) (property "Sheetname" ${Q(s.title)} (at ${pt([x,y-1])} 0) ${effect(1.27,'left bottom')}) (property "Sheetfile" ${Q(s.id+'.kicad_sch')} (at ${pt([x,y+height+1])} 0) ${effect(1.27,'left top')}) ${pins.join(' ')} (instances (project ${Q(project)} (path ${Q('/'+root)} (page ${Q(String(i+2))})))))`);
  }
  nodes.push(`(wire (pts (xy ${pt([68,80])}) (xy ${pt([90,80])})) (stroke (width 0.254) (type default)) (uuid ${Q(u())}))`);
- files['radio.kicad_sch']=`(kicad_sch (version 20260306) (generator "kicad_scene_author") (generator_version "0.1") (uuid ${Q(root)}) (paper "A4") (title_block (title "Compact 915 MHz FSK radio") (rev "M2 candidate")) (lib_symbols) ${nodes.join('\n')} (sheet_instances (path "/" (page "1"))) (embedded_fonts no))\n`;
+ files['radio.kicad_sch']=`(kicad_sch (version 20260306) (generator "kicad_scene_author") (generator_version "0.1") (uuid ${Q(root)}) (paper "A4") (title_block (title "Compact 915 MHz FSK radio") (rev "1")) (lib_symbols) ${nodes.join('\n')} (sheet_instances (path "/" (page "1"))) (embedded_fonts no))\n`;
  Object.assign(files,projectFiles(files,project));
  const libraries=new Set(),footprintPins=new Map();
  for(const id of new Set(parts.map(part=>part.footprint))){
@@ -238,7 +238,7 @@ if(!only){
  const nets={},nc=[];
  for(const c of parts)for(const [n,net] of Object.entries(c.pins)){const t=c.ref+'.'+n;if(net===null)nc.push(t);else(nets[net]??=[]).push(t);}
  reports.native=verifyNative(files,'radio.kicad_sch',nets,nc);
- files['intent.json']=JSON.stringify({parts,netAliases:{VMCU:'+3V3',USB_5V:'+5V'},baseline:'M1-INTENT.json'},null,2)+'\n';
+ files['intent.json']=JSON.stringify({parts,netAliases:{VMCU:'+3V3',USB_5V:'+5V'},baseline:'design-intent.json'},null,2)+'\n';
 }
 files['composition-report.json']=JSON.stringify(reports,null,2)+'\n';
 for(const [f,t] of Object.entries(files)){const full=path.join(dest,f);await fs.mkdir(path.dirname(full),{recursive:true});await fs.writeFile(full,t);}

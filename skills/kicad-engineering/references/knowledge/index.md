@@ -7,6 +7,7 @@ for reuse in related designs. It is not a library of approved circuits.
 | Record | Applicable tasks | Evidence status |
 | --- | --- | --- |
 | [EFR32FG25 915 MHz FSK](efr32fg25-fsk-radio.md) | Sub-GHz radio, direct supply, decoupling, RF matching, LDO/ferrite budgets, oscillator selection, QFN mask web, SPI flash, connector placement | Manufacturer references, design calculations, verified placement and a verified side-aware RF launch checkpoint. |
+| [Passive ADC input filter](passive-adc-input-filter.md) | Divider loading, signal filtering, plane returns and branch replay | Circuit calculation and standalone KiCad project verification. |
 
 ## Reuse and contribution protocol
 
@@ -25,8 +26,8 @@ for reuse in related designs. It is not a library of approved circuits.
   applicability limits and unresolved questions. Update the relevant
   record and index even if the design is blocked.
 - Preserve immutable links to underlying project review, intent and
-  artifacts. Keep full approval records and design-specific sources with
-  their projects. Do not copy vendor documents without permission.
+  artifacts. Keep final design sources with their projects and store demo
+  approval working records under ignored build outputs. Do not copy vendor documents without permission.
 - Explicitly supersede stale or incorrect knowledge. New designs must
   satisfy their own [execution checklist](../../../kicad-scene/references/checklist.md)
   and human milestones. Knowledge reuse cannot bypass approval.

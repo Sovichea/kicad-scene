@@ -2,10 +2,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {brotliDecompressSync} from 'node:zlib';
-import {openCompressedCatalog,createHttpSource} from '../packages/authoring/compressed-catalog.mjs';
-import {openCatalogSource} from '../packages/authoring/catalog-node.mjs';
-import {Board,boardToScene} from '../packages/authoring/pcb.mjs';
-import {renderScene} from '../packages/renderer/dist/index.js';
+import {openCompressedCatalog,createHttpSource} from '../../packages/authoring/compressed-catalog.mjs';
+import {openCatalogSource} from '../../packages/authoring/catalog-node.mjs';
+import {Board,boardToScene} from '../../packages/authoring/pcb.mjs';
+import {renderScene} from '../../packages/renderer/dist/index.js';
 import {loadFabrication,applyFabrication,projectRules} from './fabrication.mjs';
 
 export const CATALOG='https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/';

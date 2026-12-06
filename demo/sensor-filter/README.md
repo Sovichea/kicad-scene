@@ -33,9 +33,8 @@ This is not a qualified ADC front end.
 
 ## Checked-in export
 
-The inherited [export/](export/) predates this redesign. See
-[design review](DESIGN-REVIEW.md). Validate in a new output directory first.
-Publish only after all checks and actual render review:
+The [export/](export/) contains the published artifacts. To regenerate the
+verified package in a fresh output directory:
 
 ```sh
 python tools/build_demo.py sensor-filter --output outputs/sensor-filter --publish

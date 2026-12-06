@@ -1,7 +1,7 @@
-import {Board,boardToScene} from '../../packages/authoring/pcb.mjs';
-import {loadFabrication,applyFabrication,projectRules} from '../fabrication.mjs';
-import {Sheet,uuidFactory} from '../../packages/authoring/schematic.mjs';
-import {renderLibraryObject,renderScene} from '../../packages/renderer/dist/index.js';
+import {Board,boardToScene} from '../../../../packages/authoring/pcb.mjs';
+import {loadFabrication,applyFabrication,projectRules} from '../../../common/fabrication.mjs';
+import {Sheet,uuidFactory} from '../../../../packages/authoring/schematic.mjs';
+import {renderLibraryObject,renderScene} from '../../../../packages/renderer/dist/index.js';
 
 export const outline=[0,0,21.4,53];
 export const headerSpacing=17.78;

@@ -23,7 +23,7 @@ are separate datums 0.70 mm apart. In the pinned KiCad 10.0.8 footprint,
 these are local Y = 2.65 and 3.35 mm with 0° front-side orientation.
 Use the PCB datum to derive the origin from Edge.Cuts and evaluate cable
 access from the mating face. The
-[compact radio anchor proposal](../../../../demo/compact-radio/M3-ANCHORS.md)
+[compact radio anchor proposal](https://github.com/Sovichea/kicad-scene/blob/db99572e59669565decf70e675b55fec60de546d/demo/compact-radio/M3-ANCHORS.md)
 records the checked nominal geometry.
 [Molex SD-47346-001, sheet 1](https://www.molex.com/content/dam/molex/molex-dot-com/products/automated/en-us/salesdrawingpdf/473/47346/473460001_sd.pdf?inline=#page=1)
 
@@ -92,7 +92,7 @@ pitch and 0.22 mm pad width, the revised nominal web is 0.110 mm against
 the selected JLCPCB profile's 0.100 mm minimum. Native and standalone
 placement checks found no mask findings on the revised candidate. Copper,
 paste and exposed-pad geometry were preserved.
-[M3 placement evidence](../../../../demo/compact-radio/M3-PLACEMENT.md)
+[M3 placement evidence](https://github.com/Sovichea/kicad-scene/blob/db99572e59669565decf70e675b55fec60de546d/demo/compact-radio/M3-PLACEMENT.md)
 
 Compact radio M4 found that the original checkpoint placement audit
 projected courtyards onto a single plane. It rejected four front-to-back
@@ -102,7 +102,7 @@ copper clearance violation are separate checks. With side-aware courtyard
 checks, the same approved board and TX launch passed the checkpoint and
 native DRC. The regression test also detects a short between a back-side
 pad and a plated through-hole land.
-[M4 routing evidence](../../../../demo/compact-radio/M4-ROUTING.md)
+[M4 routing evidence](https://github.com/Sovichea/kicad-scene/blob/db99572e59669565decf70e675b55fec60de546d/demo/compact-radio/M4-ROUTING.md)
 
 BLM03AG700SN1D and BLM03PG330SN1D require 0201, not 0402. Recorded
 maximum DCRs 0.4 and 0.09 ohm, current ratings 200 and 750 mA. Verify
@@ -253,3 +253,10 @@ aging; 100 uW drive. Epson 2025-06-11 confirms 50 kohm max ESR through
 85 C, 60 kohm through 105 C, 0.5 uW max drive. Manufacturer dimensions
 still need visual supplier land-pattern comparison; no fresh RF
 simulation, hardware or thermal qualification. M1 remains BLOCKED.
+
+The source design reproduces the seven-sheet schematic and the 21.4 by 53 mm
+layout with 56 footprints, 401 track segments, 88 vias and two plane outlines.
+The pinned libraries and authoring scripts generate the native project.
+The source-native build passed standalone ERC, parity and DRC, and KiCad
+reported zero ERC violations, DRC violations, unconnected items and
+schematic parity issues. [Historical schematic checks](https://github.com/Sovichea/kicad-scene/blob/db99572e59669565decf70e675b55fec60de546d/demo/compact-radio/review-m2/REVIEW.md)

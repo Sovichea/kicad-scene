@@ -1,12 +1,12 @@
 {
   "schematic": {
-    "clock.kicad_sch": "42224a3f969710c0fe45919dcf88db194b0b2363d4d691ee4253fecb4c482755",
-    "flash.kicad_sch": "6d1f1e6d035e3b189cd1d33474f642a47aca841994f1fb74215bf648b3564459",
-    "io.kicad_sch": "3403d7980b750cb67d265ca1cb61849d7466fa68ba5a01c6aea3aa4c22c1609f",
-    "radio.kicad_sch": "5cb5e4468cc3e20df2e25b04ac4e04806c4a0506cf1ef6803e37d2febdf9438b",
-    "rf.kicad_sch": "afb1c6d7a94b4cc6efb60fd699ef7aa70935362c85490cb8d74bbd3e4b1ecf75",
-    "supply.kicad_sch": "6e9e693ecf92b6c729411745c254db8d31518ace7a3d8fc968a8b6adac910108",
-    "usb.kicad_sch": "620470eb834c7fcadc16efb41bb32dbf4e323e46978e5ca7751ec45a5d649497"
+    "clock.kicad_sch": "2bdd3db42aa826ca4d9094f503efb391d67eb5882232f9d04b6a065cfd5e9ed3",
+    "flash.kicad_sch": "a8a88d05191c8f741ab21b06442cdfd3326a41375e63f24655d0be38ffbe02aa",
+    "io.kicad_sch": "ced30b9d9eec374ebe83887f23c320d98d56737eee591d4fb1f1e961a380bbab",
+    "radio.kicad_sch": "2cff123afb1529ccce95c8502126bf6f69c4efc6b58cc294f5b93b8fb2aa92b2",
+    "rf.kicad_sch": "27de2de24f2f2af595bfcd397e2fc6e70212433eba71e2922a9cbb2636d68c30",
+    "supply.kicad_sch": "53138f65c0c6e8fce197643980e7f606aa280a4c304001b50da506c160bc56f1",
+    "usb.kicad_sch": "1cca88f1fd6f2632a0be69e3a03f1b08c9b6c95337b2591331b3cb50b1cabbf0"
   },
   "project_settings": "2bcf5201c651ecf69f335fe998f9531b5ecc8f304d536a26d85328d7c39a0bc9",
   "board": {

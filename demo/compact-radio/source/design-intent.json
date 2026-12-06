@@ -1,8 +1,6 @@
 {
-  "schema": "compact-radio-m1-intent-candidate/1",
-  "state": "BLOCKED_NOT_READY",
-  "baseline_compose_git_blob": "63dfd7fbf05ac240dcbcc45c251783723c703033",
-  "scope_proposal": {
+  "schema": "compact-radio-design-intent/1",
+  "scope": {
     "modulation": "915 MHz FSK only",
     "usb_input_v": [
       4.75,
@@ -881,117 +879,6 @@
       "mpn": null,
       "role": "Optional oscillator tuning position; do not populate for 9pF crystal.",
       "symbol": "Device:C"
-    }
-  ],
-  "pending": [
-    "Measure or obtain exact vendor DC bias/temperature capacitance curves and bound effective capacitance including DECOUPLE 0.75–2.75 uF, DVDD minimum 2.7 uF and LDO input/output minimum 1 uF; replacement nominal values alone insufficient.",
-    "Validate steady-state and dynamic PAVDD >= RFVDD, and IOVDD2 >= IOVDD0 without USB; derive rail load and impedance bounds or propose deliberate RFVDD supply separation.",
-    "Complete vendor drawing comparison and assembly decisions for corrected MCU, crystals and balun; no pin-number-only acceptance.",
-    "Confirm every RF MPN lifecycle, Q/SRF/tolerance and reference applicability. Later conducted RF/clock/thermal qualification is a separate gate.",
-    "DNP serialization and output BOM treatment required for M2/delivery; preserve candidate pins.",
-    "Human mechanical acceptance deferred to M3; no prior milestone approval."
-  ],
-  "supersedes_candidate": "2ce260a5f955f9706401a410b345e04ec15a0cfa",
-  "lifecycle_corrections": [
-    {
-      "ref": "C1",
-      "old": "GRM188R71C105KE15D",
-      "new": "C2012X7R1H105K125AB"
-    },
-    {
-      "ref": "C6",
-      "old": "GRM188R71H104KA93D",
-      "new": "GRM188R72A104KA35D"
-    },
-    {
-      "ref": "C7",
-      "old": "GRM188R71C105KE15D",
-      "new": "C2012X7R1H105K125AB"
-    },
-    {
-      "ref": "C8",
-      "old": "GRM188R71H104KA93D",
-      "new": "GRM188R72A104KA35D"
-    },
-    {
-      "ref": "C9",
-      "old": "GRM188R71C105KE15D",
-      "new": "C2012X7R1H105K125AB"
-    },
-    {
-      "ref": "C10",
-      "old": "GRM188R71H104KA93D",
-      "new": "GRM188R72A104KA35D"
-    },
-    {
-      "ref": "C11",
-      "old": "GRM188R71C105KE15D",
-      "new": "C2012X7R1H105K125AB"
-    },
-    {
-      "ref": "C12",
-      "old": "GRM188R71H104KA93D",
-      "new": "GRM188R72A104KA35D"
-    },
-    {
-      "ref": "C13",
-      "old": "GRM21BR71A106KE51K",
-      "new": "GRM21BR71A106KA73K"
-    },
-    {
-      "ref": "C15",
-      "old": "GRM188R71C105KE15D",
-      "new": "C2012X7R1H105K125AB"
-    },
-    {
-      "ref": "C16",
-      "old": "GRM188R71H104KA93D",
-      "new": "GRM188R72A104KA35D"
-    },
-    {
-      "ref": "C17",
-      "old": "GRM188R71C105KE15D",
-      "new": "C2012X7R1H105K125AB"
-    },
-    {
-      "ref": "C18",
-      "old": "GRM188R71H104KA93D",
-      "new": "GRM188R72A104KA35D"
-    },
-    {
-      "ref": "C19",
-      "old": "GRM188R71H104KA93D",
-      "new": "GRM188R72A104KA35D"
-    },
-    {
-      "ref": "C20",
-      "old": "GRM21BR71A106KE51K",
-      "new": "GRM21BR71A106KA73K"
-    },
-    {
-      "ref": "C21",
-      "old": "GRM188R71C105KE15D",
-      "new": "C2012X7R1H105K125AB"
-    },
-    {
-      "ref": "C22",
-      "old": "GRM188R71C105KE15D",
-      "new": "C2012X7R1H105K125AB"
-    },
-    {
-      "ref": "C23",
-      "old": "GRM188R71C105KE15D",
-      "new": "C2012X7R1H105K125AB"
-    },
-    {
-      "ref": "C24",
-      "old": "GRM188R71C105KE15D",
-      "new": "C2012X7R1H105K125AB"
-    },
-    {
-      "ref": "C25",
-      "old": "GRM188R71H104KA93D",
-      "new": "GRM188R72A104KA35D"
     }
   ]
 }

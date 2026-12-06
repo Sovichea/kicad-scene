@@ -1,6 +1,5 @@
 {
   "schema": "compact-radio-redesign-routing-policy/1",
-  "status": "reviewed-routing-constraints",
   "min_track_width_mm": 0.15,
   "default": {
     "width_mm": 0.15,
@@ -155,12 +154,8 @@
     "Net-(U1E-PC03{slash}SPI_CS#)"
   ],
   "notes": [
-    "0.27 mm antenna feed is preliminary stackup-derived estimate; local necks must be >=0.15 mm and reviewed.",
-    "Use 0.18 mm RFVDD/PAVDD, 0.25 mm +5V and local supply/ground branches >=0.15 mm, preserving plane reference.",
-    "Placement gate before routing; review RF paired geometry, reference coverage, oscillator routing, and actual power loop lengths.",
-    "All 32 temporary escape and return via sites have verified 0.50 mm diameter and 0.20 mm drill. Preserve or revalidate these spaces when choosing actual M4 route checkpoints.",
-    "SPI SCLK via site is an escape option, not an instruction to change the critical path to B.Cu. The final clock route may remain on F.Cu."
+    "The 0.27 mm antenna feed width is a preliminary estimate for the selected stackup. Keep local necks at least 0.15 mm wide.",
+    "Use 0.18 mm RFVDD/PAVDD, 0.25 mm +5V and local supply/ground branches at least 0.15 mm wide while preserving plane reference."
   ],
-  "fanout_reservations": "fanout-plan.json",
   "min_via_center_distance_mm": 0.65
 }

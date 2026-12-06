@@ -3,9 +3,9 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {synthesize} from './synthesize.mjs';
 import {composeUno} from './compose.mjs';
-import * as api from '../../packages/authoring/schematic.mjs';
-import {verifyNative} from '../../packages/authoring/verify.mjs';
-import {renderLibraryObject} from '../../packages/renderer/dist/index.js';
+import * as api from '../../../packages/authoring/schematic.mjs';
+import {verifyNative} from '../../../packages/authoring/verify.mjs';
+import {renderLibraryObject} from '../../../packages/renderer/dist/index.js';
 
 const read=n=>JSON.parse(fs.readFileSync(new URL(n,import.meta.url),'utf8'));
 const sameText=(a,b)=>a.replace(/\r\n/g,'\n')===b.replace(/\r\n/g,'\n');
@@ -35,7 +35,7 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  const out=verifiedSchematic();
  const args=process.argv.slice(2);
  if(args.length){
-  if(args.length!==2||args[0]!=='--output')throw Error('usage: node verify.mjs [--output <directory>]');
+  if(args.length!==2||args[0]!=='--output')throw Error('usage: node generate-schematic.mjs [--output <directory>]');
   for(const [name,data] of Object.entries(out.files)){
    const file=path.join(args[1],name);
    fs.mkdirSync(path.dirname(file),{recursive:true});

@@ -1,15 +1,26 @@
 # Demo projects
 
-Each demo keeps its generators and design inputs alongside its README.
-Generate native projects under `outputs/` and open them from the build directory.
-The checked-in exports carry review and manufacturing artifacts.
+Each demo has a README and a `source/` directory for its generators, library
+inputs and authored geometry. When present,
+`export/` contains published artifacts and `preview/` contains historical
+renders. Shared demo code lives in `common/`. Reusable engineering findings
+live in the [engineering knowledge collection](../skills/kicad-engineering/references/knowledge/index.md).
+
+Generate native projects under `outputs/` with the shared builder.
 
 | Demo | Native project workflow |
 | --- | --- |
 | [Buck converter](buck-converter/) | `python tools/build_demo.py buck-converter --output outputs/buck` |
 | [Sensor filter](sensor-filter/) | `python tools/build_demo.py sensor-filter --output outputs/sensor` |
-| [Uno-compatible](uno-compatible/) | [Generate the historical PCB placement](uno-compatible/README.md#generate-the-native-placement-preview), or run `node demo/uno-compatible/verify.mjs --output outputs/uno-schematic` for the schematic project |
-| [Compact radio](compact-radio/) | `python demo/compact-radio/build-project.py outputs/radio` |
+| [Uno-compatible](uno-compatible/) | `python tools/build_demo.py uno-compatible --placement-only --output outputs/uno-placement` |
+| [Compact radio](compact-radio/) | `python tools/build_demo.py compact-radio --output outputs/radio` |
+
+Project generators use the `generate-project` name. Where a stage can run
+independently, its script uses the artifact name, such as
+`generate-schematic` or `generate-pcb`. Build symbol and footprint catalogs
+from the library inputs with `kicad-scene library build`. The compact radio
+production build compiles both of its catalogs automatically. Its
+`source/legacy/` scripts support historical ERC regression checks.
 
 ## Export an existing board model
 
@@ -29,4 +40,4 @@ kicad-scene parity outputs/buck-native/buck.kicad_pro --strict
 ```
 
 Compact radio uses its own source builder to reproduce the locked placement,
-hierarchy, and explicit copper recorded in `layout-source/`.
+hierarchy, and explicit copper recorded in `source/layout-source/`.

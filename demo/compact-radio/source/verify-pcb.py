@@ -1,4 +1,4 @@
-"""Check the recovered source output against the reviewed design fingerprints.
+"""Check the recovered source output against the design fingerprints.
 
 UUIDs, node ordering and derived zone fill are not design geometry. Retain
 ordered points, stack layers and repeated same-tag nodes. This is not a DRC.
@@ -37,8 +37,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
     args = parser.parse_args()
-    expected = json.loads((Path(__file__).parent / 'layout-source' / 'reviewed-fingerprints.json').read_text())
+    expected = json.loads((Path(__file__).parent / 'layout-source' / 'design-fingerprints.json').read_text())
     observed = fingerprints(args.output)
     if observed != expected:
-        raise SystemExit('Reviewed design fingerprint mismatch: ' + json.dumps(observed, indent=2))
-    print('Reviewed schematic, project settings and unfilled PCB geometry: exact canonical match.')
+        raise SystemExit('Design fingerprint mismatch: ' + json.dumps(observed, indent=2))
+    print('Schematic, project settings and unfilled PCB geometry: exact canonical match.')

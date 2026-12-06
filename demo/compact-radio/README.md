@@ -1,18 +1,18 @@
-# Compact 915 MHz breadboard radio candidate
+# Compact 915 MHz breadboard radio
 
-A compact 915 MHz radio candidate inspired by the public BRD4270B reference. This revision uses a single electrical intent, actual catalog definitions, local compiled symbols for missing components, the Sheet and Board authoring APIs, the shared SVG renderer, bounded production routing and independent geometry audit. A native project can be exported after routing and filling.
+A compact 915 MHz FSK radio inspired by the public BRD4270B reference. The source contains the electrical intent, pinned component definitions, placement, and copper geometry needed to regenerate the native project.
 
-## Reviewed source-only design
+## Design source
 
-The final reviewed 21.4 × 53 mm candidate has 56 footprints, 401 track
+The 21.4 × 53 mm board has 56 footprints, 401 track
 segments, 88 through vias and two inner-plane outlines. The schematic is
-composed explicitly by `generate-schematic.mjs` using the authoring API.
-`layout-source/placement.json` records actual positions, angles, sides,
+composed explicitly by `source/generate-schematic.mjs` using the authoring API.
+`source/layout-source/placement.json` records actual positions, angles, sides,
 fields, hierarchical paths and pad-net assignments. Reusable local footprint
-geometry in `layout-source/footprints/` preserves the reviewed land patterns,
+geometry in `source/layout-source/footprints/` preserves the land patterns,
 including the underside header variant and mask/silkscreen changes.
-`layout-source/copper.json` records explicit reviewed track, via and zone
-geometry; `author-layout.py` materializes it without a prior native PCB or
+`source/layout-source/copper.json` records explicit track, via and zone
+geometry; `source/generate-pcb.py` materializes it without a prior native PCB or
 archive. It does not run an autorouter or claim to reproduce its decisions.
 
 The local library contains custom input symbols/footprints and a minimal
@@ -20,7 +20,7 @@ recovered subset of the KiCad 10.0.8 library definitions needed by the
 schematic. The stock flash definition is recovered by reversing the known
 presentation-only modification of the cached symbol. All seven schematic
 S-expressions regenerate identically. The source-only PCB has an exact
-canonical match to reviewed geometry, except derived fills and board object
+canonical match to the authored geometry, except derived fills and board object
 UUIDs. No native project snapshots are needed as build inputs.
 
 ## Design constraints
@@ -38,18 +38,18 @@ UUIDs. No native project snapshots are needed as build inputs.
 - https://www.johansontechnology.com/docs/2141/0900BL15C050_1zo6B2j.pdf (0805 balun, terminal and mounting geometry)
 - https://www.silabs.com/documents/public/application-notes/an928.2-efr32-series2-layout-design-guide.pdf (RF layout guidance)
 
-The compact radio uses manufacturer reference circuits as its electrical design basis. The local Compact library supplies the exact MCU and balun definitions. MCU pad 57 represents the manufacturer's exposed VSS pad 0. The balun land pattern follows the manufacturer drawing. See the [M2 review](review-m2/REVIEW.md) for the native schematic verification results.
+The compact radio uses manufacturer reference circuits as its electrical design basis. The local Compact library supplies the exact MCU and balun definitions. MCU pad 57 represents the manufacturer's exposed VSS pad 0. The balun land pattern follows the manufacturer drawing. See the [EFR32FG25 engineering record](../../skills/kicad-engineering/references/knowledge/efr32fg25-fsk-radio.md) for the design rationale and verification evidence.
 
 ## Manufacturing configuration
 
-All PCB candidates select JLCPCB `fr4-4l-o1-i0.5-standard-color-routed` and physical stackup
+The PCB uses JLCPCB `fr4-4l-o1-i0.5-standard-color-routed` and physical stackup
 `JLC04161H-1080A`: four layers, nominal 1.6 mm FR4, 1 oz outer copper and
 0.5 oz inner copper. The normalized physical sum is 1.54716 mm, including
 the catalog copper and mask conventions. The built-in subset derives
 from public JLCPCB data; `--dataset` accepts the full local normalized
 archive. A profile is not a confirmed order or assembly quote.
 
-The reviewed placement has locked mechanical anchors. Final routing uses 0.15 mm minimum width, 0.50 mm vias with 0.20 mm drills, and distinct supply and RF widths. The 0.27 mm antenna feed estimate does not qualify matching networks, launches, solder mask or controlled impedance.
+The placement has locked mechanical anchors. Final routing uses 0.15 mm minimum width, 0.50 mm vias with 0.20 mm drills, and distinct supply and RF widths. The 0.27 mm antenna feed estimate does not qualify matching networks, launches, solder mask or controlled impedance.
 
 ## Author and verify the design
 
@@ -57,12 +57,12 @@ From the repository root, install the Python dependencies with
 `pip install -e ".[dev]"` and use Node 22 or newer. Build into a new directory.
 
 ```sh
-python demo/compact-radio/build-project.py outputs/radio
+python tools/build_demo.py compact-radio --output outputs/radio
 ```
 
 Open `outputs/radio/export/project/radio.kicad_pro`. The build compiles the
 pinned and local libraries, generates all seven schematic sheets, reproduces
-and checks the reviewed PCB geometry and project rules, fills the planes,
+and checks the PCB geometry and project rules, fills the planes,
 and runs strict standalone ERC, parity, and DRC.
 
 To check the generated files independently with KiCad 10:
