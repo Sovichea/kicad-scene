@@ -1,15 +1,16 @@
 """Rebuild the compact radio as a self-contained KiCad project."""
 import argparse
+import json
 from pathlib import Path
 import subprocess
 import sys
 
 DEMO = Path(__file__).resolve().parent
-FABRICATION = (
-    "--manufacturer", "jlcpcb",
-    "--profile", "fr4-4l-o1-i0.5-standard-color-routed",
-    "--stackup", "JLC04161H-1080A",
-)
+FABRICATION = {
+    "manufacturer": "jlcpcb",
+    "profile": "fr4-4l-o1-i0.5-standard-color-routed",
+    "stackup_id": "JLC04161H-1080A",
+}
 
 
 def run(*command):
@@ -19,6 +20,7 @@ def run(*command):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="new build directory")
+    parser.add_argument("--dataset", type=Path)
     args = parser.parse_args()
     output = args.output.resolve()
     if output.exists():
@@ -41,8 +43,18 @@ def main():
     pcb = project / "radio.kicad_pcb"
     run(*cli, "erc", native, "--strict")
     run(*cli, "parity", native, "--strict")
-    run(*cli, "fill", pcb, "-o", pcb, "--force", *FABRICATION)
-    run(*cli, "drc", native, *FABRICATION, "--require-current-zones", "--strict")
+    flags = ["--manufacturer", FABRICATION["manufacturer"], "--profile",
+             FABRICATION["profile"], "--stackup", FABRICATION["stackup_id"]]
+    if args.dataset:
+        flags += ["--dataset", args.dataset]
+    verification = output / "export" / "verification"
+    verification.mkdir()
+    (verification / "fabrication.json").write_text(
+        json.dumps(FABRICATION, indent=2) + "\n", encoding="utf-8")
+    run(*cli, "fill", pcb, "-o", pcb, "--force", *flags,
+        "--report", verification / "native-fill.json")
+    run(*cli, "drc", native, *flags, "--require-current-zones", "--strict",
+        "--format", "json", "-o", verification / "native-drc.json")
     print(f"KiCad project: {native}")
 
 

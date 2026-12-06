@@ -50,10 +50,6 @@ def main():
     stem = DEMOS[args.demo]
     demo = ROOT / "demo" / args.demo
     source = demo / "source"
-    if args.demo == "compact-radio":
-        if args.manufacturing or args.publish:
-            parser.error("compact-radio currently supports native project generation")
-        return subprocess.call([sys.executable, str(source / "generate-project.py"), str(out)], cwd=ROOT)
     env = dict(os.environ, PYTHON=sys.executable)
     env.pop("JLCPCB_DATASET", None)
     if args.dataset:
@@ -86,7 +82,9 @@ def main():
     manufacturing_status = "not generated"
     render_status = "not generated"
     export = out / "export"
-    try:
+    verification = export / "verification"
+
+    def build_scene_project():
         generate = ["node", str(source / "generate-project.mjs"), args.catalog]
         generate.append(str(out))
         run("compose schematic and PCB", generate)
@@ -113,7 +111,7 @@ def main():
                 raise RuntimeError("placement project export failed")
             cli("serialized native parity", "parity", project, "--strict")
             print(f"Unrouted placement project: {project}")
-            return 0
+            return None
         routed = out / "routed.json"
         if args.demo == "sensor-filter":
             prefill = out / "reviewed-prefill.json"
@@ -158,7 +156,6 @@ def main():
             run("render exact routed board", [*generate, "render"])
         native = export / "project"
         native.mkdir(parents=True)
-        verification = export / "verification"
         verification.mkdir()
         pcb = native / (stem + ".kicad_pcb")
         export_options = []
@@ -193,6 +190,19 @@ def main():
         if args.demo == "sensor-filter":
             shutil.copytree(out / "checkpoints", verification / "checkpoints")
             shutil.copyfile(out / "route-plan.json", verification / "route-plan.json")
+        return project
+
+    try:
+        if args.demo == "compact-radio":
+            radio_command = [sys.executable, str(source / "generate-project.py"), str(out)]
+            if args.dataset:
+                radio_command.extend(["--dataset", args.dataset])
+            run("generate compact radio project", radio_command)
+            project = export / "project" / f"{stem}.kicad_pro"
+        else:
+            project = build_scene_project()
+            if project is None:
+                return 0
         status = "standalone-candidate-accepted"
         if args.manufacturing or args.publish:
             options = ["--kicad-cli", args.kicad_cli] if args.kicad_cli else []
