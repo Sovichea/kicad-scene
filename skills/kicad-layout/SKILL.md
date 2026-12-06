@@ -20,6 +20,18 @@ For routed work, resolve constraints first, keep the bundle fingerprint with the
 
 For PCB design use agent-reviewed `kicad-scene route --checkpoint` transactions: one explicit branch, two-terminal rebuild or atomic group. Inspect the report and new-copper/ratsnest SVG, evaluate future escape and via access, revise from the same parent or promote a reviewed candidate, and only then choose the next connection. Do not automate this review loop away or default to whole-board autorouting. Bounded routing is available through `kicad-scene route` and the `kicad_scene.routing` Python API. Put engineering policy in explicit routing intent, use `--fill` for final plane geometry, and require authoritative DRC acceptance; `--no-verify` and `--allow-partial` are diagnostic only. The router is not a general autorouter. See [docs/ROUTING.md](../../docs/ROUTING.md).
 
+## Silkscreen and connector legends
+
+Align each pin legend with its actual terminal and use an unambiguous net,
+function or polarity label. Keep pin legends in one visually coherent row
+(or follow the connector geometry), outside the installed body and readable
+from the intended service direction. Put port-level voltage/current ratings
+and descriptions in separate free board space; do not interleave them with
+individual pin legends or let adjacent text imply the wrong terminal.
+Inspect the actual silkscreen at board and connector scale, including
+footprint outlines, reference designators and installed-body visibility.
+DRC clearance alone does not establish readable or unambiguous labeling.
+
 ## Evidence discipline
 
 Treat these reference topics as qualitative engineering practice, not a substitute for an exact component datasheet, interface revision, fabricator process, operating conditions or applicable standard. Record numerical limits with scope, source, units, tolerance and acceptance method. Do not invent limits, claim nonexistent solver/pattern results, or waive rules to clear DRC. Report unresolved requirements as pending. A clean ERC/DRC is not proof of function, SI/PI, EMC, thermal or safety compliance.

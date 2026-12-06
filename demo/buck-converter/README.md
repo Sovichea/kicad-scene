@@ -18,7 +18,7 @@ Mechanical positions are explicitly authored and locked reference-design
 proposals, not user-approved enclosure fits. Routing, fill, native export
 and strict verification must pass on the exact generated candidate.
 
-The authored layout follows the device reference topology, rotated to preserve the connector positions. VIN, SW, VOUT and local PGND use deliberate copper polygons. C1 uses two short local ground connections; C2 retains the direct PGND loop. L1 and the input/output legends remain visible outside the component bodies. The shared build workflow fills the zones and checks actual copper, connectivity and the selected fabrication rules. Electrical qualification (including thermal and AC PDN performance) is still pending.
+The authored layout follows the device reference topology, rotated to preserve the connector positions. VIN, SW, VOUT and local PGND use deliberate copper polygons. C1 uses two short local ground connections; C2 retains the direct PGND loop. L1 and the terminal-aligned VIN+, VOUT+ and GND legends remain visible outside the component bodies; input and output ratings occupy separate free board areas. The shared build workflow fills the zones and checks actual copper, connectivity and the selected fabrication rules. Electrical qualification (including thermal and AC PDN performance) is still pending.
 
 ```sh
 python tools/build_demo.py buck-converter --output outputs/buck

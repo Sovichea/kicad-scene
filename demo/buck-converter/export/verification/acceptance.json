@@ -133,6 +133,6 @@
   "renders": "complete",
   "electrical_qualification": "not established",
   "manufacturing_release": false,
-  "pcb_sha256": "a67b027e5e4ddafc4645a26355b0b49ab686c6f8c379884bd6dc70b7c3a99b83",
-  "render_manifest_sha256": "4b37ce0dc66fa6c63bdd42fd39e5b8cee73b1bb8157beefa59f7a09a22907942"
+  "pcb_sha256": "a9075b35127f43bf53d4bd1a0c7dff059a353f009d7863ef62994a3e5dbf8843",
+  "render_manifest_sha256": "c4917cbba46eab7d759b95f17bf99d1d2c2f269f2a9561c7dbaa9b7448381bb8"
 }

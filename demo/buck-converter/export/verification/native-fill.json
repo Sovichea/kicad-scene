@@ -1,13 +1,13 @@
 {
  "schema": "kicad-scene-fill-result/1",
- "source": "/mnt/data/buck-final-checked/export/project/buck.kicad_pcb",
- "output": "/mnt/data/buck-final-checked/export/project/buck.kicad_pcb",
+ "source": "/mnt/data/buck-connector-review/export/project/buck.kicad_pcb",
+ "output": "/mnt/data/buck-connector-review/export/project/buck.kicad_pcb",
  "serialization": {
   "schema": "kicad-scene-zone-fill-serialization/1",
   "format": "kicad_pcb",
-  "source": "/mnt/data/buck-final-checked/export/project/buck.kicad_pcb",
-  "output": "/mnt/data/buck-final-checked/export/project/buck.kicad_pcb",
-  "evidence": "/mnt/data/buck-final-checked/export/project/buck.kicad-scene-fill.json",
+  "source": "/mnt/data/buck-connector-review/export/project/buck.kicad_pcb",
+  "output": "/mnt/data/buck-connector-review/export/project/buck.kicad_pcb",
+  "evidence": "/mnt/data/buck-connector-review/export/project/buck.kicad-scene-fill.json",
   "zones": 7,
   "polygons": 7,
   "unsupported": []
@@ -663,8 +663,8 @@
  "verification": {
   "schema": "kicad-scene-drc/1",
   "status": "clean",
-  "source": "/mnt/data/buck-final-checked/export/project/buck.kicad_pcb",
-  "project": "/mnt/data/buck-final-checked/export/project/buck.kicad_pro",
+  "source": "/mnt/data/buck-connector-review/export/project/buck.kicad_pcb",
+  "project": "/mnt/data/buck-connector-review/export/project/buck.kicad_pro",
   "manufacturer": "jlcpcb",
   "profile": "fr4-4l-o1-i0.5-standard-color-routed",
   "stackup": "JLC04161H-1080A",
@@ -934,7 +934,7 @@
   "zone_freshness": {
    "status": "fresh",
    "fingerprint": "0e1c5eadcdf1108218fa8ecec64ef219ef397f40afdae752d1b0feddb9b068fe",
-   "evidence": "/mnt/data/buck-final-checked/export/project/buck.kicad-scene-fill.json",
+   "evidence": "/mnt/data/buck-connector-review/export/project/buck.kicad-scene-fill.json",
    "evidence_fingerprint": "0e1c5eadcdf1108218fa8ecec64ef219ef397f40afdae752d1b0feddb9b068fe",
    "evidence_algorithm": "thermal-priority-width/3"
   },

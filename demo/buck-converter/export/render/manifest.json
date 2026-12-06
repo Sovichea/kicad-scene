@@ -1,7 +1,7 @@
 {
   "status": "complete",
   "kicad_version": "10.0.8",
-  "pcb_sha256": "a67b027e5e4ddafc4645a26355b0b49ab686c6f8c379884bd6dc70b7c3a99b83",
+  "pcb_sha256": "a9075b35127f43bf53d4bd1a0c7dff059a353f009d7863ef62994a3e5dbf8843",
   "project_sources": {
     "buck-Capacitor_SMD.pretty/C_0603_1608Metric.kicad_mod": "25f3d729420513dab94a4103aecf807fe654e709fe91607b52aaf40946a3487f",
     "buck-Capacitor_SMD.pretty/C_1210_3225Metric.kicad_mod": "3a1b5c399a71afc6968bd73851e30246de5086a070e3428c91fc3530ca6e1adf",
@@ -13,7 +13,7 @@
     "buck-Resistor_SMD.pretty/R_0603_1608Metric.kicad_mod": "8cfc1b9a8069075db2f8d99a58baccc029d2e72f64ee8539a89c9f7db69cd84f",
     "buck-TerminalBlock_Phoenix.pretty/TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal.kicad_mod": "5429e48d5a525afd33fe155cdfe5df346432cc48a63da34303ba5d1c6d33b717",
     "buck-power.kicad_sym": "2b13df0f2e35942050122d439364967138202ff89c8af248d52f7b3e4928c905",
-    "buck.kicad_pcb": "a67b027e5e4ddafc4645a26355b0b49ab686c6f8c379884bd6dc70b7c3a99b83",
+    "buck.kicad_pcb": "a9075b35127f43bf53d4bd1a0c7dff059a353f009d7863ef62994a3e5dbf8843",
     "buck.kicad_pro": "d0e43b3563ed039eabb970ee50bb062005301374bfa1056ef8717deaee592693",
     "buck.kicad_sch": "7b6f9150f7ff329decd5be2829fb9d28f91110854892432535a5b6a2be322bd5",
     "fp-lib-table": "51713073849eb04e53809f40ac5335d748255f01692423ecd086ebc5897006a3",
@@ -39,7 +39,7 @@
   ],
   "files": {
     "pcb-all-layers.png": {
-      "sha256": "98acbc546b0492f36be9594a73b73db5ff34363c9d43ae1aaac0876d038fa422",
+      "sha256": "990187acf814be46621391fd638bb84dd8b1da1d98fecc71c528f371ea0f9ec7",
       "pixels": [
         2200,
         1320
@@ -74,14 +74,14 @@
       ]
     },
     "pcb-top-3d.png": {
-      "sha256": "1ac8322bad89c5279f722e035b476c7a71efd42e5716be70634d8b9877296cbf",
+      "sha256": "dc468f771bf2d8f4853590664ba5bf744c66991cebeba8500b087d3c700b08f3",
       "pixels": [
         1992,
         1568
       ]
     },
     "pcb-top.png": {
-      "sha256": "6830173a6d9efff32a3f5a8620e35744a0eb52b73a44d61e10b0d175500f9707",
+      "sha256": "07ec40be38f81bf9eee5f58b06ed87aca31743dedb6ca5ef5da1fb7aa384051a",
       "pixels": [
         2200,
         1320

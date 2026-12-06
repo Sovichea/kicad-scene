@@ -1,8 +1,8 @@
 (export
 	(version "E")
 	(design
-		(source "/mnt/data/buck-final-checked/buck.kicad_sch")
-		(date "2026-12-06T05:10:00")
+		(source "/mnt/data/buck-connector-review/buck.kicad_sch")
+		(date "2026-12-06T05:18:53")
 		(tool "Eeschema 10.0.8")
 		(sheet
 			(number "1")
@@ -79,7 +79,7 @@
 			)
 			(property
 				(name "Sheetfile")
-				(value "../buck-final-checked/buck.kicad_sch")
+				(value "../buck-connector-review/buck.kicad_sch")
 			)
 			(property
 				(name "ki_keywords")
@@ -133,7 +133,7 @@
 			)
 			(property
 				(name "Sheetfile")
-				(value "../buck-final-checked/buck.kicad_sch")
+				(value "../buck-connector-review/buck.kicad_sch")
 			)
 			(property
 				(name "ki_keywords")
@@ -187,7 +187,7 @@
 			)
 			(property
 				(name "Sheetfile")
-				(value "../buck-final-checked/buck.kicad_sch")
+				(value "../buck-connector-review/buck.kicad_sch")
 			)
 			(property
 				(name "ki_keywords")
@@ -241,7 +241,7 @@
 			)
 			(property
 				(name "Sheetfile")
-				(value "../buck-final-checked/buck.kicad_sch")
+				(value "../buck-connector-review/buck.kicad_sch")
 			)
 			(property
 				(name "ki_keywords")
@@ -295,7 +295,7 @@
 			)
 			(property
 				(name "Sheetfile")
-				(value "../buck-final-checked/buck.kicad_sch")
+				(value "../buck-connector-review/buck.kicad_sch")
 			)
 			(property
 				(name "ki_keywords")
@@ -349,7 +349,7 @@
 			)
 			(property
 				(name "Sheetfile")
-				(value "../buck-final-checked/buck.kicad_sch")
+				(value "../buck-connector-review/buck.kicad_sch")
 			)
 			(property
 				(name "ki_keywords")
@@ -403,7 +403,7 @@
 			)
 			(property
 				(name "Sheetfile")
-				(value "../buck-final-checked/buck.kicad_sch")
+				(value "../buck-connector-review/buck.kicad_sch")
 			)
 			(property
 				(name "ki_keywords")
@@ -457,7 +457,7 @@
 			)
 			(property
 				(name "Sheetfile")
-				(value "../buck-final-checked/buck.kicad_sch")
+				(value "../buck-connector-review/buck.kicad_sch")
 			)
 			(property
 				(name "ki_keywords")
@@ -511,7 +511,7 @@
 			)
 			(property
 				(name "Sheetfile")
-				(value "../buck-final-checked/buck.kicad_sch")
+				(value "../buck-connector-review/buck.kicad_sch")
 			)
 			(property
 				(name "ki_keywords")
@@ -565,7 +565,7 @@
 			)
 			(property
 				(name "Sheetfile")
-				(value "../buck-final-checked/buck.kicad_sch")
+				(value "../buck-connector-review/buck.kicad_sch")
 			)
 			(property
 				(name "ki_keywords")
@@ -619,7 +619,7 @@
 			)
 			(property
 				(name "Sheetfile")
-				(value "../buck-final-checked/buck.kicad_sch")
+				(value "../buck-connector-review/buck.kicad_sch")
 			)
 			(property
 				(name "ki_keywords")
@@ -673,7 +673,7 @@
 			)
 			(property
 				(name "Sheetfile")
-				(value "../buck-final-checked/buck.kicad_sch")
+				(value "../buck-connector-review/buck.kicad_sch")
 			)
 			(property
 				(name "ki_keywords")
@@ -727,7 +727,7 @@
 			)
 			(property
 				(name "Sheetfile")
-				(value "../buck-final-checked/buck.kicad_sch")
+				(value "../buck-connector-review/buck.kicad_sch")
 			)
 			(property
 				(name "ki_keywords")
@@ -781,7 +781,7 @@
 			)
 			(property
 				(name "Sheetfile")
-				(value "../buck-final-checked/buck.kicad_sch")
+				(value "../buck-connector-review/buck.kicad_sch")
 			)
 			(property
 				(name "ki_keywords")

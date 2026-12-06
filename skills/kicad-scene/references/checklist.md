@@ -284,6 +284,10 @@ approved critical paths after final fill and ordinary routing.
 - [ ] Opened final board, both sides, all copper layers and critical
   close-ups. Check electrical routing geometry, reference continuity,
   assembly readability and unjustified detours/vias.
+- [ ] Connector pin legends align with actual terminals and are individually
+  readable outside installed bodies. Port ratings/descriptions occupy separate
+  free board space; verify polarity, label association and readability at
+  connector scale. No ambiguous juxtaposition with references or other labels.
 - [ ] No unapproved placement/requirement changes or bypassed route checks.
 
 Exit evidence: final board digest, checkpoint records, fill evidence,

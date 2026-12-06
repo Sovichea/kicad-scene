@@ -1,6 +1,6 @@
 {
  "schema": "kicad-scene-native-export/1",
- "output": "/mnt/data/buck-final-checked/export/project/buck.kicad_pcb",
+ "output": "/mnt/data/buck-connector-review/export/project/buck.kicad_pcb",
  "footprints": 14,
  "pads": 44,
  "tracks": 16,
@@ -13,14 +13,14 @@
   "B.Cu"
  ],
  "project_libraries": {
-  "Capacitor_SMD": "/mnt/data/buck-final-checked/export/project/buck-Capacitor_SMD.pretty",
-  "Inductor_SMD": "/mnt/data/buck-final-checked/export/project/buck-Inductor_SMD.pretty",
-  "Package_SO": "/mnt/data/buck-final-checked/export/project/buck-Package_SO.pretty",
-  "Resistor_SMD": "/mnt/data/buck-final-checked/export/project/buck-Resistor_SMD.pretty",
-  "TerminalBlock_Phoenix": "/mnt/data/buck-final-checked/export/project/buck-TerminalBlock_Phoenix.pretty"
+  "Capacitor_SMD": "/mnt/data/buck-connector-review/export/project/buck-Capacitor_SMD.pretty",
+  "Inductor_SMD": "/mnt/data/buck-connector-review/export/project/buck-Inductor_SMD.pretty",
+  "Package_SO": "/mnt/data/buck-connector-review/export/project/buck-Package_SO.pretty",
+  "Resistor_SMD": "/mnt/data/buck-connector-review/export/project/buck-Resistor_SMD.pretty",
+  "TerminalBlock_Phoenix": "/mnt/data/buck-connector-review/export/project/buck-TerminalBlock_Phoenix.pretty"
  },
- "project_library": "/mnt/data/buck-final-checked/export/project/buck-Package_SO.pretty",
- "fp_lib_table": "/mnt/data/buck-final-checked/export/project/fp-lib-table",
+ "project_library": "/mnt/data/buck-connector-review/export/project/buck-Package_SO.pretty",
+ "fp_lib_table": "/mnt/data/buck-connector-review/export/project/fp-lib-table",
  "missing_footprints": [],
  "footprint_inventory": [
   {
@@ -207,14 +207,14 @@
   }
  ],
  "symbol_libraries": {
-  "Connector_Generic": "/mnt/data/buck-final-checked/export/project/buck-Connector_Generic.kicad_sym",
-  "Device": "/mnt/data/buck-final-checked/export/project/buck-Device.kicad_sym",
-  "Regulator_Switching": "/mnt/data/buck-final-checked/export/project/buck-Regulator_Switching.kicad_sym",
-  "power": "/mnt/data/buck-final-checked/export/project/buck-power.kicad_sym"
+  "Connector_Generic": "/mnt/data/buck-connector-review/export/project/buck-Connector_Generic.kicad_sym",
+  "Device": "/mnt/data/buck-connector-review/export/project/buck-Device.kicad_sym",
+  "Regulator_Switching": "/mnt/data/buck-connector-review/export/project/buck-Regulator_Switching.kicad_sym",
+  "power": "/mnt/data/buck-connector-review/export/project/buck-power.kicad_sym"
  },
  "symbol_issues": [],
  "schematic_files": [
-  "/mnt/data/buck-final-checked/export/project/buck.kicad_sch"
+  "/mnt/data/buck-connector-review/export/project/buck.kicad_sch"
  ],
  "custom_rules": null,
  "stackup": "JLC04161H-1080A",
@@ -223,8 +223,8 @@
  "verification": {
   "schema": "kicad-scene-drc/1",
   "status": "clean",
-  "source": "/mnt/data/buck-final-checked/export/project/buck.kicad_pcb",
-  "project": "/mnt/data/buck-final-checked/export/project/buck.kicad_pro",
+  "source": "/mnt/data/buck-connector-review/export/project/buck.kicad_pcb",
+  "project": "/mnt/data/buck-connector-review/export/project/buck.kicad_pro",
   "manufacturer": "jlcpcb",
   "profile": "fr4-4l-o1-i0.5-standard-color-routed",
   "stackup": "JLC04161H-1080A",

@@ -95,8 +95,15 @@ export async function buck(catalog,fabrication=loadFabrication('JLC04161H-1080A'
  board.region("GND","B.Cu",[[0.5,0.5],[49.5,0.5],[49.5,29.5],[0.5,29.5]],[]);
  board.track("GND","F.Cu",0.65,[20.15,13.55],[20,12.65]);
  board.track("GND","F.Cu",0.65,[20.8,13.55],[20.95,12.65]);
- // Board-level connector legends, outside the installed connector bodies.
- board.model.silkscreen=[{"text":"24V IN","at":[7.54,13.6],"size_mm":1,"thickness_mm":0.15},{"text":"3.3V OUT / 2A","at":[39.54,13.6],"size_mm":1,"thickness_mm":0.15},{"text":"+","at":[5,15.1],"size_mm":1,"thickness_mm":0.15},{"text":"GND","at":[10.08,15.1],"size_mm":1,"thickness_mm":0.15},{"text":"+","at":[37,15.1],"size_mm":1,"thickness_mm":0.15},{"text":"GND","at":[42.08,15.1],"size_mm":1,"thickness_mm":0.15}];
+ // Pin legends align with the individual terminals; ratings occupy separate free board areas.
+ board.model.silkscreen=[
+   {"text":"VIN+","at":[5,13.6],"size_mm":1,"thickness_mm":0.15},
+   {"text":"GND","at":[10.08,13.6],"size_mm":1,"thickness_mm":0.15},
+   {"text":"VOUT+","at":[37,13.6],"size_mm":1,"thickness_mm":0.15},
+   {"text":"GND","at":[42.08,13.6],"size_mm":1,"thickness_mm":0.15},
+   {"text":"INPUT 24V","at":[7.54,24.5],"size_mm":1,"thickness_mm":0.15},
+   {"text":"OUTPUT 3.3V / 2A","at":[40,24.5],"size_mm":1,"thickness_mm":0.15}
+ ];
  applyFabrication(board.model,fabrication);
  const scene=boardToScene(board.model,board.objects,board.title);
  return {board:board.model,fabrication,scene,parts,schematic,schematicReport,nativeSchematic,top:renderScene(scene,{layers:['F.Cu','F.SilkS','F.Fab','Edge.Cuts']}),plane:renderScene(scene,{layers:['In1.Cu','Edge.Cuts'],showFields:false})};
