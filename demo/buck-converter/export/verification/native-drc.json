@@ -1,8 +1,8 @@
 {
  "schema": "kicad-scene-drc/1",
  "status": "clean",
- "source": "/mnt/data/buck-connector-review/export/project/buck.kicad_pcb",
- "project": "/mnt/data/buck-connector-review/export/project/buck.kicad_pro",
+ "source": "/mnt/data/buck-prepatch-review/export/project/buck.kicad_pcb",
+ "project": "/mnt/data/buck-prepatch-review/export/project/buck.kicad_pro",
  "manufacturer": "jlcpcb",
  "profile": "fr4-4l-o1-i0.5-standard-color-routed",
  "stackup": "JLC04161H-1080A",
@@ -272,7 +272,7 @@
  "zone_freshness": {
   "status": "fresh",
   "fingerprint": "0e1c5eadcdf1108218fa8ecec64ef219ef397f40afdae752d1b0feddb9b068fe",
-  "evidence": "/mnt/data/buck-connector-review/export/project/buck.kicad-scene-fill.json",
+  "evidence": "/mnt/data/buck-prepatch-review/export/project/buck.kicad-scene-fill.json",
   "evidence_fingerprint": "0e1c5eadcdf1108218fa8ecec64ef219ef397f40afdae752d1b0feddb9b068fe",
   "evidence_algorithm": "thermal-priority-width/3"
  },
@@ -307,13 +307,11 @@
    {
     "name": "board thickness",
     "expected": 1.54716,
-    "actual": 0.15
+    "actual": 1.54716
    }
   ],
   "errors": [],
-  "warnings": [
-   "board thickness 0.150 mm differs from stackup JLC04161H-1080A at 1.547 mm"
-  ],
+  "warnings": [],
   "unknown": []
  },
  "policy": "Standalone physical connectivity, copper, hole, edge and keepout checks. Unsupported rules are incomplete, not clean."

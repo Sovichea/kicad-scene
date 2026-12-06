@@ -1,7 +1,7 @@
 {
   "status": "complete",
   "kicad_version": "10.0.8",
-  "pcb_sha256": "a9075b35127f43bf53d4bd1a0c7dff059a353f009d7863ef62994a3e5dbf8843",
+  "pcb_sha256": "dd4c238684d0508e4428e5eb78101641d4b0e47cf4e68f80a89588a702c82bbb",
   "project_sources": {
     "buck-Capacitor_SMD.pretty/C_0603_1608Metric.kicad_mod": "25f3d729420513dab94a4103aecf807fe654e709fe91607b52aaf40946a3487f",
     "buck-Capacitor_SMD.pretty/C_1210_3225Metric.kicad_mod": "3a1b5c399a71afc6968bd73851e30246de5086a070e3428c91fc3530ca6e1adf",
@@ -13,7 +13,7 @@
     "buck-Resistor_SMD.pretty/R_0603_1608Metric.kicad_mod": "8cfc1b9a8069075db2f8d99a58baccc029d2e72f64ee8539a89c9f7db69cd84f",
     "buck-TerminalBlock_Phoenix.pretty/TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal.kicad_mod": "5429e48d5a525afd33fe155cdfe5df346432cc48a63da34303ba5d1c6d33b717",
     "buck-power.kicad_sym": "2b13df0f2e35942050122d439364967138202ff89c8af248d52f7b3e4928c905",
-    "buck.kicad_pcb": "a9075b35127f43bf53d4bd1a0c7dff059a353f009d7863ef62994a3e5dbf8843",
+    "buck.kicad_pcb": "dd4c238684d0508e4428e5eb78101641d4b0e47cf4e68f80a89588a702c82bbb",
     "buck.kicad_pro": "d0e43b3563ed039eabb970ee50bb062005301374bfa1056ef8717deaee592693",
     "buck.kicad_sch": "7b6f9150f7ff329decd5be2829fb9d28f91110854892432535a5b6a2be322bd5",
     "fp-lib-table": "51713073849eb04e53809f40ac5335d748255f01692423ecd086ebc5897006a3",

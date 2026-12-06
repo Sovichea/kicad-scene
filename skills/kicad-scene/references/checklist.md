@@ -279,7 +279,10 @@ approved critical paths after final fill and ordinary routing.
   standalone DRC passed with authoritative coverage.
 - [ ] Actual final zone fill is current; final filled copper/reference
   continuity, critical groups, return paths and mechanical anchors rechecked.
-  Reinspect filled power polygons and any changed constrictions or via paths;
+  Inspect local ground connections against the actual return loops: prefer nearby
+  plane access over unnecessary daisy-chaining, retaining local copper and
+  distributed vias where they improve the loop. Reinspect filled power polygons
+  and any changed constrictions or via paths;
   requalify affected power paths before accepting the stage.
 - [ ] Opened final board, both sides, all copper layers and critical
   close-ups. Check electrical routing geometry, reference continuity,

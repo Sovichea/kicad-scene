@@ -29,6 +29,26 @@ DEMOS = {
 }
 
 
+def filled_audit_model(board):
+    """Audit generated conducting islands, not their unfilled zone outlines.
+
+    This adapter is for completed fills only. Preserve the source model and
+    require every region to contain generated islands on its declared layer.
+    """
+    audit_regions = []
+    for region in board["regions"]:
+        if region.get("fill_status") != "generated" or not region.get("fills"):
+            raise ValueError("missing generated copper fill for " + region["id"])
+        for index, island in enumerate(region["fills"]):
+            if island["layer"] != region["layer"]:
+                raise ValueError("unexpected fill layer for " + region["id"])
+            audit_regions.append({
+                "id": f'{region["id"]}:{index}', "net": region["net"],
+                "layer": island["layer"], "shape": island["shape"],
+            })
+    return {**board, "regions": audit_regions}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("demo", choices=DEMOS)
@@ -150,19 +170,8 @@ def main():
             # completed fill, audit each actual conducting island separately,
             # not the unfilled outline (which can cross other-net copper).
             # The original filled board still receives strict DRC below.
-            audit_regions = []
-            for region in final["regions"]:
-                if region.get("fill_status") != "generated" or not region.get("fills"):
-                    raise ValueError("missing generated copper fill for " + region["id"])
-                for index, island in enumerate(region["fills"]):
-                    if island["layer"] != region["layer"]:
-                        raise ValueError("unexpected fill layer for " + region["id"])
-                    audit_regions.append({
-                        "id": f'{region["id"]}:{index}', "net": region["net"],
-                        "layer": island["layer"], "shape": island["shape"],
-                    })
             audit_input = out / "filled-audit-input.json"
-            audit_input.write_text(json.dumps({**final, "regions": audit_regions},
+            audit_input.write_text(json.dumps(filled_audit_model(final),
                                                indent=2) + "\n", encoding="utf-8")
         cli("independent geometry audit", "route", audit_input, "--audit",
             "-o", out / "audit.json")

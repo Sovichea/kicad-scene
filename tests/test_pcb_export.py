@@ -35,6 +35,8 @@ def test_native_export_reloads_with_pads_tracks_vias_and_zone(tmp_path):
     )
     assert output.is_file() and project.is_file()
     assert '(gr_text "24V IN" (at 10 18 0) (layer "F.SilkS")' in output.read_text(encoding="utf-8")
+    assert "(general (thickness 1.6))" in output.read_text(encoding="utf-8")
+    assert report["physical_thickness_mm"] == pytest.approx(1.6)
     assert report["pads"] == 3
     assert report["tracks"] == 1
     assert report["vias"] == 1
@@ -155,6 +157,8 @@ def test_native_export_stackup_multiple_prepreg_plies(tmp_path):
     # Empty design isolates physical serialization from electrical acceptance.
     for key in ("pads","parts","tracks","vias","regions","keepouts"):
         data[key] = []
+    data["silkscreen"] = [{"text": "VIN+", "at": [3, 3], "size_mm": 1, "thickness_mm": 0.15},
+                          {"text": "GND", "at": [6, 3], "size_mm": 0.8, "thickness_mm": 0.12}]
     source = tmp_path / "source.json"
     source.write_text(json.dumps(data), encoding="utf-8")
     pp1 = {"kind":"prepreg","material":"FR-4 1080","thickness":.084,"er":3.91}
@@ -167,6 +171,8 @@ def test_native_export_stackup_multiple_prepreg_plies(tmp_path):
     report = pcb_export.write_native(source, pcb_model.load(source), output, stackup=stack,
                                      copper_finish="ENIG")
     assert report["physical_thickness_mm"] == pytest.approx(1.54716)
+    assert "(general (thickness 1.54716))" in output.read_text()
+    assert "(thickness 0.12)" in output.read_text()
     assert output.read_text().count("addsublayer") == 2
     assert '(copper_finish "ENIG")' in output.read_text()
     native = pcb_model.load(output)

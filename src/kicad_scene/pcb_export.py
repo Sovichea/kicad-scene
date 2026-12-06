@@ -836,14 +836,15 @@ def write_native(source, board: pcb_model.Board, output, *, schematic=None,
     for index, legend in enumerate(data.get("silkscreen", [])):
         x, y = legend["at"]
         size = float(legend.get("size_mm", 1))
-        thickness = float(legend.get("thickness_mm", 0.15))
-        if not (0 < thickness <= size):
+        stroke_thickness = float(legend.get("thickness_mm", 0.15))
+        if not (math.isfinite(size) and math.isfinite(stroke_thickness)
+                and 0 < stroke_thickness <= size):
             raise ValueError("invalid silkscreen legend dimensions")
         legends.append(
             f'  (gr_text {_quote(legend["text"])} (at {_num(x)} {_num(y)} 0) '
             f'(layer "F.SilkS") (uuid "{_uuid("legend:" + str(index))}") '
             f'(effects (font (size {_num(size)} {_num(size)}) '
-            f'(thickness {_num(thickness)}))))'
+            f'(thickness {_num(stroke_thickness)}))))'
         )
     text = "\n".join([
         '(kicad_pcb (version 20240108) (generator kicad_scene)',
