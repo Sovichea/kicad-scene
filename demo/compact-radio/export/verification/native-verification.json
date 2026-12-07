@@ -1,7 +1,7 @@
 {
  "project": "radio",
  "documents": 8,
- "items": 2981,
+ "items": 3044,
  "findings": 2,
  "errors": 0,
  "rules": {
@@ -61,10 +61,92 @@
   "cli": "C:\\Program Files\\KiCad\\10.0\\bin\\kicad-cli.exe",
   "version": "10.0.8",
   "available": true,
-  "clean": true,
+  "clean": false,
   "diagnostic": null,
   "erc": [],
-  "drc": [],
+  "drc": [
+   {
+    "source": "drc",
+    "category": "violation",
+    "severity": "warning",
+    "type": "via_dangling",
+    "description": "Via is not connected or connected on only one layer",
+    "uuid": "10448432-5038-19e4-fd0e-d393f8836cd7",
+    "matched_uid": "10448432-5038-19e4-fd0e-d393f8836cd7",
+    "item": "via",
+    "uids": [
+     "10448432-5038-19e4-fd0e-d393f8836cd7"
+    ],
+    "matched_uids": [
+     "10448432-5038-19e4-fd0e-d393f8836cd7"
+    ],
+    "items": [
+     {
+      "uuid": "10448432-5038-19e4-fd0e-d393f8836cd7",
+      "description": "Via [Net-(U1E-PC01/SPI_MISO)] on F.Cu - B.Cu",
+      "pos": {
+       "x": 154.25,
+       "y": 109.47
+      },
+      "matched_uid": "10448432-5038-19e4-fd0e-d393f8836cd7"
+     }
+    ]
+   },
+   {
+    "source": "drc",
+    "category": "violation",
+    "severity": "warning",
+    "type": "via_dangling",
+    "description": "Via is not connected or connected on only one layer",
+    "uuid": "b1c43be8-b64a-db48-7766-073fdbd28604",
+    "matched_uid": "b1c43be8-b64a-db48-7766-073fdbd28604",
+    "item": "via",
+    "uids": [
+     "b1c43be8-b64a-db48-7766-073fdbd28604"
+    ],
+    "matched_uids": [
+     "b1c43be8-b64a-db48-7766-073fdbd28604"
+    ],
+    "items": [
+     {
+      "uuid": "b1c43be8-b64a-db48-7766-073fdbd28604",
+      "description": "Via [Net-(U1E-PC01/SPI_MISO)] on F.Cu - B.Cu",
+      "pos": {
+       "x": 151.935,
+       "y": 96.7
+      },
+      "matched_uid": "b1c43be8-b64a-db48-7766-073fdbd28604"
+     }
+    ]
+   },
+   {
+    "source": "drc",
+    "category": "violation",
+    "severity": "warning",
+    "type": "via_dangling",
+    "description": "Via is not connected or connected on only one layer",
+    "uuid": "9d302614-88a7-d0d9-ea4a-5458be91ce61",
+    "matched_uid": "9d302614-88a7-d0d9-ea4a-5458be91ce61",
+    "item": "via",
+    "uids": [
+     "9d302614-88a7-d0d9-ea4a-5458be91ce61"
+    ],
+    "matched_uids": [
+     "9d302614-88a7-d0d9-ea4a-5458be91ce61"
+    ],
+    "items": [
+     {
+      "uuid": "9d302614-88a7-d0d9-ea4a-5458be91ce61",
+      "description": "Via [Net-(J4-Pin_6)] on F.Cu - B.Cu",
+      "pos": {
+       "x": 151.935,
+       "y": 93.5
+      },
+      "matched_uid": "9d302614-88a7-d0d9-ea4a-5458be91ce61"
+     }
+    ]
+   }
+  ],
   "parity": [],
   "checks": {
    "erc": {
@@ -81,7 +163,7 @@
    },
    "drc": {
     "source": "drc",
-    "status": "clean",
+    "status": "violations",
     "completed": true,
     "diagnostic": null,
     "returncode": 0,
@@ -90,8 +172,90 @@
      "unconnected_items",
      "schematic_parity"
     ],
-    "count": 0,
-    "findings": []
+    "count": 3,
+    "findings": [
+     {
+      "source": "drc",
+      "category": "violation",
+      "severity": "warning",
+      "type": "via_dangling",
+      "description": "Via is not connected or connected on only one layer",
+      "uuid": "10448432-5038-19e4-fd0e-d393f8836cd7",
+      "matched_uid": "10448432-5038-19e4-fd0e-d393f8836cd7",
+      "item": "via",
+      "uids": [
+       "10448432-5038-19e4-fd0e-d393f8836cd7"
+      ],
+      "matched_uids": [
+       "10448432-5038-19e4-fd0e-d393f8836cd7"
+      ],
+      "items": [
+       {
+        "uuid": "10448432-5038-19e4-fd0e-d393f8836cd7",
+        "description": "Via [Net-(U1E-PC01/SPI_MISO)] on F.Cu - B.Cu",
+        "pos": {
+         "x": 154.25,
+         "y": 109.47
+        },
+        "matched_uid": "10448432-5038-19e4-fd0e-d393f8836cd7"
+       }
+      ]
+     },
+     {
+      "source": "drc",
+      "category": "violation",
+      "severity": "warning",
+      "type": "via_dangling",
+      "description": "Via is not connected or connected on only one layer",
+      "uuid": "b1c43be8-b64a-db48-7766-073fdbd28604",
+      "matched_uid": "b1c43be8-b64a-db48-7766-073fdbd28604",
+      "item": "via",
+      "uids": [
+       "b1c43be8-b64a-db48-7766-073fdbd28604"
+      ],
+      "matched_uids": [
+       "b1c43be8-b64a-db48-7766-073fdbd28604"
+      ],
+      "items": [
+       {
+        "uuid": "b1c43be8-b64a-db48-7766-073fdbd28604",
+        "description": "Via [Net-(U1E-PC01/SPI_MISO)] on F.Cu - B.Cu",
+        "pos": {
+         "x": 151.935,
+         "y": 96.7
+        },
+        "matched_uid": "b1c43be8-b64a-db48-7766-073fdbd28604"
+       }
+      ]
+     },
+     {
+      "source": "drc",
+      "category": "violation",
+      "severity": "warning",
+      "type": "via_dangling",
+      "description": "Via is not connected or connected on only one layer",
+      "uuid": "9d302614-88a7-d0d9-ea4a-5458be91ce61",
+      "matched_uid": "9d302614-88a7-d0d9-ea4a-5458be91ce61",
+      "item": "via",
+      "uids": [
+       "9d302614-88a7-d0d9-ea4a-5458be91ce61"
+      ],
+      "matched_uids": [
+       "9d302614-88a7-d0d9-ea4a-5458be91ce61"
+      ],
+      "items": [
+       {
+        "uuid": "9d302614-88a7-d0d9-ea4a-5458be91ce61",
+        "description": "Via [Net-(J4-Pin_6)] on F.Cu - B.Cu",
+        "pos": {
+         "x": 151.935,
+         "y": 93.5
+        },
+        "matched_uid": "9d302614-88a7-d0d9-ea4a-5458be91ce61"
+       }
+      ]
+     }
+    ]
    },
    "parity": {
     "source": "parity",

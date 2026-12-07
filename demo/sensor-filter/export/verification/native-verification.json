@@ -61,11 +61,429 @@
   "cli": "C:\\Program Files\\KiCad\\10.0\\bin\\kicad-cli.exe",
   "version": "10.0.8",
   "available": true,
-  "clean": true,
+  "clean": false,
   "diagnostic": null,
   "erc": [],
-  "drc": [],
-  "parity": [],
+  "drc": [
+   {
+    "source": "drc",
+    "category": "violation",
+    "severity": "warning",
+    "type": "silk_overlap",
+    "description": "Silkscreen clearance",
+    "uuid": "455575c8-0903-8221-9d7e-ecaeb821c0fb",
+    "matched_uid": "455575c8-0903-8221-9d7e-ecaeb821c0fb",
+    "item": "silk",
+    "uids": [
+     "455575c8-0903-8221-9d7e-ecaeb821c0fb",
+     "d0e72cbd-68ae-48be-544c-5f7856892674"
+    ],
+    "matched_uids": [
+     "455575c8-0903-8221-9d7e-ecaeb821c0fb",
+     "d0e72cbd-68ae-48be-544c-5f7856892674"
+    ],
+    "items": [
+     {
+      "uuid": "455575c8-0903-8221-9d7e-ecaeb821c0fb",
+      "description": "Segment of C1 on F.Silkscreen",
+      "pos": {
+       "x": 30.51,
+       "y": 7.35942
+      },
+      "matched_uid": "455575c8-0903-8221-9d7e-ecaeb821c0fb"
+     },
+     {
+      "uuid": "d0e72cbd-68ae-48be-544c-5f7856892674",
+      "description": "Reference field of C1",
+      "pos": {
+       "x": 31.43,
+       "y": 7.5
+      },
+      "matched_uid": "d0e72cbd-68ae-48be-544c-5f7856892674"
+     }
+    ]
+   }
+  ],
+  "parity": [
+   {
+    "source": "drc",
+    "category": "parity",
+    "severity": "warning",
+    "type": "net_conflict",
+    "description": "Pad net (OUT) doesn't match net given by schematic (/OUT)",
+    "uuid": "ac54e0d0-2183-77aa-7da4-92d04ecebbbe",
+    "matched_uid": "ac54e0d0-2183-77aa-7da4-92d04ecebbbe",
+    "item": "C1.1",
+    "uids": [
+     "ac54e0d0-2183-77aa-7da4-92d04ecebbbe"
+    ],
+    "matched_uids": [
+     "ac54e0d0-2183-77aa-7da4-92d04ecebbbe"
+    ],
+    "items": [
+     {
+      "uuid": "ac54e0d0-2183-77aa-7da4-92d04ecebbbe",
+      "description": "Pad 1 [OUT] of C1 on F.Cu",
+      "pos": {
+       "x": 30.0,
+       "y": 6.725
+      },
+      "matched_uid": "ac54e0d0-2183-77aa-7da4-92d04ecebbbe"
+     }
+    ]
+   },
+   {
+    "source": "drc",
+    "category": "parity",
+    "severity": "warning",
+    "type": "net_conflict",
+    "description": "Pad net (IN) doesn't match net given by schematic (/IN)",
+    "uuid": "21cfe5f2-095b-c594-e25e-e1ed0e444fcb",
+    "matched_uid": "21cfe5f2-095b-c594-e25e-e1ed0e444fcb",
+    "item": "J1.1",
+    "uids": [
+     "21cfe5f2-095b-c594-e25e-e1ed0e444fcb"
+    ],
+    "matched_uids": [
+     "21cfe5f2-095b-c594-e25e-e1ed0e444fcb"
+    ],
+    "items": [
+     {
+      "uuid": "21cfe5f2-095b-c594-e25e-e1ed0e444fcb",
+      "description": "PTH pad 1 [IN] of J1",
+      "pos": {
+       "x": 5.0,
+       "y": 5.0
+      },
+      "matched_uid": "21cfe5f2-095b-c594-e25e-e1ed0e444fcb"
+     }
+    ]
+   },
+   {
+    "source": "drc",
+    "category": "parity",
+    "severity": "warning",
+    "type": "net_conflict",
+    "description": "Pad missing net given by schematic (unconnected-(J1-Pin_3-Pad3))",
+    "uuid": "bfa59fb6-5c77-1efb-2a83-7f350bea4526",
+    "matched_uid": "bfa59fb6-5c77-1efb-2a83-7f350bea4526",
+    "item": "J1.3",
+    "uids": [
+     "bfa59fb6-5c77-1efb-2a83-7f350bea4526"
+    ],
+    "matched_uids": [
+     "bfa59fb6-5c77-1efb-2a83-7f350bea4526"
+    ],
+    "items": [
+     {
+      "uuid": "bfa59fb6-5c77-1efb-2a83-7f350bea4526",
+      "description": "PTH pad 3 [<no net>] of J1",
+      "pos": {
+       "x": 5.0,
+       "y": 10.08
+      },
+      "matched_uid": "bfa59fb6-5c77-1efb-2a83-7f350bea4526"
+     }
+    ]
+   },
+   {
+    "source": "drc",
+    "category": "parity",
+    "severity": "warning",
+    "type": "net_conflict",
+    "description": "Pad missing net given by schematic (unconnected-(J1-Pin_4-Pad4))",
+    "uuid": "68983bfe-d1c8-5012-df26-5847423e5f28",
+    "matched_uid": "68983bfe-d1c8-5012-df26-5847423e5f28",
+    "item": "J1.4",
+    "uids": [
+     "68983bfe-d1c8-5012-df26-5847423e5f28"
+    ],
+    "matched_uids": [
+     "68983bfe-d1c8-5012-df26-5847423e5f28"
+    ],
+    "items": [
+     {
+      "uuid": "68983bfe-d1c8-5012-df26-5847423e5f28",
+      "description": "PTH pad 4 [<no net>] of J1",
+      "pos": {
+       "x": 5.0,
+       "y": 12.62
+      },
+      "matched_uid": "68983bfe-d1c8-5012-df26-5847423e5f28"
+     }
+    ]
+   },
+   {
+    "source": "drc",
+    "category": "parity",
+    "severity": "warning",
+    "type": "net_conflict",
+    "description": "Pad missing net given by schematic (unconnected-(J1-Pin_5-Pad5))",
+    "uuid": "f9ec28a3-bd2b-567f-2444-b18e5a14e524",
+    "matched_uid": "f9ec28a3-bd2b-567f-2444-b18e5a14e524",
+    "item": "J1.5",
+    "uids": [
+     "f9ec28a3-bd2b-567f-2444-b18e5a14e524"
+    ],
+    "matched_uids": [
+     "f9ec28a3-bd2b-567f-2444-b18e5a14e524"
+    ],
+    "items": [
+     {
+      "uuid": "f9ec28a3-bd2b-567f-2444-b18e5a14e524",
+      "description": "PTH pad 5 [<no net>] of J1",
+      "pos": {
+       "x": 5.0,
+       "y": 15.16
+      },
+      "matched_uid": "f9ec28a3-bd2b-567f-2444-b18e5a14e524"
+     }
+    ]
+   },
+   {
+    "source": "drc",
+    "category": "parity",
+    "severity": "warning",
+    "type": "net_conflict",
+    "description": "Pad missing net given by schematic (unconnected-(J1-Pin_6-Pad6))",
+    "uuid": "d3ace57e-4264-c0aa-eb42-9bb8e897a37e",
+    "matched_uid": "d3ace57e-4264-c0aa-eb42-9bb8e897a37e",
+    "item": "J1.6",
+    "uids": [
+     "d3ace57e-4264-c0aa-eb42-9bb8e897a37e"
+    ],
+    "matched_uids": [
+     "d3ace57e-4264-c0aa-eb42-9bb8e897a37e"
+    ],
+    "items": [
+     {
+      "uuid": "d3ace57e-4264-c0aa-eb42-9bb8e897a37e",
+      "description": "PTH pad 6 [<no net>] of J1",
+      "pos": {
+       "x": 5.0,
+       "y": 17.7
+      },
+      "matched_uid": "d3ace57e-4264-c0aa-eb42-9bb8e897a37e"
+     }
+    ]
+   },
+   {
+    "source": "drc",
+    "category": "parity",
+    "severity": "warning",
+    "type": "net_conflict",
+    "description": "Pad net (OUT) doesn't match net given by schematic (/OUT)",
+    "uuid": "c99860fb-040e-5ef3-94c0-d2513cfe832f",
+    "matched_uid": "c99860fb-040e-5ef3-94c0-d2513cfe832f",
+    "item": "J2.1",
+    "uids": [
+     "c99860fb-040e-5ef3-94c0-d2513cfe832f"
+    ],
+    "matched_uids": [
+     "c99860fb-040e-5ef3-94c0-d2513cfe832f"
+    ],
+    "items": [
+     {
+      "uuid": "c99860fb-040e-5ef3-94c0-d2513cfe832f",
+      "description": "PTH pad 1 [OUT] of J2",
+      "pos": {
+       "x": 35.0,
+       "y": 5.0
+      },
+      "matched_uid": "c99860fb-040e-5ef3-94c0-d2513cfe832f"
+     }
+    ]
+   },
+   {
+    "source": "drc",
+    "category": "parity",
+    "severity": "warning",
+    "type": "net_conflict",
+    "description": "Pad missing net given by schematic (unconnected-(J2-Pin_3-Pad3))",
+    "uuid": "5fed1875-1f66-c0b7-85c2-a80184331528",
+    "matched_uid": "5fed1875-1f66-c0b7-85c2-a80184331528",
+    "item": "J2.3",
+    "uids": [
+     "5fed1875-1f66-c0b7-85c2-a80184331528"
+    ],
+    "matched_uids": [
+     "5fed1875-1f66-c0b7-85c2-a80184331528"
+    ],
+    "items": [
+     {
+      "uuid": "5fed1875-1f66-c0b7-85c2-a80184331528",
+      "description": "PTH pad 3 [<no net>] of J2",
+      "pos": {
+       "x": 35.0,
+       "y": 10.08
+      },
+      "matched_uid": "5fed1875-1f66-c0b7-85c2-a80184331528"
+     }
+    ]
+   },
+   {
+    "source": "drc",
+    "category": "parity",
+    "severity": "warning",
+    "type": "net_conflict",
+    "description": "Pad missing net given by schematic (unconnected-(J2-Pin_4-Pad4))",
+    "uuid": "02a0d0ff-2acc-1c98-6add-c22687de36af",
+    "matched_uid": "02a0d0ff-2acc-1c98-6add-c22687de36af",
+    "item": "J2.4",
+    "uids": [
+     "02a0d0ff-2acc-1c98-6add-c22687de36af"
+    ],
+    "matched_uids": [
+     "02a0d0ff-2acc-1c98-6add-c22687de36af"
+    ],
+    "items": [
+     {
+      "uuid": "02a0d0ff-2acc-1c98-6add-c22687de36af",
+      "description": "PTH pad 4 [<no net>] of J2",
+      "pos": {
+       "x": 35.0,
+       "y": 12.62
+      },
+      "matched_uid": "02a0d0ff-2acc-1c98-6add-c22687de36af"
+     }
+    ]
+   },
+   {
+    "source": "drc",
+    "category": "parity",
+    "severity": "warning",
+    "type": "net_conflict",
+    "description": "Pad missing net given by schematic (unconnected-(J2-Pin_5-Pad5))",
+    "uuid": "17a4f6b2-7c52-099c-5447-c74aed56b548",
+    "matched_uid": "17a4f6b2-7c52-099c-5447-c74aed56b548",
+    "item": "J2.5",
+    "uids": [
+     "17a4f6b2-7c52-099c-5447-c74aed56b548"
+    ],
+    "matched_uids": [
+     "17a4f6b2-7c52-099c-5447-c74aed56b548"
+    ],
+    "items": [
+     {
+      "uuid": "17a4f6b2-7c52-099c-5447-c74aed56b548",
+      "description": "PTH pad 5 [<no net>] of J2",
+      "pos": {
+       "x": 35.0,
+       "y": 15.16
+      },
+      "matched_uid": "17a4f6b2-7c52-099c-5447-c74aed56b548"
+     }
+    ]
+   },
+   {
+    "source": "drc",
+    "category": "parity",
+    "severity": "warning",
+    "type": "net_conflict",
+    "description": "Pad missing net given by schematic (unconnected-(J2-Pin_6-Pad6))",
+    "uuid": "f0f864a8-9398-a1c3-de8c-b69483a0bd12",
+    "matched_uid": "f0f864a8-9398-a1c3-de8c-b69483a0bd12",
+    "item": "J2.6",
+    "uids": [
+     "f0f864a8-9398-a1c3-de8c-b69483a0bd12"
+    ],
+    "matched_uids": [
+     "f0f864a8-9398-a1c3-de8c-b69483a0bd12"
+    ],
+    "items": [
+     {
+      "uuid": "f0f864a8-9398-a1c3-de8c-b69483a0bd12",
+      "description": "PTH pad 6 [<no net>] of J2",
+      "pos": {
+       "x": 35.0,
+       "y": 17.7
+      },
+      "matched_uid": "f0f864a8-9398-a1c3-de8c-b69483a0bd12"
+     }
+    ]
+   },
+   {
+    "source": "drc",
+    "category": "parity",
+    "severity": "warning",
+    "type": "net_conflict",
+    "description": "Pad net (IN) doesn't match net given by schematic (/IN)",
+    "uuid": "0a0c4064-6a2a-b2ef-fd64-185bd5e48764",
+    "matched_uid": "0a0c4064-6a2a-b2ef-fd64-185bd5e48764",
+    "item": "R1.1",
+    "uids": [
+     "0a0c4064-6a2a-b2ef-fd64-185bd5e48764"
+    ],
+    "matched_uids": [
+     "0a0c4064-6a2a-b2ef-fd64-185bd5e48764"
+    ],
+    "items": [
+     {
+      "uuid": "0a0c4064-6a2a-b2ef-fd64-185bd5e48764",
+      "description": "Pad 1 [IN] of R1 on F.Cu",
+      "pos": {
+       "x": 23.175,
+       "y": 5.0
+      },
+      "matched_uid": "0a0c4064-6a2a-b2ef-fd64-185bd5e48764"
+     }
+    ]
+   },
+   {
+    "source": "drc",
+    "category": "parity",
+    "severity": "warning",
+    "type": "net_conflict",
+    "description": "Pad net (OUT) doesn't match net given by schematic (/OUT)",
+    "uuid": "cd6d5438-3cde-f4b5-e4ca-a2c7509b01a9",
+    "matched_uid": "cd6d5438-3cde-f4b5-e4ca-a2c7509b01a9",
+    "item": "R1.2",
+    "uids": [
+     "cd6d5438-3cde-f4b5-e4ca-a2c7509b01a9"
+    ],
+    "matched_uids": [
+     "cd6d5438-3cde-f4b5-e4ca-a2c7509b01a9"
+    ],
+    "items": [
+     {
+      "uuid": "cd6d5438-3cde-f4b5-e4ca-a2c7509b01a9",
+      "description": "Pad 2 [OUT] of R1 on F.Cu",
+      "pos": {
+       "x": 24.825,
+       "y": 5.0
+      },
+      "matched_uid": "cd6d5438-3cde-f4b5-e4ca-a2c7509b01a9"
+     }
+    ]
+   },
+   {
+    "source": "drc",
+    "category": "parity",
+    "severity": "warning",
+    "type": "net_conflict",
+    "description": "Pad net (OUT) doesn't match net given by schematic (/OUT)",
+    "uuid": "b34f358b-04f1-6415-5a96-58bef033e627",
+    "matched_uid": "b34f358b-04f1-6415-5a96-58bef033e627",
+    "item": "R2.1",
+    "uids": [
+     "b34f358b-04f1-6415-5a96-58bef033e627"
+    ],
+    "matched_uids": [
+     "b34f358b-04f1-6415-5a96-58bef033e627"
+    ],
+    "items": [
+     {
+      "uuid": "b34f358b-04f1-6415-5a96-58bef033e627",
+      "description": "Pad 1 [OUT] of R2 on F.Cu",
+      "pos": {
+       "x": 27.0,
+       "y": 6.675
+      },
+      "matched_uid": "b34f358b-04f1-6415-5a96-58bef033e627"
+     }
+    ]
+   }
+  ],
   "checks": {
    "erc": {
     "source": "erc",
@@ -81,7 +499,7 @@
    },
    "drc": {
     "source": "drc",
-    "status": "clean",
+    "status": "violations",
     "completed": true,
     "diagnostic": null,
     "returncode": 0,
@@ -90,20 +508,438 @@
      "unconnected_items",
      "schematic_parity"
     ],
-    "count": 0,
-    "findings": []
+    "count": 1,
+    "findings": [
+     {
+      "source": "drc",
+      "category": "violation",
+      "severity": "warning",
+      "type": "silk_overlap",
+      "description": "Silkscreen clearance",
+      "uuid": "455575c8-0903-8221-9d7e-ecaeb821c0fb",
+      "matched_uid": "455575c8-0903-8221-9d7e-ecaeb821c0fb",
+      "item": "silk",
+      "uids": [
+       "455575c8-0903-8221-9d7e-ecaeb821c0fb",
+       "d0e72cbd-68ae-48be-544c-5f7856892674"
+      ],
+      "matched_uids": [
+       "455575c8-0903-8221-9d7e-ecaeb821c0fb",
+       "d0e72cbd-68ae-48be-544c-5f7856892674"
+      ],
+      "items": [
+       {
+        "uuid": "455575c8-0903-8221-9d7e-ecaeb821c0fb",
+        "description": "Segment of C1 on F.Silkscreen",
+        "pos": {
+         "x": 30.51,
+         "y": 7.35942
+        },
+        "matched_uid": "455575c8-0903-8221-9d7e-ecaeb821c0fb"
+       },
+       {
+        "uuid": "d0e72cbd-68ae-48be-544c-5f7856892674",
+        "description": "Reference field of C1",
+        "pos": {
+         "x": 31.43,
+         "y": 7.5
+        },
+        "matched_uid": "d0e72cbd-68ae-48be-544c-5f7856892674"
+       }
+      ]
+     }
+    ]
    },
    "parity": {
     "source": "parity",
-    "status": "clean",
+    "status": "violations",
     "completed": true,
     "diagnostic": null,
     "returncode": 0,
     "collections": [
      "schematic_parity"
     ],
-    "count": 0,
-    "findings": []
+    "count": 14,
+    "findings": [
+     {
+      "source": "drc",
+      "category": "parity",
+      "severity": "warning",
+      "type": "net_conflict",
+      "description": "Pad net (OUT) doesn't match net given by schematic (/OUT)",
+      "uuid": "ac54e0d0-2183-77aa-7da4-92d04ecebbbe",
+      "matched_uid": "ac54e0d0-2183-77aa-7da4-92d04ecebbbe",
+      "item": "C1.1",
+      "uids": [
+       "ac54e0d0-2183-77aa-7da4-92d04ecebbbe"
+      ],
+      "matched_uids": [
+       "ac54e0d0-2183-77aa-7da4-92d04ecebbbe"
+      ],
+      "items": [
+       {
+        "uuid": "ac54e0d0-2183-77aa-7da4-92d04ecebbbe",
+        "description": "Pad 1 [OUT] of C1 on F.Cu",
+        "pos": {
+         "x": 30.0,
+         "y": 6.725
+        },
+        "matched_uid": "ac54e0d0-2183-77aa-7da4-92d04ecebbbe"
+       }
+      ]
+     },
+     {
+      "source": "drc",
+      "category": "parity",
+      "severity": "warning",
+      "type": "net_conflict",
+      "description": "Pad net (IN) doesn't match net given by schematic (/IN)",
+      "uuid": "21cfe5f2-095b-c594-e25e-e1ed0e444fcb",
+      "matched_uid": "21cfe5f2-095b-c594-e25e-e1ed0e444fcb",
+      "item": "J1.1",
+      "uids": [
+       "21cfe5f2-095b-c594-e25e-e1ed0e444fcb"
+      ],
+      "matched_uids": [
+       "21cfe5f2-095b-c594-e25e-e1ed0e444fcb"
+      ],
+      "items": [
+       {
+        "uuid": "21cfe5f2-095b-c594-e25e-e1ed0e444fcb",
+        "description": "PTH pad 1 [IN] of J1",
+        "pos": {
+         "x": 5.0,
+         "y": 5.0
+        },
+        "matched_uid": "21cfe5f2-095b-c594-e25e-e1ed0e444fcb"
+       }
+      ]
+     },
+     {
+      "source": "drc",
+      "category": "parity",
+      "severity": "warning",
+      "type": "net_conflict",
+      "description": "Pad missing net given by schematic (unconnected-(J1-Pin_3-Pad3))",
+      "uuid": "bfa59fb6-5c77-1efb-2a83-7f350bea4526",
+      "matched_uid": "bfa59fb6-5c77-1efb-2a83-7f350bea4526",
+      "item": "J1.3",
+      "uids": [
+       "bfa59fb6-5c77-1efb-2a83-7f350bea4526"
+      ],
+      "matched_uids": [
+       "bfa59fb6-5c77-1efb-2a83-7f350bea4526"
+      ],
+      "items": [
+       {
+        "uuid": "bfa59fb6-5c77-1efb-2a83-7f350bea4526",
+        "description": "PTH pad 3 [<no net>] of J1",
+        "pos": {
+         "x": 5.0,
+         "y": 10.08
+        },
+        "matched_uid": "bfa59fb6-5c77-1efb-2a83-7f350bea4526"
+       }
+      ]
+     },
+     {
+      "source": "drc",
+      "category": "parity",
+      "severity": "warning",
+      "type": "net_conflict",
+      "description": "Pad missing net given by schematic (unconnected-(J1-Pin_4-Pad4))",
+      "uuid": "68983bfe-d1c8-5012-df26-5847423e5f28",
+      "matched_uid": "68983bfe-d1c8-5012-df26-5847423e5f28",
+      "item": "J1.4",
+      "uids": [
+       "68983bfe-d1c8-5012-df26-5847423e5f28"
+      ],
+      "matched_uids": [
+       "68983bfe-d1c8-5012-df26-5847423e5f28"
+      ],
+      "items": [
+       {
+        "uuid": "68983bfe-d1c8-5012-df26-5847423e5f28",
+        "description": "PTH pad 4 [<no net>] of J1",
+        "pos": {
+         "x": 5.0,
+         "y": 12.62
+        },
+        "matched_uid": "68983bfe-d1c8-5012-df26-5847423e5f28"
+       }
+      ]
+     },
+     {
+      "source": "drc",
+      "category": "parity",
+      "severity": "warning",
+      "type": "net_conflict",
+      "description": "Pad missing net given by schematic (unconnected-(J1-Pin_5-Pad5))",
+      "uuid": "f9ec28a3-bd2b-567f-2444-b18e5a14e524",
+      "matched_uid": "f9ec28a3-bd2b-567f-2444-b18e5a14e524",
+      "item": "J1.5",
+      "uids": [
+       "f9ec28a3-bd2b-567f-2444-b18e5a14e524"
+      ],
+      "matched_uids": [
+       "f9ec28a3-bd2b-567f-2444-b18e5a14e524"
+      ],
+      "items": [
+       {
+        "uuid": "f9ec28a3-bd2b-567f-2444-b18e5a14e524",
+        "description": "PTH pad 5 [<no net>] of J1",
+        "pos": {
+         "x": 5.0,
+         "y": 15.16
+        },
+        "matched_uid": "f9ec28a3-bd2b-567f-2444-b18e5a14e524"
+       }
+      ]
+     },
+     {
+      "source": "drc",
+      "category": "parity",
+      "severity": "warning",
+      "type": "net_conflict",
+      "description": "Pad missing net given by schematic (unconnected-(J1-Pin_6-Pad6))",
+      "uuid": "d3ace57e-4264-c0aa-eb42-9bb8e897a37e",
+      "matched_uid": "d3ace57e-4264-c0aa-eb42-9bb8e897a37e",
+      "item": "J1.6",
+      "uids": [
+       "d3ace57e-4264-c0aa-eb42-9bb8e897a37e"
+      ],
+      "matched_uids": [
+       "d3ace57e-4264-c0aa-eb42-9bb8e897a37e"
+      ],
+      "items": [
+       {
+        "uuid": "d3ace57e-4264-c0aa-eb42-9bb8e897a37e",
+        "description": "PTH pad 6 [<no net>] of J1",
+        "pos": {
+         "x": 5.0,
+         "y": 17.7
+        },
+        "matched_uid": "d3ace57e-4264-c0aa-eb42-9bb8e897a37e"
+       }
+      ]
+     },
+     {
+      "source": "drc",
+      "category": "parity",
+      "severity": "warning",
+      "type": "net_conflict",
+      "description": "Pad net (OUT) doesn't match net given by schematic (/OUT)",
+      "uuid": "c99860fb-040e-5ef3-94c0-d2513cfe832f",
+      "matched_uid": "c99860fb-040e-5ef3-94c0-d2513cfe832f",
+      "item": "J2.1",
+      "uids": [
+       "c99860fb-040e-5ef3-94c0-d2513cfe832f"
+      ],
+      "matched_uids": [
+       "c99860fb-040e-5ef3-94c0-d2513cfe832f"
+      ],
+      "items": [
+       {
+        "uuid": "c99860fb-040e-5ef3-94c0-d2513cfe832f",
+        "description": "PTH pad 1 [OUT] of J2",
+        "pos": {
+         "x": 35.0,
+         "y": 5.0
+        },
+        "matched_uid": "c99860fb-040e-5ef3-94c0-d2513cfe832f"
+       }
+      ]
+     },
+     {
+      "source": "drc",
+      "category": "parity",
+      "severity": "warning",
+      "type": "net_conflict",
+      "description": "Pad missing net given by schematic (unconnected-(J2-Pin_3-Pad3))",
+      "uuid": "5fed1875-1f66-c0b7-85c2-a80184331528",
+      "matched_uid": "5fed1875-1f66-c0b7-85c2-a80184331528",
+      "item": "J2.3",
+      "uids": [
+       "5fed1875-1f66-c0b7-85c2-a80184331528"
+      ],
+      "matched_uids": [
+       "5fed1875-1f66-c0b7-85c2-a80184331528"
+      ],
+      "items": [
+       {
+        "uuid": "5fed1875-1f66-c0b7-85c2-a80184331528",
+        "description": "PTH pad 3 [<no net>] of J2",
+        "pos": {
+         "x": 35.0,
+         "y": 10.08
+        },
+        "matched_uid": "5fed1875-1f66-c0b7-85c2-a80184331528"
+       }
+      ]
+     },
+     {
+      "source": "drc",
+      "category": "parity",
+      "severity": "warning",
+      "type": "net_conflict",
+      "description": "Pad missing net given by schematic (unconnected-(J2-Pin_4-Pad4))",
+      "uuid": "02a0d0ff-2acc-1c98-6add-c22687de36af",
+      "matched_uid": "02a0d0ff-2acc-1c98-6add-c22687de36af",
+      "item": "J2.4",
+      "uids": [
+       "02a0d0ff-2acc-1c98-6add-c22687de36af"
+      ],
+      "matched_uids": [
+       "02a0d0ff-2acc-1c98-6add-c22687de36af"
+      ],
+      "items": [
+       {
+        "uuid": "02a0d0ff-2acc-1c98-6add-c22687de36af",
+        "description": "PTH pad 4 [<no net>] of J2",
+        "pos": {
+         "x": 35.0,
+         "y": 12.62
+        },
+        "matched_uid": "02a0d0ff-2acc-1c98-6add-c22687de36af"
+       }
+      ]
+     },
+     {
+      "source": "drc",
+      "category": "parity",
+      "severity": "warning",
+      "type": "net_conflict",
+      "description": "Pad missing net given by schematic (unconnected-(J2-Pin_5-Pad5))",
+      "uuid": "17a4f6b2-7c52-099c-5447-c74aed56b548",
+      "matched_uid": "17a4f6b2-7c52-099c-5447-c74aed56b548",
+      "item": "J2.5",
+      "uids": [
+       "17a4f6b2-7c52-099c-5447-c74aed56b548"
+      ],
+      "matched_uids": [
+       "17a4f6b2-7c52-099c-5447-c74aed56b548"
+      ],
+      "items": [
+       {
+        "uuid": "17a4f6b2-7c52-099c-5447-c74aed56b548",
+        "description": "PTH pad 5 [<no net>] of J2",
+        "pos": {
+         "x": 35.0,
+         "y": 15.16
+        },
+        "matched_uid": "17a4f6b2-7c52-099c-5447-c74aed56b548"
+       }
+      ]
+     },
+     {
+      "source": "drc",
+      "category": "parity",
+      "severity": "warning",
+      "type": "net_conflict",
+      "description": "Pad missing net given by schematic (unconnected-(J2-Pin_6-Pad6))",
+      "uuid": "f0f864a8-9398-a1c3-de8c-b69483a0bd12",
+      "matched_uid": "f0f864a8-9398-a1c3-de8c-b69483a0bd12",
+      "item": "J2.6",
+      "uids": [
+       "f0f864a8-9398-a1c3-de8c-b69483a0bd12"
+      ],
+      "matched_uids": [
+       "f0f864a8-9398-a1c3-de8c-b69483a0bd12"
+      ],
+      "items": [
+       {
+        "uuid": "f0f864a8-9398-a1c3-de8c-b69483a0bd12",
+        "description": "PTH pad 6 [<no net>] of J2",
+        "pos": {
+         "x": 35.0,
+         "y": 17.7
+        },
+        "matched_uid": "f0f864a8-9398-a1c3-de8c-b69483a0bd12"
+       }
+      ]
+     },
+     {
+      "source": "drc",
+      "category": "parity",
+      "severity": "warning",
+      "type": "net_conflict",
+      "description": "Pad net (IN) doesn't match net given by schematic (/IN)",
+      "uuid": "0a0c4064-6a2a-b2ef-fd64-185bd5e48764",
+      "matched_uid": "0a0c4064-6a2a-b2ef-fd64-185bd5e48764",
+      "item": "R1.1",
+      "uids": [
+       "0a0c4064-6a2a-b2ef-fd64-185bd5e48764"
+      ],
+      "matched_uids": [
+       "0a0c4064-6a2a-b2ef-fd64-185bd5e48764"
+      ],
+      "items": [
+       {
+        "uuid": "0a0c4064-6a2a-b2ef-fd64-185bd5e48764",
+        "description": "Pad 1 [IN] of R1 on F.Cu",
+        "pos": {
+         "x": 23.175,
+         "y": 5.0
+        },
+        "matched_uid": "0a0c4064-6a2a-b2ef-fd64-185bd5e48764"
+       }
+      ]
+     },
+     {
+      "source": "drc",
+      "category": "parity",
+      "severity": "warning",
+      "type": "net_conflict",
+      "description": "Pad net (OUT) doesn't match net given by schematic (/OUT)",
+      "uuid": "cd6d5438-3cde-f4b5-e4ca-a2c7509b01a9",
+      "matched_uid": "cd6d5438-3cde-f4b5-e4ca-a2c7509b01a9",
+      "item": "R1.2",
+      "uids": [
+       "cd6d5438-3cde-f4b5-e4ca-a2c7509b01a9"
+      ],
+      "matched_uids": [
+       "cd6d5438-3cde-f4b5-e4ca-a2c7509b01a9"
+      ],
+      "items": [
+       {
+        "uuid": "cd6d5438-3cde-f4b5-e4ca-a2c7509b01a9",
+        "description": "Pad 2 [OUT] of R1 on F.Cu",
+        "pos": {
+         "x": 24.825,
+         "y": 5.0
+        },
+        "matched_uid": "cd6d5438-3cde-f4b5-e4ca-a2c7509b01a9"
+       }
+      ]
+     },
+     {
+      "source": "drc",
+      "category": "parity",
+      "severity": "warning",
+      "type": "net_conflict",
+      "description": "Pad net (OUT) doesn't match net given by schematic (/OUT)",
+      "uuid": "b34f358b-04f1-6415-5a96-58bef033e627",
+      "matched_uid": "b34f358b-04f1-6415-5a96-58bef033e627",
+      "item": "R2.1",
+      "uids": [
+       "b34f358b-04f1-6415-5a96-58bef033e627"
+      ],
+      "matched_uids": [
+       "b34f358b-04f1-6415-5a96-58bef033e627"
+      ],
+      "items": [
+       {
+        "uuid": "b34f358b-04f1-6415-5a96-58bef033e627",
+        "description": "Pad 1 [OUT] of R2 on F.Cu",
+        "pos": {
+         "x": 27.0,
+         "y": 6.675
+        },
+        "matched_uid": "b34f358b-04f1-6415-5a96-58bef033e627"
+       }
+      ]
+     }
+    ]
    }
   }
  }

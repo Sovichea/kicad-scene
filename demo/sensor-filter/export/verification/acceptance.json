@@ -1,10 +1,24 @@
 {
   "demo": "sensor-filter",
-  "status": "native-verified-candidate",
-  "pcb_sha256": "31fc76aaf2f1436947d1aeff8626357876c94798c82ec1e82b7b358da615b98f",
-  "native_kicad": "clean",
+  "status": "rendered-candidate",
+  "pcb_sha256": "ba74e27163d23b749886ffa0846535bfdfa2ffb55fc23bfdb58af70b95751d65",
+  "native_kicad": "findings unchanged from source baseline",
+  "native_checks": {
+    "erc": {
+      "status": "clean",
+      "findings": 0
+    },
+    "drc": {
+      "status": "violations",
+      "findings": 1
+    },
+    "parity": {
+      "status": "violations",
+      "findings": 14
+    }
+  },
   "renders": "complete",
-  "render_manifest_sha256": "c83107ee31431f1559c0eaf4bf2fd83e87236a919d1377baba3bf3237acf9696",
+  "render_manifest_sha256": "7398943789d152997e250ae13fa97749248f95791db67f784b35b80de7bfe084",
   "electrical_qualification": "not established",
   "manufacturing_release": false
 }

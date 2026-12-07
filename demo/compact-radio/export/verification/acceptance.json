@@ -1,10 +1,24 @@
 {
   "demo": "compact-radio",
-  "status": "native-verified-candidate",
-  "pcb_sha256": "00757fd387c883a1f85b14d8bb61a8af7f2a996552540133f80548f2e1658073",
-  "native_kicad": "clean",
+  "status": "rendered-candidate",
+  "pcb_sha256": "0764068ac00db622f5b2cb99da02284e66cc51b34b1c89a723442a67be3cf330",
+  "native_kicad": "findings unchanged from source baseline",
+  "native_checks": {
+    "erc": {
+      "status": "clean",
+      "findings": 0
+    },
+    "drc": {
+      "status": "violations",
+      "findings": 3
+    },
+    "parity": {
+      "status": "clean",
+      "findings": 0
+    }
+  },
   "renders": "complete",
-  "render_manifest_sha256": "183b9c6b60ac7174d9a3767514b76d41da481ff2bdde41db7109917d35d5b3f5",
+  "render_manifest_sha256": "f8de537af26445a61ded13cc847f71dee673b5c9b8cade7d992b9308934a955c",
   "electrical_qualification": "not established",
   "manufacturing_release": false
 }

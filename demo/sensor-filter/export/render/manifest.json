@@ -1,19 +1,22 @@
 {
   "status": "complete",
   "kicad_version": "10.0.8",
-  "pcb_sha256": "31fc76aaf2f1436947d1aeff8626357876c94798c82ec1e82b7b358da615b98f",
+  "native_verification_required": false,
+  "include_inner_layers": true,
+  "quick_render": false,
+  "pcb_sha256": "ba74e27163d23b749886ffa0846535bfdfa2ffb55fc23bfdb58af70b95751d65",
   "project_sources": {
-    "fp-lib-table": "18697f40437f1e680a2462d91b98e23e613fb91e712899cddc9dd704a3544a18",
-    "sensor-filter-Capacitor_SMD.pretty/C_0603_1608Metric.kicad_mod": "25f3d729420513dab94a4103aecf807fe654e709fe91607b52aaf40946a3487f",
-    "sensor-filter-Connector_Generic.kicad_sym": "062f34f5c09c3cccc6c5dd49a2cb57adecdd4d1904bf94081541403e758f351c",
-    "sensor-filter-Connector_PinHeader_2.54mm.pretty/PinHeader_1x06_P2.54mm_Vertical.kicad_mod": "250cb9a5a83148b1a007ca92aaa7dbbeeb4c8412c4fb99b0ddae2160a67c0c8a",
-    "sensor-filter-Device.kicad_sym": "eb8b8e6e987237765d974fc074946a0d83c69564e99098d0dfbe00d7e681b19a",
-    "sensor-filter-power.kicad_sym": "2b13df0f2e35942050122d439364967138202ff89c8af248d52f7b3e4928c905",
-    "sensor-filter-Resistor_SMD.pretty/R_0603_1608Metric.kicad_mod": "8cfc1b9a8069075db2f8d99a58baccc029d2e72f64ee8539a89c9f7db69cd84f",
-    "sensor-filter.kicad_pcb": "31fc76aaf2f1436947d1aeff8626357876c94798c82ec1e82b7b358da615b98f",
+    "fp-lib-table": "db518c036252b527eff5d772b530192419552a34f89354a21a5b35579322439b",
+    "libraries/footprints/Capacitor_SMD.pretty/C_0603_1608Metric.kicad_mod": "25f3d729420513dab94a4103aecf807fe654e709fe91607b52aaf40946a3487f",
+    "libraries/footprints/Connector_PinHeader_2.54mm.pretty/PinHeader_1x06_P2.54mm_Vertical.kicad_mod": "250cb9a5a83148b1a007ca92aaa7dbbeeb4c8412c4fb99b0ddae2160a67c0c8a",
+    "libraries/footprints/Resistor_SMD.pretty/R_0603_1608Metric.kicad_mod": "8cfc1b9a8069075db2f8d99a58baccc029d2e72f64ee8539a89c9f7db69cd84f",
+    "libraries/symbols/Connector_Generic.kicad_sym": "062f34f5c09c3cccc6c5dd49a2cb57adecdd4d1904bf94081541403e758f351c",
+    "libraries/symbols/Device.kicad_sym": "eb8b8e6e987237765d974fc074946a0d83c69564e99098d0dfbe00d7e681b19a",
+    "libraries/symbols/power.kicad_sym": "2b13df0f2e35942050122d439364967138202ff89c8af248d52f7b3e4928c905",
+    "sensor-filter.kicad_pcb": "ba74e27163d23b749886ffa0846535bfdfa2ffb55fc23bfdb58af70b95751d65",
     "sensor-filter.kicad_pro": "20272fec61c3aef874251bf6580cf4f5a32845029ecf3eb287d9fa956e3445bc",
     "sensor-filter.kicad_sch": "9040f59eb289710e302546f57329a1a68fbdd3d2fc6432d42e14d17d83ae7669",
-    "sym-lib-table": "b7631e2ec6b68d14790955c1bf2ccf18fe3f12434fac7b186dd50d377d734f33"
+    "sym-lib-table": "ce0848b68d0060e240b00dc7a3925c3847099d4caef77fe779583887b53a9c71"
   },
   "schematic_sheet_count": 1,
   "schematic_root": "schematic.png",
@@ -27,14 +30,15 @@
     "pcb-inner1": "In1.Cu,Edge.Cuts",
     "pcb-inner2": "In2.Cu,Edge.Cuts"
   },
+  "pcb_view_orientation": "top",
   "notes": [
-    "Bottom copper plot is mirrored for underside viewing.",
+    "All 2D PCB layer plots use the same top-view orientation; bottom 3D is the physical underside.",
     "All-layer plot overlays copper; use individual layers to inspect obscured traces.",
     "3D previews depend on installed component models; not mechanical fit evidence."
   ],
   "files": {
     "pcb-all-layers.png": {
-      "sha256": "e2788155bc0d0a944b15e3cc6701e8fd9309b03b016431b48590c61d831c1788",
+      "sha256": "df1fef0fa42c4462cc983df0a2fb8ba47c37f61e73456b1dea81282672faa2e1",
       "pixels": [
         2200,
         1319
@@ -48,7 +52,7 @@
       ]
     },
     "pcb-bottom.png": {
-      "sha256": "178620a03e79da51b953ddc4031f9b1df6fb36abde9d44f7489d0cf0306fc950",
+      "sha256": "8227e6b71e1cf61123fa420df9a43361dc96d74e5136c156eaab85ad6540c2c9",
       "pixels": [
         2200,
         1319
@@ -69,14 +73,14 @@
       ]
     },
     "pcb-top-3d.png": {
-      "sha256": "59b40687609d71af3a2c96aa36393c131a98378a750538a54697765e8553d809",
+      "sha256": "edaf2068edce41ba608d4f226d38374cf6b84715a967ca51a2f5dcb8f6d2e983",
       "pixels": [
         1992,
         1568
       ]
     },
     "pcb-top.png": {
-      "sha256": "0bbb2e8b9253c2b6c29c7e97f0599fa8a9b64d825ac8d1ac7a867dad579ce0c8",
+      "sha256": "10282dce787297a311b0285a07195be6c166a3e7b0af1791b719875e8a097ceb",
       "pixels": [
         2200,
         1319
