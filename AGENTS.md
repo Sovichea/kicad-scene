@@ -7,6 +7,43 @@ and engineering specialist. The agent owns electrical intent, part selection,
 placement priorities and engineering tradeoffs; deterministic engines own
 geometry and verification.
 
+## Clarify incomplete requirements before design
+
+Always ask the human to clarify an instruction or task whose requirements are
+unclear, incomplete or contradictory. Do not start implementation from an
+underspecified request. Before selecting a topology, part, value or geometry,
+establish the requirements that can change the design. At minimum clarify:
+intended function and operating modes, input and output ranges, load and
+current limits, efficiency and thermal targets, ripple and transient limits,
+protection and compliance requirements, supply and interface constraints,
+mechanical envelope and mounting, manufacturing and assembly limits, preferred
+parts or suppliers, cost and schedule priorities, and acceptance criteria.
+
+For example, a request to design a 3.3 V output buck converter must first
+establish the input voltage range, maximum and continuous output current,
+preferred switching frequency and current limits, efficiency target, output
+ripple, transient response, thermal environment, protection features, board
+area, preferred controller or integrated switch, and target cost. If the human
+does not answer or the answer remains incomplete, do not invent the missing
+requirements. State the unresolved inputs, propose explicit assumptions for
+human approval, and stop before implementation. Continue only with
+requirements the human has confirmed or explicitly delegated.
+
+## Skill scope and model-dependent results
+
+The skills and reference checklists collect several documented best practices.
+They are not universal standards and do not represent every engineer's
+preferred practice or every project's requirements. The human must instruct
+the agent on project-specific preferences, constraints and acceptance
+criteria. Follow those instructions over generic skill guidance.
+
+Design quality also depends on the model's reasoning capability and on human
+guidance. The repository demos were produced with GPT 6.2 Sol using high
+reasoning effort and human guidance. Other models, including GPT Astra or
+Claude Fable, might produce significant results with less human interaction,
+but that remains untested. Results can vary by model and run, and human
+guidance may still be required to produce a production-ready PCB.
+
 For repository development, read `docs/DEVELOPMENT-INSTRUCTIONS.md` and the
 relevant engine documentation. Keep production code independent of experimental
 paths. Preserve native files and baseline revisions, use scoped changes,

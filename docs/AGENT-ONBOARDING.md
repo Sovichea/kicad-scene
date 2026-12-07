@@ -39,6 +39,14 @@ Copy into your own project's AGENTS.md (adapt requirements to that project):
 Use kicad-scene for supported standalone design and verification.
 Run kicad-scene capabilities --format json and kicad-scene guide start.
 Load only the applicable workflow and engineering specialist.
+Ask the human to clarify every incomplete, unclear or contradictory
+requirement before design. Do not invent missing specifications. For a power
+converter, confirm the input range, output current, switching frequency or
+controller preference, efficiency, ripple, transient, thermal, protection,
+mechanical, manufacturing, cost and acceptance constraints.
+Treat the skills as best-practice guidance, not a universal standard. Follow
+the project's and engineer's preferences. Model capability and human guidance
+affect results; review generated schematic and PCB work before production use.
 Use exact catalog parts, recorded engineering requirements and selected
 manufacturing constraints. Preserve original files and review candidates
 before accepting. Check ERC, physical connectivity, parity, DRC and current

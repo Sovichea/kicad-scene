@@ -1,6 +1,17 @@
 # Electromechanical engineering skill suite
 
-21 Agent Skills (one tool entry point, one engineering coordinator and 19 specialists), 265 focused topic references (185 electrical, 74 mechanical and six optimizer workflow topics), 26 topic indexes, plus the original five consolidated PCB references in the coordinator. These are authored engineering checklists, not a simulation-validated pattern library or a comprehensive normative standards collection.
+21 Agent Skills (one tool entry point, one engineering coordinator and 19 specialists), 266 focused topic references (186 electrical, 74 mechanical and six optimizer workflow topics), 26 topic indexes, plus the original five consolidated PCB references in the coordinator. These are authored engineering checklists, not a simulation-validated pattern library or a comprehensive normative standards collection.
+
+These skills collect several documented best practices. They are not universal
+standards and do not represent every engineer's preferred practice or every
+project's requirements. The human should instruct the agent on project-specific
+preferences, constraints and acceptance criteria. Design quality also depends
+on the model's reasoning capability and on human guidance. The repository demos
+were produced with GPT 6.2 Sol using high reasoning effort and human guidance.
+Other models, including GPT Astra or Claude Fable, might produce significant
+results with less human interaction, but this remains untested. Results vary by
+model and run, and human guidance may still be required for a production-ready
+PCB.
 
 ## Installation and use
 
@@ -32,7 +43,7 @@ Start with [kicad-scene](kicad-scene/SKILL.md) for tool discovery and task selec
 | [kicad-optimizer](kicad-optimizer/SKILL.md) | Bounded production routing and experimental optimizer guidance | 6 |
 | [kicad-schematic](kicad-schematic/SKILL.md) | architecture, schematic | 16 |
 | [kicad-library](kicad-library/SKILL.md) | library | 8 |
-| [kicad-layout](kicad-layout/SKILL.md) | stackup, placement, routing, vias | 36 |
+| [kicad-layout](kicad-layout/SKILL.md) | stackup, placement, routing, vias | 37 |
 | [kicad-si](kicad-si/SKILL.md) | signal-integrity, interfaces | 27 |
 | [kicad-pi](kicad-pi/SKILL.md) | power-integrity | 10 |
 | [kicad-rf](kicad-rf/SKILL.md) | rf | 12 |

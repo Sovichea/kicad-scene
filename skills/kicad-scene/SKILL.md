@@ -12,6 +12,18 @@ README and command help instead. Do not assume the Python wheel contains
 JavaScript authoring modules: use a compatible checkout and Node for authoring.
 Native KiCad is optional for supported standalone computation.
 
+The skills collect documented best practices, not universal standards. Human
+project instructions and the engineer's preferred practice take precedence
+where they differ. Design quality also depends on model reasoning and on human
+guidance; review generated schematic and PCB work before production use.
+
+Ask the human to clarify incomplete requirements before selecting a topology,
+part, value or geometry. Do not invent input ranges, load limits,
+environmental conditions, mechanical constraints or acceptance criteria. For a
+power converter, confirm the input range, output current, switching frequency
+or controller preference, efficiency, ripple, transient, thermal, protection,
+manufacturing and cost constraints.
+
 For a project review, use `kicad-scene viewer <project> --export` to write a
 self-contained `<stem>.review.html` beside the native project. It embeds the
 available board, component, schematic, routing, PDN, 3D and verification
