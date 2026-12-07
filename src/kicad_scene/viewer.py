@@ -22,7 +22,6 @@ from shapely.geometry import GeometryCollection, LineString, MultiPolygon, Point
 
 from . import pcb_model, pdn, project_config, sch, sexpr
 from .geom import Poly as GeomPoly, Seg as GeomSeg
-from .pdn import geometry as pdn_geometry
 
 REVIEW_SCHEMA = "kicad-scene-review/1"
 MAX_IMAGE_BYTES = 6_000_000
@@ -406,9 +405,12 @@ def _component_rows(board):
     return rows
 
 
+GROUND_NETS = frozenset(("GND", "AGND", "PGND", "DGND", "GROUND"))
+
+
 def _net_color(net: str, index: int) -> str:
     upper = net.upper()
-    if upper in ("GND", "AGND", "PGND", "DGND", "GROUND"):
+    if upper in GROUND_NETS:
         return "#6b8f71"
     if upper in ("+5V", "5V", "VCC", "VDD", "+3V3", "3V3", "+3.3V", "3.3V"):
         return "#c0504d"
@@ -477,22 +479,27 @@ def _board_svg(board, *, mode="placement", quick=False):
         path = _geom_path(board.outline)
         parts.append(f'<path d="{path}" fill="#eef5ee" fill-rule="evenodd" stroke="#2f4f3f" stroke-width="0.28"/>')
     if mode == "routing":
-        for zone in board.zones:
+        # Draw ground first so a plane on another visible layer cannot wash out power copper.
+        for zone in sorted(board.zones, key=lambda zone: (zone.net or "").upper() not in GROUND_NETS):
             if zone.keepout or zone.outline is None:
                 continue
             color = colors.get(zone.net or "", "#7a8a99")
+            ground = (zone.net or "").upper() in GROUND_NETS
             for layer in zone.layers:
                 if layer not in copper_layers:
                     continue
                 if quick:
-                    parts.append(f'<path d="{_geom_path(zone.outline)}" fill="{color}" fill-rule="evenodd" opacity="0.08" data-layer="{layer}"/>')
+                    opacity = "0.08" if ground else "0.55"
+                    parts.append(f'<path d="{_geom_path(zone.outline)}" fill="{color}" fill-rule="evenodd" opacity="{opacity}" data-layer="{layer}"/>')
                     continue
                 fills = [fill for fill, fill_layer in zip(zone.fills, zone.fill_layers) if fill_layer == layer]
                 if fills:
                     for fill in fills:
-                        parts.append(f'<path d="{_geom_path(fill)}" fill="{color}" fill-rule="evenodd" opacity="0.18" data-layer="{layer}"/>')
+                        opacity = "0.18" if ground else "0.78"
+                        parts.append(f'<path d="{_geom_path(fill)}" fill="{color}" fill-rule="evenodd" opacity="{opacity}" data-layer="{layer}"/>')
                 else:
-                    parts.append(f'<path d="{_geom_path(zone.outline)}" fill="{color}" fill-rule="evenodd" opacity="0.10" data-layer="{layer}"/>')
+                    opacity = "0.10" if ground else "0.45"
+                    parts.append(f'<path d="{_geom_path(zone.outline)}" fill="{color}" fill-rule="evenodd" opacity="{opacity}" data-layer="{layer}"/>')
         for track in board.tracks:
             if track.geometry is None or track.layer not in copper_layers:
                 continue
@@ -781,9 +788,7 @@ def _collect(project_path: Path, board_path: Path, *, quick=False):
         title = project_path.stem.replace("-", " ").replace("_", " ").title()
     subtitle = str(review_spec.get("subtitle") or f"{project_path.stem} · {maxx - minx:.2f} × {maxy - miny:.2f} mm")
     spec_rows = _specification(board, components, schematic, review_spec)
-    pdn_data = pdn.build_viewer_data(
-        project_path, board=board, board_path=board_path,
-        fills=pdn_geometry.stored_fills(board))
+    pdn_data = pdn.build_viewer_data(project_path)
     board_svg = _board_svg(board, mode="placement")
     plan_svg = _board_svg(board, mode="plan")
     routing_svg = _board_svg(board, mode="routing", quick=quick)
