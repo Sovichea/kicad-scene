@@ -44,3 +44,7 @@ Use the master skill and installed discovery command before selecting specialist
 5. Demonstrate a complete unrelated design from scratch and validate with native KiCad. Benchmark agent time, tokens, deterministic runtime and design quality before claiming a speedup.
 
 See [Library compiler](LIBRARY-COMPILER.md) for the implemented workflow. Do not treat future modules or commands as available until implemented and tested.
+
+## Proposed persistent engineering knowledge
+
+See [the persistent engineering knowledge architecture](ENGINEERING-KNOWLEDGE-ARCHITECTURE.md) for the optional OpenViking integration, reviewed Git knowledge and later GEPA evaluation. This is an architecture-only proposal; no current runtime or workflow changes are implied.
