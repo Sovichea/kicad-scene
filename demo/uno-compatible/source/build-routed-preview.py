@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -58,6 +59,59 @@ def verify_parent(board_path: Path, placement_path: Path) -> None:
             raise RuntimeError(f"generated parent origin differs for {expected['reference']}")
         if abs((float(actual.get("angle", 0)) - float(expected.get("angle", 0))) % 360) > 1e-6:
             raise RuntimeError(f"generated parent angle differs for {expected['reference']}")
+
+
+def place_uno_references(board_path: Path, model_path: Path) -> None:
+    from kicad_scene import sexpr
+    from kicad_scene.geom import Box
+    from kicad_scene.pcb_export import _node_spans, place_silkscreen_references
+    from kicad_scene.routing.geometry import shape
+
+    model = json.loads(model_path.read_text(encoding="utf-8"))
+    # Board-space anchors keep references near their own parts in dense areas
+    # and away from the connector housings and chamfered board corners.
+    anchors = {
+        "SW1": (6.3, 8.5), "J1": (3.0, 38.7), "J3": (3.0, 23.1),
+        "J5": (61.0, 5.0), "H1": (63.0, 14.7),
+        "C1": (26.0, 47.0), "C2": (21.6, 31.3), "C3": (7.7, 29.5), "C4": (38.7, 45.0),
+        "C10": (11.6, 22.6), "D6": (25.4, 19.05),
+        "C11": (24.8, 22.5), "C13": (21.0, 24.0), "C14": (13.4, 20.4),
+        "C15": (30.5, 46.1), "R1": (20.7, 42.6), "R4": (43.8, 25.8),
+        "R8": (16.55, 21.95), "U3": (7.4, 35.0), "U4": (34.3, 46.5),
+        "U5": (24.4, 39.8), "Y1": (41.3, 30.5), "Y2": (19.4, 30.6),
+    }
+    priority = ("C14", "C13", "C11", "C10", "D6", "R8", "Y2", "U5", "C2", "C15", "C4", "U4", "R1")
+    ranks = {ref: index for index, ref in enumerate(priority)}
+    parts = sorted(model["parts"], key=lambda part: ranks.get(part["id"], len(ranks)))
+    for part in parts:
+        if part["id"] in anchors:
+            part["reference_at"] = anchors[part["id"]]
+
+    text = board_path.read_text(encoding="utf-8")
+    for start, _, footprint in reversed(list(_node_spans(text, "footprint"))):
+        edits = []
+        for left, right, field in _node_spans(footprint, "fp_text"):
+            if sexpr.parse(field)[1:3] == ["user", "REF**"]:
+                edits.append((left, right, ""))
+        for left, right, field in _node_spans(footprint, "property"):
+            node = sexpr.parse(field)
+            if len(node) >= 3 and node[1] == "Reference" and node[2].startswith(("C", "R", "D")):
+                field = re.sub(r"\(size [^()]+\)", "(size 0.8 0.8)", field, count=1)
+                edits.append((left, right, field))
+        for left, right, field in sorted(edits, reverse=True):
+            text = text[:start + left] + field + text[start + right:]
+    board_path.write_text(text, encoding="utf-8", newline="\n")
+    body_boxes = (
+        Box(0.0, 9.15, 10.0, 21.35),  # J3 USB housing
+        Box(0.0, 40.5, 12.0, 49.9),  # J1 barrel jack
+        Box(13.75, 24.8, 25.0, 29.75),  # Y2 crystal can
+        Box(17.35, 15.35, 22.65, 20.65),  # U2 QFN body
+        Box(15.45, 31.75, 22.45, 38.55),  # C2 capacitor body
+        Box(23.0, 35.4, 26.6, 39.0),  # U5 SOIC body
+        Box(28.4, 33.25, 64.35, 40.7),  # U1 DIP body
+    )
+    place_silkscreen_references(board_path, parts, {"bounds": shape(model["outline"]).bounds},
+                               front_body_boxes=body_boxes)
 
 
 def render_previews(kicad_cli: str, board: Path, preview: Path) -> dict:
@@ -153,7 +207,9 @@ def main() -> int:
         ], required=False, quiet=True)
         if not parent_board.is_file():
             raise RuntimeError("native placement parent was not written")
-        verify_parent(out / "parent" / "board.json", SOURCE / "layout-source" / "placement.json")
+        parent_model = out / "parent" / "board.json"
+        verify_parent(parent_model, SOURCE / "layout-source" / "placement.json")
+        place_uno_references(parent_board, parent_model)
         parent_sha256 = sha256(parent_board)
         candidate = json.loads((SOURCE / "layout-source" / "routed-copper.json").read_text(encoding="utf-8"))
         candidate["native_parent_sha256"] = parent_sha256

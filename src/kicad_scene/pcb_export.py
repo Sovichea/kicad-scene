@@ -600,7 +600,7 @@ def apply_native_net_names(data, netlist_path):
     data["nets"] = names + sorted(isolated)
 
 
-def place_silkscreen_references(path, parts, outline):
+def place_silkscreen_references(path, parts, outline, *, front_body_boxes=()):
     """Fit visible reference fields around native pads and footprint artwork."""
     scene = pcb.load(path)
     if scene.errors:
@@ -635,6 +635,10 @@ def place_silkscreen_references(path, parts, outline):
                 continue
             if any(layer == field.layer and label.intersects(other, 0.2)
                    for _, layer, other in placements.values()):
+                continue
+            if field.layer == "F.SilkS" and any(
+                label.intersects(body, 0.1) for body in front_body_boxes
+            ):
                 continue
             if any(
                 (item.kind == "pad" and rules._same_side_pad(field, item)

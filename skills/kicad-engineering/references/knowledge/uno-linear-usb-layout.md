@@ -57,3 +57,16 @@ byte-identical to the verified copper revision above. The model-linked PCB
 SHA-256 is `93e4e10d1c9df0d40d6a71d6e7ef04dae725cf94f0ac311d6aa86e8f5ab903cc`.
 The local models use simplified package geometry for rendering. Use the
 manufacturer drawing for connector fit and access. [Lumberg 2411 02 drawing, May 2023](https://downloads.lumberg.com/datenblaetter/en/2411_02.pdf#page=2).
+
+## Silkscreen reference placement
+
+On the Uno, the clearance-only placement pass separated references on the
+bare PCB but placed some under installed bodies. The generator now keeps
+reference text clear of the populated connector, crystal and IC envelopes,
+uses local anchors near crowded components, and removes the switch footprint's
+duplicate `REF**` placeholder. The populated KiCad render was inspected at
+board and component scale. KiCad reported zero silkscreen overlaps. Four
+edge-clearance warnings remain on the J1 and J3 footprint artwork. The
+footprint positions, pads, tracks, vias, fills and outline matched the baseline.
+Native PCB SHA-256
+`3a5e59249941ba5960edf0ad83e3ee7774f9a5c95b3d668cd1489d5a2fd043ea`.

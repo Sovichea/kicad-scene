@@ -9,7 +9,7 @@ for reuse in related designs. It is not a library of approved circuits.
 | [EFR32FG25 915 MHz FSK](efr32fg25-fsk-radio.md) | Sub-GHz radio, direct supply, decoupling, RF matching, LDO/ferrite budgets, oscillator selection, QFN mask web, SPI flash, connector placement, 3D models | Manufacturer references, design calculations, layout checks and native render model coverage. |
 | [Passive ADC input filter](passive-adc-input-filter.md) | Divider loading, signal filtering, plane returns and branch replay | Circuit calculation and standalone KiCad project verification. |
 | [LMR33630ADDA 24 V buck](lmr33630-dda-buck.md) | DDA switching converter, component screening, shaped power copper, thermal vias, feedback, reference layout and HSOP model | Datasheet, calculated estimates, historical netlist and verified native render model coverage. |
-| [Uno linear regulator and USB layout](uno-linear-usb-layout.md) | LP2985, NCP1117, USB QFN, shield mechanical anchors, power polygon necks, footprint 3D models | Manufacturer references, capacitor correction, mechanical findings, filled-copper measurements, DC PDN comparison and model coverage. |
+| [Uno linear regulator and USB layout](uno-linear-usb-layout.md) | LP2985, NCP1117, USB QFN, shield mechanical anchors, power polygon necks, footprint 3D models, silkscreen references | Manufacturer references, capacitor correction, mechanical findings, filled-copper measurements, DC PDN comparison, model coverage and populated-board label review. |
 
 ## Reuse and contribution protocol
 
