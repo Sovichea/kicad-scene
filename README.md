@@ -49,6 +49,39 @@ kicad-scene drc path/to/project.kicad_pro --strict
 ```sh
 kicad-scene init my-board
 cd my-board
+```
+
+### Example initial design prompt
+
+Replace the bracketed fields with your project requirements before sending
+this prompt to the agent.
+
+```text
+Use kicad-scene to design a PCB for [purpose and operating modes].
+Read the project AGENTS.md, run kicad-scene capabilities --format json,
+and load kicad-scene guide start and the relevant design skills.
+
+- Electrical requirements: [supply range, loads, interfaces, and protections]
+- Mechanical requirements: [board size, connector locations, and mounting holes]
+- Manufacturing constraints: [fabricator, layer count, and assembly process]
+- My design preferences: [preferred parts, layout practices, and reference designs]
+- Acceptance criteria: [electrical targets, review checks, and deliverables]
+
+Ask me to resolve missing or conflicting requirements that affect the
+design. First present the electrical design and proposed parts for approval.
+Use manufacturer reference circuits where they apply and explain any
+significant deviations.
+
+Follow the review stages in AGENTS.md. Inspect the generated schematic and
+PCB yourself, correct defects, and report the applicable ERC, DRC, and
+netlist parity results. Open the exact generated KiCad project for review
+at each applicable milestone and wait for my approval before advancing.
+```
+
+After the agent has authored the project source, generate the KiCad project
+and review preview.
+
+```sh
 kicad-scene generate all
 # after editing the authored source:
 kicad-scene generate all --force
@@ -324,6 +357,20 @@ Read [agent onboarding](docs/AGENT-ONBOARDING.md), [AGENTS.md](AGENTS.md) and
 the [engineering skill suite](skills/README.md). The skills encode design
 review, part selection, placement, routing, power integrity and verification
 practices for agent workflows.
+
+### Skill scope and model-dependent results
+
+The skills draw on documented best practices, and their suitability varies
+with each engineer's preferred workflow and each project's requirements.
+Tell the AI agent which design practices to follow, what constraints to
+honor, and how you will evaluate the result.
+
+Schematic and PCB design quality depends in part on the model's reasoning
+capability. The demos were designed with GPT 6.2 Sol at high reasoning effort
+and with human guidance. GPT Astra or Claude Fable may be able to produce
+substantial design results without human interaction. That possibility
+remains untested in this repository. Results can vary across models and
+runs, and a production-ready PCB may still require human guidance.
 
 The skill library is actively improved as more PCB design tasks are tested.
 Some topics are incomplete, provisional or narrower than a production review.
