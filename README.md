@@ -14,7 +14,10 @@ changing them, generates editable native projects from reviewed source, and
 keeps engineering intent separate from geometry and solver results. KiCad is
 optional for review and standalone checks; the authoring renderer uses Node.js.
 
-<img src="docs/images/viewer-pdn.png" alt="kicad-scene single-file project viewer with DC PDN heatmap" width="100%">
+| Uno schematic and layout | KiCad output and power analysis |
+| --- | --- |
+| [<img src="docs/images/uno-review/schematic.png" alt="Uno power supply and source selection schematic in the kicad-scene viewer" width="480">](docs/images/uno-review/schematic.png)<br>Multi-sheet schematic | [<img src="demo/uno-compatible/export/render/pcb-top-3d.png" alt="Populated Uno PCB rendered by KiCad from the generated native project" width="480">](demo/uno-compatible/export/render/pcb-top-3d.png)<br>Generated KiCad project and 3D render |
+| [<img src="docs/images/uno-review/routing.png" alt="Uno routing viewer showing In2.Cu tracks and filled power polygons" width="480">](docs/images/uno-review/routing.png)<br>Layer-by-layer copper review | [<img src="docs/images/uno-review/pdn.png" alt="Uno voltage-drop heatmap on the In2.Cu +5 V distribution path" width="480">](docs/images/uno-review/pdn.png)<br>DC voltage drop on In2.Cu +5 V |
 
 ## Quick start
 
@@ -29,6 +32,8 @@ kicad-scene capabilities
 Python 3.10 to 3.13 and Node.js 22 are the development targets. See
 [installation and first review](docs/QUICKSTART.md) for environment setup and
 the optional native KiCad CLI.
+
+To generate and check a demo, follow [Reproduce a demo](#reproduce-a-demo).
 
 Inspect an existing project without changing it:
 
@@ -82,17 +87,20 @@ Every demo is an ordinary KiCad Scene project using the installed CLI. Run
 [demo project workflow](demo/README.md) for the layout and offline tool
 options.
 
-The gallery previews below are reviewed exports. The generator writes fresh
-artifacts under each ignored `build/` directory. Each demo README records the
-exact command, checks and remaining limitations. A preview is evidence, not
-manufacturing or electrical approval.
+The gallery shows KiCad renders of the generated native schematic and PCB.
+Run `kicad-scene generate project demo/<name>` to produce the editable
+`.kicad_sch` and `.kicad_pcb` files, then open the `.kicad_pro` in KiCad.
+Add `--full` to `generate all` to reproduce the rendered views locally.
+Generated projects are stored under each demo's ignored `build/` directory.
+Install the [KiCad 3D model libraries](https://www.kicad.org/libraries/download/)
+to reproduce the populated board renders.
 
-| Demo | Board | Preview | Links |
+| Demo | Board | KiCad 3D | Native KiCad views |
 | --- | --- | --- | --- |
-| [Sensor filter](demo/sensor-filter/README.md) | 40 × 24 mm | <img src="demo/sensor-filter/export/render/pcb-top-3d.png" alt="Sensor filter PCB, top 3D view" width="220"> | [Export](demo/sensor-filter/export/) · [Schematic](demo/sensor-filter/export/render/schematic.png) |
-| [Buck converter](demo/buck-converter/README.md) | 50 × 30 mm | <img src="demo/buck-converter/export/render/pcb-top-3d.png" alt="Buck converter PCB, top 3D view" width="220"> | [Export](demo/buck-converter/export/) · [Schematic](demo/buck-converter/export/render/schematic.png) |
-| [Compact radio](demo/compact-radio/README.md) | 21.4 × 53 mm | <img src="demo/compact-radio/export/render/pcb-top-3d.png" alt="Compact radio PCB, top 3D view" width="220"> | [Export](demo/compact-radio/export/) · [Schematic](demo/compact-radio/export/render/schematic.png) |
-| [Uno-compatible routed candidate](demo/uno-compatible/README.md) | 68.58 × 53.34 mm | <img src="demo/uno-compatible/export/render/pcb-top.png" alt="Uno-compatible routed candidate, top copper view" width="220"> | [Preview](demo/uno-compatible/export/) · [Schematic preview](demo/uno-compatible/export/legacy-schematic/preview.html) |
+| [Sensor filter](demo/sensor-filter/README.md) | 40 × 24 mm | <img src="demo/sensor-filter/export/render/pcb-top-3d.png" alt="Sensor filter PCB, top 3D view" width="220"> | [KiCad schematic](demo/sensor-filter/export/render/schematic.png) · [KiCad PCB](demo/sensor-filter/export/render/pcb-top.png) · [Export](demo/sensor-filter/export/) |
+| [Buck converter](demo/buck-converter/README.md) | 50 × 30 mm | <img src="demo/buck-converter/export/render/pcb-top-3d.png" alt="Buck converter PCB, top 3D view" width="220"> | [KiCad schematic](demo/buck-converter/export/render/schematic.png) · [KiCad PCB](demo/buck-converter/export/render/pcb-top.png) · [Export](demo/buck-converter/export/) |
+| [Compact radio](demo/compact-radio/README.md) | 21.4 × 53 mm | <img src="demo/compact-radio/export/render/pcb-top-3d.png" alt="Compact radio PCB, top 3D view" width="220"> | [KiCad RF schematic](demo/compact-radio/export/render/schematic-sheets/radio-915%20MHz%20differential%20matching%20and%20antenna.png) · [KiCad PCB](demo/compact-radio/export/render/pcb-top.png) · [Export](demo/compact-radio/export/) |
+| [Uno-compatible routed candidate](demo/uno-compatible/README.md) | 68.58 × 53.34 mm | <img src="demo/uno-compatible/export/render/pcb-top-3d.png" alt="Uno-compatible PCB, top 3D view" width="220"> | [KiCad schematic](demo/uno-compatible/export/render/schematic.png) · [KiCad PCB](demo/uno-compatible/export/render/pcb-top.png) · [Export](demo/uno-compatible/export/) |
 
 The Uno preview uses the official Arduino UNO Rev3e outline and the reviewed
 octilinear copper replay. It is a diagnostic candidate, not an Arduino shield
@@ -119,6 +127,84 @@ outdated and are never presented as valid heatmaps.
 
 See [project viewer](docs/PROJECT-VIEWER.md) for generation, refresh and
 artifact discovery details.
+
+### Uno viewer screenshots
+
+These screenshots show the generated Uno-compatible review. The schematic
+shows the power supply and source selection sheet. The PDN view shows the
+DC-powered +5 V voltage drop on In2.Cu.
+
+<details>
+<summary>Converted project rendered by KiCad</summary>
+
+![Native KiCad plot of the Uno power supply and source selection sheet](demo/uno-compatible/export/render/schematic.png)
+
+![Native KiCad plot of the Uno PCB front copper](demo/uno-compatible/export/render/pcb-top.png)
+
+</details>
+
+<details>
+<summary>Specification</summary>
+
+![Uno board requirements and mechanical reference](docs/images/uno-review/specification.png)
+
+</details>
+
+<details>
+<summary>Components</summary>
+
+![Searchable Uno component and footprint table](docs/images/uno-review/components.png)
+
+</details>
+
+<details>
+<summary>Schematic</summary>
+
+![Uno Power supply and source selection schematic sheet](docs/images/uno-review/schematic.png)
+
+</details>
+
+<details>
+<summary>Placement plan</summary>
+
+![Uno placement plan with component outlines and anchors](docs/images/uno-review/placement.png)
+
+</details>
+
+<details>
+<summary>PCB placement</summary>
+
+![Uno PCB placement with actual footprint pads and vias](docs/images/uno-review/pcb.png)
+
+</details>
+
+<details>
+<summary>Routing</summary>
+
+![Uno In2.Cu routing with highlighted power polygons](docs/images/uno-review/routing.png)
+
+</details>
+
+<details open>
+<summary>DC PDN</summary>
+
+![Uno DC-powered +5 V voltage-drop heatmap on In2.Cu](docs/images/uno-review/pdn.png)
+
+</details>
+
+<details>
+<summary>3D &amp; enclosure</summary>
+
+![Top and bottom native KiCad 3D renders of the Uno board](docs/images/uno-review/enclosure.png)
+
+</details>
+
+<details>
+<summary>Verification</summary>
+
+![Uno verification reports and status](docs/images/uno-review/verification.png)
+
+</details>
 
 ## DC power integrity
 
@@ -154,17 +240,40 @@ the exact intent, results and open checks.
 
 ## Reproduce a demo
 
-Every demo is an ordinary KiCad Scene project with its own manifest, authored
-sources and PDN intent. The same installed command builds all four:
+After installing from the [quick start](#quick-start), run these commands from
+the repository root to build the sensor filter and open its interactive preview.
+
+```sh
+kicad-scene generate all demo/sensor-filter
+kicad-scene viewer demo/sensor-filter/build/project
+```
+
+In the viewer, open **Schematic** to inspect the circuit, **Routing** to
+inspect copper one layer at a time, and **Verification** to read the available
+reports. To rerun the checks directly, use the generated project.
+
+```sh
+kicad-scene erc demo/sensor-filter/build/project/sensor-filter.kicad_pro --strict
+kicad-scene parity demo/sensor-filter/build/project/sensor-filter.kicad_pro --strict
+kicad-scene drc demo/sensor-filter/build/project/sensor-filter.kicad_pro --strict --require-current-zones
+```
+
+Open the same `.kicad_pro` in KiCad to inspect the native schematic and PCB.
+The offline viewer is saved beside it as `sensor-filter.review.html`.
+Check `demo/sensor-filter/build/generation.json` for build status and the
+`build/verification/` directory under that demo for generated reports.
+
+Use the same workflow for the other demos, substituting the demo name in the
+command and output paths.
 
 ```sh
 kicad-scene generate all demo/buck-converter
-kicad-scene generate all demo/sensor-filter
 kicad-scene generate all demo/uno-compatible
 kicad-scene generate all demo/compact-radio
 ```
 
-The default command runs project and quick preview. Add `--full` for native
+Add `--force` to regenerate an existing demo build. The default command runs
+project generation and a quick preview. Add `--full` for native
 KiCad renders and the full preview, or `--pdn` for the optional DC solver. Use
 `project`, `render`, `pdn` or `preview` to run one stage. Generated native
 projects, filled boards, renders, solver results, verification reports and the
@@ -176,6 +285,38 @@ Quick preview and PDN need no native KiCad CLI. Native renders, and therefore
 `CairoSVG`. Use `--catalog`, `--kicad-cli`, `--rasterizer` or `--output` for
 offline or alternate toolchains. Generate a diagnostic artifact first;
 publication and fabrication approval remain separate requirements.
+
+### Generate and check DC PDN results
+
+Add `--pdn` to solve the configured scenarios during generation. The Uno demo
+includes `usb-powered` and `dc-powered`.
+
+```sh
+kicad-scene generate all demo/uno-compatible --pdn
+kicad-scene pdn status demo/uno-compatible/build/project
+kicad-scene viewer demo/uno-compatible/build/project
+```
+
+If you already built the demo, run just the PDN stage to solve both scenarios.
+
+```sh
+kicad-scene generate pdn demo/uno-compatible --force
+```
+
+To validate the intent and rerun one scenario with an explicit mesh size, use
+the generated native project directory.
+
+```sh
+kicad-scene pdn validate demo/uno-compatible/build/project
+kicad-scene pdn solve demo/uno-compatible/build/project --scenario usb-powered --mesh 0.20 --force --format json
+kicad-scene pdn status demo/uno-compatible/build/project --format json
+```
+
+Omit `--scenario` to solve all configured scenarios. Omit `--mesh` to use the
+base mesh from the demo intent. Mesh size is in millimeters. `--force` replaces
+existing results for the scenarios being solved. Reopen the viewer and select
+**DC PDN** to inspect voltage drop and current density by scenario, layer,
+and supply net.
 
 ## Engineering agent skills
 
