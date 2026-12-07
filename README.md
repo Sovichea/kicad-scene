@@ -16,8 +16,8 @@ optional for review and standalone checks; the authoring renderer uses Node.js.
 
 | Uno schematic and layout | KiCad output and power analysis |
 | --- | --- |
-| [<img src="docs/images/uno-review/schematic.png" alt="Uno power supply and source selection schematic in the kicad-scene viewer" width="480">](docs/images/uno-review/schematic.png)<br>Multi-sheet schematic | [<img src="demo/uno-compatible/export/render/pcb-top-3d.png" alt="Populated Uno PCB rendered by KiCad from the generated native project" width="480">](demo/uno-compatible/export/render/pcb-top-3d.png)<br>Generated KiCad project and 3D render |
-| [<img src="docs/images/uno-review/routing.png" alt="Uno routing viewer showing In2.Cu tracks and filled power polygons" width="480">](docs/images/uno-review/routing.png)<br>Layer-by-layer copper review | [<img src="docs/images/uno-review/pdn.png" alt="Uno voltage-drop heatmap on the In2.Cu +5 V distribution path" width="480">](docs/images/uno-review/pdn.png)<br>DC voltage drop on In2.Cu +5 V |
+| [<img src="https://raw.githubusercontent.com/Sovichea/kicad-scene/main/docs/images/uno-review/schematic.png" alt="Uno power supply and source selection schematic in the kicad-scene viewer" width="480">](https://raw.githubusercontent.com/Sovichea/kicad-scene/main/docs/images/uno-review/schematic.png)<br>Multi-sheet schematic | [<img src="https://raw.githubusercontent.com/Sovichea/kicad-scene/main/demo/uno-compatible/export/render/pcb-top-3d.png" alt="Populated Uno PCB rendered by KiCad from the generated native project" width="480">](https://raw.githubusercontent.com/Sovichea/kicad-scene/main/demo/uno-compatible/export/render/pcb-top-3d.png)<br>Generated KiCad project and 3D render |
+| [<img src="https://raw.githubusercontent.com/Sovichea/kicad-scene/main/docs/images/uno-review/routing.png" alt="Uno routing viewer showing In2.Cu tracks and filled power polygons" width="480">](https://raw.githubusercontent.com/Sovichea/kicad-scene/main/docs/images/uno-review/routing.png)<br>Layer-by-layer copper review | [<img src="https://raw.githubusercontent.com/Sovichea/kicad-scene/main/docs/images/uno-review/pdn.png" alt="Uno voltage-drop heatmap on the In2.Cu +5 V distribution path" width="480">](https://raw.githubusercontent.com/Sovichea/kicad-scene/main/docs/images/uno-review/pdn.png)<br>DC voltage drop on In2.Cu +5 V |
 
 ## What it does
 
@@ -62,7 +62,17 @@ checkout for that runtime.
 
 ### 2. Install KiCad Scene
 
-Clone the repository and create a virtual environment:
+Install the released CLI and packaged skills from PyPI:
+
+```sh
+python -m pip install kicad-scene
+kicad-scene --help
+```
+
+Use a source checkout when you need the JavaScript authoring runtime, the
+demos or the repository tests.
+
+For a source checkout, clone the repository and create a virtual environment:
 
 ```sh
 git clone https://github.com/Sovichea/kicad-scene.git

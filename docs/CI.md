@@ -1,7 +1,8 @@
 # CI and validation budget
 
-Only CI runs automatically. Pull requests run one combined Ubuntu/Python
-3.12 job; pushes to main run the same job unless the push changes only
+Only CI runs automatically on pushes and pull requests. `publish.yml` runs
+only when a GitHub release is published. Pull requests run one combined
+Ubuntu/Python 3.12 job; pushes to main run the same job unless the push changes only
 README.md or docs/. Feature branch pushes without an open PR do not
 start CI. The post-merge main run intentionally verifies the merged
 revision. New automatic runs cancel superseded runs for the same branch
@@ -72,3 +73,29 @@ selected demo or all four and uploads candidate exports. It does not run
 on push/PR and has read-only repository permissions. Review each
 acceptance and render manifests before copying the corresponding export into the
 repository.
+
+## Publishing to PyPI
+
+`.github/workflows/publish.yml` runs when a GitHub release is published. It
+builds the source distribution and wheel, checks that the release tag matches
+the package version, runs `twine check`, verifies that packaged data and skills
+are present, and publishes with PyPI trusted publishing.
+
+Configure the PyPI trusted publisher with these values:
+
+| Field | Value |
+| --- | --- |
+| PyPI project | `kicad-scene` |
+| GitHub owner | `Sovichea` |
+| Repository | `kicad-scene` |
+| Workflow | `publish.yml` |
+| Environment | `pypi` |
+
+Create the same environment in the GitHub repository settings if protection
+rules are wanted. No PyPI token is stored in the repository.
+
+To release, update `version` in `pyproject.toml` and `TOOL_VERSION` in
+`src/kicad_scene/version.py`, update `CHANGELOG.md`, commit the changes, create
+a tag such as `v0.2.0` and publish a GitHub release for that tag. The workflow
+rejects a tag that does not match the package version. It does not publish from
+branch pushes or pull requests.

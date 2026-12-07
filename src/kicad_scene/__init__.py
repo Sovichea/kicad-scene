@@ -1,3 +1,3 @@
 """KiCad design geometry as text: parse, lint, zoom, review, diff."""
 
-__version__ = "0.1.0"
+from .version import TOOL_VERSION as __version__

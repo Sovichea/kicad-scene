@@ -1,0 +1,102 @@
+name: Publish to PyPI
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pypi-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build distributions
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify release version
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          python - <<'PY'
+          import os
+          import re
+          import sys
+          from pathlib import Path
+
+          text = Path("pyproject.toml").read_text(encoding="utf-8")
+          match = re.search(r'^version\s*=\s*"([^"]+)"', text, re.MULTILINE)
+          if not match:
+              raise SystemExit("pyproject.toml has no static version")
+          version = match.group(1)
+          sys.path.insert(0, "src")
+          from kicad_scene.version import TOOL_VERSION
+          if TOOL_VERSION != version:
+              raise SystemExit(
+                  f"tool version {TOOL_VERSION!r} does not match pyproject {version!r}"
+              )
+          tag = os.environ["RELEASE_TAG"].removeprefix("v")
+          if tag != version:
+              raise SystemExit(
+                  f"release tag {tag!r} does not match package version {version!r}"
+              )
+          print(f"release version {version}")
+          PY
+      - name: Build and check distributions
+        run: |
+          python -m pip install --upgrade pip build twine
+          python -m build
+          python -m twine check dist/*
+      - name: Verify distribution contents
+        run: |
+          python - <<'PY'
+          import glob
+          import tarfile
+          import zipfile
+          from pathlib import Path
+
+          wheels = glob.glob("dist/*.whl")
+          sdists = glob.glob("dist/*.tar.gz")
+          assert len(wheels) == 1 and len(sdists) == 1, (wheels, sdists)
+          with zipfile.ZipFile(wheels[0]) as archive:
+              names = archive.namelist()
+          assert any(name.endswith("kicad_scene/data/font_metrics.json") for name in names), names
+          assert any("licenses/LICENSE" in name for name in names), names
+          assert any(name.endswith("kicad_scene_skills/kicad-scene/SKILL.md") for name in names), names
+          with tarfile.open(sdists[0]) as archive:
+              names = archive.getnames()
+          assert any(name.endswith("LICENSE") for name in names), names
+          assert any(name.endswith("skills/kicad-scene/SKILL.md") for name in names), names
+          print(f"verified {Path(wheels[0]).name} and {Path(sdists[0]).name}")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-package-distributions
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    name: Publish distributions
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/kicad-scene
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-package-distributions
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/

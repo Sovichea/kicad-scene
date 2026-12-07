@@ -7,6 +7,8 @@
 - First-class `init` and `generate` project lifecycle with a versioned manifest,
   native, scene and command builders, stage-specific generation and safe
   managed rebuilds. New projects can be initialized outside the repository.
+- PyPI trusted-publishing workflow with release tag and version checks, sdist
+  and wheel validation, and packaged skill verification.
 
 - Read-only `route --prepare` for supported native PCB/project geometry and portable project-rule context.
 - Single-file project review generation via `viewer --export`, with embedded

@@ -14,10 +14,12 @@ import re
 import sys
 from pathlib import Path, PurePosixPath
 
+from .version import TOOL_VERSION
+
 SCHEMA = "kicad-scene-library/1"
 OBJECT = "kicad-scene-library-object/1"
 INDEX = "kicad-scene-library-index/1"
-COMPILER = "0.1.0"
+COMPILER = TOOL_VERSION
 TOKEN = re.compile(r'\s+|[()]|"(?:\\.|[^"\\])*"|[^\s()"]+', re.S)
 UNIT = re.compile(r"_(\d+)_(\d+)$")
 ESCAPES = {"n": "\n", "r": "\r", "t": "\t", '"': '"', "\\": "\\"}

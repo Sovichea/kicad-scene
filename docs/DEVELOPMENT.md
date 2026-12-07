@@ -117,7 +117,8 @@ python tools/stress.py "C:/Program Files/KiCad/10.0/share/kicad/demos" --output 
   the correctness-driven extra comparisons in `nearest` and `space`. See
   `BENCHMARK.md`.
 - Release checks: MIT license, Windows/Linux CI for Python 3.10–3.13, wheel
-  install without KiCad, and packaged font metrics.
+  install without KiCad, packaged font metrics and skills, sdist and wheel
+  metadata, and PyPI trusted publishing from a versioned GitHub release.
 
 
 
