@@ -29,13 +29,18 @@ samples per cell, 25 C and provisional load budgets.
 
 | Scenario | Worst load | Coarse drop | Fine drop | Delta | Total loss | Status |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
-| `usb-powered` | `header5-j2` | 14.246 mV | 14.177 mV | 0.069 mV | 2.698 mW | qualified |
-| `dc-powered` | `header5-j2` | 34.585 mV | 34.366 mV | 0.219 mV | 16.096 mW | qualified |
+| `usb-powered` | `header5-j2` | 12.760 mV | 12.695 mV | 0.065 mV | 2.464 mW | qualified |
+| `dc-powered` | `header5-j2` | 31.697 mV | 31.485 mV | 0.212 mV | 15.155 mW | qualified |
 
 Both scenarios passed the 2 mV convergence tolerance and their defined
-provisional budgets. Current-conservation residuals were below 2.3e-7 A and
+provisional budgets. Current-conservation residuals were below 3.3e-7 A and
 power-balance residuals below 2.9e-9 W. No isolated copper was reported in
 these runs.
+
+With the same intent at baseline revision `d5d9633`, the fine-mesh drops
+were 14.177 mV and 34.366 mV for USB and DC power respectively. The results
+above use the widened power copper. See the
+[layout measurements](../../../../skills/kicad-engineering/references/knowledge/uno-linear-usb-layout.md#power-copper-necks).
 
 ## Limitations
 
