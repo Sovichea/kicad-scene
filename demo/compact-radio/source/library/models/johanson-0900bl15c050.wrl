@@ -1,0 +1,10 @@
+#VRML V2.0 utf8
+# 2.00 x 1.25 x 0.70 mm package. KiCad VRML units are 2.54 mm.
+Transform { translation 0 0 0.137795 children [ Shape { appearance Appearance { material Material { diffuseColor 0.62 0.35 0.20 } } geometry Box { size 0.787402 0.492126 0.275591 } } ] }
+Transform { translation -0.255906 -0.200787 0.0255906 children [ Shape { appearance Appearance { material Material { diffuseColor 0.72 0.73 0.75 } } geometry Box { size 0.137795 0.106299 0.0393701 } } ] }
+Transform { translation -0.255906 0.200787 0.0255906 children [ Shape { appearance Appearance { material Material { diffuseColor 0.72 0.73 0.75 } } geometry Box { size 0.137795 0.106299 0.0393701 } } ] }
+Transform { translation 0 -0.200787 0.0255906 children [ Shape { appearance Appearance { material Material { diffuseColor 0.72 0.73 0.75 } } geometry Box { size 0.137795 0.106299 0.0393701 } } ] }
+Transform { translation 0 0.200787 0.0255906 children [ Shape { appearance Appearance { material Material { diffuseColor 0.72 0.73 0.75 } } geometry Box { size 0.137795 0.106299 0.0393701 } } ] }
+Transform { translation 0.255906 -0.200787 0.0255906 children [ Shape { appearance Appearance { material Material { diffuseColor 0.72 0.73 0.75 } } geometry Box { size 0.137795 0.106299 0.0393701 } } ] }
+Transform { translation 0.255906 0.200787 0.0255906 children [ Shape { appearance Appearance { material Material { diffuseColor 0.72 0.73 0.75 } } geometry Box { size 0.137795 0.106299 0.0393701 } } ] }
+Transform { translation 0.251969 0.15748 0.277165 children [ Shape { appearance Appearance { material Material { diffuseColor 0.35 0.15 0.13 } } geometry Box { size 0.0984252 0.0708661 0.00629921 } } ] }

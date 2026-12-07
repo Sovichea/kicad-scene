@@ -1,6 +1,7 @@
 import {Board,boardToScene} from '../../../packages/authoring/pcb.mjs';
 import {Sheet,uuidFactory} from '../../../packages/authoring/schematic.mjs';
 import {renderScene,renderLibraryObject} from '../../../packages/renderer/dist/index.js';
+import {createHash} from 'node:crypto';
 
 import {loadFabrication,applyFabrication,projectRules} from './fabrication.mjs';
 
@@ -10,6 +11,13 @@ export async function buck(catalog,fabrication=loadFabrication('JLC04161H-1080A'
  const objects={},definitions={};for(const [k,id] of Object.entries(ids)){const s=await catalog.symbol(id);objects[k]=s.object;definitions[id]=s.definition;}
  const fp={u:objects.u.metadata.footprint,r:'Resistor_SMD:R_0603_1608Metric',small:'Capacitor_SMD:C_0603_1608Metric',big:'Capacitor_SMD:C_1210_3225Metric',l:'Inductor_SMD:L_Coilcraft_XAL6060-XXX',j:'TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal'};
  const footprints={};for(const [k,id] of Object.entries(fp))footprints[k]=await catalog.footprint(id);
+ const controller = footprints.u;
+ const modelText = controller.native.text.replace(
+   '/HTSOP-8-1EP_3.9x4.9mm_Pitch1.27mm.step',
+   '/HTSOP-8-1EP_3.9x4.9mm_P1.27mm.step',
+ );
+ footprints.u = {...controller, native: {...controller.native, text: modelText,
+   sha256: createHash('sha256').update(modelText).digest('hex')}};
  const parts=[];
  const part=(ref,k,value,footprint,pins)=>parts.push({ref,k,value,footprint:fp[footprint],pins,unit:1});
  const two=(ref,k,value,footprint,a,b)=>part(ref,k,value,footprint,{'1':a,'2':b});

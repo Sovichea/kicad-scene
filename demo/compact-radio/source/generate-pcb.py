@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import shutil
 from kicad_scene import sexpr
 from kicad_scene.pcb_export import _direct_children, _tag, _quote, _num, _uuid
 
@@ -39,7 +40,7 @@ def rotate_local_at(text, angle, omit_zero=False):
     return text.replace(node, f'(at {position}{tail})', 1)
 
 
-def footprint(part):
+def footprint(part, models):
     ref = part['ref']
     template = SOURCE / 'footprints' / (part['geometry'] + '.kicad_mod')
     items = children(template.read_text())
@@ -53,7 +54,7 @@ def footprint(part):
     pads = iter(part['pad_nets'])
     for i, item in enumerate(items):
         tag = _tag(item)
-        if tag in ('version', 'generator', 'layer'):
+        if tag in ('version', 'generator', 'layer', 'model'):
             continue
         if tag == 'pad':
             item = rotate_local_at(item, part['angle_deg'], omit_zero=True)
@@ -67,18 +68,29 @@ def footprint(part):
         result.append(item)
     if next(pads, ...) is not ...:
         raise ValueError('unused pad-net assignments: ' + ref)
+    result.extend(models[part['footprint']])
     return identity(f'(footprint {_quote(part["footprint"])}\n' + '\n'.join(result) + ')', ref)
 
 
 def write_board(output):
     placement = read('placement.json')['parts']
+    library = SOURCE.parent / 'library'
+    models = {}
+    for root in (library / 'pinned' / 'footprints', library / 'footprints'):
+        for item in sorted(root.glob('*.pretty/*.kicad_mod')):
+            identifier = f'{item.parent.stem}:{item.stem}'
+            models[identifier] = [node for node in children(item.read_text(encoding='utf-8'))
+                                  if _tag(node) == 'model']
+    if missing := sorted({part['footprint'] for part in placement if not models.get(part['footprint'])}):
+        raise ValueError(f'missing 3D model references: {", ".join(missing)}')
+    shutil.copytree(library / 'models', output / 'models')
     copper = read('copper.json')
     settings = read('board-settings.json')['settings']
     if len({p['ref'] for p in placement}) != len(placement):
         raise ValueError('duplicate component reference')
     items = ['(version 20260206)', '(generator "kicad_scene_author")', '(generator_version "0.1")']
     items += [settings[key] for key in ('general', 'paper', 'layers', 'setup')]
-    items += [footprint(p) for p in placement]
+    items += [footprint(p, models) for p in placement]
     items.append(identity(settings['gr_rect'], 'outline'))
     for i, t in enumerate(copper['tracks']):
         items.append(identity(f'(segment (start {coords(t["start_mm"])}) (end {coords(t["end_mm"])}) '

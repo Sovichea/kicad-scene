@@ -72,4 +72,5 @@
 (pad "" smd rect (at 1.45 -1.45) (size 1.2 1.2) (layers "F.Paste"))
 (pad "" smd rect (at 1.45 0) (size 1.2 1.2) (layers "F.Paste"))
 (pad "" smd rect (at 1.45 1.45) (size 1.2 1.2) (layers "F.Paste"))
+  (model "${KICAD10_3DMODEL_DIR}/Package_DFN_QFN.3dshapes/QFN-56-1EP_7x7mm_P0.4mm_EP4x4mm.step" (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))
 )

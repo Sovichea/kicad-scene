@@ -11,13 +11,20 @@ stage. Outputs are under this demo's `build/` directory. See the
 selection and retry behavior. The original commands below are retained for
 maintainer and historical reproduction.
 
+Install the [KiCad 3D model libraries](https://www.kicad.org/libraries/download/)
+for the native 3D render. The generator restores the model references from
+the footprint library and includes a project-local balun model. The SMA
+and QFN use stock visual stand-ins for the connector and package bodies.
+The balun model follows the manufacturer package dimensions.
+[Johanson mechanical drawing](https://www.johansontechnology.com/docs/4422/Balun-0900BL15C0050001E.pdf#page=2).
+
 
 A compact 915 MHz FSK radio inspired by the public BRD4270B reference. The source contains the electrical intent, pinned component definitions, placement, and copper geometry needed to regenerate the native project.
 
 ## Design source
 
-The 21.4 × 53 mm board has 56 footprints, 401 track
-segments, 88 through vias and two inner-plane outlines. The schematic is
+The 21.4 × 53 mm board has 56 footprints, 416 track
+segments, 104 vias and eight zone outlines. The schematic is
 composed explicitly by `source/generate-schematic.mjs` using the authoring API.
 `source/layout-source/placement.json` records actual positions, angles, sides,
 fields, hierarchical paths and pad-net assignments. Reusable local footprint
@@ -90,8 +97,8 @@ kicad-cli pcb drc --schematic-parity --exit-code-violations outputs/radio/export
 Open the [schematic](export/render/schematic.png), its
 [six functional sheets](export/render/schematic-sheets/), or the
 [PCB preview](export/render/pcb-top-3d.png).
-To regenerate the published PNGs with KiCad 10 and a rasterizer:
+To reproduce the PNGs in `build/render/` with KiCad 10 and a rasterizer:
 
 ```sh
-python tools/build_demo.py compact-radio --output outputs/radio-preview --publish
+kicad-scene generate all demo/compact-radio --full
 ```

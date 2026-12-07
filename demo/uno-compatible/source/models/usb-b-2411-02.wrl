@@ -1,0 +1,8 @@
+#VRML V2.0 utf8
+# Dimensions converted from mm to KiCad VRML units.
+Transform { translation 2.74016 -0.492126 4.12402 children [ Shape { appearance Appearance { material Material { diffuseColor 0.68 0.70 0.72 } } geometry Box { size 6.45669 4.72441 0.216535 } } ] }
+Transform { translation 2.74016 -0.492126 0.108268 children [ Shape { appearance Appearance { material Material { diffuseColor 0.68 0.70 0.72 } } geometry Box { size 6.45669 4.72441 0.216535 } } ] }
+Transform { translation 2.74016 -2.74606 2.11614 children [ Shape { appearance Appearance { material Material { diffuseColor 0.68 0.70 0.72 } } geometry Box { size 6.45669 0.216535 3.79921 } } ] }
+Transform { translation 2.74016 1.76181 2.11614 children [ Shape { appearance Appearance { material Material { diffuseColor 0.68 0.70 0.72 } } geometry Box { size 6.45669 0.216535 3.79921 } } ] }
+Transform { translation 1.57874 -0.492126 2.11614 children [ Shape { appearance Appearance { material Material { diffuseColor 0.18 0.19 0.20 } } geometry Box { size 4.13386 4.29134 3.79921 } } ] }
+Transform { translation 4.05512 -0.492126 2.12598 children [ Shape { appearance Appearance { material Material { diffuseColor 0.84 0.82 0.75 } } geometry Box { size 0.866142 2.44094 1.5748 } } ] }

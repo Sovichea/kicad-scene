@@ -81,3 +81,14 @@ The archived netlist confirms U1 pin 1/9 GND, 2/3 VIN, 4 NC,
 5 FB, 6 VCC, 7 BOOT and 8 SW. This is historical evidence only.
 No fresh catalog-based footprint validation, native build, PDN simulation,
 or hardware qualification was performed. The redesign is blocked at G0/G1.
+
+## KiCad 10 package model
+
+The authored Texas HSOP-8 thermal-via footprint referenced
+`HTSOP-8-1EP_3.9x4.9mm_Pitch1.27mm.step`. KiCad 10.0.8 ships the
+`HTSOP-8-1EP_3.9x4.9mm_P1.27mm.step` model for that package envelope.
+Updating the model reference made all 14 footprints renderable. The
+authored land pattern and routing were preserved. Standalone checks passed,
+and KiCad's silkscreen and schematic net-name findings matched the source
+baseline. See the
+[render manifest](../../../../demo/buck-converter/export/render/manifest.json).

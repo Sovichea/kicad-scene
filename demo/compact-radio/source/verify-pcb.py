@@ -1,7 +1,7 @@
 """Check the recovered source output against the design fingerprints.
 
-UUIDs, node ordering and derived zone fill are not design geometry. Retain
-ordered points, stack layers and repeated same-tag nodes. This is not a DRC.
+UUIDs, node ordering, display models and derived zone fill are excluded.
+Retain ordered points, stack layers and repeated same-tag nodes.
 """
 import argparse
 import hashlib
@@ -15,7 +15,7 @@ def canonical(node):
         return node
     scalar = [v for v in node if not isinstance(v, list)]
     children = [canonical(v) for v in node if isinstance(v, list)
-                and v[0] not in ('uuid', 'filled_polygon')]
+                and v[0] not in ('uuid', 'filled_polygon', 'model')]
     children.sort(key=lambda v: v[0])
     return scalar + children
 

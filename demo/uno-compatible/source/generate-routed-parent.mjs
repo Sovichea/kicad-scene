@@ -2,6 +2,7 @@
 // The placement record is authoritative; this script reproduces it with the
 // demo catalog footprints and the recorded outline. It does not route.
 import fs from 'node:fs/promises';
+import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {openDemoCatalog, layout} from './layout.mjs';
@@ -68,6 +69,27 @@ const result = await layout(catalog, {
   priority: ['USB_DP', 'USB_DM', 'U_DP', 'U_DM', 'XTAL1', 'XTAL2', 'USB_XTAL1', 'USB_XTAL2'],
 });
 result.board.model.outline = placement.outline;
+const localModels = {
+  J3: ['USB_B_Lumberg_2411_02_Horizontal', 'usb-b-2411-02'],
+  F1: ['Fuse_1812_4532Metric', 'fuse-1812'],
+  U2: ['QFN-32-1EP_5x5mm_P0.5mm_EP3.1x3.1mm', 'qfn32-5mm'],
+};
+for (const part of result.board.model.parts) {
+  const model = localModels[part.id];
+  if (!model) continue;
+  const [original, replacement] = model;
+  const updated = part.footprint_native.replace(
+    /\(model "[^"]+\.step"/g,
+    (entry) => entry.endsWith('/' + original + '.step"')
+      ? '(model "${KIPRJMOD}/models/' + replacement + '.wrl"'
+      : entry,
+  );
+  if (updated === part.footprint_native) {
+    throw Error('expected stock model reference for ' + part.id);
+  }
+  part.footprint_native = updated;
+  part.footprint_sha256 = createHash('sha256').update(updated).digest('hex');
+}
 for (const item of placement.parts.filter((part) => /^H\d+$/.test(part.reference))) {
   result.board.model.parts.push({
     id: item.reference,
@@ -86,6 +108,7 @@ for (const item of placement.parts.filter((part) => /^H\d+$/.test(part.reference
   });
 }
 await fs.mkdir(destination, {recursive: false});
+await fs.cp(path.join(source, 'models'), path.join(destination, 'models'), {recursive: true});
 await fs.writeFile(path.join(destination, 'board.json'), JSON.stringify(result.board.model, null, 2) + '\n');
 await fs.writeFile(path.join(destination, 'fabrication.json'), JSON.stringify(result.fabrication, null, 2) + '\n');
 await fs.writeFile(path.join(destination, 'routing-intent.json'), JSON.stringify(result.routingIntent, null, 2) + '\n');

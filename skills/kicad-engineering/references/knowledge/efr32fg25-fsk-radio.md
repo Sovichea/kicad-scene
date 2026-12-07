@@ -260,3 +260,21 @@ The pinned libraries and authoring scripts generate the native project.
 The source-native build passed standalone ERC, parity and DRC, and KiCad
 reported zero ERC violations, DRC violations, unconnected items and
 schematic parity issues. [Historical schematic checks](https://github.com/Sovichea/kicad-scene/blob/db99572e59669565decf70e675b55fec60de546d/demo/compact-radio/review-m2/REVIEW.md)
+
+## Native render model coverage
+
+The current source generates 56 footprints, 416 segments, 104 vias and eight
+zone outlines. The native generator restores model references from the same
+footprint library used for schematic generation. The installed KiCad 10.0.8
+models cover the stock components. The SMA uses the 132134-10 visual stand-in,
+and the 7 × 7 mm QFN uses a stock 0.4 mm pitch model with a different exposed
+pad size. The local balun model uses the manufacturer's 2 × 1.25 × 0.70 mm
+package dimensions. These models provide visual packaging context.
+[Johanson mechanical drawing](https://www.johansontechnology.com/docs/4422/Balun-0900BL15C0050001E.pdf#page=2).
+
+The footprint fingerprint omits the model nodes. The canonical schematic,
+placement, copper, and rule fingerprints matched the source baseline.
+Standalone ERC, DRC and parity passed. KiCad reported the same three
+dangling-via warnings as the pre-change build. The current native board
+and PNG hashes are in the
+[render manifest](../../../../demo/compact-radio/export/render/manifest.json).

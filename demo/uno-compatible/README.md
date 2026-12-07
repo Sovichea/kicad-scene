@@ -11,6 +11,23 @@ stage. Outputs are under this demo's `build/` directory. See the
 selection and retry behavior. The original commands below are retained for
 maintainer and historical reproduction.
 
+### Native KiCad renders and 3D models
+
+```sh
+kicad-scene generate all demo/uno-compatible --full
+```
+
+Open `build/project/uno-compatible.kicad_pro` in KiCad. The generated
+`.kicad_sch` and `.kicad_pcb` use the authored schematic and routed copper.
+Native PNGs are written to `build/render/`.
+
+Install the [KiCad 3D model libraries](https://www.kicad.org/libraries/download/)
+for the stock footprint models. The builder also copies three project-local
+visual models for J3, F1, and U2 into the generated project. J3 follows the
+connector outline. F1 and U2 follow their package outlines. These three
+models are simplified render geometry. H1 through H4 are bare drilled
+mounting holes. [Lumberg 2411 02 mechanical drawing](https://downloads.lumberg.com/datenblaetter/en/2411_02.pdf#page=2).
+
 Four native KiCad child sheets under a root sheet. The circuit uses actual legacy symbol definitions from the pinned public 2020 forks, including the two ATmega aliases, and selected footprint names discovered in the pinned footprint tree. Only the two MCU footprints are copied and checked for numbered copper pad parity. All other footprints are candidates, not verified land patterns. Source-fixture.json retains the extracted definitions and blob IDs. A narrow selected-symbol projection converts the exercised legacy drawing commands to modern native symbols and the renderer geometry contract; it is not a general legacy migration engine. Reference: Arduino UNO Rev3 schematic (https://docs.arduino.cc/resources/schematics/A000066-schematics.pdf), CC BY-SA; adaptation, not an exact clone. Library upstream CC BY-SA terms apply to copied definitions.
 
 ## Topology-first composition
