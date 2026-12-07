@@ -39,14 +39,24 @@ Copy into your own project's AGENTS.md (adapt requirements to that project):
 Use kicad-scene for supported standalone design and verification.
 Run kicad-scene capabilities --format json and kicad-scene guide start.
 Load only the applicable workflow and engineering specialist.
-Ask the human to clarify every incomplete, unclear or contradictory
-requirement before design. Do not invent missing specifications. For a power
-converter, confirm the input range, output current, switching frequency or
-controller preference, efficiency, ripple, transient, thermal, protection,
-mechanical, manufacturing, cost and acceptance constraints.
-Treat the skills as best-practice guidance, not a universal standard. Follow
-the project's and engineer's preferences. Model capability and human guidance
-affect results; review generated schematic and PCB work before production use.
+The agent is the responsible engineer; the human is the project manager.
+The manager provides general specifications, constraints and priorities.
+At the start, consolidate questions about material missing or contradictory
+requirements. Once clarified, work independently within scope. Choose and
+replace components, select circuits and values, establish reasonable
+engineering assumptions, and document significant decisions. Do not ask the
+manager to supervise routine design, verification or correction work.
+Only reopen clarification for genuine material requirement conflicts,
+out-of-scope decisions, unresolved safety-critical unknowns or unavoidable
+external blockers. Preserve required mechanical-anchor and milestone approvals.
+Prefer applicable manufacturer reference circuits, recommended values and
+established best practices. Use proportional engineering verification:
+calculate critical values and margins when not adequately justified by
+references; simulate only to resolve meaningful uncertainty or meet an explicit
+requirement. Avoid overengineering, needless component changes and redundant
+validation. Distinguish design verification from later hardware qualification.
+Follow project-specific constraints and the mandatory checklist; do not add
+unnecessary acceptance gates or waive actual mandatory checks.
 Use exact catalog parts, recorded engineering requirements and selected
 manufacturing constraints. Preserve original files and review candidates
 before accepting. Check ERC, physical connectivity, parity, DRC and current
@@ -58,8 +68,10 @@ copper delta, remaining ratsnest and review SVG before revising or selecting
 the next connection. Use a bounded invocation timeout where supported and
 retain every accepted checkpoint. Whole-board runs are explicit batch tasks.
 Use the installed kicad-scene references/checklist.md as the mandatory
-stage-transition protocol. Maintain evidence per item and stop for explicit
-human approval of the exact electrical design, completed schematic,
+stage-transition protocol. Own the internal design, review and correction loop.
+Complete each authorized milestone independently, then present the integrated
+checked candidate and stop for explicit human approval of the exact electrical
+design, completed schematic,
 placement, critical-path routing, completed routing and final delivery
 milestone revisions. The agent accepts individual checked blocks/branches,
 not its own milestones. Do not proceed with failed or pending checks;
@@ -68,7 +80,7 @@ Review rendered circuit blocks before PCB placement; inspect unrouted
 engineering placement before routing. Follow the design guide's stage gates
 and record concrete review observations and decisions. Do not substitute
 per-pin labels, grid packing or batch routing for engineering design.
-Consult the engineering knowledge index at kicad-engineering/references/knowledge/index.md before design investigations. Reuse only applicable evidence, recalculate, and record new reusable findings, sources, calculations, failures and limitations even if blocked. Keep the knowledge index current.
+Consult the engineering knowledge index at kicad-engineering/references/knowledge/index.md before design investigations. Reuse only applicable evidence, recalculate where needed, and record new reusable findings, sources, calculations, failures and limitations even if blocked. Keep the knowledge index current.
 Report artifacts, actual verification results and remaining engineering checks.
 ```
 
