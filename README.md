@@ -19,23 +19,183 @@ optional for review and standalone checks; the authoring renderer uses Node.js.
 | [<img src="docs/images/uno-review/schematic.png" alt="Uno power supply and source selection schematic in the kicad-scene viewer" width="480">](docs/images/uno-review/schematic.png)<br>Multi-sheet schematic | [<img src="demo/uno-compatible/export/render/pcb-top-3d.png" alt="Populated Uno PCB rendered by KiCad from the generated native project" width="480">](demo/uno-compatible/export/render/pcb-top-3d.png)<br>Generated KiCad project and 3D render |
 | [<img src="docs/images/uno-review/routing.png" alt="Uno routing viewer showing In2.Cu tracks and filled power polygons" width="480">](docs/images/uno-review/routing.png)<br>Layer-by-layer copper review | [<img src="docs/images/uno-review/pdn.png" alt="Uno voltage-drop heatmap on the In2.Cu +5 V distribution path" width="480">](docs/images/uno-review/pdn.png)<br>DC voltage drop on In2.Cu +5 V |
 
+## What it does
+
+| Area | Commands |
+| --- | --- |
+| Discovery and onboarding | `capabilities`, `doctor`, `guide`, `skills` |
+| Project lifecycle | `init`, `generate` |
+| Native review | `build`, `lint`, `zoom`, `map`, `nearest`, `distance` |
+| Candidate evaluation | `space`, `probe`, `suggest`, `review` |
+| Electrical checks | `erc`, `netlist`, `parity`, `drc` |
+| Placement and routing | `route`, `placement-optimize`, `group-audit`, `pair-audit` |
+| DC power integrity | `pdn validate`, `pdn solve`, `pdn status` |
+| Review viewer | `viewer` |
+| Delivery | `fill`, `export-native`, `verify` |
+
 ## Quick start
+
+### 1. System requirements
+
+Install only the tools required for your workflow. KiCad Scene does not
+require native KiCad for standalone inspection, supported ERC/DRC and
+netlist parity checks, routing, zone fill, DC PDN analysis or the quick
+HTML viewer.
+
+| Dependency | Required for |
+| --- | --- |
+| Git | Cloning and updating the source checkout |
+| Python 3.10 to 3.13 | Core CLI and engineering engine |
+| Node.js 22 (development target) | JavaScript scene authoring and reproducing the demos |
+| KiCad 10, including `kicad-cli` | Native editing, native renders and independent native verification |
+| KiCad 3D model libraries | Populated native 3D renders |
+| `rsvg-convert` or `CairoSVG` | Rasterizing native schematic and PCB plots |
+| C++ compiler | Optional native routing kernel compilation |
+| ngspice, openEMS, FreeCAD and other engineering tools | Optional specialist workflows; see [tool profiles](#tool-profiles) |
+
+On a fresh machine, install [Git](https://git-scm.com/downloads) and
+[Python](https://www.python.org/downloads/). Install
+[Node.js](https://nodejs.org/) if you intend to author scene projects or
+reproduce the demos. The Python package includes the CLI and engineering
+skills, but not the JavaScript authoring runtime. Keep a compatible source
+checkout for that runtime.
+
+### 2. Install KiCad Scene
+
+Clone the repository and create a virtual environment:
 
 ```sh
 git clone https://github.com/Sovichea/kicad-scene.git
 cd kicad-scene
-python -m pip install -e ".[routing,dev]"
-kicad-scene --help
-kicad-scene capabilities
+python -m venv .venv
 ```
 
-Python 3.10 to 3.13 and Node.js 22 are the development targets. See
-[installation and first review](docs/QUICKSTART.md) for environment setup and
-the optional native KiCad CLI.
+On Linux or macOS, use `python3` for the initial command if `python` is not
+available, and activate the environment with:
 
-To generate and check a demo, follow [Reproduce a demo](#reproduce-a-demo).
+```sh
+source .venv/bin/activate
+```
 
-Inspect an existing project without changing it:
+On Windows PowerShell:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+Install the core package into the activated environment:
+
+```sh
+python -m pip install -e .
+kicad-scene --help
+```
+
+For repository development and tests, install the development extras instead:
+
+```sh
+python -m pip install -e ".[routing,dev]"
+```
+
+Keep the environment active when running the CLI or starting an agent that
+needs it. An agent launched separately must have access to the same
+environment, project files and compatible authoring checkout.
+
+### 3. Discover available capabilities
+
+Run these commands from the repository root after installation:
+
+```sh
+kicad-scene capabilities
+kicad-scene doctor --repo . --format json
+```
+
+`doctor` is an alias for `capabilities`. The JSON report is intended for
+both scripts and AI agents. It reports installed commands, standalone
+checks, the routing backend, project lifecycle, DC PDN solver, viewer,
+native KiCad discovery, JavaScript authoring checkout and packaged skills.
+Use `--repo /path/to/kicad-scene` when checking a checkout from another
+directory.
+
+Ordinary discovery does not download catalogs, run KiCad, compile native
+code or test agent-client skill activation. A discovered executable is not
+proof that it can run successfully. If native routing acceleration is
+needed, explicitly permit a kernel load or local build:
+
+```sh
+kicad-scene doctor --repo . --probe-routing --format json
+```
+
+Check the runtime versions needed for the selected workflow, for example:
+
+```sh
+python --version
+node --version
+```
+
+### 4. Configure the authoring catalog
+
+The scene authoring API uses the [public KiCad Scene library
+catalog](https://sovichea.github.io/kicad-scene-library/), with the current
+default catalog based on KiCad 10.0.8. The default hosted catalog is used
+when no explicit catalog is configured.
+
+An offline machine, or a project that requires a pinned local catalog,
+can use a compatible extracted or compressed catalog directory:
+
+```sh
+kicad-scene generate all demo/sensor-filter --catalog /path/to/local/catalog
+```
+
+Alternatively, set `KICAD_SCENE_CATALOG` or the project's manifest `catalog`
+field. See [library compiler](docs/LIBRARY-COMPILER.md) for creating and
+verifying a catalog from local KiCad symbol and footprint libraries.
+Discovery alone does not verify catalog availability or integrity; exercise
+the authoring workflow to confirm it.
+
+### 5. Install optional native KiCad rendering tools
+
+To edit the generated project in KiCad, obtain native verification reports
+or reproduce the native renders, install [KiCad 10](https://www.kicad.org/download/).
+Install the [3D model libraries](https://www.kicad.org/libraries/download/)
+if you need populated 3D views. Ensure `kicad-cli` is accessible and test it:
+
+```sh
+kicad-cli version
+```
+
+If the executable is not on PATH, pass `--kicad-cli /path/to/kicad-cli` to
+the generation command. A lite KiCad installation may omit 3D models;
+configure the model-library path in KiCad when necessary.
+
+Native image generation also needs either `rsvg-convert` (from librsvg)
+or `CairoSVG`. Install one using the appropriate platform package manager,
+or install CairoSVG into the active Python environment:
+
+```sh
+python -m pip install CairoSVG
+cairosvg --version
+```
+
+CairoSVG may also require native Cairo libraries on your system. Use
+`--rasterizer /path/to/rsvg-convert` or `--rasterizer /path/to/cairosvg` if
+the executable is not discoverable. Native rendering is optional; it is
+not required for the quick viewer or the built-in DC solver.
+
+### 6. Run a first project
+
+From the source checkout, with Node.js and catalog access available:
+
+```sh
+kicad-scene generate all demo/sensor-filter
+kicad-scene viewer demo/sensor-filter/build/project
+```
+
+This exercises the authoring runtime and opens the generated offline review.
+Add `--full` for native renders or `--pdn` for a configured DC PDN solve;
+neither is needed for this quick smoke test. See
+[Reproduce a demo](#reproduce-a-demo) for detailed verification commands.
+
+To inspect an existing native KiCad project without changing it:
 
 ```sh
 kicad-scene viewer path/to/project
@@ -44,12 +204,132 @@ kicad-scene parity path/to/project.kicad_pro --strict
 kicad-scene drc path/to/project.kicad_pro --strict
 ```
 
+See [installation and first review](docs/QUICKSTART.md) for additional
+examples.
+
+## External engineering toolchain
+
+The core CLI discovers its own capabilities. The repository also includes
+[`tools/em_toolchain.py`](tools/em_toolchain.py) to discover and manage
+external engineering tools used by specialist skills. Run the helper from
+the source checkout with the active Python environment.
+
+### Tool profiles
+
+| Profile | Tools |
+| --- | --- |
+| `review` | Python, KiCad Scene |
+| `electronics` | KiCad CLI, KiCad Python, KiCad libraries |
+| `pcb` | `review` and `electronics` |
+| `circuit` | ngspice |
+| `em` | openEMS |
+| `mechanical` | FreeCAD, Gmsh |
+| `structural` | Gmsh, CalculiX |
+| `print` | Slicer (e.g. PrusaSlicer) |
+| `cfd` | OpenFOAM |
+| `all` | All profiles |
+
+Choose only profiles relevant to the engineering task. For example, a
+standalone PCB review does not require a SPICE or electromagnetic simulator.
+The `pcb` profile checks for native KiCad as well as the core review tools;
+it is not a minimum installation requirement for standalone review.
+
+### Discover, plan and install
+
+Check the tools already available on the machine:
+
+```sh
+python tools/em_toolchain.py doctor --profile pcb
+python tools/em_toolchain.py doctor --profile circuit --json
+```
+
+To inventory every profile, run:
+
+```sh
+python tools/em_toolchain.py doctor --profile all
+```
+
+An incomplete profile can return a nonzero exit code. This is a discovery
+result, not a reason to install every missing optional tool.
+
+Review the proposed actions before installation:
+
+```sh
+python tools/em_toolchain.py plan --profile circuit
+```
+
+Install the supported missing tools for the selected profile, when needed:
+
+```sh
+python tools/em_toolchain.py install --profile circuit
+python tools/em_toolchain.py doctor --profile circuit
+```
+
+The current [toolchain lock file](tools/em_toolchain.lock.json) pins
+SHA-256-verified Windows archives for ngspice, PrusaSlicer and openEMS.
+The installer uses a project-local tool root and does not install every
+tool or support automatic downloads on every platform. KiCad and FreeCAD
+are discovered and reused, not downloaded by this helper. Install tools
+without a supported package using their official distribution or the
+platform package manager, then rerun discovery. Inspect `--help` for
+alternate roots, supported options and offline operation.
+
+## AI agent onboarding
+
+Give the agent terminal and file access to the activated environment, the
+project directory, and the compatible authoring checkout when needed.
+The agent should discover available commands and dependencies rather than
+assume that optional tools are installed.
+
+```sh
+kicad-scene capabilities --format json
+kicad-scene guide start
+kicad-scene guide design
+kicad-scene skills list
+```
+
+The master skill and specialist references ship with the Python package.
+The guide and skill-list commands work without a source checkout. The
+external toolchain helper and JavaScript authoring modules still require
+the checkout. Use `kicad-scene doctor --repo /path/to/kicad-scene` to check
+the latter explicitly.
+
+For a client that supports installed skills, export the complete linked
+skill tree to its documented skills directory:
+
+```sh
+kicad-scene skills export --destination /path/to/client/skills
+```
+
+Export is idempotent for identical files and refuses conflicting files.
+It does not automatically activate skills or modify an agent platform;
+reload the client if required and verify activation. For managed skill
+installation from the repository, see
+[agent onboarding](docs/AGENT-ONBOARDING.md).
+
+For a new independent PCB project, copy the project-level instruction
+template from [agent onboarding](docs/AGENT-ONBOARDING.md#project-level-instruction-template)
+into its `AGENTS.md`, then adapt it to the actual engineering requirements.
+The repository's own [AGENTS.md](AGENTS.md) also describes the review
+milestones and development conventions.
+
+Before design work, the agent should identify missing capabilities,
+propose only task-relevant installations, and obtain authorization before
+changing the environment. Discovery, successful installation and clean
+verification are separate checks.
+
 ## Create a KiCad Scene project
 
 ```sh
 kicad-scene init my-board
 cd my-board
 ```
+
+The initializer creates a blank native schematic and a provisional PCB
+outline, not a designed circuit. Add the project-specific `AGENTS.md`
+using the [onboarding template](docs/AGENT-ONBOARDING.md#project-level-instruction-template)
+before giving the agent a design task. For programmatic design sources,
+see the [scene and command builders](docs/SCENE-PROJECTS.md#manifest).
 
 ### Example initial design prompt
 
@@ -60,6 +340,9 @@ this prompt to the agent.
 Use kicad-scene to design a PCB for [purpose and operating modes].
 Read the project AGENTS.md, run kicad-scene capabilities --format json,
 and load kicad-scene guide start and the relevant design skills.
+Check the authoring checkout and task-specific external tools when needed.
+Report missing capabilities and propose a setup plan before installing
+anything. Do not treat discovery as evidence of successful execution.
 
 - Electrical requirements: [supply range, loads, interfaces, and protections]
 - Mechanical requirements: [board size, connector locations, and mounting holes]
@@ -99,24 +382,12 @@ PDN use kicad-scene geometry directly. Use `generate project`,
 stages. See [the project lifecycle and manifest](docs/SCENE-PROJECTS.md) for
 builder formats, output safety, optional PDN intent and dependencies.
 
-## What it does
-
-| Area | Commands |
-| --- | --- |
-| Project lifecycle | `init`, `generate` |
-| Native review | `build`, `lint`, `zoom`, `map`, `nearest`, `distance` |
-| Candidate evaluation | `space`, `probe`, `suggest`, `review` |
-| Electrical checks | `erc`, `netlist`, `parity`, `drc` |
-| Placement and routing | `route`, `placement-optimize`, `group-audit`, `pair-audit` |
-| DC power integrity | `pdn validate`, `pdn solve`, `pdn status` |
-| Review viewer | `viewer` |
-| Delivery | `fill`, `export-native`, `verify` |
-
 ## Demo gallery
 
 Every demo is an ordinary KiCad Scene project using the installed CLI. Run
-`kicad-scene generate all demo/<name>` for the complete build, or select
-`project`, `render`, `pdn` or `preview` individually. See the
+`kicad-scene generate all demo/<name>` for the native project and quick
+preview. Add `--full --pdn` for native renders and configured DC PDN
+results, or select `project`, `render`, `pdn` or `preview` individually. See the
 [demo project workflow](demo/README.md) for the layout and offline tool
 options.
 
@@ -405,6 +676,8 @@ the mechanical interfaces.
   [Engineering skills](skills/README.md)
 
 ## Validation and limits
+
+From the source checkout with the development extras installed:
 
 ```sh
 python -m pytest -q
