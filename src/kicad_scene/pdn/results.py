@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from . import geometry
-from .intent import PdnError, intent_fingerprint, load_intent
+from .intent import PdnError, intent_fingerprint, load_intent, validate_intent
 
 SUMMARY_SCHEMA = "kicad-scene-pdn-result/1"
 DC_SCHEMA = "kicad-scene-pdn-dc-result/1"
@@ -124,12 +124,13 @@ def current_fingerprints(project, *, board=None, board_path=None, intent=None, f
         board, board_path, _, fills, warnings = geometry.load_board(project)
     if intent is None:
         intent = load_intent(intent_path(project))
-    thickness = geometry.layer_thickness_mm(board, intent)
-    z_positions = geometry.layer_z_mm(board, intent)
+    normalized, _ = validate_intent(intent, board)
+    thickness = geometry.layer_thickness_mm(board, normalized)
+    z_positions = geometry.layer_z_mm(board, normalized)
     return {
         "geometry_fingerprint": geometry.board_fingerprint(board_path),
         "fill_fingerprint": geometry.fill_fingerprint(fills),
-        "stackup_fingerprint": geometry.stackup_fingerprint(board, intent, thickness, z_positions),
+        "stackup_fingerprint": geometry.stackup_fingerprint(board, normalized, thickness, z_positions),
         "intent_fingerprint": intent_fingerprint(intent),
         "warnings": warnings,
     }
@@ -149,6 +150,8 @@ def result_freshness(summary: dict, current: dict):
             reasons.append(label)
         elif not expected:
             reasons.append(f"result is missing {key}")
+        elif not actual:
+            reasons.append(f"current project is missing {key}")
     return {"fresh": not reasons, "reasons": reasons}
 
 

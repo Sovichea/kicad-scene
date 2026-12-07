@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 import base64
-import math
 import struct
 import zlib
 from pathlib import Path
 
 import numpy as np
+from shapely.ops import unary_union
 
 from . import geometry, results
 from .intent import PdnError
@@ -52,7 +52,6 @@ def png_rgba(rgba: np.ndarray) -> bytes:
 def _active(layer, net_id):
     net_ids = layer["net_ids"]
     coverage = layer["coverage"]
-    values = layer
     return (net_ids == net_id) & (coverage > 0.02)
 
 
@@ -73,49 +72,61 @@ def _heatmap(layer, net_id, quantity, vmin, vmax):
     normalized = np.zeros_like(values, dtype=np.float64)
     normalized[mask] = (values[mask] - vmin) / (vmax - vmin)
     rgba = np.zeros((*values.shape, 4), dtype=np.uint8)
-    for y, x in zip(*np.nonzero(mask)):
-        color = _color(normalized[y, x])
-        rgba[y, x] = (*color, 210)
+    positions = np.array([position for position, _ in PALETTE])
+    colors = np.array([color for _, color in PALETTE])
+    for channel in range(3):
+        rgba[..., channel][mask] = np.rint(np.interp(normalized[mask], positions, colors[:, channel])).astype(np.uint8)
+    rgba[..., 3][mask] = 255
     return rgba, actual_min, actual_max
 
 
-def _readout(values, mask, vmin, vmax, *, target=120):
-    height, width = values.shape
-    step_y = max(1, int(math.ceil(height / target)))
-    step_x = max(1, int(math.ceil(width / target)))
-    out_h = int(math.ceil(height / step_y))
-    out_w = int(math.ceil(width / step_x))
-    encoded = np.full((out_h, out_w), -32768, dtype=np.int16)
-    for oy in range(out_h):
-        for ox in range(out_w):
-            block = values[oy * step_y:(oy + 1) * step_y, ox * step_x:(ox + 1) * step_x]
-            block_mask = mask[oy * step_y:(oy + 1) * step_y, ox * step_x:(ox + 1) * step_x]
-            if not np.any(block_mask):
-                continue
-            value = float(np.nanmean(block[block_mask]))
-            scaled = (value - vmin) / max(vmax - vmin, 1e-12)
-            encoded[oy, ox] = int(round(min(32766, max(0, scaled * 32766))))
+def _readout(values, mask, vmin, vmax):
+    """Store exact mesh samples, not block averages that leak across gaps."""
+    encoded = np.where(mask, values, np.nan).astype("<f4")
+    height, width = encoded.shape
     return {
-        "encoding": "base64-int16",
-        "shape": [out_w, out_h],
-        "step_x": step_x,
-        "step_y": step_y,
-        "cell_mm": None,
+        "encoding": "base64-float32-le",
+        "shape": [width, height],
+        "step_x": 1, "step_y": 1,
         "values": base64.b64encode(encoded.tobytes(order="C")).decode("ascii"),
-        "vmin": float(vmin),
-        "vmax": float(vmax),
+        "vmin": float(vmin), "vmax": float(vmax),
     }
 
 
-def _scale_max(results_data, quantity):
-    maximum = 0.0
+def _scale_range(results_data, quantity, net_name):
+    """One scale per net/quantity across scenarios and layers."""
+    minimum = maximum = 0.0
     for result in results_data:
         for net in result["dc"].get("nets", []):
+            if net["name"] != net_name:
+                continue
             for layer in result["dc"]["layers"].values():
                 values, mask = _finite_values(layer, int(net["id"]), quantity)
                 if np.any(mask):
-                    maximum = max(maximum, float(np.nanmax(values[mask])))
-    return maximum if maximum > 0 else 1.0
+                    minimum = min(minimum, float(np.min(values[mask])))
+                    maximum = max(maximum, float(np.max(values[mask])))
+    return minimum, max(maximum, minimum + 1e-12)
+
+
+def _copper_path(board, fills, layer, net):
+    """Native mm coordinates, including polygon holes; no mesh enlargement."""
+    items = geometry.collect_copper(board, fills, layer, net)
+    if not items:
+        return ""
+    copper = unary_union(items).intersection(board.outline)
+    holes = [hole.geometry for hole in board.holes
+             if hole.geometry is not None and not hole.geometry.is_empty]
+    if holes:
+        copper = copper.difference(unary_union(holes))
+    def path(shape):
+        if shape.is_empty:
+            return ""
+        if shape.geom_type == "Polygon":
+            return " ".join(
+                "M " + " L ".join(f"{x:.5f} {y:.5f}" for x, y in ring.coords) + " Z"
+                for ring in [shape.exterior, *shape.interiors])
+        return " ".join(path(part) for part in getattr(shape, "geoms", []))
+    return path(copper)
 
 
 def build_viewer_data(project, *, board=None, board_path=None, fills=None):
@@ -180,7 +191,10 @@ def build_viewer_data(project, *, board=None, board_path=None, fills=None):
     order = {scenario["id"]: index for index, scenario in enumerate(intent.get("scenarios") or [])}
     fresh.sort(key=lambda item: order.get(item["scenario"], 999))
     outdated.sort(key=lambda item: order.get(item.get("scenario"), 999))
-    scale = {quantity: _scale_max(fresh, quantity) for quantity, _, _ in QUANTITIES}
+    net_names = {net["name"] for item in fresh for net in item["dc"].get("nets", [])}
+    scale = {(quantity, net): _scale_range(fresh, quantity, net)
+             for quantity, _, _ in QUANTITIES for net in net_names}
+    copper_paths = {}
     viewer_results = []
     for item in fresh:
         dc = item["dc"]
@@ -190,11 +204,15 @@ def build_viewer_data(project, *, board=None, board_path=None, fills=None):
             for net in dc.get("nets", []):
                 net_id = int(net["id"])
                 for quantity, label, unit in QUANTITIES:
-                    rgba, actual_min, actual_max = _heatmap(layer, net_id, quantity, 0.0, scale[quantity])
+                    low, high = scale[quantity, net["name"]]
+                    rgba, actual_min, actual_max = _heatmap(layer, net_id, quantity, low, high)
                     if rgba is None:
                         continue
                     values, mask = _finite_values(layer, net_id, quantity)
-                    readout = _readout(values, mask, 0.0, scale[quantity])
+                    readout = _readout(values, mask, low, high)
+                    copper_key = f"{layer_name}|{net['name']}"
+                    if copper_key not in copper_paths:
+                        copper_paths[copper_key] = _copper_path(board, fills, layer_name, net["name"])
                     readout["cell_mm"] = float(dc["mesh"]["cell_mm"])
                     readout["origin_mm"] = list(dc["mesh"]["origin_mm"])
                     key = f"{quantity}|{layer_name}|{net['name']}"
@@ -202,7 +220,8 @@ def build_viewer_data(project, *, board=None, board_path=None, fills=None):
                         "png": "data:image/png;base64," + base64.b64encode(png_rgba(rgba)).decode("ascii"),
                         "min": actual_min,
                         "max": actual_max,
-                        "scale_max": scale[quantity],
+                        "scale_min": low,
+                        "scale_max": high,
                         "unit": unit,
                         "readout": readout,
                     }
@@ -221,6 +240,7 @@ def build_viewer_data(project, *, board=None, board_path=None, fills=None):
     return {
         "intent": str(results.intent_path(project)),
         "results": viewer_results,
+        "copper_paths": copper_paths,
         "outdated": outdated,
         "quantities": [{"id": q, "label": label, "unit": unit} for q, label, unit in QUANTITIES],
         "fingerprints": current,

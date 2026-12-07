@@ -391,7 +391,7 @@ def _board_svg(board, *, mode="placement"):
                 continue
             layers = " ".join(layer for layer in via.layers if layer in copper_layers)
             parts.append(f'<path d="{_geom_path(via.geometry)}" fill="#8a6a4a" fill-rule="evenodd" data-layers="{layers}"/>')
-    if mode != "plan":
+    if mode not in ("plan", "pdn"):
         for pad in board.pads:
             if pad.geometry is None or pad.geometry.is_empty:
                 continue
@@ -407,6 +407,8 @@ def _board_svg(board, *, mode="placement"):
             if row["bbox"]:
                 x0, y0, x1, y1 = row["bbox"]
                 parts.append(f'<rect x="{x0 - 0.25:.3f}" y="{y0 - 0.25:.3f}" width="{x1 - x0 + 0.5:.3f}" height="{y1 - y0 + 0.5:.3f}" fill="none" stroke="#9aa6b2" stroke-width="0.08" stroke-dasharray="0.6 0.4"/>')
+    if mode == "pdn":
+        parts.append('<g id="pdn-labels">')
     for row in components:
         if row["bbox"]:
             x = (row["bbox"][0] + row["bbox"][2]) / 2
@@ -414,6 +416,8 @@ def _board_svg(board, *, mode="placement"):
         else:
             x, y = row["x"], row["y"] - 0.45
         parts.append(_svg_text(x, y, row["ref"], size=max(0.75, min(1.2, width / 60.0))))
+    if mode == "pdn":
+        parts.append("</g>")
     parts.append("</svg>")
     return "".join(parts)
 
@@ -719,6 +723,7 @@ def _collect(project_path: Path, board_path: Path):
         },
         "review_spec": review_spec,
         "board_svg": _board_svg(board, mode="placement"),
+        "pdn_svg": _board_svg(board, mode="pdn"),
         "plan_svg": _board_svg(board, mode="plan"),
         "routing_svg": _board_svg(board, mode="routing"),
         "pdn": pdn.build_viewer_data(project_path),
@@ -882,63 +887,56 @@ def _pdn_legend_gradient():
     return f"linear-gradient(90deg,{stops})"
 
 
-def _pdn_base_svg(base_svg, result):
-    mesh = result.get("mesh") or {}
-    origin = mesh.get("origin_mm") or [0.0, 0.0]
-    cell = float(mesh.get("cell_mm") or 0.5)
-    shape = mesh.get("shape") or [1, 1]
-    width, height = float(shape[0]) * cell, float(shape[1]) * cell
+def _pdn_base_svg(base_svg, results):
+    first = results[0]
+    mesh = first["mesh"]
+    origin = mesh["origin_mm"]
+    width, height = (size * mesh["cell_mm"] for size in mesh["shape"])
     image = (
-        f'<image id="pdn-heatmap" x="{origin[0]:.3f}" y="{origin[1]:.3f}" '
-        f'width="{width:.3f}" height="{height:.3f}" preserveAspectRatio="none" '
-        'href="" style="opacity:0.86"/>'
+        '<defs><clipPath id="pdn-copper-clip" clipPathUnits="userSpaceOnUse">'
+        '<path id="pdn-copper-path" d="" fill-rule="evenodd" clip-rule="evenodd"/>'
+        '</clipPath></defs>'
+        '<path id="pdn-copper-background" d="" fill="#c2c8cf" fill-rule="evenodd"/>'
+        f'<image id="pdn-heatmap" x="{origin[0]}" y="{origin[1]}" '
+        f'width="{width}" height="{height}" preserveAspectRatio="none" '
+        'clip-path="url(#pdn-copper-clip)" href="" style="image-rendering:pixelated"/>'
     )
-    radius = max(0.45, min(1.4, min(width, height) * 0.018))
+    radius = max(0.25, min(0.65, min(width, height) * 0.01))
     markers = []
-    for terminal in result.get("terminals") or []:
-        role = terminal.get("role")
-        label = terminal.get("id") or terminal.get("pad") or role
-        color = "#1f7a4d" if role == "source" else "#2f6f9f"
-        group = []
-        if terminal.get("at"):
-            x, y = terminal["at"]
-            group.append(
-                f'<circle cx="{x:.3f}" cy="{y:.3f}" r="{radius:.3f}" fill="{color}" stroke="#ffffff" stroke-width="{radius * 0.25:.3f}"/>'
-                f'<text x="{x:.3f}" y="{y - radius * 1.4:.3f}" text-anchor="middle" font-family="Arial, sans-serif" '
-                f'font-size="{radius * 1.1:.2f}" fill="{color}" paint-order="stroke" stroke="#ffffff" stroke-width="0.25">'
-                f'{html_mod.escape(str(label))}</text>'
-            )
-        if terminal.get("ground_at"):
-            x, y = terminal["ground_at"]
-            group.append(
-                f'<circle cx="{x:.3f}" cy="{y:.3f}" r="{radius * 0.75:.3f}" fill="none" stroke="#6b8f71" stroke-width="{radius * 0.25:.3f}"/>'
-            )
-        if group:
-            markers.append(
-                f'<g data-pdn-net="{html_mod.escape(str(terminal.get("net", "")))}">' + "".join(group) + "</g>"
-            )
-    for bottleneck in result.get("bottlenecks") or []:
-        at = bottleneck.get("at")
-        if not at:
-            continue
-        x, y = at
-        size = radius * 0.7
-        markers.append(
-            f'<g data-pdn-net="{html_mod.escape(str(bottleneck.get("net", "")))}" '
-            f'data-pdn-layer="{html_mod.escape(str(bottleneck.get("layer", "")))}">'
-            f'<path d="M {x:.3f} {y - size:.3f} L {x + size:.3f} {y:.3f} L {x:.3f} {y + size:.3f} L {x - size:.3f} {y:.3f} Z" '
-            f'fill="#c47f2a" stroke="#ffffff" stroke-width="{size * 0.25:.3f}"/>'
-            f'<text x="{x:.3f}" y="{y - size * 1.6:.3f}" text-anchor="middle" font-family="Arial, sans-serif" '
-            f'font-size="{size * 1.1:.2f}" fill="#8a5410" paint-order="stroke" stroke="#ffffff" stroke-width="0.2">B</text>'
-            "</g>"
+    def mark(scenario, net, layer, x, y, color, label, ground=False):
+        fill = "none" if ground else color
+        return (
+            f'<g data-pdn-scenario="{html_mod.escape(str(scenario), quote=True)}" '
+            f'data-pdn-net="{html_mod.escape(str(net), quote=True)}" '
+            f'data-pdn-layer="{html_mod.escape(str(layer or ""), quote=True)}">'
+            f'<circle cx="{x:.3f}" cy="{y:.3f}" r="{radius:.3f}" fill="{fill}" '
+            f'stroke="{color if ground else "#fff"}" stroke-width="{radius * .25:.3f}"/>'
+            f'<title>{html_mod.escape(str(label))}</title></g>'
         )
-    insert = image + "".join(markers)
-    index = base_svg.find("<text")
-    if index < 0:
-        index = base_svg.rfind("</svg>")
-    if index < 0:
+    for result in results:
+        scenario = result["scenario"]
+        for terminal in result.get("terminals") or []:
+            role = terminal.get("role")
+            label = f'{role}: {terminal.get("id", terminal.get("pad", ""))}'
+            color = "#147a39" if role == "source" else "#273c84"
+            if terminal.get("at"):
+                markers.append(mark(scenario, terminal.get("net", ""), terminal.get("layer"),
+                                    *terminal["at"], color, label))
+            if terminal.get("ground_at"):
+                markers.append(mark(scenario, terminal.get("ground_net", ""), terminal.get("ground_layer"),
+                                    *terminal["ground_at"], color, label + " (return)", True))
+        for hotspot in result.get("bottlenecks") or []:
+            if hotspot.get("at"):
+                markers.append(mark(scenario, hotspot.get("net", ""), hotspot.get("layer"),
+                                    *hotspot["at"], "#c47f2a", "Current-density hotspot"))
+    # Append to the native-coordinate SVG root, never inside a nested group.
+    end = base_svg.rfind("</svg>")
+    if end < 0:
         return base_svg
-    return base_svg[:index] + insert + base_svg[index:]
+    index = base_svg.find('<g id="pdn-labels">')
+    if index < 0:
+        index = end
+    return base_svg[:index] + image + base_svg[index:end] + "".join(markers) + base_svg[end:]
 
 
 def _pdn_details(result):
@@ -1099,7 +1097,7 @@ def _pdn_section(pdn_data, base_svg):
     data_json = json.dumps(pdn_data, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
     status = str(summary.get("status", "unknown"))
     return (
-        '<div class="section-head"><h2>PDN</h2><span class="muted">Actual filled-copper DC conduction</span></div>'
+        '<div class="section-head"><h2>PDN</h2><span class="muted">DC mesh samples clipped to copper · gray = unsolved · green = source · blue = load · outlined = return</span></div>'
         '<div class="pdn-controls">'
         f'<label>Scenario <select id="pdn-scenario">{scenario_options}</select></label>'
         f'<label>Quantity <select id="pdn-quantity">{quantity_options}</select></label>'
@@ -1113,7 +1111,7 @@ def _pdn_section(pdn_data, base_svg):
         f'<div><span class="muted">Status</span><span id="pdn-status">{_pill(status)}</span></div>'
         '</div>'
         f'<div class="board-view pdn-board"><div class="board-toolbar"><button data-zoom="out">−</button><button data-zoom="fit">Fit</button><button data-zoom="in">+</button></div>'
-        f'<div class="board-canvas" id="pdn-board-canvas">{_pdn_base_svg(base_svg, first)}</div></div>'
+        f'<div class="board-canvas" id="pdn-board-canvas">{_pdn_base_svg(base_svg, results)}</div></div>'
         '<div class="pdn-legend">'
         f'<div class="pdn-legend-bar" style="background:{_pdn_legend_gradient()}"></div>'
         f'<div class="pdn-legend-labels"><span id="pdn-legend-min">0</span><span id="pdn-legend-max">—</span>'
@@ -1215,7 +1213,7 @@ def _render_html(data):
             + pcb_images
             + '<p class="note">Layer toggles and the board view are geometry only. The routing record does not establish electrical or manufacturing acceptance.</p>'
         ),
-        "pdn": _pdn_section(data["pdn"], mechanical_svg),
+        "pdn": _pdn_section(data["pdn"], data["pdn_svg"]),
         "enclosure": (
             f'<div class="section-head"><h2>3D &amp; enclosure</h2><span class="muted">Board thickness and available 3D previews</span></div>'
             + f'<div class="metric-grid">'
@@ -1524,10 +1522,10 @@ if(pdnNode){
   const pdnSvg=document.querySelector('#pdn-board-canvas svg');
   const pdnHeat=document.getElementById('pdn-heatmap');
   function pdnResult(){return (pdnData.results||[]).find(item=>item.scenario===pdnState.scenario);}
-  function decodeInt16(b64){
+  function decodeFloat32(b64){
     const raw=atob(b64);const bytes=new Uint8Array(raw.length);
     for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
-    return new Int16Array(bytes.buffer);
+    const view=new DataView(bytes.buffer);return Array.from({length:bytes.length/4},(_,i)=>view.getFloat32(i*4,true));
   }
   function pdnImage(){
     const result=pdnResult();if(!result)return null;
@@ -1544,11 +1542,11 @@ if(pdnNode){
   }
   function pdnUpdate(){
     const result=pdnResult();if(!result)return;
-    let image=pdnImage();
-    if(!image){
-      const match=Object.keys(result.images).find(key=>key.startsWith(pdnState.quantity+'|'));
-      if(match){const [quantity,layer,net]=match.split('|');pdnState.quantity=quantity;pdnState.layer=layer;pdnState.net=net;image=result.images[match];}
-    }
+    const image=pdnImage();
+    const copperPath=document.getElementById('pdn-copper-path');
+    const pathData=pdnData.copper_paths?.[`${pdnState.layer}|${pdnState.net}`]||'';
+    copperPath?.setAttribute('d',pathData);
+    document.getElementById('pdn-copper-background')?.setAttribute('d',pathData);
     if(pdnHeat){
       if(image){pdnHeat.setAttribute('href',image.png);pdnHeat.style.display='';}
       else{pdnHeat.setAttribute('href','');pdnHeat.style.display='none';}
@@ -1564,7 +1562,7 @@ if(pdnNode){
     document.querySelectorAll('#pdn-board-canvas [data-pdn-net]').forEach(group=>{
       const netMatch=pdnState.net===''||group.dataset.pdnNet===pdnState.net;
       const layerMatch=!group.dataset.pdnLayer||group.dataset.pdnLayer===pdnState.layer;
-      group.style.display=(netMatch&&layerMatch)?'':'none';
+      group.style.display=(netMatch&&layerMatch&&group.dataset.pdnScenario===result.scenario)?'':'none';
     });
     const inner=result.summary.summary||{};
     const worst=inner.worst_load||{};
@@ -1578,14 +1576,16 @@ if(pdnNode){
     const statusNode=document.getElementById('pdn-status');
     if(statusNode){
       statusNode.replaceChildren();
-      const pill=document.createElement('span');pill.className='pill '+String(result.summary.status||'unknown');pill.textContent=result.summary.status||'unknown';statusNode.appendChild(pill);
+      const pill=document.createElement('span');pill.className='pill '+String(result.summary.status||'unknown');pill.textContent=result.summary.status==='unqualified'?'unqualified (diagnostic only)':(result.summary.status||'unknown');statusNode.appendChild(pill);
     }
     document.querySelectorAll('[data-pdn-details]').forEach(node=>node.classList.toggle('active',node.dataset.pdnDetails===result.scenario));
+    const minNode=document.getElementById('pdn-legend-min');
+    if(minNode)minNode.textContent=image?Number(image.scale_min??0).toPrecision(4):'—';
     const maxNode=document.getElementById('pdn-legend-max');
     const unitNode=document.getElementById('pdn-legend-unit');
     if(maxNode)maxNode.textContent=image?Number(image.scale_max).toPrecision(4):'—';
     if(unitNode)unitNode.textContent=image?image.unit:'';
-    pdnState.readout=image?{...image.readout,unit:image.unit}:null;
+    pdnState.readout=image?{...image.readout,unit:image.unit,decoded:decodeFloat32(image.readout.values)}:null;
     const readoutNode=document.getElementById('pdn-readout');
     if(readoutNode)readoutNode.textContent=image?'Move over the board to inspect a value.':'No heatmap for this quantity, layer and net.';
   }
@@ -1611,9 +1611,11 @@ if(pdnNode){
       const stepX=readout.step_x*readout.cell_mm;const stepY=readout.step_y*readout.cell_mm;
       const gx=Math.floor((local.x-readout.origin_mm[0])/stepX);const gy=Math.floor((local.y-readout.origin_mm[1])/stepY);
       if(gx<0||gy<0||gx>=readout.shape[0]||gy>=readout.shape[1]){node.textContent='Outside the analysis grid.';return;}
-      const values=decodeInt16(readout.values);const code=values[gy*readout.shape[0]+gx];
-      if(code===-32768){node.textContent='No conducting copper at this location.';return;}
-      const value=readout.vmin+(code/32766)*(readout.vmax-readout.vmin);
+      const path=document.getElementById('pdn-copper-background');
+      const value=readout.decoded[gy*readout.shape[0]+gx];
+      if(!Number.isFinite(value)||(path?.isPointInFill&&!path.isPointInFill(local))){
+        node.textContent='No solved copper at this location.';return;
+      }
       node.textContent=`${value.toPrecision(4)} ${readout.unit} at ${local.x.toFixed(2)}, ${local.y.toFixed(2)} mm`;
     });
     pdnSvg.addEventListener('pointerleave',()=>{const node=document.getElementById('pdn-readout');if(node)node.textContent='Move over the board to inspect a value.';});

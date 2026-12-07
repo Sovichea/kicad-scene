@@ -369,3 +369,31 @@ def test_pdn_cli_validate_solve_status(tmp_path, capsys):
     assert cli.main(["pdn", "status", str(board), "--format", "json"]) == 0
     status = json.loads(capsys.readouterr().out)
     assert status["results"][0]["fresh"] is True
+
+
+def test_viewer_default_material_freshness_and_exact_samples(tmp_path):
+    import base64
+    from kicad_scene.pdn.render import build_viewer_data
+
+    board = _write_project(tmp_path, floating=True)
+    intent_path = tmp_path / "simulation" / "pdn" / "intent.json"
+    intent = json.loads(intent_path.read_text())
+    del intent["material"]
+    intent["scenarios"].append(dict(intent["scenarios"][0], id="second"))
+    intent_path.write_text(json.dumps(intent))
+    pdn.solve(board, force=True)
+    assert all(item["fresh"] for item in pdn.status(board)["results"])
+    data = build_viewer_data(board)
+    assert not data["outdated"]
+    assert len(data["results"]) == 2
+    assert data["copper_paths"]["F.Cu|A"].startswith("M ")
+    key = "voltage_drop_mv|F.Cu|A"
+    first, second = [item["images"][key] for item in data["results"]]
+    assert first["scale_max"] == second["scale_max"]
+    assert first["scale_min"] == second["scale_min"]
+    readout = first["readout"]
+    assert readout["encoding"] == "base64-float32-le"
+    values = np.frombuffer(base64.b64decode(readout["values"]), dtype="<f4")
+    assert values.size == math.prod(readout["shape"])
+    assert np.isnan(values).any()
+    assert np.isfinite(values).any()
