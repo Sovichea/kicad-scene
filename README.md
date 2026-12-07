@@ -39,10 +39,33 @@ kicad-scene parity path/to/project.kicad_pro --strict
 kicad-scene drc path/to/project.kicad_pro --strict
 ```
 
+## Create a KiCad Scene project
+
+```sh
+kicad-scene init my-board
+cd my-board
+kicad-scene generate all
+# after editing the authored source:
+kicad-scene generate all --force
+# add native KiCad renders and the full preview:
+kicad-scene generate all --full
+# include the optional DC PDN solve:
+kicad-scene generate all --pdn
+```
+
+`generate all` builds the project and quick viewer without native KiCad
+renders or the mesh solver. Add `--full` for native KiCad renders and the full
+interactive preview, or `--pdn` for the optional DC solve. Quick preview and
+PDN use kicad-scene geometry directly. Use `generate project`,
+`generate render`, `generate pdn` or `generate preview` to run individual
+stages. See [the project lifecycle and manifest](docs/SCENE-PROJECTS.md) for
+builder formats, output safety, optional PDN intent and dependencies.
+
 ## What it does
 
 | Area | Commands |
 | --- | --- |
+| Project lifecycle | `init`, `generate` |
 | Native review | `build`, `lint`, `zoom`, `map`, `nearest`, `distance` |
 | Candidate evaluation | `space`, `probe`, `suggest`, `review` |
 | Electrical checks | `erc`, `netlist`, `parity`, `drc` |
@@ -53,9 +76,9 @@ kicad-scene drc path/to/project.kicad_pro --strict
 
 ## Demo gallery
 
-Every demo now has its own project manifest and generator. Run
-`python demo/<name>/generate.py` for the complete build, or select `project`,
-`render`, `pdn` or `preview` individually. See the
+Every demo is an ordinary KiCad Scene project using the installed CLI. Run
+`kicad-scene generate all demo/<name>` for the complete build, or select
+`project`, `render`, `pdn` or `preview` individually. See the
 [demo project workflow](demo/README.md) for the layout and offline tool
 options.
 
@@ -83,8 +106,11 @@ kicad-scene viewer path/to/project
 
 The viewer writes a single self-contained `<stem>.review.html` beside the
 project and opens it in your browser. It works offline and has no frontend
-build step. Sections cover specification, components, schematic, placement,
-routing, DC PDN, 3D and verification.
+build step. Schematic, PCB, placement, routing and DC PDN views are drawn by
+kicad-scene. Native 3D renders are optional. Open the native project in KiCad
+for native eeschema, pcbnew and manufacturing views. Sections cover
+specification, components, schematic, placement, routing, DC PDN, 3D and
+verification.
 
 The viewer refreshes automatically when the PCB, PDN intent, PDN results or
 render artifacts are newer than the review. Use `--no-refresh` to open an
@@ -128,23 +154,25 @@ the exact intent, results and open checks.
 
 ## Reproduce a demo
 
-Every demo is a standalone KiCad Scene project with its own manifest, authored
-sources and PDN intent. The same generator entry point builds all four:
+Every demo is an ordinary KiCad Scene project with its own manifest, authored
+sources and PDN intent. The same installed command builds all four:
 
 ```sh
-python demo/buck-converter/generate.py
-python demo/sensor-filter/generate.py
-python demo/uno-compatible/generate.py
-python demo/compact-radio/generate.py
+kicad-scene generate all demo/buck-converter
+kicad-scene generate all demo/sensor-filter
+kicad-scene generate all demo/uno-compatible
+kicad-scene generate all demo/compact-radio
 ```
 
-The default command runs project, render, PDN and preview in order. Use
+The default command runs project and quick preview. Add `--full` for native
+KiCad renders and the full preview, or `--pdn` for the optional DC solver. Use
 `project`, `render`, `pdn` or `preview` to run one stage. Generated native
 projects, filled boards, renders, solver results, verification reports and the
 offline review stay under each demo's ignored `build/` directory. The
 `export/` folders contain reviewed historical gallery artifacts.
 
-A complete build requires a working KiCad 10 CLI and either `rsvg-convert` or
+Quick preview and PDN need no native KiCad CLI. Native renders, and therefore
+`--full` or the `render` stage, require KiCad 10 and either `rsvg-convert` or
 `CairoSVG`. Use `--catalog`, `--kicad-cli`, `--rasterizer` or `--output` for
 offline or alternate toolchains. Generate a diagnostic artifact first;
 publication and fabrication approval remain separate requirements.

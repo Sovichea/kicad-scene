@@ -1,6 +1,6 @@
 # Standalone PCB verification and DRC
 
-> Historical evidence: measurements and commands referring to the retired original radio or experiments apply to the [archived revision](https://github.com/Sovichea/kicad-scene/tree/763074c41009474c68cbe4b74331b8c760f1caef), not the current demo layouts. Use `python demo/<name>/generate.py` for current demo generation; `tools/build_demo.py` remains the shared builder.
+> Historical evidence: measurements and commands referring to the retired original radio or experiments apply to the [archived revision](https://github.com/Sovichea/kicad-scene/tree/763074c41009474c68cbe4b74331b8c760f1caef), not the current demo layouts. Use `kicad-scene generate all demo/<name>` for current demo generation; `tools/build_demo.py` remains the shared builder.
 
 `kicad-scene` verifies PCB geometry, physical copper connectivity and design
 rules without running KiCad. KiCad is an optional differential oracle, not a
@@ -290,12 +290,12 @@ embeds that full definition: pads, drills, slots, mask and paste layers, custom
 primitives, graphics, courtyards, local zones, 3D model references and
 properties. It rewrites only placement, reference/value text, pad angles, net
 assignments and UUIDs. A hash check rejects a board whose embedded definition
-no longer matches the recorded catalog hash. Project-local `.pretty` libraries
-and an `fp-lib-table` are generated per source library, and the original
-`Library:Footprint` identity is preserved.
+no longer matches the recorded catalog hash. Project-local footprint libraries
+are generated under `libraries/footprints/*.pretty` with an `fp-lib-table`, and
+the original `Library:Footprint` identity is preserved.
 
-Schematic `lib_symbols` are extracted into project-local `.kicad_sym` files
-with a matching `sym-lib-table`. This makes native ERC resolve the same symbol
+Schematic `lib_symbols` are extracted into `libraries/symbols/*.kicad_sym`
+files with a matching `sym-lib-table`. This makes native ERC resolve the same symbol
 definitions that were authored instead of comparing against a newer installed
 library.
 

@@ -21,9 +21,7 @@ jobs:
       - run: python -m pip install -e '.[routing,dev]'
       - name: Reproduce and independently verify
         run: |
-          status=0
-          python tools/build_demo.py buck-converter --output outputs/buck-converter || status=1
-          exit "$status"
+          kicad-scene generate project demo/buck-converter --output "$GITHUB_WORKSPACE/outputs/buck-converter"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

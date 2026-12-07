@@ -1,6 +1,20 @@
 {
-  "schema": "kicad-scene-demo-project/1",
+  "schema": "kicad-scene-project/1",
   "id": "compact-radio",
   "native_stem": "radio",
-  "builder": "scene"
+  "builder": {
+    "type": "command",
+    "command": [
+      "{python}",
+      "{source}/generate-project.py",
+      "{work}"
+    ],
+    "project_dir": "export/project",
+    "verification_dir": "export/verification",
+    "options": {
+      "dataset": "--dataset"
+    }
+  },
+  "source": "source",
+  "pdn": "simulation/pdn/intent.json"
 }

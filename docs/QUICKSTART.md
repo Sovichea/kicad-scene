@@ -2,6 +2,9 @@
 
 [Back to README](../README.md)
 
+For new designs, see the [KiCad Scene project lifecycle](SCENE-PROJECTS.md)
+(`kicad-scene init` and `kicad-scene generate`).
+
 ## 1. Install
 
 Install Git, Python 3.10–3.13 and Node.js 22. From the repository root:
@@ -21,14 +24,15 @@ kicad-scene --help
 ## 2. Generate a first schematic and PCB
 
 ```sh
-python demo/sensor-filter/generate.py
+kicad-scene generate all demo/sensor-filter
 ```
 
-Inspect `acceptance.json`, `fabrication.json`, `board.json`, generated
-schematics and SVGs. If routing or verification fails, inspect the
-available candidate and reports rather than treating it as released.
-Use a new output directory for every trial. Other demos are linked in the
-[gallery](../README.md#demo-gallery).
+Inspect `acceptance.json`, `fabrication.json`, `board.json` and the generated
+quick preview. Add `--full` to generate native KiCad schematic and 3D renders;
+quick generation and preview need no native KiCad CLI. If routing or
+verification fails, inspect the available candidate and reports rather than
+treating it as released. Use a new output directory for every trial. Other
+demos are linked in the [gallery](../README.md#demo-gallery).
 
 ## 3. Review your own project
 

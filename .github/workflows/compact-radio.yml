@@ -16,7 +16,8 @@ jobs:
         with:
           node-version: '22'
       - run: python -m pip install -e '.[dev]'
-      - run: python tools/build_demo.py compact-radio --output outputs/radio
+      - name: Generate compact radio project
+        run: kicad-scene generate all demo/compact-radio --output "$GITHUB_WORKSPACE/outputs/radio"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

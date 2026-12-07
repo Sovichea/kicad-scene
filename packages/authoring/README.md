@@ -16,7 +16,7 @@ A dependency-light authoring layer outside the read-only scene engine. An agent 
 | block | Name a functional circuit region. |
 | svg / native | Render and serialize the authored geometry. |
 | pageLayout | Return the stored A4/A3/A2 frame, content area and title-block reservation. |
-| projectFiles | Emit `.kicad_pro`, `sym-lib-table` and an exact `symbol-cache/` from the serialized embedded definitions. |
+| projectFiles | Emit `.kicad_pro`, `sym-lib-table` and exact `libraries/symbols/` files from the serialized embedded definitions. |
 | validate | Check terminal coverage, net continuity, grid, crossing geometry and page-layout reservations. |
 
 ## Composition contract

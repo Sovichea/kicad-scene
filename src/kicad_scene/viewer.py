@@ -21,6 +21,8 @@ from pathlib import Path
 from shapely.geometry import GeometryCollection, LineString, MultiPolygon, Point, Polygon
 
 from . import pcb_model, pdn, project_config, sch, sexpr
+from .geom import Poly as GeomPoly, Seg as GeomSeg
+from .pdn import geometry as pdn_geometry
 
 REVIEW_SCHEMA = "kicad-scene-review/1"
 MAX_IMAGE_BYTES = 6_000_000
@@ -178,13 +180,119 @@ def _review_spec(project_path: Path, artifacts):
     return {}
 
 
+_SCHEMATIC_COLORS = {
+    "wire": "#2f7d4f",
+    "bus": "#2f5f9f",
+    "graphic": "#8a2f3f",
+    "pin": "#8a2f3f",
+    "sheet": "#64748b",
+    "junction": "#2f7d4f",
+    "no_connect": "#c0504d",
+    "label": "#1f4f7a",
+    "global_label": "#6b3f8a",
+    "hierarchical_label": "#8a5410",
+    "sheetpin": "#8a5410",
+    "pin_name": "#64748b",
+    "pin_number": "#8a8f98",
+    "field": "#475569",
+    "text": "#334155",
+    "sheetfield": "#334155",
+}
+_SCHEMATIC_TEXT = {
+    "label", "global_label", "hierarchical_label", "sheetpin", "sheetfield",
+    "pin_name", "pin_number", "field", "text",
+}
+
+
+def _schematic_svg(doc) -> str:
+    """A readable kicad-scene drawing of one schematic sheet, not a native plot."""
+    width, height = doc.paper or (297.0, 210.0)
+    width, height = max(float(width), 1.0), max(float(height), 1.0)
+    boxes = [item.box for item in doc.items if not item.hidden]
+    if boxes:
+        content_box = (min(box.x0 for box in boxes), min(box.y0 for box in boxes),
+                       max(box.x1 for box in boxes), max(box.y1 for box in boxes))
+    else:
+        content_box = (5.0, 5.0, width - 5.0, height - 5.0)
+    content_width = max(content_box[2] - content_box[0], 1.0)
+    content_height = max(content_box[3] - content_box[1], 1.0)
+    parts = [
+        f'<svg class="schematic-svg" viewBox="0 0 {width:.3f} {height:.3f}" '
+        f'data-content="{content_box[0]:.3f} {content_box[1]:.3f} {content_width:.3f} {content_height:.3f}" '
+        'preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" '
+        'style="width:100%;height:auto">',
+        f'<rect width="{width:.3f}" height="{height:.3f}" fill="#ffffff"/>',
+    ]
+    content = []
+    for item in doc.items:
+        if item.hidden:
+            continue
+        color = _SCHEMATIC_COLORS.get(item.kind, "#475569")
+        for prim in item.prims:
+            if isinstance(prim, GeomSeg):
+                content.append(
+                    f'<line x1="{prim.a[0]:.3f}" y1="{prim.a[1]:.3f}" '
+                    f'x2="{prim.b[0]:.3f}" y2="{prim.b[1]:.3f}" '
+                    f'stroke="{color}" stroke-width="{max(prim.width, 0.12):.3f}" '
+                    'stroke-linecap="round"/>'
+                )
+            elif isinstance(prim, GeomPoly):
+                points = " ".join(f"{x:.3f},{y:.3f}" for x, y in prim.points)
+                if prim.closed:
+                    block = (item.kind == "graphic"
+                             and (item.meta or {}).get("shape") == "rectangle")
+                    dash = ' stroke-dasharray="1.6 1.0"' if block else ""
+                    content.append(
+                        f'<polygon points="{points}" fill="{color if prim.filled else "none"}" '
+                        f'stroke="{color}" stroke-width="{max(prim.width, 0.12):.3f}"'
+                        f'{dash} fill-opacity="{0.18 if prim.filled else 1}"/>'
+                    )
+                else:
+                    content.append(
+                        f'<polyline points="{points}" fill="none" stroke="{color}" '
+                        f'stroke-width="{max(prim.width, 0.12):.3f}" '
+                        'stroke-linecap="round" stroke-linejoin="round"/>'
+                    )
+        if item.kind in _SCHEMATIC_TEXT and item.text:
+            meta = item.meta or {}
+            anchor = meta.get("anchor")
+            if not anchor:
+                anchor = ((item.box.x0 + item.box.x1) / 2, (item.box.y0 + item.box.y1) / 2)
+            x, y = float(anchor[0]), float(anchor[1])
+            size = max(float(item.size or 1.27), 1.27)
+            if item.kind in ("sheetfield", "sheetpin"):
+                size = max(size, 2.54)
+            hjust = meta.get("hjust", "center")
+            anchor_attr = {"left": "start", "right": "end"}.get(hjust, "middle")
+            angle = float(item.angle or 0.0)
+            transform = f' transform="rotate({-angle:.1f} {x:.3f} {y:.3f})"' if angle else ""
+            content.append(
+                f'<text x="{x:.3f}" y="{y + size * 0.35:.3f}" text-anchor="{anchor_attr}" '
+                f'font-family="Arial, sans-serif" font-size="{size:.2f}" fill="{color}"'
+                f'{transform}>{html_mod.escape(str(item.text).replace(chr(10), " "))}</text>'
+            )
+        elif item.kind == "junction":
+            x, y = (item.box.x0 + item.box.x1) / 2, (item.box.y0 + item.box.y1) / 2
+            content.append(f'<circle cx="{x:.3f}" cy="{y:.3f}" r="0.45" fill="#2f7d4f"/>')
+        elif item.kind == "no_connect":
+            x, y = (item.box.x0 + item.box.x1) / 2, (item.box.y0 + item.box.y1) / 2
+            content.append(
+                f'<path d="M {x - 0.5:.3f} {y - 0.5:.3f} L {x + 0.5:.3f} {y + 0.5:.3f} '
+                f'M {x - 0.5:.3f} {y + 0.5:.3f} L {x + 0.5:.3f} {y - 0.5:.3f}" '
+                'stroke="#c0504d" stroke-width="0.25"/>'
+            )
+    parts.append('<g class="schematic-content">' + "".join(content) + "</g>")
+    parts.append("</svg>")
+    return "".join(parts)
+
+
 def _schematic_stats(schematic_path: Path | None):
     if schematic_path is None:
-        return {"status": "missing", "sheets": 0, "symbols": 0, "wires": 0, "labels": 0, "junctions": 0, "no_connects": 0, "title": ""}
+        return {"status": "missing", "sheets": 0, "symbols": 0, "wires": 0, "labels": 0, "junctions": 0, "no_connects": 0, "title": "", "svgs": []}
     try:
         scene = sch.load(schematic_path)
     except Exception as exc:  # the review must still render the board
-        return {"status": "unavailable", "error": str(exc), "sheets": 0, "symbols": 0, "wires": 0, "labels": 0, "junctions": 0, "no_connects": 0, "title": ""}
+        return {"status": "unavailable", "error": str(exc), "sheets": 0, "symbols": 0, "wires": 0, "labels": 0, "junctions": 0, "no_connects": 0, "title": "", "svgs": []}
     counts = Counter(item.kind for item in scene.items)
     title = ""
     for doc in scene.docs:
@@ -202,6 +310,7 @@ def _schematic_stats(schematic_path: Path | None):
         "no_connects": counts.get("no_connect", 0),
         "title": title,
         "docs": [{"name": doc.name, "kind": doc.kind, "title": (doc.meta or {}).get("title", "")} for doc in scene.docs],
+        "svgs": [{"name": doc.name, "svg": _schematic_svg(doc)} for doc in scene.docs],
     }
 
 
@@ -352,7 +461,7 @@ def _board_bounds(board):
     return geometry.bounds
 
 
-def _board_svg(board, *, mode="placement"):
+def _board_svg(board, *, mode="placement", quick=False):
     minx, miny, maxx, maxy = _board_bounds(board)
     width, height = max(maxx - minx, 1.0), max(maxy - miny, 1.0)
     margin = max(1.0, min(width, height) * 0.035)
@@ -374,6 +483,9 @@ def _board_svg(board, *, mode="placement"):
             color = colors.get(zone.net or "", "#7a8a99")
             for layer in zone.layers:
                 if layer not in copper_layers:
+                    continue
+                if quick:
+                    parts.append(f'<path d="{_geom_path(zone.outline)}" fill="{color}" fill-rule="evenodd" opacity="0.08" data-layer="{layer}"/>')
                     continue
                 fills = [fill for fill, fill_layer in zip(zone.fills, zone.fill_layers) if fill_layer == layer]
                 if fills:
@@ -422,7 +534,7 @@ def _board_svg(board, *, mode="placement"):
     return "".join(parts)
 
 
-def _image_entries(artifacts):
+def _image_entries(artifacts, categories=None):
     render = artifacts.get("render")
     if render is None:
         return []
@@ -445,6 +557,14 @@ def _image_entries(artifacts):
         path = render / name
         if not path.is_file():
             continue
+        if name.startswith("schematic"):
+            category = "schematic"
+        elif "3d" in name:
+            category = "3d"
+        else:
+            category = "pcb"
+        if categories is not None and category not in categories:
+            continue
         try:
             data = path.read_bytes()
         except OSError:
@@ -456,12 +576,6 @@ def _image_entries(artifacts):
             continue
         seen.add(digest)
         total += len(data)
-        if name.startswith("schematic"):
-            category = "schematic"
-        elif "3d" in name:
-            category = "3d"
-        else:
-            category = "pcb"
         entries.append({
             "name": name,
             "category": category,
@@ -650,7 +764,7 @@ def _specification(board, components, schematic, review_spec):
     return [{"requirement": key, "design": value, "note": ""} for key, value in rows]
 
 
-def _collect(project_path: Path, board_path: Path):
+def _collect(project_path: Path, board_path: Path, *, quick=False):
     board = pcb_model.load(board_path)
     artifacts = _find_artifacts(project_path)
     review_spec = _review_spec(project_path, artifacts)
@@ -659,14 +773,21 @@ def _collect(project_path: Path, board_path: Path):
     segment = _segment_stats(board_path, board)
     zones = _zone_stats(board)
     verification = _verification_entries(artifacts)
-    images = _image_entries(artifacts)
-    svgs = _svg_entries(artifacts)
+    images = _image_entries(artifacts, categories={"3d"})
+    svgs = []
     minx, miny, maxx, maxy = _board_bounds(board)
     title = str(review_spec.get("title") or schematic.get("title") or "").strip()
     if not title:
         title = project_path.stem.replace("-", " ").replace("_", " ").title()
     subtitle = str(review_spec.get("subtitle") or f"{project_path.stem} · {maxx - minx:.2f} × {maxy - miny:.2f} mm")
     spec_rows = _specification(board, components, schematic, review_spec)
+    pdn_data = pdn.build_viewer_data(
+        project_path, board=board, board_path=board_path,
+        fills=pdn_geometry.stored_fills(board))
+    board_svg = _board_svg(board, mode="placement")
+    plan_svg = _board_svg(board, mode="plan")
+    routing_svg = _board_svg(board, mode="routing", quick=quick)
+    pdn_svg = _board_svg(board, mode="pdn") if pdn_data.get("results") else ""
     return {
         "schema": REVIEW_SCHEMA,
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -722,11 +843,11 @@ def _collect(project_path: Path, board_path: Path):
             "board_json": str(artifacts["board_json"]) if artifacts.get("board_json") else None,
         },
         "review_spec": review_spec,
-        "board_svg": _board_svg(board, mode="placement"),
-        "pdn_svg": _board_svg(board, mode="pdn"),
-        "plan_svg": _board_svg(board, mode="plan"),
-        "routing_svg": _board_svg(board, mode="routing"),
-        "pdn": pdn.build_viewer_data(project_path),
+        "board_svg": board_svg,
+        "pdn_svg": pdn_svg,
+        "plan_svg": plan_svg,
+        "routing_svg": routing_svg,
+        "pdn": pdn_data,
     }
 
 
@@ -809,29 +930,38 @@ def _component_table(components):
     )
 
 
-def _schematic_gallery(images):
-    selected = [image for image in images if image["category"] == "schematic"]
+def _schematic_gallery(schematic):
+    selected = schematic.get("svgs") or []
     if not selected:
-        return '<p class="pending">No rendered schematic image is available beside this project. Run the native export and render stage, then regenerate the review.</p>'
+        return '<p class="pending">No kicad-scene schematic drawing is available. Open the native KiCad project for the edited schematic.</p>'
     tabs = "".join(
-        f'<button data-schematic="{index}" class="{"active" if index == 0 else ""}">{html_mod.escape(image["name"])}</button>'
-        for index, image in enumerate(selected)
+        f'<button data-schematic="{index}" class="{"active" if index == 0 else ""}">{html_mod.escape(entry["name"])}</button>'
+        for index, entry in enumerate(selected)
     )
     pages = "".join(
-        f'<img class="schematic-page {"active" if index == 0 else ""}" data-index="{index}" '
-        f'src="{image["data"]}" alt="{html_mod.escape(image["name"])}" loading="lazy">'
-        for index, image in enumerate(selected)
+        f'<div class="schematic-page {"active" if index == 0 else ""}" data-index="{index}">'
+        f'{entry["svg"]}</div>'
+        for index, entry in enumerate(selected)
     )
     return (
         '<div class="schematic-view">'
         f'<div class="schematic-tabs">{tabs}</div>'
+        '<div class="schematic-tools">'
+        '<div class="schematic-toolbar">'
+        '<button data-schematic-zoom="out" title="Zoom out" aria-label="Zoom out">&minus;</button>'
+        '<button data-schematic-zoom="fit" title="Fit the whole sheet">Fit</button>'
+        '<button data-schematic-zoom="in" title="Zoom in" aria-label="Zoom in">+</button>'
+        '<span class="schematic-zoom-readout" aria-live="polite"></span>'
+        '</div>'
+        '<span class="schematic-hint">Drag to pan. Use + to inspect small labels.</span>'
+        '</div>'
         f'<div class="schematic-frame">{pages}</div>'
         f'<div class="schematic-caption">{html_mod.escape(selected[0]["name"])}</div>'
         '</div>'
     )
 
 
-def _schematic_section(schematic, images):
+def _schematic_section(schematic):
     stats = (
         f'<div class="metric-grid">'
         f'<div class="metric"><span>Sheets</span><strong>{schematic["sheets"]}</strong></div>'
@@ -842,7 +972,7 @@ def _schematic_section(schematic, images):
         f'<div class="metric"><span>No-connects</span><strong>{schematic["no_connects"]}</strong></div>'
         '</div>'
     )
-    return stats + _schematic_gallery(images)
+    return stats + _schematic_gallery(schematic)
 
 
 def _verification_section(entries):
@@ -1167,12 +1297,9 @@ def _render_html(data):
     )
     board_svg = data["board_svg"]
     routing_svg = data["routing_svg"]
-    existing_svgs = data["svgs"]
-    mechanical_svg = next((entry["svg"] for entry in existing_svgs if entry["name"] == "top.svg"), board_svg)
+    mechanical_svg = board_svg
     placement_svg = data["plan_svg"]
-    pcb_svg = mechanical_svg
-    pcb_svgs = _svg_gallery(existing_svgs, exclude=("top.svg",))
-    pcb_images = _image_gallery(images, "pcb")
+    pcb_svg = board_svg
     enclosure_images = _image_gallery(images, "3d")
     sections = {
         "specification": (
@@ -1186,8 +1313,8 @@ def _render_html(data):
             + _component_table(components)
         ),
         "schematic": (
-            f'<div class="section-head"><h2>Schematic</h2><span class="muted">Authored hierarchy and available sheet renders</span></div>'
-            + _schematic_section(data["schematic"], images)
+            f'<div class="section-head"><h2>Schematic</h2><span class="muted">kicad-scene drawing; open the native KiCad project for eeschema plots</span></div>'
+            + _schematic_section(data["schematic"])
         ),
         "placement": (
             f'<div class="section-head"><h2>Placement plan</h2><span class="muted">Courtyard envelopes and placement anchors</span></div>'
@@ -1195,10 +1322,9 @@ def _render_html(data):
             + '<p class="note">Courtyard and reference overlays are derived from the native board. Mechanical fit is not proven by this view.</p>'
         ),
         "pcb": (
-            f'<div class="section-head"><h2>PCB placement</h2><span class="muted">Top-side geometry from the native board</span></div>'
+            f'<div class="section-head"><h2>PCB placement</h2><span class="muted">kicad-scene geometry; open the native KiCad project for native plots</span></div>'
             + _board_panel(pcb_svg)
-            + pcb_images
-            + pcb_svgs
+            + '<p class="note">This is the kicad-scene board model. Native KiCad plots and the editable project remain separate.</p>'
         ),
         "routing": (
             f'<div class="section-head"><h2>Routing</h2><span class="muted">{data["routing"]["segment"]["orthogonal"]} orthogonal, {data["routing"]["segment"]["diagonal"]} diagonal, {data["routing"]["segment"]["other"]} other</span></div>'
@@ -1210,10 +1336,9 @@ def _render_html(data):
               f'<div class="metric"><span>Track length</span><strong>{data["routing"]["segment"]["length_mm"]:.1f} mm</strong></div>'
               f'</div>'
             + _board_panel(routing_svg, layer_toolbar=True, layers=data["board"]["copper_layers"])
-            + pcb_images
             + '<p class="note">Layer toggles and the board view are geometry only. The routing record does not establish electrical or manufacturing acceptance.</p>'
         ),
-        "pdn": _pdn_section(data["pdn"], data["pdn_svg"]),
+        "pdn": _pdn_section(data["pdn"], data["pdn_svg"] or data["plan_svg"]),
         "enclosure": (
             f'<div class="section-head"><h2>3D &amp; enclosure</h2><span class="muted">Board thickness and available 3D previews</span></div>'
             + f'<div class="metric-grid">'
@@ -1221,7 +1346,7 @@ def _render_html(data):
               f'<div class="metric"><span>Thickness</span><strong>{data["board"]["thickness_mm"]:.2f} mm</strong></div>'
               f'<div class="metric"><span>Material</span><strong>{html_mod.escape(data["board"]["material"] or "not recorded")}</strong></div>'
               f'</div>'
-            + (enclosure_images or '<p class="pending">No 3D preview is available beside this project. 3D models and mechanical fit remain unverified.</p>')
+            + (enclosure_images or '<p class="pending">No 3D preview is available. Open the native KiCad project for native 3D and mechanical review; kicad-scene does not render 3D.</p>')
         ),
         "verification": (
             f'<div class="section-head"><h2>Verification</h2><span class="muted">Independent reports found beside the project</span></div>'
@@ -1239,7 +1364,8 @@ def _render_html(data):
     ).replace("__SECTIONS__", section_html).replace("__STEM__", project_name)
 
 
-def export_review(project: str | Path = ".", *, force: bool = False, output: str | Path | None = None) -> Path:
+def export_review(project: str | Path = ".", *, force: bool = False,
+                  output: str | Path | None = None, quick: bool = False) -> Path:
     """Generate one self-contained review HTML beside the native project."""
     directory, project_path = _project_target(project)
     board_path = _project_board(project_path)
@@ -1248,7 +1374,7 @@ def export_review(project: str | Path = ".", *, force: bool = False, output: str
         target = directory / target
     if target.exists() and not force:
         raise ValueError(f"review already exists: {target}; use --force to replace it")
-    data = _collect(project_path, board_path)
+    data = _collect(project_path, board_path, quick=quick)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(_render_html(data), encoding="utf-8")
     return target
@@ -1274,7 +1400,8 @@ def launch(args) -> int:
     if getattr(args, "export", False):
         if getattr(args, "html", None):
             raise ValueError("--html is for launching an existing page; use --output with --export")
-        generated = export_review(args.project, force=args.force, output=args.output)
+        generated = export_review(args.project, force=args.force, output=args.output,
+                                  quick=getattr(args, "quick", False))
         directory = generated.parent
         projects = sorted(directory.glob("*.kicad_pro"))
         project = projects[0] if projects else None
@@ -1284,7 +1411,8 @@ def launch(args) -> int:
             directory, project, html = resolve_viewer(args.project, args.html)
             if (project is not None and not getattr(args, "no_refresh", False)
                     and _review_source_mtime(project.parent) > html.stat().st_mtime):
-                generated = export_review(project, force=True)
+                generated = export_review(project, force=True,
+                                          quick=getattr(args, "quick", False))
                 html = generated
                 directory = generated.parent
         except ValueError as original:
@@ -1294,7 +1422,8 @@ def launch(args) -> int:
                 directory, project = _project_target(args.project)
             except ValueError:
                 raise original
-            generated = export_review(project, force=True)
+            generated = export_review(project, force=True,
+                                      quick=getattr(args, "quick", False))
             html = generated
             directory = generated.parent
     uri = html.as_uri()
@@ -1334,6 +1463,8 @@ def add_parser(sub):
     viewer.add_argument("--html", help="explicit existing HTML path, relative to project directory")
     viewer.add_argument("--export", action="store_true",
                         help="generate one self-contained review HTML beside the project")
+    viewer.add_argument("--quick", action="store_true",
+                        help="reuse placement geometry for routing and omit empty PDN SVG")
     viewer.add_argument("--force", action="store_true", help="replace an existing generated review")
     viewer.add_argument("--output", help="generated review path for --export (default: <stem>.review.html)")
     viewer.add_argument("--no-open", action="store_true",
@@ -1418,9 +1549,16 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .schematic-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .schematic-tabs button{padding:5px 10px;font-size:12px}
 .schematic-tabs button.active{background:var(--accent2);border-color:#9db3c6;color:var(--accent)}
-.schematic-frame{background:#fff;border:1px solid #edf0f3;border-radius:8px;padding:6px}
+.schematic-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:8px}
+.schematic-toolbar{display:flex;gap:6px;align-items:center}
+.schematic-toolbar button{padding:5px 10px;font-size:12px}
+.schematic-zoom-readout{font:12px ui-monospace,Consolas,monospace;color:var(--muted);min-width:42px;text-align:right}
+.schematic-hint{font-size:11px;color:var(--muted)}
+.schematic-frame{background:#fff;border:1px solid #edf0f3;border-radius:8px;padding:6px;overflow:hidden}
 .schematic-page{display:none;width:100%;height:auto}
 .schematic-page.active{display:block}
+.schematic-page svg{display:block;width:100%;height:auto;touch-action:none;cursor:grab}
+.schematic-page svg:active{cursor:grabbing}
 .schematic-caption{padding:8px 2px 0;font-size:11px;color:var(--muted);font-family:ui-monospace,Consolas,monospace}
 .details,.verification-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin:10px 0;overflow:hidden}
 .details summary,.verification-card summary{cursor:pointer;padding:10px 12px;display:flex;justify-content:space-between;gap:12px;align-items:center;font-weight:600}
@@ -1622,14 +1760,76 @@ if(pdnNode){
   }
   pdnInit();
 }
-document.querySelectorAll('.schematic-tabs').forEach(tabs=>{
-  tabs.querySelectorAll('button').forEach(button=>button.addEventListener('click',()=>{
-    const view=tabs.closest('.schematic-view');const index=button.dataset.schematic;
-    view.querySelectorAll('.schematic-page').forEach(image=>image.classList.toggle('active',image.dataset.index===index));
+function initSchematic(view){
+  const frame=view.querySelector('.schematic-frame');
+  const pages=[...view.querySelectorAll('.schematic-page')];
+  const readout=view.querySelector('.schematic-zoom-readout');
+  const states=pages.map(page=>{
+    const svg=page.querySelector('svg');const original=svg?.getAttribute('viewBox');
+    if(!original)return null;
+    const base=original.split(/\s+/).map(Number);
+    const content=(svg.dataset.content||'').split(/\s+/).filter(Boolean).map(Number);
+    return {svg,base,box:base.slice(),content:content.length===4?content:null};
+  });
+  let active=Math.max(0,pages.findIndex(page=>page.classList.contains('active')));
+  function apply(state){
+    if(!state||!state.box[2])return;
+    state.svg.setAttribute('viewBox',state.box.map(value=>Number(value.toFixed(4))).join(' '));
+    if(readout)readout.textContent=Math.round(100*state.base[2]/state.box[2])+'%';
+  }
+  function zoom(state,factor){
+    if(!state)return;
+    const [x,y,w,h]=state.box,baseWidth=state.base[2],baseHeight=state.base[3];
+    const width=Math.min(baseWidth*8,Math.max(baseWidth/8,w*factor));
+    const height=width*baseHeight/baseWidth;
+    const cx=x+w/2,cy=y+h/2;
+    state.box=[cx-width/2,cy-height/2,width,height];apply(state);
+  }
+  function fit(state){if(state){state.box=state.base.slice();apply(state);}}
+  const measured=Math.max(frame?.clientWidth||0,...states.map(state=>state?.svg.clientWidth||0));
+  const available=Math.max((measured||1100)-12,320);
+  states.forEach(state=>{
+    if(!state)return;
+    const sheetWidth=state.base[2],sheetHeight=state.base[3];
+    const content=state.content||[0,0,sheetWidth,sheetHeight];
+    const contentWidth=Math.max(content[2],1),contentHeight=Math.max(content[3],1);
+    const width=Math.min(sheetWidth,Math.max(contentWidth*1.12,1.27*available/12));
+    const height=width*sheetHeight/sheetWidth;
+    const centerX=content[0]+contentWidth/2,centerY=content[1]+contentHeight/2;
+    const x=Math.min(Math.max(centerX-width/2,0),Math.max(sheetWidth-width,0));
+    const y=Math.min(Math.max(centerY-height/2,0),Math.max(sheetHeight-height,0));
+    state.box=[x,y,width,height];apply(state);
+  });
+  view.querySelectorAll('[data-schematic-zoom]').forEach(button=>button.addEventListener('click',()=>{
+    const state=states[active];if(!state)return;
+    const action=button.dataset.schematicZoom;
+    if(action==='fit'){fit(state);return;}
+    zoom(state,action==='in'?0.8:1.25);
+  }));
+  pages.forEach((page,index)=>{
+    const state=states[index],svg=state?.svg;if(!svg)return;
+    let drag=null;
+    svg.addEventListener('pointerdown',event=>{drag={x:event.clientX,y:event.clientY,box:state.box.slice()};svg.setPointerCapture(event.pointerId);});
+    svg.addEventListener('pointermove',event=>{
+      if(!drag)return;const rect=svg.getBoundingClientRect();
+      state.box=[drag.box[0]-(event.clientX-drag.x)/rect.width*drag.box[2],
+                 drag.box[1]-(event.clientY-drag.y)/rect.height*drag.box[3],state.box[2],state.box[3]];
+      apply(state);
+    });
+    svg.addEventListener('pointerup',()=>{drag=null;});
+    svg.addEventListener('pointercancel',()=>{drag=null;});
+  });
+  const tabs=view.querySelector('.schematic-tabs');
+  tabs?.querySelectorAll('button').forEach((button,index)=>button.addEventListener('click',()=>{
+    active=Number(button.dataset.schematic);
+    pages.forEach(page=>page.classList.toggle('active',page.dataset.index===button.dataset.schematic));
     tabs.querySelectorAll('button').forEach(item=>item.classList.toggle('active',item===button));
     view.querySelector('.schematic-caption').textContent=button.textContent;
+    apply(states[active]);
   }));
-});
+  apply(states[active]);
+}
+document.querySelectorAll('.schematic-view').forEach(initSchematic);
 const search=document.getElementById('component-search');
 const side=document.getElementById('component-side');
 const table=document.getElementById('component-table');

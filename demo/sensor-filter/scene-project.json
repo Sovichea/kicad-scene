@@ -1,6 +1,12 @@
 {
-  "schema": "kicad-scene-demo-project/1",
+  "schema": "kicad-scene-project/1",
   "id": "sensor-filter",
   "native_stem": "sensor-filter",
-  "builder": "scene"
+  "builder": {
+    "type": "scene",
+    "route": "replay",
+    "replay_script": "replay-route.py"
+  },
+  "source": "source",
+  "pdn": "simulation/pdn/intent.json"
 }

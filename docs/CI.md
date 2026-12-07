@@ -31,15 +31,19 @@ Manual runs have separate concurrency groups.
 
 ## Specialist validation
 
-All specialist workflows are manual. Their current acceptance workflows use the shared demo builder; the historical artifacts remain available in Git history:
+All specialist workflows are manual. Project-level checks use the installed
+lifecycle (`kicad-scene generate`); `demo-export.yml` continues to use the
+shared builder for native manufacturing exports. Historical artifacts remain
+available in Git history:
 
 | Workflow | Scope |
 | --- | --- |
-| authoring.yml | Schematic tests plus sensor and Uno PCB generation/verification |
+| authoring.yml | Schematic tests plus sensor and Uno lifecycle project generation |
 | renderer.yml | Renderer build and reproducibility |
-| pcb-authoring.yml | Greenfield buck geometry |
-| compact-radio.yml | Compact radio route, fill, render and acceptance |
-| standalone-erc.yml | ERC demo and injected defects |
+| pcb-authoring.yml | Greenfield buck lifecycle project generation |
+| compact-radio.yml | Compact radio lifecycle project and preview generation |
+| standalone-erc.yml | ERC demo acceptance and injected defects |
+| demo-export.yml | Native manufacturing exports and renders for selected demos |
 | library-corpus.yml | Legacy library migration and corpus |
 
     gh workflow run compact-radio.yml --ref main

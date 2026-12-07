@@ -21,16 +21,15 @@ jobs:
         with:
           node-version: '22'
       - run: python -m pip install -e ".[dev]"
-      - name: Generate legacy ERC regression schematics from pinned catalog
+      - name: Generate ERC regression projects
         run: |
           mkdir -p outputs
-          kicad-scene library build --symbols demo/compact-radio/source/library/symbols --footprints demo/compact-radio/source/library/footprints --output outputs/radio-local --source-version compact-radio-local
           node demo/buck-converter/source/generate-project.mjs https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ outputs/buck
-          node demo/compact-radio/source/legacy/generate.mjs https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ outputs/radio-local/api/v1 outputs/radio
+          kicad-scene generate project demo/compact-radio --output "$GITHUB_WORKSPACE/outputs/radio"
       - name: Standalone electrical and connectivity acceptance
-        run: python tools/validate_erc_demos.py --buck outputs/buck --compact outputs/radio --output outputs/erc-acceptance.json
+        run: python tools/validate_erc_demos.py --buck outputs/buck --compact outputs/radio/project --output outputs/erc-acceptance.json
       - name: Standalone defect injection
-        run: python tools/validate_erc_defects.py --buck outputs/buck --compact outputs/radio --output outputs/erc-defects.json
+        run: python tools/validate_erc_defects.py --buck outputs/buck --compact outputs/radio/project/usb.kicad_sch --output outputs/erc-defects.json
       - name: Standalone ERC regressions
         run: python -m pytest -q tests/test_erc.py tests/test_erc_connectivity.py
       - uses: actions/upload-artifact@v4
@@ -42,6 +41,7 @@ jobs:
             outputs/erc-defects.json
             outputs/buck/buck.kicad_sch
             outputs/buck/intent.json
-            outputs/radio/radio.kicad_sch
-            outputs/radio/intent.json
+            outputs/radio/project/radio.kicad_sch
+            outputs/radio/project/intent.json
+            outputs/radio/verification/
           if-no-files-found: warn

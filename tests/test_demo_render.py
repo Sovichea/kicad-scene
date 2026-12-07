@@ -75,6 +75,19 @@ def test_complete_native_render_package(tmp_path,monkeypatch,multi):
         demo_render.verify_renders(export,"test")
 
 
+def test_quick_render_omits_inner_layers(tmp_path, monkeypatch):
+    export, project, run, commands = fixture(tmp_path, monkeypatch, multi=False)
+    report = demo_render.export_renders(
+        export, "test", run, explicit_rasterizer="rsvg-convert",
+        include_inner=False, quick=True)
+    assert report["include_inner_layers"] is False
+    assert report["quick_render"] is True
+    assert set(report["pcb_views"]) == {"pcb-top", "pcb-bottom"}
+    plots = [cmd for cmd in commands if cmd[1:4] == ["pcb", "export", "svg"]]
+    assert len(plots) == 2
+    assert demo_render.verify_renders(export, "test") == report
+
+
 def test_reject_incomplete_sheet_output(tmp_path,monkeypatch):
     export,project,run,_=fixture(tmp_path,monkeypatch)
     def missing_page(name,cmd):

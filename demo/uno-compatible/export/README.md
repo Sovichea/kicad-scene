@@ -12,7 +12,7 @@ not a routing pass, electrical qualification or manufacturing release.
 The current reproducible workflow is the standalone demo generator:
 
 ```sh
-python demo/uno-compatible/generate.py all
+kicad-scene generate all demo/uno-compatible
 ```
 
 It writes the native project, fresh renders, PDN results and review HTML under

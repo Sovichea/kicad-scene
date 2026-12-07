@@ -2,7 +2,7 @@ import {Board,boardToScene} from '../../../packages/authoring/pcb.mjs';
 import {Sheet,uuidFactory} from '../../../packages/authoring/schematic.mjs';
 import {renderScene,renderLibraryObject} from '../../../packages/renderer/dist/index.js';
 
-import {loadFabrication,applyFabrication,projectRules} from '../../common/fabrication.mjs';
+import {loadFabrication,applyFabrication,projectRules} from './fabrication.mjs';
 
 // Single electrical intent drives the schematic and PCB candidate.
 export async function buck(catalog,fabrication=loadFabrication('JLC04161H-1080A')){

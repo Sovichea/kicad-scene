@@ -2,10 +2,11 @@
 
 ## Generate this project
 
-From the repository root, run `python demo/compact-radio/generate.py` to build the
-native project, renders, DC PDN results and offline review. Run `project`,
-`render`, `pdn`, or `preview` after the script name to select one stage.
-Outputs are under this demo's `build/` directory. See the
+From the repository root, run `kicad-scene generate all demo/compact-radio` to
+build the native project and quick offline review. Add `--full` for native
+KiCad renders and the full preview, or `--pdn` when DC PDN results are needed.
+Run `project`, `render`, `pdn` or `preview` after the command to select one
+stage. Outputs are under this demo's `build/` directory. See the
 [shared generation workflow](../README.md) for dependencies, offline catalog
 selection and retry behavior. The original commands below are retained for
 maintainer and historical reproduction.

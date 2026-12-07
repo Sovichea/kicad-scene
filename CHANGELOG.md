@@ -4,16 +4,16 @@
 
 ### Added
 
+- First-class `init` and `generate` project lifecycle with a versioned manifest,
+  native, scene and command builders, stage-specific generation and safe
+  managed rebuilds. New projects can be initialized outside the repository.
+
 - Read-only `route --prepare` for supported native PCB/project geometry and portable project-rule context.
 - Single-file project review generation via `viewer --export`, with embedded
   board, component, schematic, routing, PDN, 3D and verification artifacts.
 - Project-level DC PDN analysis with versioned intent and result schemas,
   actual filled-copper extraction, multilayer via barrels, ground returns,
   convergence and freshness checks, and interactive viewer heatmaps.
-- Standalone demo project manifests and `generate.py` entry points with
-  `project`, `render`, `pdn`, `preview` and `all` stages for all four demos.
-  Generated projects and artifacts stay under each ignored `build/` directory.
-
 - Standalone `scene-erc-v2` schematic connectivity and ERC: buses, aliases,
   hierarchical and repeated sheets, multi-unit and stacked pins, jumper
   semantics, power symbols, no-connects, configurable pin matrix, project
@@ -44,6 +44,25 @@
   native netlist parity.
 
 ### Changed
+
+- Migrate all four demos to the installed project lifecycle without per-demo
+  generator wrappers; share strict scene assembly and native image generation.
+- Make each demo source self-contained and remove `demo/common`.
+- Organize exported project libraries under `libraries/footprints` and
+  `libraries/symbols` instead of writing them at the native project root.
+- Make project and quick preview the default lifecycle; native KiCad renders
+  and the full preview are opt-in with `--full`, and DC PDN with `--pdn`.
+  Quick preview and PDN use kicad-scene geometry directly.
+- Draw schematic, PCB, placement, routing and PDN in the preview with
+  kicad-scene; native images are used only for optional 3D.
+- Open schematic pages at a readable content zoom with fit, zoom and pan
+  controls. Draw functional block frames dashed and omit the page frame and
+  title block from the preview.
+- Plan native PCB layer plots from the actual copper stack, including two-layer
+  starters.
+- Update specialist CI workflows to use the project lifecycle, absolute build
+  paths, hierarchical ERC defect cases and optional command-builder evidence.
+  A native netlist is recorded only when KiCad CLI is available.
 
 - Publish the Uno Rev3e routed preview and add a one-command replay build that
   reconstructs the placement parent, fills the zones and writes the viewer;

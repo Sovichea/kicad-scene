@@ -130,12 +130,31 @@ def _copper_path(board, fills, layer, net):
 
 
 def build_viewer_data(project, *, board=None, board_path=None, fills=None):
+    intent_path = results.intent_path(project)
     try:
-        intent = results.load_intent(results.intent_path(project))
+        intent = results.load_intent(intent_path)
     except PdnError:
-        return {"intent": str(results.intent_path(project)), "results": [], "outdated": [], "quantities": [
+        return {"intent": str(intent_path), "results": [], "outdated": [], "quantities": [
             {"id": q, "label": label, "unit": unit} for q, label, unit in QUANTITIES
         ]}
+    discovered = results.discover_results(project)
+    if not discovered:
+        warnings = []
+        if board is None or board_path is None or fills is None:
+            board, board_path, _, fills, warnings = geometry.load_board(project, refill=False)
+        try:
+            results.current_fingerprints(project, board=board, board_path=board_path,
+                                         intent=intent, fills=fills)
+        except PdnError as exc:
+            warnings.append(str(exc))
+        return {
+            "intent": str(intent_path),
+            "results": [],
+            "outdated": [],
+            "quantities": [{"id": q, "label": label, "unit": unit}
+                           for q, label, unit in QUANTITIES],
+            "warnings": warnings,
+        }
     warnings = []
     if board is None or board_path is None or fills is None:
         board, board_path, _, fills, warnings = geometry.load_board(project)
@@ -143,18 +162,18 @@ def build_viewer_data(project, *, board=None, board_path=None, fills=None):
         current = results.current_fingerprints(project, board=board, board_path=board_path, intent=intent, fills=fills)
     except PdnError as exc:
         return {
-            "intent": str(results.intent_path(project)),
+            "intent": str(intent_path),
             "results": [],
             "outdated": [
                 {"scenario": item.get("scenario"), "reasons": [str(exc)]}
-                for item in results.discover_results(project)
+                for item in discovered
             ],
             "quantities": [{"id": q, "label": label, "unit": unit} for q, label, unit in QUANTITIES],
             "warnings": [str(exc)],
         }
     fresh = []
     outdated = []
-    for item in results.discover_results(project):
+    for item in discovered:
         if "summary" not in item:
             outdated.append({"scenario": item["scenario"], "reasons": [item.get("error", "unreadable result")]})
             continue

@@ -4,7 +4,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {openDemoCatalog, layout} from '../../common/layout.mjs';
+import {openDemoCatalog, layout} from './layout.mjs';
 
 const [catalogSource, destination] = process.argv.slice(2);
 if (!catalogSource || !destination) {

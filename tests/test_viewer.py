@@ -96,6 +96,10 @@ def test_export_single_file_review(tmp_path):
     assert 'data-section="routing"' in text
     assert 'data-section="verification"' in text
     assert 'id="component-table"' in text
+    assert 'data-schematic-zoom="in"' in text
+    assert 'data-content="' in text
+    assert '<rect x="5" y="5"' not in text
+    assert "Drag to pan" in text
     assert 'src="http' not in text and 'href="http' not in text
     assert viewer.resolve_viewer(tmp_path)[2] == output.resolve()
     with pytest.raises(ValueError, match="already exists"):

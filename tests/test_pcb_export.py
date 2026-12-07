@@ -81,9 +81,9 @@ def test_native_export_preserves_complete_library_footprints(tmp_path):
     assert report["footprint_inventory"][0]["sha256"] == data["parts"][0]["footprint_sha256"]
     assert report["footprint_inventory"][0]["library_id"] == "Resistor_SMD:R_0402_1005Metric"
     assert '(footprint "Resistor_SMD:R_0402_1005Metric"' in output.read_text(encoding="utf-8")
-    assert (tmp_path / "board-Resistor_SMD.pretty" / "R_0402_1005Metric.kicad_mod").is_file()
+    assert (tmp_path / "libraries" / "footprints" / "Resistor_SMD.pretty" / "R_0402_1005Metric.kicad_mod").is_file()
     table = (tmp_path / "fp-lib-table").read_text(encoding="utf-8")
-    assert '${KIPRJMOD}/board-Resistor_SMD.pretty' in table
+    assert '${KIPRJMOD}/libraries/footprints/Resistor_SMD.pretty' in table
     board = pcb_model.load(output)
     assert len(board.pads) == 2
     assert {pad.net for pad in board.pads} == {"A", "B"}
@@ -116,12 +116,12 @@ def test_native_export_writes_project_symbol_libraries(tmp_path):
         source, pcb_model.load(source), tmp_path / "board.kicad_pcb",
         schematic=schematic, project=tmp_path / "board.kicad_pro",
     )
-    symbol = tmp_path / "board-Resistor_SMD.kicad_sym"
+    symbol = tmp_path / "libraries" / "symbols" / "Resistor_SMD.kicad_sym"
     table = tmp_path / "sym-lib-table"
     assert symbol.is_file() and table.is_file()
     assert report["symbol_libraries"] == {"Resistor_SMD": str(symbol)}
     assert "(symbol \"R_0402_1005Metric\"" in symbol.read_text(encoding="utf-8")
-    assert '${KIPRJMOD}/board-Resistor_SMD.kicad_sym' in table.read_text(encoding="utf-8")
+    assert '${KIPRJMOD}/libraries/symbols/Resistor_SMD.kicad_sym' in table.read_text(encoding="utf-8")
 
 
 def test_native_export_rejects_missing_footprints_by_default(tmp_path):
@@ -201,7 +201,7 @@ def test_native_export_packages_nested_sheets_and_rules(tmp_path):
                                      rules_file=rules)
     assert len(report["schematic_files"]) == 2
     assert (out.parent / "child.kicad_sch").read_text() == child.read_text()
-    assert (out.parent / "board-Device.kicad_sym").is_file()
+    assert (out.parent / "libraries" / "symbols" / "Device.kicad_sym").is_file()
     assert out.with_suffix(".kicad_dru").read_text() == rules.read_text()
 
 

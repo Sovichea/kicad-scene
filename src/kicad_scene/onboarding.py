@@ -123,6 +123,12 @@ def capabilities(commands, repo=None, probe_routing=False):
         "commands": sorted(commands),
         "standalone": ["netlist", "erc", "parity", "constraints", "drc", "fill", "export-native", "package-check", "pair-audit", "group-audit", "placement-optimize"],
         "routing": routing,
+        "project_lifecycle": {
+            "schema": "kicad-scene-project/1",
+            "manifest": "scene-project.json",
+            "commands": ["init", "generate all", "generate project",
+                         "generate render", "generate pdn", "generate preview"],
+        },
         "pdn": {
             "solver": "kicad-scene-dc-mesh/1",
             "backend": "scipy-sparse",

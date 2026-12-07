@@ -112,8 +112,8 @@ const projectFiles=(files,project)=>{
  const byNick=new Map();
  for(const [id,d] of embedded){const i=id.indexOf(":"),nick=id.slice(0,i),name=id.slice(i+1);if(!/^[A-Za-z0-9_.-]+$/.test(nick)||!name)throw Error("unsupported library name "+id);if(!byNick.has(nick))byNick.set(nick,[]);byNick.get(nick).push([name,d])}
  const out={},nicks=[...byNick.keys()].sort();
- for(const nick of nicks){const symbols=byNick.get(nick).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([name,d])=>d.replace(/^\(symbol\s+"[^"]*"/,`(symbol ${Q(name)}`));out[`symbol-cache/${nick}.kicad_sym`]=`(kicad_symbol_lib (version 20231120) (generator "kicad_scene_author")\n${symbols.join("\n")}\n)\n`}
- out["sym-lib-table"]=`(sym_lib_table\n${nicks.map(n=>`  (lib (name ${Q(n)})(type "KiCad")(uri ${Q("${KIPRJMOD}/symbol-cache/"+n+".kicad_sym")})(options "")(descr "Generated symbol cache"))`).join("\n")}\n)\n`;
+ for(const nick of nicks){const symbols=byNick.get(nick).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([name,d])=>d.replace(/^\(symbol\s+"[^"]*"/,`(symbol ${Q(name)}`));out[`libraries/symbols/${nick}.kicad_sym`]=`(kicad_symbol_lib (version 20231120) (generator "kicad_scene_author")\n${symbols.join("\n")}\n)\n`}
+ out["sym-lib-table"]=`(sym_lib_table\n${nicks.map(n=>`  (lib (name ${Q(n)})(type "KiCad")(uri ${Q("${KIPRJMOD}/libraries/symbols/"+n+".kicad_sym")})(options "")(descr "Generated symbol cache"))`).join("\n")}\n)\n`;
  const rootUuid=root.match(/\(uuid "([^"]+)"\)/)?.[1];
  if(!rootUuid)throw Error("missing project root uuid");
  out[project+".kicad_pro"]=JSON.stringify({meta:{filename:project+".kicad_pro",version:1},schematic:{top_level_sheets:[{filename:rootName,name:project,uuid:rootUuid}]},sheets:[],text_variables:{}},null,2)+"\n";

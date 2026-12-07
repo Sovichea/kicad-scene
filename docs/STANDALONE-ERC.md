@@ -191,11 +191,13 @@ python -m pip install -e ".[dev]"
 python -m pytest -q
 
 python tools/validate_erc_demos.py `
-    --buck outputs/buck --compact outputs/radio `
+    --buck outputs/buck --compact outputs/radio/project `
     --native "C:/Program Files/KiCad/10.0/bin/kicad-cli.exe"
 
+# The compact radio root is hierarchical. Inject defects into the USB child
+# sheet; its sibling sheets are copied into the temporary case directory.
 python tools/validate_erc_defects.py `
-    --buck outputs/buck --compact outputs/radio `
+    --buck outputs/buck --compact outputs/radio/project/usb.kicad_sch `
     --native "C:/Program Files/KiCad/10.0/bin/kicad-cli.exe"
 
 python tools/validate_erc_corpus.py `

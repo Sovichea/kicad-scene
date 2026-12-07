@@ -2,10 +2,11 @@
 
 ## Generate this project
 
-From the repository root, run `python demo/uno-compatible/generate.py` to build
-the native project, renders, DC PDN results and offline review. Run `project`,
-`render`, `pdn`, or `preview` after the script name to select one stage.
-Outputs are under this demo's `build/` directory. See the
+From the repository root, run `kicad-scene generate all demo/uno-compatible` to
+build the native project and quick offline review. Add `--full` for native
+KiCad renders and the full preview, or `--pdn` when DC PDN results are needed.
+Run `project`, `render`, `pdn` or `preview` after the command to select one
+stage. Outputs are under this demo's `build/` directory. See the
 [shared generation workflow](../README.md) for dependencies, offline catalog
 selection and retry behavior. The original commands below are retained for
 maintainer and historical reproduction.
@@ -25,7 +26,7 @@ python -m http.server 8000 --bind 127.0.0.1
 
 Open /demo/uno-compatible/export/legacy-schematic/preview.html for PNG previews, or open `outputs/uno-schematic/uno-compatible.kicad_pro` in KiCad 10. The PNGs reuse the repository's library symbol renderer and the same authored positions and wire geometry, not native eeschema plot output. The independent checker reads the serialized native files, reconstructs physical pin partitions through wire segments, scoped labels, power symbols and sheet ports, and compares them with the original intent. It also checks no-connect identities and UUID uniqueness. See `outputs/uno-schematic/composition-report.json`. Negative tests remove a wire and a no-connect marker.
 
-Native KiCad loading, ERC, netlist export parity and SVG export pass in KiCad 10.0.8. The generated output includes `uno-compatible.kicad_pro`, `sym-lib-table` and `symbol-cache/` so native ERC resolves the same embedded symbol definitions. The authoring layer reserves the stored A3/A4 page frames and title blocks before serialization, and the scene audit rechecks them with `SCH-PAGE-FRAME` and `SCH-PAGE-TITLE`. Every child drawing and root sheet slot carries an additional two-grid (100 mil) inset. This design retains the original circuit omissions: USB ESD protection, ferrite/ground filtering, reset-enable jumper, test points and USB MCU breakout. Verify USB firmware GPIO assignment, power selection, regulator capacitor selection, protection, thermal design, mechanical pin order and package suitability before fabrication. The LP2985 output and input capacitors are recorded as 4.7 µF and 2.2 µF candidates; exact MPNs and worst-case effective capacitance remain open. The new PCB companion is generated separately; the schematic is generated independently from the authored source. Do not fabricate without completing the checks.
+Native KiCad loading, ERC, netlist export parity and SVG export pass in KiCad 10.0.8. The generated output includes `uno-compatible.kicad_pro`, `sym-lib-table` and `libraries/symbols/` so native ERC resolves the same embedded symbol definitions. The authoring layer reserves the stored A3/A4 page frames and title blocks before serialization, and the scene audit rechecks them with `SCH-PAGE-FRAME` and `SCH-PAGE-TITLE`. Every child drawing and root sheet slot carries an additional two-grid (100 mil) inset. This design retains the original circuit omissions: USB ESD protection, ferrite/ground filtering, reset-enable jumper, test points and USB MCU breakout. Verify USB firmware GPIO assignment, power selection, regulator capacitor selection, protection, thermal design, mechanical pin order and package suitability before fabrication. The LP2985 output and input capacitors are recorded as 4.7 µF and 2.2 µF candidates; exact MPNs and worst-case effective capacitance remain open. The new PCB companion is generated separately; the schematic is generated independently from the authored source. Do not fabricate without completing the checks.
 
 The subset of converted symbol libraries and both MCU footprints can be passed to the existing offline compiler using:
 ```
@@ -66,17 +67,21 @@ hardware acceptance remain incomplete.
 From the repository root:
 
 ```sh
-python demo/uno-compatible/source/build-routed-preview.py --output outputs/uno-routed --publish
+kicad-scene generate all demo/uno-compatible
 ```
 
 The command regenerates the corrected schematic, reconstructs the native
 placement parent, replays the reviewed copper, fills the zones, writes
-`outputs/uno-routed/routed/uno-compatible.review.html` and publishes the PNG
-previews. The four mounting holes use the installed KiCad 10
-`MountingHole_3.2mm_M3` NPTH footprint as the equivalent of the older name in
-the placement record. The editable KiCad project and filled copper stay under
-the ignored `outputs/` directory. This is exact geometry replay, not
-autonomous routing. KiCad 10 and CairoSVG are required for the native renders.
+`demo/uno-compatible/build/project/uno-compatible.review.html`, and writes the
+renders and PDN results under `build/`. The four mounting holes use the
+installed KiCad 10 `MountingHole_3.2mm_M3` NPTH footprint as the equivalent of
+the older name in the placement record. The editable KiCad project and filled
+copper stay under the ignored `build/` directory. This is exact geometry
+replay, not autonomous routing. KiCad 10 and CairoSVG are required for the
+native renders.
+
+The standalone `source/build-routed-preview.py` remains available for
+maintainers and historical output publishing.
 
 ## Manufacturing configuration
 

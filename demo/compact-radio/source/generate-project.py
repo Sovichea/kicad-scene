@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 
@@ -37,6 +38,15 @@ def main():
             "--source-version", f"compact-radio-{name}")
         catalogs.append(catalog / "api" / "v1")
     run("node", DEMO / "generate-schematic.mjs", *catalogs, project)
+    verification = output / "export" / "verification"
+    verification.mkdir(parents=True, exist_ok=True)
+    render = project / "render"
+    if render.is_dir():
+        shutil.move(str(render), verification / "schematic-render")
+    for name in ("composition-report.json",):
+        source_file = project / name
+        if source_file.is_file():
+            shutil.move(str(source_file), verification / name)
     run(sys.executable, DEMO / "generate-pcb.py", project)
     run(sys.executable, DEMO / "verify-pcb.py", project)
     native = project / "radio.kicad_pro"
@@ -47,8 +57,6 @@ def main():
              FABRICATION["profile"], "--stackup", FABRICATION["stackup_id"]]
     if args.dataset:
         flags += ["--dataset", args.dataset]
-    verification = output / "export" / "verification"
-    verification.mkdir()
     (verification / "fabrication.json").write_text(
         json.dumps(FABRICATION, indent=2) + "\n", encoding="utf-8")
     run(*cli, "fill", pcb, "-o", pcb, "--force", *flags,

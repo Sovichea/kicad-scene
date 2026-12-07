@@ -42,11 +42,18 @@ kicad-scene viewer path/to/project --export --force
 kicad-scene viewer path/to/project --export --no-open --format json
 ```
 
-The exporter writes `<stem>.review.html` beside the `.kicad_pro`. It embeds
-the board geometry, component inventory, available schematic and 3D renders,
-routing and plane views, and verification reports found in the project and
-its export tree. Images and SVGs are inlined, so the result works offline
-without a server. A missing stage is shown as pending, not fabricated.
+The exporter writes `<stem>.review.html` beside the `.kicad_pro`. Schematic,
+PCB, placement, routing and PDN views are drawn by kicad-scene from the native
+project. Optional native 3D preview images are embedded when present. Native
+KiCad 2D plot images are not used in the review; open the native project in
+KiCad for eeschema, pcbnew, layer plots and manufacturing views. Each
+schematic page opens at a readable zoom; use the zoom controls, Fit for the
+whole sheet, and drag to pan. The review also includes the component inventory
+and verification reports found beside the project. SVG and image data is
+inlined, so the result works offline without a server. A missing stage is
+shown as pending, not fabricated.
+Use `--quick` for the compact kicad-scene routing drawing and to skip empty
+PDN SVG generation; the demo lifecycle uses it for the default preview.
 
 An optional `review.json` in the project directory can provide the display
 title, subtitle and specification rows:

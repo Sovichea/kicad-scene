@@ -280,6 +280,17 @@ def mutation_case(directory, name, source, mutate, expected, **kwargs):
 
 
 def demo_cases(directory, source, *, include_power_flag=True):
+    # A hierarchical demo keeps child sheets beside its root schematic.
+    # Copy the sibling tree before mutating the root so sheet-file lookups
+    # resolve inside the temporary case directory.
+    for sheet in source.parent.rglob("*.kicad_sch"):
+        if sheet == source:
+            continue
+        target = directory / sheet.relative_to(source.parent)
+        if target.exists():
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(sheet, target)
     cases = []
     cases.append(mutation_case(
         directory, "demo_removed_wire", source,
@@ -388,9 +399,10 @@ def mutate_nc_on_connected_pin(text, report):
 
 
 def mutate_duplicate_reference(text, report):
-    references = [pin[0] for pin in physical_pins(report)]
-    target = next((ref for ref in references if ref.startswith("R")), None)
-    other = next((ref for ref in references if ref != target and ref.startswith("R")), None)
+    references = [pin[0] for pin in physical_pins(report) if not pin[0].startswith("#")]
+    target = next((ref for ref in references if ref.startswith("R")), references[0] if references else None)
+    other = next((ref for ref in references if ref != target and ref.startswith("R")),
+                 next((ref for ref in references if ref != target), None))
     if not target or not other:
         return text, "no reference pair found"
     return text.replace(f'"{target}"', f'"{other}"'), f"renamed {target} to {other}"
@@ -552,13 +564,13 @@ def main():
         directory = Path(directory)
         results.extend((evaluate(case, args.native) for case in synthetic_cases(directory)))
         if args.buck:
-            source = args.buck / "buck.kicad_sch"
+            source = args.buck if args.buck.is_file() else args.buck / "buck.kicad_sch"
             case_dir = directory / "demo"
             case_dir.mkdir()
             results.extend(evaluate(case, args.native)
                            for case in demo_cases(case_dir, source))
         if args.compact:
-            source = args.compact / "radio.kicad_sch"
+            source = args.compact if args.compact.is_file() else args.compact / "radio.kicad_sch"
             case_dir = directory / "radio"
             case_dir.mkdir()
             results.extend(evaluate(case, args.native)

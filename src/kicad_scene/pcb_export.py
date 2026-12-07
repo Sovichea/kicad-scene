@@ -406,7 +406,8 @@ def _export_symbol_libraries(schematics, project_dir, project_stem):
     paths = {}
     issues = []
     for library, symbols in sorted(libraries.items()):
-        path = project_dir / f"{project_stem}-{library}.kicad_sym"
+        path = project_dir / "libraries" / "symbols" / f"{library}.kicad_sym"
+        path.parent.mkdir(parents=True, exist_ok=True)
         content = (
             "(kicad_symbol_lib (version 20241229) (generator kicad_scene)\n"
             + "\n".join(body for _name, body in symbols)
@@ -423,7 +424,7 @@ def _export_symbol_libraries(schematics, project_dir, project_stem):
         entries = [
             (library, (
                 f'  (lib (name "{library}") (type "KiCad") '
-                f'(uri "${{KIPRJMOD}}/{Path(path).name}") (options "") '
+                f'(uri "${{KIPRJMOD}}/{Path(path).relative_to(project_dir).as_posix()}") (options "") '
                 f'(descr "kicad-scene exported symbols"))'
             ))
             for library, path in sorted(paths.items())
@@ -732,7 +733,9 @@ def write_native(source, board: pcb_model.Board, output, *, schematic=None,
                 library_id = f"{library_id}_{index}"
                 safe_name = library_id.split(":", 1)[1]
             used_ids[library_id] = identifier
-            library_dirs.setdefault(safe_library, project_dir / f"{project_stem}-{safe_library}.pretty")
+            library_dirs.setdefault(
+                safe_library,
+                project_dir / "libraries" / "footprints" / f"{safe_library}.pretty")
             footprints.append("  " + _instantiate_footprint(
                 part, pad_by_part.get(ref, []), net_ids, library_id
             ))
@@ -890,8 +893,8 @@ def write_native(source, board: pcb_model.Board, output, *, schematic=None,
         entries = [
             (library, (
                 f'  (lib (name "{library}") (type "KiCad") '
-                f'(uri "${{KIPRJMOD}}/{directory.name}") (options "") '
-                f'(descr "kicad-scene exported footprints"))'
+                f'(uri "${{KIPRJMOD}}/{directory.relative_to(project_dir).as_posix()}") '
+                f'(options "") (descr "kicad-scene exported footprints"))'
             ))
             for library, directory in sorted(library_dirs.items())
         ]

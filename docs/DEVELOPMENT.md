@@ -1,6 +1,6 @@
 # Development
 
-> Historical evidence: measurements and commands referring to the retired original radio or experiments apply to the [archived revision](https://github.com/Sovichea/kicad-scene/tree/763074c41009474c68cbe4b74331b8c760f1caef), not the current demo layouts. Use `python demo/<name>/generate.py` for current demo generation; `tools/build_demo.py` remains the shared builder.
+> Historical evidence: measurements and commands referring to the retired original radio or experiments apply to the [archived revision](https://github.com/Sovichea/kicad-scene/tree/763074c41009474c68cbe4b74331b8c760f1caef), not the current demo layouts. Use `kicad-scene generate all demo/<name>` for current demo generation; `tools/build_demo.py` remains the shared builder.
 
 `kicad-scene` turns KiCad schematics, boards, symbols and footprints into
 reviewable text geometry and deterministic findings. The implementation brief

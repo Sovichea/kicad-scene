@@ -31,18 +31,18 @@ jobs:
       - name: Compressed catalog reader tests
         run: node --test packages/authoring/compressed-catalog.test.mjs
       - run: node demo/uno-compatible/source/generate-schematic.mjs --output outputs/uno-schematic
-      - name: Generate and verify all retained schematic/PCB companions
+      - name: Generate demo projects through the project lifecycle
         run: |
           status=0
-          python tools/build_demo.py sensor-filter --output outputs/sensor-filter || status=1
-          python tools/build_demo.py uno-compatible --placement-only --output outputs/uno-compatible || status=1
+          kicad-scene generate project demo/sensor-filter --output "$GITHUB_WORKSPACE/outputs/sensor-filter" || status=1
+          kicad-scene generate project demo/uno-compatible --output "$GITHUB_WORKSPACE/outputs/uno-compatible" || status=1
           exit "$status"
       - name: Read-only scene review (record findings, do not hide them)
         run: |
-          kicad-scene build outputs/sensor-filter/sensor-filter.kicad_sch -o outputs/sensor-review || test -f outputs/sensor-review/scene.json
-          kicad-scene lint outputs/sensor-filter/sensor-filter.kicad_sch
-          kicad-scene zoom outputs/sensor-filter/sensor-filter.kicad_sch --near R1 --radius 12
-          kicad-scene nearest outputs/sensor-filter/sensor-filter.kicad_sch --ref R1 --limit 5
+          kicad-scene build outputs/sensor-filter/project/sensor-filter.kicad_sch -o outputs/sensor-review || test -f outputs/sensor-review/scene.json
+          kicad-scene lint outputs/sensor-filter/project/sensor-filter.kicad_sch
+          kicad-scene zoom outputs/sensor-filter/project/sensor-filter.kicad_sch --near R1 --radius 12
+          kicad-scene nearest outputs/sensor-filter/project/sensor-filter.kicad_sch --ref R1 --limit 5
           kicad-scene build outputs/uno-schematic/uno-compatible.kicad_sch -o outputs/uno-review || test -f outputs/uno-review/scene.json
           kicad-scene lint outputs/uno-schematic/uno-compatible.kicad_sch
       - uses: actions/upload-artifact@v4

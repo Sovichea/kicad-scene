@@ -1,16 +1,36 @@
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {brotliDecompressSync} from 'node:zlib';
-import {openCompressedCatalog,createHttpSource} from '../../packages/authoring/compressed-catalog.mjs';
-import {openCatalogSource} from '../../packages/authoring/catalog-node.mjs';
-import {Board,boardToScene} from '../../packages/authoring/pcb.mjs';
-import {renderScene} from '../../packages/renderer/dist/index.js';
+import {openCompressedCatalog,createHttpSource} from '../../../packages/authoring/compressed-catalog.mjs';
+import {openCatalogSource} from '../../../packages/authoring/catalog-node.mjs';
+import {Board,boardToScene} from '../../../packages/authoring/pcb.mjs';
+import {renderScene} from '../../../packages/renderer/dist/index.js';
 import {loadFabrication,applyFabrication,projectRules} from './fabrication.mjs';
 
 export const CATALOG='https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/';
+
+// HTTP package files are content-verified after decompression. Cache the raw
+// compressed bytes on disk so repeated demo builds do not re-download them.
+function cachedHttpSource(baseUrl){
+ const source=createHttpSource(baseUrl);
+ const root=path.join(os.tmpdir(),'kicad-scene-catalog-cache');
+ return {
+  async bytes(rel){
+   const name=createHash('sha256').update(baseUrl+'|'+rel).digest('hex');
+   const target=path.join(root,name);
+   try{return new Uint8Array(await fs.readFile(target));}catch{}
+   const data=await source.bytes(rel);
+   await fs.mkdir(root,{recursive:true});
+   await fs.writeFile(target,data);
+   return data;
+  },
+ };
+}
+
 export async function openDemoCatalog(source){
- const catalog=/^https?:\/\//.test(source)?await openCompressedCatalog(createHttpSource(source.endsWith('/')?source:source+'/'),{
+ const catalog=/^https?:\/\//.test(source)?await openCompressedCatalog(cachedHttpSource(source.endsWith('/')?source:source+'/'),{
   decompress:b=>new Uint8Array(brotliDecompressSync(b,{maxOutputLength:64*1024*1024})),
   sha256:b=>createHash('sha256').update(b).digest('hex'),libraryCacheSize:12}):await openCatalogSource(source);
  return catalog;

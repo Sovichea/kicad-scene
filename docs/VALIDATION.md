@@ -1,6 +1,6 @@
 # Validation
 
-> Historical evidence: measurements and commands referring to the retired original radio or experiments apply to the [archived revision](https://github.com/Sovichea/kicad-scene/tree/763074c41009474c68cbe4b74331b8c760f1caef), not the current demo layouts. Use `python demo/<name>/generate.py` for current demo generation; `tools/build_demo.py` remains the shared builder.
+> Historical evidence: measurements and commands referring to the retired original radio or experiments apply to the [archived revision](https://github.com/Sovichea/kicad-scene/tree/763074c41009474c68cbe4b74331b8c760f1caef), not the current demo layouts. Use `kicad-scene generate all demo/<name>` for current demo generation; `tools/build_demo.py` remains the shared builder.
 
 This page separates **measured validation** from the design claims. Every check
 here is reproducible from the repository; generated artifacts stay under

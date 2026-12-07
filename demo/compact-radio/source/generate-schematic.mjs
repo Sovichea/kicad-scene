@@ -222,7 +222,7 @@ if(!only){
   const catalog=library==='Compact'?local:remote;
   const footprint=await catalog.footprint(id);
   if(!footprint.native?.text)throw Error('missing native footprint '+id);
-  files[`footprint-cache/${library}.pretty/${name}.kicad_mod`]=footprint.native.text;
+  files[`libraries/footprints/${library}.pretty/${name}.kicad_mod`]=footprint.native.text;
   footprintPins.set(id,new Set(footprint.geometry.pads.filter(pad=>
    pad.number&&pad.layers.some(layer=>layer.endsWith('.Cu'))
   ).map(pad=>pad.number)));
@@ -233,7 +233,7 @@ if(!only){
   if(pads.size!==pins.length||pins.some(pin=>!pads.has(pin)))throw Error('footprint pad mismatch: '+part.ref);
  }
  files['fp-lib-table']='(fp_lib_table\n'+[...libraries].sort().map(library=>
-  `  (lib (name ${Q(library)})(type "KiCad")(uri "\${KIPRJMOD}/footprint-cache/${library}.pretty")(options "")(descr "Pinned project footprint"))`
+  `  (lib (name ${Q(library)})(type "KiCad")(uri "\${KIPRJMOD}/libraries/footprints/${library}.pretty")(options "")(descr "Pinned project footprint"))`
  ).join('\n')+'\n)\n';
  const nets={},nc=[];
  for(const c of parts)for(const [n,net] of Object.entries(c.pins)){const t=c.ref+'.'+n;if(net===null)nc.push(t);else(nets[net]??=[]).push(t);}

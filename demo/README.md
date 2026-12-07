@@ -1,12 +1,17 @@
 # Demo projects
 
-Every demo is a standalone KiCad Scene project with its own manifest, authored
-sources and PDN intent. All four use the same generator entry point.
+Every demo is a KiCad Scene project with its own manifest, authored sources
+and PDN intent. All four use the same installed CLI. See the
+[project lifecycle and manifest](../docs/SCENE-PROJECTS.md).
+
+These demos are worked examples, not universal design templates. They were
+produced with GPT 6.2 Sol using high reasoning effort and human guidance.
+Other models may produce different results, and human guidance may still be
+required for a production-ready PCB.
 
 ```text
 demo/<name>/
   scene-project.json
-  generate.py
   source/
   simulation/pdn/intent.json
   export/                    # reviewed historical gallery artifacts
@@ -21,37 +26,48 @@ demo/<name>/
 ```
 
 From the repository root, install the package (`python -m pip install -e .`)
-and run any of the following. A complete build requires a working KiCad 10 CLI
-and either `rsvg-convert` or `cairosvg`.
+and run any of the following. Quick project and preview need no native KiCad
+CLI. The preview draws schematic, PCB, placement, routing and PDN views with
+kicad-scene. Optional native 3D images are used when available; native 2D
+KiCad plots are publication artifacts, not preview content. Add `--full` for
+native KiCad renders and the full preview; that requires KiCad 10 and either
+`rsvg-convert` or `cairosvg`. Open the native project in KiCad for native
+eeschema and pcbnew views.
 
 | Demo | Complete generation |
 | --- | --- |
-| Buck converter | `python demo/buck-converter/generate.py` |
-| Sensor filter | `python demo/sensor-filter/generate.py` |
-| Uno-compatible | `python demo/uno-compatible/generate.py` |
-| Compact radio | `python demo/compact-radio/generate.py` |
+| Buck converter | `kicad-scene generate all demo/buck-converter` |
+| Sensor filter | `kicad-scene generate all demo/sensor-filter` |
+| Uno-compatible | `kicad-scene generate all demo/uno-compatible` |
+| Compact radio | `kicad-scene generate all demo/compact-radio` |
 
-The default command is `all`. Individual stages are available:
+The default command is `all`. It builds the project and quick preview without
+native renders or the mesh solver. Individual stages are available:
 
 ```sh
-python demo/uno-compatible/generate.py project
-python demo/uno-compatible/generate.py render
-python demo/uno-compatible/generate.py pdn
-python demo/uno-compatible/generate.py preview
+kicad-scene generate project demo/uno-compatible
+kicad-scene generate render demo/uno-compatible
+kicad-scene generate pdn demo/uno-compatible
+kicad-scene generate preview demo/uno-compatible
 ```
 
+Add `--full` to `all` for native KiCad renders and the full preview, or
+`--pdn` when DC PDN results are needed:
+`kicad-scene generate all demo/uno-compatible --full --pdn`.
+
 Use the same output directory for every stage. `project` must run first; use
-a new `--output` directory for a clean rebuild. `preview` can be run again after
-rendering or solving. To replace a completed or partially generated render,
-remove only `build/render/` or `build/render-pending/` as applicable before
-retrying the render stage. The `all` command runs project, render, PDN and
-preview in order, retains diagnostics on failure, and returns nonzero if any
-stage fails. It does not publish or overwrite historical gallery exports.
+`--force` to rebuild an existing managed build or select a new `--output`.
+`preview` can be rerun after rendering or solving. Use `render --force` (with the
+project path) to replace existing renders, retaining the previous ones if the
+new render fails. The `all` command runs project and quick preview in order,
+retains diagnostics on failure, and returns nonzero if any stage fails. Add
+`--full` for native renders and the full preview, and `--pdn` for the optional
+DC solve. It does not publish or overwrite historical gallery exports.
 
 Offline catalog and native tool selection:
 
 ```sh
-python demo/uno-compatible/generate.py all \\
+kicad-scene generate all demo/uno-compatible \\
   --catalog /path/to/kicad-scene-library/catalog/v1/kicad-10.0.8 \\
   --kicad-cli /path/to/kicad-cli \\
   --rasterizer cairosvg
@@ -67,8 +83,10 @@ diagnostic artifact is not approval for fabrication. Demo PDN currents are
 documented in each `simulation/pdn/intent.json` and are example load cases,
 not measured hardware consumption.
 
-Shared implementation lives in `common/`. Reusable engineering findings live
-in the [engineering knowledge collection](../skills/kicad-engineering/references/knowledge/index.md).
+The installed CLI owns generation, rendering, PDN and preview. Each demo
+carries its own source-side generation helpers; the demos still require the
+source checkout and its JavaScript authoring modules. Reusable engineering
+findings live in the [engineering knowledge collection](../skills/kicad-engineering/references/knowledge/index.md).
 
 ## Export an existing board model
 

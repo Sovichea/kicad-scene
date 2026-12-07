@@ -10,8 +10,8 @@ not an AC, transient, thermal or hardware measurement.
 From the repository root, generate the project first, then solve the PDN stage:
 
 ```sh
-python demo/uno-compatible/generate.py project
-python demo/uno-compatible/generate.py pdn
+kicad-scene generate project demo/uno-compatible
+kicad-scene generate pdn demo/uno-compatible
 ```
 
 The generator copies [intent.json](intent.json) into the native project under
@@ -19,7 +19,7 @@ The generator copies [intent.json](intent.json) into the native project under
 single-file review, including the PDN heatmaps, is written by:
 
 ```sh
-python demo/uno-compatible/generate.py preview
+kicad-scene generate preview demo/uno-compatible
 ```
 
 ## Results

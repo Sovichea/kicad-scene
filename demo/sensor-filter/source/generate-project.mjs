@@ -7,7 +7,7 @@ import * as api from '../../../packages/authoring/schematic.mjs';
 import {verifyNative} from '../../../packages/authoring/verify.mjs';
 import {renderLibraryObject} from '../../../packages/renderer/dist/index.js';
 import {sensor} from './compose.mjs';
-import {openDemoCatalog,layout,writeLayout} from '../../common/layout.mjs';
+import {openDemoCatalog,layout,writeLayout} from './layout.mjs';
 const [source,dest,mode]=process.argv.slice(2);
 if(!source||!dest)throw Error('usage: node generate-project.mjs <catalog directory or URL> <output directory> [render]');
 const catalog=await openDemoCatalog(source),out=await sensor(catalog,api,renderLibraryObject,verifyNative);

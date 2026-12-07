@@ -1626,6 +1626,8 @@ def build_parser() -> argparse.ArgumentParser:
     pdn_cli.add_parser(sub)
 
     library_mod.add_parser(sub)
+    from . import scene_project
+    scene_project.add_parsers(sub)
     from . import onboarding
     onboarding.add_parsers(sub)
 

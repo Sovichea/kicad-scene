@@ -1,6 +1,36 @@
 {
-  "schema": "kicad-scene-demo-project/1",
+  "schema": "kicad-scene-project/1",
   "id": "uno-compatible",
   "native_stem": "uno-compatible",
-  "builder": "uno-replay"
+  "builder": {
+    "type": "command",
+    "command": [
+      "{python}",
+      "{source}/build-routed-preview.py",
+      "--output",
+      "{work}",
+      "--catalog",
+      "{catalog}",
+      "--project-only"
+    ],
+    "project_dir": "routed",
+    "verification_files": [
+      "acceptance.json",
+      "routed/board.json",
+      "routed/fabrication.json",
+      "routed/routing-intent.json",
+      "routed/mechanical-placement.json",
+      "routed/routed-copper.json",
+      "routed/native-drc.json",
+      "routed/fill-report.json"
+    ],
+    "optional_verification_files": [
+      "routed/schematic.net"
+    ],
+    "options": {
+      "kicad_cli": "--kicad-cli"
+    }
+  },
+  "source": "source",
+  "pdn": "simulation/pdn/intent.json"
 }
