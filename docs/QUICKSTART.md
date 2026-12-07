@@ -21,7 +21,7 @@ kicad-scene --help
 ## 2. Generate a first schematic and PCB
 
 ```sh
-python tools/build_demo.py sensor-filter --output outputs/sensor-filter
+python demo/sensor-filter/generate.py
 ```
 
 Inspect `acceptance.json`, `fabrication.json`, `board.json`, generated

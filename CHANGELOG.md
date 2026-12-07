@@ -10,6 +10,9 @@
 - Project-level DC PDN analysis with versioned intent and result schemas,
   actual filled-copper extraction, multilayer via barrels, ground returns,
   convergence and freshness checks, and interactive viewer heatmaps.
+- Standalone demo project manifests and `generate.py` entry points with
+  `project`, `render`, `pdn`, `preview` and `all` stages for all four demos.
+  Generated projects and artifacts stay under each ignored `build/` directory.
 
 - Standalone `scene-erc-v2` schematic connectivity and ERC: buses, aliases,
   hierarchical and repeated sheets, multi-unit and stacked pins, jumper
@@ -27,6 +30,9 @@
 
 - Preserve effective project rules and pad mask metadata in independent routing verification.
 - Exclude isolated PDN copper from voltage maps and reject disconnected source or load terminals.
+- Normalize PDN material defaults for freshness checks, use common per-net
+  scales across scenarios, clip heatmaps to actual copper, and serve exact
+  float32 mesh samples instead of averaged readouts.
 - Keep same-net zone fills within their own outlines and preserve shared-net connectivity during island filtering. Minimum-width operations cannot expand the legal fill region.
 
 - Schematic pin transforms now match KiCad's rotation-then-mirror matrix for

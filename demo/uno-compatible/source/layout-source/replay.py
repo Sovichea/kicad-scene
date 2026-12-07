@@ -18,6 +18,16 @@ for tag in ('segment','via','zone'):
         # This source contains no footprint-local copper zones.
         text=text[:a]+text[b:]
 nets={name:int(i) for i,name in re.findall(r'(?m)^  \(net (\d+) "([^"]*)"\)',text)}
+# Native netlist names and authored logical names differ for local nets.
+# Never guess a name: the explicit alias record is bound to the authored
+# circuit intent and the replay is checked by strict parity and geometry DRC.
+aliases = json.loads(Path(__file__).with_name("net-aliases.json").read_text())
+for item in data["tracks"] + data["vias"] + data["regions"]:
+    if item["net"] not in nets:
+        name = aliases.get(item["net"])
+        if name not in nets:
+            raise ValueError(f"unmapped reviewed net: {item['net']}")
+        item["net"] = name
 def fmt(v):return f'{float(v):.6f}'.rstrip('0').rstrip('.') or '0'
 def at(p):return ' '.join(map(fmt,p))
 def uid(id):return str(uuid.uuid5(uuid.NAMESPACE_URL,'uno-route:'+str(id)))

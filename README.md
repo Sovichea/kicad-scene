@@ -53,16 +53,23 @@ kicad-scene drc path/to/project.kicad_pro --strict
 
 ## Demo gallery
 
-The previews below are generated from the committed demo sources. Each demo
-README records the exact build command, native checks and remaining
-limitations. A preview is evidence, not manufacturing or electrical approval.
+Every demo now has its own project manifest and generator. Run
+`python demo/<name>/generate.py` for the complete build, or select `project`,
+`render`, `pdn` or `preview` individually. See the
+[demo project workflow](demo/README.md) for the layout and offline tool
+options.
+
+The gallery previews below are reviewed exports. The generator writes fresh
+artifacts under each ignored `build/` directory. Each demo README records the
+exact command, checks and remaining limitations. A preview is evidence, not
+manufacturing or electrical approval.
 
 | Demo | Board | Preview | Links |
 | --- | --- | --- | --- |
 | [Sensor filter](demo/sensor-filter/README.md) | 40 × 24 mm | <img src="demo/sensor-filter/export/render/pcb-top-3d.png" alt="Sensor filter PCB, top 3D view" width="220"> | [Export](demo/sensor-filter/export/) · [Schematic](demo/sensor-filter/export/render/schematic.png) |
 | [Buck converter](demo/buck-converter/README.md) | 50 × 30 mm | <img src="demo/buck-converter/export/render/pcb-top-3d.png" alt="Buck converter PCB, top 3D view" width="220"> | [Export](demo/buck-converter/export/) · [Schematic](demo/buck-converter/export/render/schematic.png) |
 | [Compact radio](demo/compact-radio/README.md) | 21.4 × 53 mm | <img src="demo/compact-radio/export/render/pcb-top-3d.png" alt="Compact radio PCB, top 3D view" width="220"> | [Export](demo/compact-radio/export/) · [Schematic](demo/compact-radio/export/render/schematic.png) |
-| [Uno-compatible routed candidate](demo/uno-compatible/README.md) | 68.58 × 53.34 mm | <img src="demo/uno-compatible/export/render/pcb-top.png" alt="Uno-compatible routed candidate, top copper view" width="220"> | [Preview](demo/uno-compatible/export/) · [Schematic preview](demo/uno-compatible/preview/preview.html) |
+| [Uno-compatible routed candidate](demo/uno-compatible/README.md) | 68.58 × 53.34 mm | <img src="demo/uno-compatible/export/render/pcb-top.png" alt="Uno-compatible routed candidate, top copper view" width="220"> | [Preview](demo/uno-compatible/export/) · [Schematic preview](demo/uno-compatible/export/legacy-schematic/preview.html) |
 
 The Uno preview uses the official Arduino UNO Rev3e outline and the reviewed
 octilinear copper replay. It is a diagnostic candidate, not an Arduino shield
@@ -107,11 +114,12 @@ The Uno-compatible demonstration uses provisional load budgets:
 
 | Scenario | Worst load | Coarse drop | Fine drop | Total loss | Status |
 | --- | --- | ---: | ---: | ---: | --- |
-| `usb-powered` | `header3v3` | 9.794 mV | 9.052 mV | 0.794 mW | qualified |
-| `dc-powered` | `header3v3` | 19.447 mV | 17.978 mV | 3.726 mW | qualified |
+| `usb-powered` | `header5-j2` | 14.246 mV | 14.177 mV | 2.698 mW | qualified |
+| `dc-powered` | `header5-j2` | 34.585 mV | 34.366 mV | 16.096 mW | qualified |
 
 Both scenarios met the 2 mV mesh convergence tolerance and their defined
-provisional budgets. The currents are engineering estimates, not measurements.
+provisional budgets, using a 0.2 mm base mesh and a 0.14 mm convergence mesh.
+The currents are engineering estimates, not measurements.
 A qualified result means the defined DC model met its convergence and budget
 checks. It is not electrical qualification, a DRC waiver or a manufacturing
 release. See [PDN analysis](docs/PDN.md) for the schemas, solver and limits,
@@ -120,25 +128,26 @@ the exact intent, results and open checks.
 
 ## Reproduce a demo
 
+Every demo is a standalone KiCad Scene project with its own manifest, authored
+sources and PDN intent. The same generator entry point builds all four:
+
 ```sh
-python tools/build_demo.py sensor-filter --output outputs/sensor-filter
-python tools/build_demo.py buck-converter --output outputs/buck
-python tools/build_demo.py compact-radio --output outputs/radio
-python demo/uno-compatible/source/build-routed-preview.py --output outputs/uno-routed --publish
+python demo/buck-converter/generate.py
+python demo/sensor-filter/generate.py
+python demo/uno-compatible/generate.py
+python demo/compact-radio/generate.py
 ```
 
-Generated native KiCad projects, filled boards, checkpoints and viewer files
-stay under the ignored `outputs/` directory. Demo folders contain the authored
-source, the build command and the published PNG and report evidence. Add
-`--publish` after native verification to replace a demo's published previews
-and reports.
+The default command runs project, render, PDN and preview in order. Use
+`project`, `render`, `pdn` or `preview` to run one stage. Generated native
+projects, filled boards, renders, solver results, verification reports and the
+offline review stay under each demo's ignored `build/` directory. The
+`export/` folders contain reviewed historical gallery artifacts.
 
-The shared builder writes schematic, PCB geometry, fabrication selection,
-constraints, routing and fill, standalone verification, a native project and
-renders. The Uno preview builder regenerates the corrected schematic,
-reconstructs the Rev3e placement parent, replays the reviewed copper, fills
-the zones and writes the viewer. Native KiCad verification remains a separate
-requirement.
+A complete build requires a working KiCad 10 CLI and either `rsvg-convert` or
+`CairoSVG`. Use `--catalog`, `--kicad-cli`, `--rasterizer` or `--output` for
+offline or alternate toolchains. Generate a diagnostic artifact first;
+publication and fabrication approval remain separate requirements.
 
 ## Engineering agent skills
 
@@ -173,7 +182,8 @@ the mechanical interfaces.
   [Validation](docs/VALIDATION.md) · [Benchmark](docs/BENCHMARK.md) ·
   [Checkpoint](docs/CHECKPOINT.md) · [Review handoff](docs/REVIEW-HANDOFF.md) ·
   [CI policy](docs/CI.md) · [Architecture](docs/AGENT-NATIVE-ARCHITECTURE.md) ·
-  [Demo redesign](docs/DEMO-REDESIGN.md)
+  [Demo redesign](docs/DEMO-REDESIGN.md) ·
+  [Demo generation validation](docs/DEMO-GENERATION-VALIDATION.md)
 - **Agent workflows:** [AGENTS.md](AGENTS.md) ·
   [Agent onboarding](docs/AGENT-ONBOARDING.md) ·
   [Engineering skills](skills/README.md)
@@ -185,7 +195,7 @@ python -m pytest -q
 python tools/validate_skills.py
 ```
 
-The current suite reports 428 passed and 12 subtests passed. The skill
+The current suite reports 429 passed and 12 subtests passed. The skill
 validator reports 21 skills, 266 specialist topics, 26 topic indexes and 0
 errors.
 

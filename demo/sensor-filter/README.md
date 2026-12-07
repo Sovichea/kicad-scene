@@ -1,5 +1,16 @@
 # Passive sensor attenuator / low-pass filter
 
+## Generate this project
+
+From the repository root, run `python demo/sensor-filter/generate.py` to build the
+native project, renders, DC PDN results and offline review. Run `project`,
+`render`, `pdn`, or `preview` after the script name to select one stage.
+Outputs are under this demo's `build/` directory. See the
+[shared generation workflow](../README.md) for dependencies, offline catalog
+selection and retry behavior. The original commands below are retained for
+maintainer and historical reproduction.
+
+
 A 10k/10k divider and 100n shunt capacitor give nominal 0.5 DC gain and
 approximately 318 Hz pole for a low-impedance source and high-impedance
 load. The 40 × 24 mm PCB uses two six-pin 2.54 mm headers and 0603

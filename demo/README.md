@@ -1,30 +1,74 @@
 # Demo projects
 
-Each demo contains its authored source and the command that reproduces it.
-Generated native KiCad projects, filled boards, local checkpoints and viewer
-files stay under the ignored `outputs/` directory. Published `export/` folders
-contain only the reviewed PNGs and verification reports used by the gallery.
-Shared demo code lives in `common/`. Reusable engineering findings live in the
-[engineering knowledge collection](../skills/kicad-engineering/references/knowledge/index.md).
+Every demo is a standalone KiCad Scene project with its own manifest, authored
+sources and PDN intent. All four use the same generator entry point.
 
-| Demo | Reproduce |
+```text
+demo/<name>/
+  scene-project.json
+  generate.py
+  source/
+  simulation/pdn/intent.json
+  export/                    # reviewed historical gallery artifacts
+  build/                     # generated; ignored by Git
+    project/                 # native project, sheets, local libraries
+      simulation/pdn/        # copied intent and solved results
+      <stem>.review.html     # offline interactive preview
+    render/                  # schematic, copper and 3D images
+    verification/            # verification reports
+    work/                    # builder intermediates
+    generation.json          # status of each requested stage
+```
+
+From the repository root, install the package (`python -m pip install -e .`)
+and run any of the following. A complete build requires a working KiCad 10 CLI
+and either `rsvg-convert` or `cairosvg`.
+
+| Demo | Complete generation |
 | --- | --- |
-| [Buck converter](buck-converter/) | `python tools/build_demo.py buck-converter --output outputs/buck` |
-| [Sensor filter](sensor-filter/) | `python tools/build_demo.py sensor-filter --output outputs/sensor` |
-| [Uno-compatible routed preview](uno-compatible/) | `python demo/uno-compatible/source/build-routed-preview.py --output outputs/uno-routed --publish` |
-| [Compact radio](compact-radio/) | `python tools/build_demo.py compact-radio --output outputs/radio` |
+| Buck converter | `python demo/buck-converter/generate.py` |
+| Sensor filter | `python demo/sensor-filter/generate.py` |
+| Uno-compatible | `python demo/uno-compatible/generate.py` |
+| Compact radio | `python demo/compact-radio/generate.py` |
 
-Add `--publish` to the shared builder after native verification when you want
-to replace a demo's published PNGs and reports. The Uno preview builder uses
-the same rule: `--publish` is optional, and the editable native project never
-enters Git.
+The default command is `all`. Individual stages are available:
 
-Project generators use the `generate-project` name. Where a stage can run
-independently, its script uses the artifact name, such as
-`generate-schematic` or `generate-pcb`. Build symbol and footprint catalogs
-from the library inputs with `kicad-scene library build`. The compact radio
-production build compiles both of its catalogs automatically. Its
-`source/legacy/` scripts support historical ERC regression checks.
+```sh
+python demo/uno-compatible/generate.py project
+python demo/uno-compatible/generate.py render
+python demo/uno-compatible/generate.py pdn
+python demo/uno-compatible/generate.py preview
+```
+
+Use the same output directory for every stage. `project` must run first; use
+a new `--output` directory for a clean rebuild. `preview` can be run again after
+rendering or solving. To replace a completed or partially generated render,
+remove only `build/render/` or `build/render-pending/` as applicable before
+retrying the render stage. The `all` command runs project, render, PDN and
+preview in order, retains diagnostics on failure, and returns nonzero if any
+stage fails. It does not publish or overwrite historical gallery exports.
+
+Offline catalog and native tool selection:
+
+```sh
+python demo/uno-compatible/generate.py all \\
+  --catalog /path/to/kicad-scene-library/catalog/v1/kicad-10.0.8 \\
+  --kicad-cli /path/to/kicad-cli \\
+  --rasterizer cairosvg
+```
+
+`KICAD_SCENE_CATALOG` can set the shared catalog default. `--dataset` selects
+the optional manufacturing dataset for the shared builder. `--output` overrides
+the default demo-local build directory.
+
+The existing source builders and `--publish` workflows remain available for
+maintainers. Publication still requires native verification; generating a
+diagnostic artifact is not approval for fabrication. Demo PDN currents are
+documented in each `simulation/pdn/intent.json` and are example load cases,
+not measured hardware consumption.
+
+Shared implementation lives in `common/`. Reusable engineering findings live
+in the [engineering knowledge collection](../skills/kicad-engineering/references/knowledge/index.md).
 
 ## Export an existing board model
 

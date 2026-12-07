@@ -99,6 +99,7 @@ def main() -> int:
     parser.add_argument("--kicad-cli", help="KiCad 10 CLI; otherwise discovered")
     parser.add_argument("--publish", action="store_true",
                         help="copy verified preview PNGs to demo/uno-compatible/export")
+    parser.add_argument("--project-only", action="store_true", help="generate and fill native project only")
     parser.add_argument("--no-render", action="store_true",
                         help="skip KiCad preview rendering")
     args = parser.parse_args()
@@ -131,13 +132,16 @@ def main() -> int:
         ])
         from kicad_scene.native import discover
         kicad_cli = discover(args.kicad_cli)
-        if kicad_cli is None:
-            raise RuntimeError("KiCad 10 CLI is required to build the routed preview")
-        netlist = out / "parent" / "schematic.net"
-        step("export schematic netlist", [
-            str(kicad_cli), "sch", "export", "netlist", "-o", str(netlist),
-            str(out / "schematic" / "uno-compatible.kicad_sch"),
-        ])
+        netlist_options = []
+        if kicad_cli is not None:
+            netlist = out / "parent" / "schematic.net"
+            step("export schematic netlist", [
+                str(kicad_cli), "sch", "export", "netlist", "-o", str(netlist),
+                str(out / "schematic" / "uno-compatible.kicad_sch"),
+            ])
+            netlist_options = ["--native-netlist", str(netlist)]
+        elif not args.project_only and not args.no_render:
+            raise RuntimeError("KiCad 10 CLI is required for native preview rendering")
         parent_board = out / "parent" / "uno-compatible.kicad_pcb"
         manufacturer, profile, stackup = FABRICATION
         flags = ["--manufacturer", manufacturer, "--profile", profile, "--stackup", stackup]
@@ -145,7 +149,7 @@ def main() -> int:
             python, "-m", "kicad_scene", "export-native", str(out / "parent" / "board.json"),
             "-o", str(parent_board), "--schematic", str(out / "schematic" / "uno-compatible.kicad_sch"),
             "--project", str(out / "parent" / "uno-compatible.kicad_pro"),
-            "--native-netlist", str(netlist), *flags, "--format", "json",
+            *netlist_options, *flags, "--format", "text",
         ], required=False, quiet=True)
         if not parent_board.is_file():
             raise RuntimeError("native placement parent was not written")
@@ -166,22 +170,31 @@ def main() -> int:
             "--format", "json",
         ])
         routed_sha256 = sha256(routed_board)
-        step("write single-file viewer", [
-            python, "-m", "kicad_scene", "viewer", str(out / "routed"),
-            "--export", "--force", "--no-open", "--format", "json",
+        step("serialized native parity", [
+            python, "-m", "kicad_scene", "parity", str(out / "routed" / "uno-compatible.kicad_pro"), "--strict",
         ])
-        viewer = out / "routed" / "uno-compatible.review.html"
-        if args.no_render:
-            preview = "skipped"
-        else:
-            images = render_previews(kicad_cli, routed_board, out / "preview")
-            preview = {name: str(path) for name, path in images.items()}
-            if args.publish:
-                target = EXPORT / "render"
-                target.mkdir(parents=True, exist_ok=True)
-                for name in ("pcb-top-3d.png", "pcb-bottom-3d.png", "pcb-top.png", "pcb-bottom.png"):
-                    shutil.copyfile(out / "preview" / name, target / name)
-        status = "preview-generated"
+        step("serialized standalone DRC", [
+            python, "-m", "kicad_scene", "drc", str(out / "routed" / "uno-compatible.kicad_pro"),
+            *flags, "--strict", "--require-current-zones", "--format", "json",
+            "-o", str(out / "routed" / "native-drc.json"),
+        ])
+        if not args.project_only:
+            step("write single-file viewer", [
+                python, "-m", "kicad_scene", "viewer", str(out / "routed"),
+                "--export", "--force", "--no-open", "--format", "json",
+            ])
+            viewer = out / "routed" / "uno-compatible.review.html"
+            if args.no_render:
+                preview = "skipped"
+            else:
+                images = render_previews(kicad_cli, routed_board, out / "preview")
+                preview = {name: str(path) for name, path in images.items()}
+                if args.publish:
+                    target = EXPORT / "render"
+                    target.mkdir(parents=True, exist_ok=True)
+                    for name in ("pcb-top-3d.png", "pcb-bottom-3d.png", "pcb-top.png", "pcb-bottom.png"):
+                        shutil.copyfile(out / "preview" / name, target / name)
+        status = "project-generated" if args.project_only else "preview-generated"
     except (OSError, ValueError, RuntimeError) as error:
         status = "incomplete"
         reason = str(error)
@@ -208,7 +221,7 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     (out / "acceptance.json").write_text(json.dumps(acceptance, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(acceptance, indent=2))
-    return 0 if status == "preview-generated" else 1
+    return 0 if status in ("preview-generated", "project-generated") else 1
 
 
 if __name__ == "__main__":

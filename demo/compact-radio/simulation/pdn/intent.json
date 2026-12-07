@@ -1,0 +1,186 @@
+{
+  "schema": "kicad-scene-pdn-intent/1",
+  "description": "USB-powered radio, provisional 150 mA budget",
+  "temperature_c": 25.0,
+  "mesh": {
+    "cell_mm": 0.12,
+    "samples_per_cell": 4,
+    "convergence_cell_mm": 0.08399999999999999,
+    "convergence_tolerance_mv": 2.0
+  },
+  "assumptions": [
+    "The 120 mA MCU budget is allocated 60/20/40 mA to direct/RF/PA branches solely for demonstration. Ferrite output rails are excluded to avoid duplicating the current in the shared return. 5 mA reserve included at USB input. Current splits, voltage-drop budgets, and source voltages are provisional.",
+    "Native PCB names +5V and +3V3 correspond to logical USB_5V and VMCU in the authored circuit."
+  ],
+  "scenarios": [
+    {
+      "id": "nominal-demo",
+      "description": "USB-powered radio, provisional 150 mA budget",
+      "rails": [
+        {
+          "id": "+5V",
+          "net": "+5V",
+          "ground_net": "GND",
+          "nominal_v": 5,
+          "max_drop_mv": 100,
+          "sources": [
+            {
+              "id": "usb",
+              "ref": "J2",
+              "pin": "1",
+              "ground_ref": "J2",
+              "ground_pin": "5",
+              "voltage_v": 5,
+              "status": "provisional",
+              "provenance": "USB supply nominal per design-intent.json"
+            }
+          ],
+          "loads": [
+            {
+              "id": "ldo-input",
+              "ref": "U3",
+              "pin": "1",
+              "ground_ref": "U3",
+              "ground_pin": "2",
+              "current_a": 0.15,
+              "max_drop_mv": 100,
+              "status": "provisional",
+              "provenance": "source/design-intent.json current_budget_ma; provisional allocation for copper-only demo"
+            }
+          ]
+        },
+        {
+          "id": "+3V3",
+          "net": "+3V3",
+          "ground_net": "GND",
+          "nominal_v": 3.3,
+          "max_drop_mv": 50,
+          "sources": [
+            {
+              "id": "ldo",
+              "ref": "U3",
+              "pin": "5",
+              "ground_ref": "U3",
+              "ground_pin": "2",
+              "voltage_v": 3.3,
+              "status": "provisional",
+              "provenance": "AP2112K nominal output per design intent"
+            }
+          ],
+          "loads": [
+            {
+              "id": "mcu-8",
+              "ref": "U1",
+              "pin": "8",
+              "ground_ref": "U1",
+              "ground_pin": "17",
+              "current_a": 0.01,
+              "max_drop_mv": 50,
+              "status": "provisional",
+              "provenance": "source/design-intent.json current_budget_ma; provisional allocation for copper-only demo; six direct pins 10 mA each"
+            },
+            {
+              "id": "mcu-41",
+              "ref": "U1",
+              "pin": "41",
+              "ground_ref": "U1",
+              "ground_pin": "17",
+              "current_a": 0.01,
+              "max_drop_mv": 50,
+              "status": "provisional",
+              "provenance": "source/design-intent.json current_budget_ma; provisional allocation for copper-only demo; six direct pins 10 mA each"
+            },
+            {
+              "id": "mcu-44",
+              "ref": "U1",
+              "pin": "44",
+              "ground_ref": "U1",
+              "ground_pin": "17",
+              "current_a": 0.01,
+              "max_drop_mv": 50,
+              "status": "provisional",
+              "provenance": "source/design-intent.json current_budget_ma; provisional allocation for copper-only demo; six direct pins 10 mA each"
+            },
+            {
+              "id": "mcu-46",
+              "ref": "U1",
+              "pin": "46",
+              "ground_ref": "U1",
+              "ground_pin": "17",
+              "current_a": 0.01,
+              "max_drop_mv": 50,
+              "status": "provisional",
+              "provenance": "source/design-intent.json current_budget_ma; provisional allocation for copper-only demo; six direct pins 10 mA each"
+            },
+            {
+              "id": "mcu-47",
+              "ref": "U1",
+              "pin": "47",
+              "ground_ref": "U1",
+              "ground_pin": "17",
+              "current_a": 0.01,
+              "max_drop_mv": 50,
+              "status": "provisional",
+              "provenance": "source/design-intent.json current_budget_ma; provisional allocation for copper-only demo; six direct pins 10 mA each"
+            },
+            {
+              "id": "mcu-50",
+              "ref": "U1",
+              "pin": "50",
+              "ground_ref": "U1",
+              "ground_pin": "17",
+              "current_a": 0.01,
+              "max_drop_mv": 50,
+              "status": "provisional",
+              "provenance": "source/design-intent.json current_budget_ma; provisional allocation for copper-only demo; six direct pins 10 mA each"
+            },
+            {
+              "id": "rf-branch",
+              "ref": "FB1",
+              "pin": "1",
+              "ground_ref": "U1",
+              "ground_pin": "17",
+              "current_a": 0.02,
+              "max_drop_mv": 50,
+              "status": "provisional",
+              "provenance": "source/design-intent.json current_budget_ma; provisional allocation for copper-only demo; RFVDD 20 mA"
+            },
+            {
+              "id": "pa-branch",
+              "ref": "FB2",
+              "pin": "1",
+              "ground_ref": "U1",
+              "ground_pin": "19",
+              "current_a": 0.04,
+              "max_drop_mv": 50,
+              "status": "provisional",
+              "provenance": "source/design-intent.json current_budget_ma; provisional allocation for copper-only demo; PAVDD 40 mA"
+            },
+            {
+              "id": "flash",
+              "ref": "U2",
+              "pin": "8",
+              "ground_ref": "U2",
+              "ground_pin": "4",
+              "current_a": 0.015,
+              "max_drop_mv": 50,
+              "status": "provisional",
+              "provenance": "source/design-intent.json current_budget_ma; provisional allocation for copper-only demo"
+            },
+            {
+              "id": "header",
+              "ref": "J3",
+              "pin": "12",
+              "ground_ref": "J3",
+              "ground_pin": "1",
+              "current_a": 0.01,
+              "max_drop_mv": 50,
+              "status": "provisional",
+              "provenance": "source/design-intent.json current_budget_ma; provisional allocation for copper-only demo"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

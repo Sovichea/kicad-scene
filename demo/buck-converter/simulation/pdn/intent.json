@@ -1,0 +1,97 @@
+{
+  "schema": "kicad-scene-pdn-intent/1",
+  "description": "24 V to 3.3 V, 2 A output DC copper screening",
+  "temperature_c": 25.0,
+  "mesh": {
+    "cell_mm": 0.2,
+    "samples_per_cell": 4,
+    "convergence_cell_mm": 0.13999999999999999,
+    "convergence_tolerance_mv": 2.0
+  },
+  "assumptions": [
+    "85% conversion efficiency and equal input-pin sharing are illustrative, not measured. Shared ground includes idealized return injection. Does not model switching current, inductor DCR, ripple, or regulator behavior."
+  ],
+  "scenarios": [
+    {
+      "id": "nominal-demo",
+      "description": "24 V to 3.3 V, 2 A output DC copper screening",
+      "rails": [
+        {
+          "id": "VIN_24V",
+          "net": "VIN_24V",
+          "ground_net": "GND",
+          "nominal_v": 24,
+          "max_drop_mv": 100,
+          "sources": [
+            {
+              "id": "input",
+              "ref": "J1",
+              "pin": "1",
+              "ground_ref": "J1",
+              "ground_pin": "2",
+              "voltage_v": 24,
+              "status": "provisional",
+              "provenance": "24 V input per source/compose.mjs"
+            }
+          ],
+          "loads": [
+            {
+              "id": "input-pin2",
+              "ref": "U1",
+              "pin": "2",
+              "ground_ref": "U1",
+              "ground_pin": "1",
+              "current_a": 0.162,
+              "max_drop_mv": 100,
+              "status": "provisional",
+              "provenance": "Illustrative half of 2 A \u00d7 3.3 V / (24 V \u00d7 0.85), equal input pin sharing assumed"
+            },
+            {
+              "id": "input-pin3",
+              "ref": "U1",
+              "pin": "3",
+              "ground_ref": "U1",
+              "ground_pin": "1",
+              "current_a": 0.162,
+              "max_drop_mv": 100,
+              "status": "provisional",
+              "provenance": "Illustrative half of estimated input current"
+            }
+          ]
+        },
+        {
+          "id": "VOUT_3V3",
+          "net": "VOUT_3V3",
+          "ground_net": "GND",
+          "nominal_v": 3.3,
+          "max_drop_mv": 100,
+          "sources": [
+            {
+              "id": "inductor-output",
+              "ref": "L1",
+              "pin": "2",
+              "ground_ref": "U1",
+              "ground_pin": "1",
+              "voltage_v": 3.3,
+              "status": "provisional",
+              "provenance": "Ideal averaged output at inductor downstream terminal"
+            }
+          ],
+          "loads": [
+            {
+              "id": "output",
+              "ref": "J2",
+              "pin": "1",
+              "ground_ref": "J2",
+              "ground_pin": "2",
+              "current_a": 2,
+              "max_drop_mv": 100,
+              "status": "provisional",
+              "provenance": "2 A output connector design target in source/compose.mjs"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

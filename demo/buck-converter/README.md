@@ -1,5 +1,16 @@
 # 24 V to 3.3 V / 2 A buck converter demo
 
+## Generate this project
+
+From the repository root, run `python demo/buck-converter/generate.py` to build the
+native project, renders, DC PDN results and offline review. Run `project`,
+`render`, `pdn`, or `preview` after the script name to select one stage.
+Outputs are under this demo's `build/` directory. See the
+[shared generation workflow](../README.md) for dependencies, offline catalog
+selection and retry behavior. The original commands below are retained for
+maintainer and historical reproduction.
+
+
 This is an authored PCB candidate, not a validated power supply. The 24 V to 3.3 V / 2 A circuit uses LMR33630ADDA, 6.8 uH, 100k/43.2k feedback, 10uF + 220nF input and four 22uF output capacitors. Datasheet: https://www.ti.com/lit/ds/symlink/lmr33630.pdf. Nominal input 24 V, assumed 18–30 V regulated source, no surge qualification.
 
 Both schematic and PCB share one explicit electrical intent. Components are fetched from the pinned KiCad 10.0.8 public catalog, including derived symbol inheritance; pin maps are verified before placement. The 50 x 30 mm board has four copper layers, explicit shaped top-layer power polygons, continuous In1.Cu and In2.Cu ground references, and a bottom-layer feedback-sense connection with ground fill. The production workflow can export a complete native project with project-local footprints and symbols.

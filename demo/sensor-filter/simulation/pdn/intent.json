@@ -1,0 +1,54 @@
+{
+  "schema": "kicad-scene-pdn-intent/1",
+  "description": "Passive sensor divider, 5 V DC test, unloaded ADC",
+  "temperature_c": 25.0,
+  "mesh": {
+    "cell_mm": 0.15,
+    "samples_per_cell": 4,
+    "convergence_cell_mm": 0.105,
+    "convergence_tolerance_mv": 2.0
+  },
+  "assumptions": [
+    "Passive circuit; no regulated power rail. The current sink represents the series divider and its return copper. ADC load is assumed negligible; this is not a filter frequency-response simulation."
+  ],
+  "scenarios": [
+    {
+      "id": "nominal-demo",
+      "description": "Passive sensor divider, 5 V DC test, unloaded ADC",
+      "rails": [
+        {
+          "id": "IN",
+          "net": "IN",
+          "ground_net": "GND",
+          "nominal_v": 5,
+          "max_drop_mv": 10,
+          "sources": [
+            {
+              "id": "sensor",
+              "ref": "J1",
+              "pin": "1",
+              "ground_ref": "J1",
+              "ground_pin": "2",
+              "voltage_v": 5,
+              "status": "provisional",
+              "provenance": "Illustrative 5 V test source at input connector"
+            }
+          ],
+          "loads": [
+            {
+              "id": "divider",
+              "ref": "R1",
+              "pin": "1",
+              "ground_ref": "R2",
+              "ground_pin": "2",
+              "current_a": 0.00025,
+              "max_drop_mv": 10,
+              "status": "provisional",
+              "provenance": "5 V / (10 k\u03a9 + 10 k\u03a9) from source/compose.mjs; capacitor open at DC"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

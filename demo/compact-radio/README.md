@@ -1,5 +1,16 @@
 # Compact 915 MHz breadboard radio
 
+## Generate this project
+
+From the repository root, run `python demo/compact-radio/generate.py` to build the
+native project, renders, DC PDN results and offline review. Run `project`,
+`render`, `pdn`, or `preview` after the script name to select one stage.
+Outputs are under this demo's `build/` directory. See the
+[shared generation workflow](../README.md) for dependencies, offline catalog
+selection and retry behavior. The original commands below are retained for
+maintainer and historical reproduction.
+
+
 A compact 915 MHz FSK radio inspired by the public BRD4270B reference. The source contains the electrical intent, pinned component definitions, placement, and copper geometry needed to regenerate the native project.
 
 ## Design source

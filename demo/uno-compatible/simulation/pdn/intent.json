@@ -1,43 +1,28 @@
 {
   "schema": "kicad-scene-pdn-intent/1",
-  "description": "Uno-compatible routed 100 x 78 mm board, 5 V and 3.3 V DC distribution",
+  "description": "Uno-compatible reviewed Rev3e outline (68.58 \u00d7 53.34 mm) 5 V and 3.3 V copper screening",
   "temperature_c": 25.0,
   "material": {
     "copper_conductivity_s_per_m": 58000000.0,
     "temperature_coefficient_per_c": 0.00393,
     "plating_thickness_mm": 0.025
   },
-  "stackup": {
-    "copper_thickness_mm": {
-      "F.Cu": 0.035,
-      "In1.Cu": 0.0152,
-      "In2.Cu": 0.0152,
-      "B.Cu": 0.035
-    },
-    "layer_z_mm": {
-      "F.Cu": 0.04798,
-      "In1.Cu": 0.23348,
-      "In2.Cu": 1.31368,
-      "B.Cu": 1.49918
-    }
-  },
   "mesh": {
-    "cell_mm": 0.35,
+    "cell_mm": 0.2,
     "samples_per_cell": 4,
-    "convergence_cell_mm": 0.25,
+    "convergence_cell_mm": 0.14,
     "convergence_tolerance_mv": 2.0
   },
   "assumptions": [
-    "The source terminals are the regulator outputs; upstream USB and external DC selection and regulator input paths are outside this copper-only DC model.",
     "All load currents are provisional engineering budgets, not measured operating currents.",
-    "The analyzed geometry is the routed 100 x 78 mm Uno-compatible board; the official Rev3e 68.58 x 53.34 mm layout is a separate candidate.",
     "Copper thickness and layer positions come from the recorded board stackup; the mesh uses sub-cell coverage for narrow features.",
-    "The 5 V USB scenario uses a 4.75 V worst-case regulator output; the external DC scenario uses 5.0 V."
+    "USB scenario uses idealized 4.75 V at Q1.2, downstream of the power-selection MOSFET; external DC uses U3.2 at 5 V. Upstream circuitry is excluded.",
+    "Comparator U5.2 is an input, not a 3.3 V power terminal; its DC input current is omitted."
   ],
   "scenarios": [
     {
       "id": "usb-powered",
-      "description": "USB-powered 5 V and 3.3 V distribution with conservative header loading",
+      "description": "USB switch output with conservative expansion loading",
       "rails": [
         {
           "id": "+5V",
@@ -48,14 +33,14 @@
           "max_drop_mv": 250.0,
           "sources": [
             {
-              "id": "reg5",
-              "ref": "U3",
+              "id": "usb-switch",
+              "ref": "Q1",
               "pin": "2",
-              "ground_ref": "U3",
-              "ground_pin": "1",
+              "ground_ref": "J3",
+              "ground_pin": "4",
               "voltage_v": 4.75,
-              "provenance": "NCP1117 5 V regulator output, USB-powered worst case; provisional",
-              "status": "provisional"
+              "status": "provisional",
+              "provenance": "Provisional 4.75 V ideal source at USB switch output Q1.2, not the regulator"
             }
           ],
           "loads": [
@@ -65,7 +50,7 @@
               "pin": "7",
               "ground_ref": "U1",
               "ground_pin": "8",
-              "current_a": 0.020,
+              "current_a": 0.02,
               "max_drop_mv": 50.0,
               "provenance": "ATmega328P 16 MHz active supply budget; provisional",
               "status": "provisional"
@@ -76,7 +61,7 @@
               "pin": "32",
               "ground_ref": "U2",
               "ground_pin": "3",
-              "current_a": 0.020,
+              "current_a": 0.02,
               "max_drop_mv": 50.0,
               "provenance": "ATmega16U2 USB bridge supply budget; provisional",
               "status": "provisional"
@@ -87,7 +72,7 @@
               "pin": "2",
               "ground_ref": "J8",
               "ground_pin": "6",
-              "current_a": 0.100,
+              "current_a": 0.1,
               "max_drop_mv": 100.0,
               "provenance": "5 V expansion-header budget; provisional",
               "status": "provisional"
@@ -98,7 +83,7 @@
               "pin": "2",
               "ground_ref": "J2",
               "ground_pin": "6",
-              "current_a": 0.050,
+              "current_a": 0.05,
               "max_drop_mv": 100.0,
               "provenance": "5 V ICSP/expansion-header budget; provisional",
               "status": "provisional"
@@ -120,7 +105,7 @@
               "pin": "1",
               "ground_ref": "U4",
               "ground_pin": "2",
-              "current_a": 0.050,
+              "current_a": 0.05,
               "max_drop_mv": 50.0,
               "provenance": "LP2985 3.3 V regulator input budget; provisional",
               "status": "provisional"
@@ -163,20 +148,9 @@
               "pin": "4",
               "ground_ref": "J8",
               "ground_pin": "6",
-              "current_a": 0.050,
+              "current_a": 0.05,
               "max_drop_mv": 50.0,
               "provenance": "3.3 V expansion-header budget; provisional",
-              "status": "provisional"
-            },
-            {
-              "id": "comparator3v3",
-              "ref": "U5",
-              "pin": "2",
-              "ground_ref": "U5",
-              "ground_pin": "4",
-              "current_a": 0.005,
-              "max_drop_mv": 50.0,
-              "provenance": "LMV358 comparator supply budget; provisional",
               "status": "provisional"
             }
           ]
@@ -212,7 +186,7 @@
               "pin": "7",
               "ground_ref": "U1",
               "ground_pin": "8",
-              "current_a": 0.020,
+              "current_a": 0.02,
               "max_drop_mv": 50.0,
               "provenance": "ATmega328P 16 MHz active supply budget; provisional",
               "status": "provisional"
@@ -223,7 +197,7 @@
               "pin": "32",
               "ground_ref": "U2",
               "ground_pin": "3",
-              "current_a": 0.020,
+              "current_a": 0.02,
               "max_drop_mv": 50.0,
               "provenance": "ATmega16U2 USB bridge supply budget; provisional",
               "status": "provisional"
@@ -234,7 +208,7 @@
               "pin": "2",
               "ground_ref": "J8",
               "ground_pin": "6",
-              "current_a": 0.300,
+              "current_a": 0.3,
               "max_drop_mv": 100.0,
               "provenance": "5 V expansion-header budget, external DC loading; provisional",
               "status": "provisional"
@@ -245,7 +219,7 @@
               "pin": "2",
               "ground_ref": "J2",
               "ground_pin": "6",
-              "current_a": 0.150,
+              "current_a": 0.15,
               "max_drop_mv": 100.0,
               "provenance": "5 V ICSP/expansion-header budget, external DC loading; provisional",
               "status": "provisional"
@@ -267,7 +241,7 @@
               "pin": "1",
               "ground_ref": "U4",
               "ground_pin": "2",
-              "current_a": 0.100,
+              "current_a": 0.1,
               "max_drop_mv": 50.0,
               "provenance": "LP2985 3.3 V regulator input budget; provisional",
               "status": "provisional"
@@ -310,20 +284,9 @@
               "pin": "4",
               "ground_ref": "J8",
               "ground_pin": "6",
-              "current_a": 0.100,
+              "current_a": 0.1,
               "max_drop_mv": 50.0,
               "provenance": "3.3 V expansion-header budget, external DC loading; provisional",
-              "status": "provisional"
-            },
-            {
-              "id": "comparator3v3",
-              "ref": "U5",
-              "pin": "2",
-              "ground_ref": "U5",
-              "ground_pin": "4",
-              "current_a": 0.005,
-              "max_drop_mv": 50.0,
-              "provenance": "LMV358 comparator supply budget; provisional",
               "status": "provisional"
             }
           ]

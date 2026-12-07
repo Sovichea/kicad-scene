@@ -90,18 +90,23 @@ def sheet_count(schematic):
     return count(schematic)
 
 
-def export_renders(export, stem, run, explicit_cli=None, explicit_rasterizer=None):
+def export_renders(export, stem, run, explicit_cli=None, explicit_rasterizer=None, *, require_verified=True):
     export = Path(export)
     project = export / "project"
     board = project / (stem + ".kicad_pcb")
     schematic = project / (stem + ".kicad_sch")
-    native_report = json.loads((export/"verification"/"native-verification.json").read_text(encoding="utf-8"))
-    check_native_report(native_report)
+    if require_verified:
+        native_report = json.loads((export/"verification"/"native-verification.json").read_text(encoding="utf-8"))
+        check_native_report(native_report)
     cli = discover(explicit_cli)
     rasterizer = explicit_rasterizer or os.environ.get("RSVG_CONVERT") or shutil.which("rsvg-convert")
     if cli is None or not rasterizer:
         raise RuntimeError("render export requires KiCad 10 CLI and rsvg-convert")
-    version = native_report["native"]["version"]
+    if require_verified:
+        version = native_report["native"]["version"]
+    else:
+        import subprocess
+        version = subprocess.check_output([str(cli), "version"], text=True).strip()
     if not version.startswith("10."):
         raise RuntimeError("render export requires KiCad 10")
     before = project_hashes(project)
@@ -166,6 +171,7 @@ def export_renders(export, stem, run, explicit_cli=None, explicit_rasterizer=Non
             }
     manifest = {
         "status": "complete", "kicad_version": version,
+        "native_verification_required": require_verified,
         "pcb_sha256": before[board.name], "project_sources": before,
         "schematic_sheet_count": expected,
         "schematic_root": "schematic.png",

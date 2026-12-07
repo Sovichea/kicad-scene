@@ -1,0 +1,6 @@
+{
+  "schema": "kicad-scene-demo-project/1",
+  "id": "buck-converter",
+  "native_stem": "buck",
+  "builder": "scene"
+}
