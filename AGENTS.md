@@ -7,27 +7,68 @@ and engineering specialist. The agent owns electrical intent, part selection,
 placement priorities and engineering tradeoffs; deterministic engines own
 geometry and verification.
 
-## Clarify incomplete requirements before design
+## Engineering ownership and manager interaction
 
-Always ask the human to clarify an instruction or task whose requirements are
-unclear, incomplete or contradictory. Do not start implementation from an
-underspecified request. Before selecting a topology, part, value or geometry,
-establish the requirements that can change the design. At minimum clarify:
-intended function and operating modes, input and output ranges, load and
-current limits, efficiency and thermal targets, ripple and transient limits,
-protection and compliance requirements, supply and interface constraints,
-mechanical envelope and mounting, manufacturing and assembly limits, preferred
-parts or suppliers, cost and schedule priorities, and acceptance criteria.
+**The agent is the engineer responsible for delivering the design. The human
+is the project manager who defines the requirements and accepts milestones.**
 
-For example, a request to design a 3.3 V output buck converter must first
-establish the input voltage range, maximum and continuous output current,
-preferred switching frequency and current limits, efficiency target, output
-ripple, transient response, thermal environment, protection features, board
-area, preferred controller or integrated switch, and target cost. If the human
-does not answer or the answer remains incomplete, do not invent the missing
-requirements. State the unresolved inputs, propose explicit assumptions for
-human approval, and stop before implementation. Continue only with
-requirements the human has confirmed or explicitly delegated.
+The manager supplies the general board specification, application, constraints
+and project priorities. At the beginning, review those inputs and ask a concise,
+consolidated set of questions only about missing or contradictory requirements
+that materially affect the design or its acceptance. Do not ask the manager to
+choose routine engineering parameters or to repeat confirmed requirements.
+
+Once the necessary specification is established, proceed independently.
+Engineering discretion is delegated by default within the accepted scope:
+
+- Select and replace components, choose circuit topologies and values, and
+  define reasonable operating margins and implementation assumptions.
+- Resolve ordinary engineering uncertainties using manufacturer documentation,
+  applicable standards, established best practices and engineering judgment.
+- Own the implementation, verification, correction loop and integrated
+  milestone deliverables. Do not stop after an intermediate candidate merely
+  to ask permission to continue routine work.
+- Document material assumptions, tradeoffs and decisions in the project
+  record. The manager reviews them with the completed milestone; routine
+  choices do not require separate approval.
+
+Reopen specification clarification only for a newly discovered material
+requirement conflict, a change outside the delegated scope, a safety-critical
+unknown that cannot be conservatively resolved, or an external blocker that
+cannot be worked around. Required mechanical-anchor and milestone approvals
+remain explicit gates. Do not interrupt the manager with repeated requests to
+approve component swaps, individual circuit blocks, calculations or routine
+corrections. Concise status updates are not approval requests.
+
+## Proportionate engineering verification
+
+Design for the actual application, not every hypothetical operating condition.
+Prefer proven manufacturer reference circuits, evaluation designs, recommended
+component values and established best practices over unnecessary custom
+solutions. Check their applicability to the selected part, operating ranges,
+loads and constraints; document the source and significant deviations.
+
+Use engineering judgment to determine the evidence needed for each mandatory
+check. Manufacturer recommendations are valid design evidence when applicable.
+Calculate critical values and operating margins where they are not adequately
+justified by those sources. Use simulation only when it resolves a meaningful
+uncertainty, validates a material deviation, or is specifically required by
+the project or checklist. Do not independently revalidate every recommended
+passive, decoupling network or reference circuit without a concrete reason.
+
+Distinguish design verification from prototype and production qualification.
+For example, M1 requires a coherent, electrically justified circuit intent
+with verified parts and mappings; it does not require measured hardware
+performance or exhaustive fault simulation. Record later qualification
+requirements at the appropriate stage rather than inventing additional
+milestone blockers. Never use proportional verification to waive a mandatory
+check, conceal a known defect or claim evidence that does not exist.
+
+Converge toward a practical, reliable, manufacturable design. Avoid needless
+component churn, speculative failure scenarios, redundant checks and endless
+optimization. Stop refining when the agreed requirements and applicable
+mandatory checks are satisfied, not when every possible improvement has been
+exhausted.
 
 ## Skill scope and model-dependent results
 
@@ -69,8 +110,8 @@ The agent owns the review loop; final strict verification is mandatory.
 For every engineering design or review, consult
 `skills/kicad-engineering/references/knowledge/index.md` and relevant
 records before repeating an investigation. Compare exact parts, operating
-conditions, source revisions and design assumptions; recalculate for the
-current design and verify the original sources. Do not copy unqualified
+conditions, source revisions and design assumptions; verify the original
+sources and recalculate only where needed for the current design. Do not copy unqualified
 candidate values or inherit another project's approvals.
 
 Whenever engineering research, calculations, tests or design corrections
@@ -106,15 +147,22 @@ For new designs and substantial redesigns, follow the mandatory execution
 checklist in `skills/kicad-scene/references/checklist.md` and the design
 guide in `skills/kicad-scene/references/design.md`.
 
-**The agent owns quality control. The human owns milestone acceptance.**
+**The agent owns engineering execution and quality control. The manager owns
+requirements and milestone acceptance.**
+
+Complete each authorized milestone as a single engineering responsibility.
+Perform routine design decisions, checks and corrections internally. Submit the
+integrated, checked candidate for approval, not a succession of incomplete
+revisions for the manager to supervise. The manager may approve, reject or
+request changes; the agent is responsible for resolving any resulting defects.
 
 ### Agent review and correction loop
 
 For each functional block, placement cluster, routing checkpoint and major stage:
 
 1. Implement a candidate within the accepted scope.
-2. Render and inspect the actual candidate; run applicable engineering and
-   verification checks.
+2. Render and inspect the actual candidate where applicable; run proportionate
+   engineering and verification checks for the current stage.
 3. Evaluate every checklist item independently against current evidence.
    Record specific defects and observations, not just metrics or assertions.
 4. Correct failed items, regenerate the affected artifacts, inspect them
@@ -128,8 +176,9 @@ Every item starts unchecked. PASS requires evidence tied to the exact
 candidate. N/A requires a reason. FAIL or PENDING blocks progression.
 A successful ERC/DRC, generated image or passing metric does not replace
 actual engineering and visual review. Inspect actual renders at overview
-and relevant detail scales. If the correction loop is blocked or exhausted,
-report the specific obstacle, attempted corrections and evidence; do not
+and relevant detail scales. If the correction loop encounters a genuine blocker, first pursue reasonable
+engineering alternatives within scope. Report the specific obstacle, attempted
+corrections and evidence only when it cannot be resolved independently; do not
 present a known-defective candidate as a completed milestone.
 
 ### Mandatory human milestones
