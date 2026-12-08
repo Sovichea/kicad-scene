@@ -419,14 +419,69 @@ by straight local fanout. Group spacing, skew, connectivity and geometry
 are checked before committing; blocked groups do not fall back silently to
 independent net routing. All pads on grouped nets must ultimately be
 connected (additional branches may be seeded in input). One group per net.
-Optional bounded local length tuning uses an explicit rectangular
-`tuning.region_mm`, `max_amplitude_mm`, `min_leg_mm`, `max_attempts` (1–64)
-and optional `layer`. It inserts 45-degree trapezoid detours on shorter
+Optional bounded local skew tuning uses approved `tuning.reservation_ids`,
+`max_amplitude_mm`, `min_leg_mm`, `max_attempts` (1–64) and optional `layer`.
+Legacy `tuning.region_mm` remains for unguarded diagnostics. It inserts 45-degree trapezoid detours on shorter
 members, preserving the requested minimum spacing and independently
 audited connectivity. If no legal correction exists, the whole group
 remains blocked. The caller can also improve explicit centerline waypoints.
 Track spacing is minimum copper spacing, not full coupled-length/maximum
 gap qualification.
+
+### Tuning space reservations
+
+For required tuning, freeze `tuning_windows` on the actual `pcb-geometry/1`
+placement snapshot before M3. Each rectangle reserves a single named signal
+lane on a specified layer. Example values are illustrative, not defaults:
+
+```json
+{"tuning_windows": [{"id":"RX_N_trim", "net":"RX_N", "layer":"F.Cu",
+  "bounds_mm":[20,12,30,16], "axis":"x", "width_mm":0.15,
+  "amplitude_mm":1.5, "min_leg_mm":0.5, "self_gap_mm":0.3,
+  "guard_mm":0.2, "required_extra_mm":1.0}]}
+```
+
+The usable run and transverse span subtract guard and half trace width on
+both sides. The capacity model packs separated 45-degree trapezoids (run
+`2*A + leg`, extra length `2*(sqrt(2)-1)*A`) with end legs and inter-detour
+spacing. Reject inadequate capacity, overlaps, invalid clearance guards or
+out-of-board windows. The model is a template budget, **not** the actual
+routed length, electrical delay, or proof of accessible entry/exit.
+
+Placement and routing protect declared windows. Same-side outer-layer
+courtyards, all pads/regions and foreign signal copper on the reserved layer,
+and drilled holes through the window are excluded. An owner track may use
+its lane; other layers are not globally blocked. Keep the reference plane
+continuous and use the existing group reference checks after final fill.
+The independent geometry audit rejects occupancy violations. Placement and
+checkpoint SVGs show translucent reserved rectangles, not copper. M3 freezes
+the exact window declarations, with owners in the critical net scope.
+
+A coupled group can refer to reserved windows as follows:
+
+```json
+{"tuning":{"reservation_ids":["RX_N_trim"], "max_amplitude_mm":1.5,
+  "min_leg_mm":0.5, "max_attempts":4, "layer":"F.Cu"}}
+```
+
+The bounded skew tuner selects a straight owner segment crossing an eligible
+window on the correct axis/layer, keeps the detour inside the guard, checks
+spacing to existing owner copper, and records the reservation ID and actual
+added length. If skew cannot be met, roll back the group. A reservation is
+not a demand to add length when the skew already meets intent. Do not add
+unjustified meanders. The existing pair-spacing and reference gates still
+apply. Coupled pair-to-pair absolute-length/delay tuning, curved native
+meanders and electrical self-coupling models are not synthesized by this
+engine. Plan such corridors separately and verify actual native geometry and
+delay. Do not infer a universal length target or tolerance.
+
+Use `critical_group_trials` in placement preflight to test actual coupled
+routing/tuning before ordinary routes; missing reference fill is explicitly
+reported as pending, not acceptance. These reservations are internal planning
+metadata, not native KiCad net-specific rule areas or native tuning profiles.
+Retain the approved JSON artifact alongside native delivery; reapply and audit
+it when importing a natively edited PCB. Native geometry parity and timing
+qualification are independent requirements.
 
 For explicit outer-layer transitions, declare, for example:
 

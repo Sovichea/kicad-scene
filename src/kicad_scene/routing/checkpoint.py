@@ -186,6 +186,8 @@ def render_review(candidate, state):
         drawing.append(f'<text x="{left}" y="{top-8}" font-size="12" font-family="sans-serif" fill="#fff">{escape(layer)}</text>')
         drawing.append(f'<g transform="translate({left:.4f} {top:.4f}) scale({scale:.6f}) translate({-x0:.6f} {-y0:.6f})">')
         drawing.append(f'<path d="{_path(outline)}" fill="#203b35" stroke="#92a8a3" stroke-width="{1/scale:.6f}" fill-rule="evenodd"/>')
+        from .tuning_windows import svg_overlay
+        drawing.extend(svg_overlay(candidate,layer))
         for identifier, net, geom, kind, _ in sorted(copper_by_layer[layer], key=lambda r: (r[3] != "region", r[0] in changed)):
             color = "#45dbea" if identifier in changed else ("#bc995f" if kind=="pad" else "#778ba2")
             opacity = ".38" if kind=="region" else ".9"

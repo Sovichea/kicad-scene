@@ -27,6 +27,21 @@ Candidate bundles can contain electrically different nets: inspect their
 requirements before submitting an atomic route group. Groups larger than
 the supported 2–8-net atomic request need coordinated subgroups.
 
+## Required tuning space
+
+For actual timing-critical interfaces, put the net/layer-owned `tuning_windows`
+in the geometry **before** candidate placement. The screen reports each
+window's extra-length template capacity and overlays it in SVG. Reserve
+straight access and the full tuning/guard area, not just the nominal pair
+pitch. The engine preserves the reservations across automatic placement and
+routing trials. See [tuning space reservations](ROUTING.md#tuning-space-reservations).
+Use `critical_group_trials` (a list of explicit `pcb-route-group/1` group
+objects) for critical coupled paths, with actual pad IDs, electrical gap/skew
+budgets and `tuning.reservation_ids` if needed. These groups run before
+ordinary trials; a missing reference plane yields `reference_pending` and
+the preflight remains marginal. The windows alone do not establish routed
+length or electrical acceptance.
+
 ## Automatic candidate generation
 
 For explicitly unplaced inventories, use the bounded [automatic placement engine](AUTOPLACE.md) to propose candidates before preflight. It preserves mechanical anchors and consumes engineering placement intent; it does not approve M3.

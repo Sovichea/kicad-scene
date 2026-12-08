@@ -310,6 +310,16 @@ Immediately after M2 approval, before freezing the outline or anchors:
   signal/return paths, thermal and assembly needs.
 - [ ] Per-net width, layers, via policy, reference planes and relevant
   impedance/length/group constraints justified; plane roles protected.
+- [ ] Identify actual timing-critical nets and pairs from interface/package
+  requirements, accounting for layer delay, package and via contributions.
+  Distinguish intra-pair skew correction from pair-to-pair or bus delay
+  matching. For required tuning, reserve layer-specific straight access and
+  additional meander space with quantified extra-length capacity, amplitude,
+  leg spacing and guard; show the reserved lanes in the M3 SVG and freeze
+  them in the board geometry. Run explicit coupled critical-group trials.
+  Do not approve a floorplan based only on straight-line clearance. If space
+  or reference continuity is inadequate, propose authorized placement,
+  corridor, outline or stackup alternatives before M3.
 - [ ] Exact manufacturer/package layout consulted for critical power blocks;
   relative placement, return and thermal topology recorded. Power source/load
   scenarios and PDN budgets defined; deliberate power paths planned using

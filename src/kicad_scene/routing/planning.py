@@ -82,7 +82,8 @@ def analyze(board):
     groups = discover(board)
     outline = shape(board["outline"])
     envelopes = [shape(p["envelope"]) for p in board["parts"]]
-    return {"schema": "pcb-placement-screen/1", "baseline_digest": digest(board),
+    from .tuning_windows import review as tuning_review
+    return {"tuning_windows": tuning_review(board), "schema": "pcb-placement-screen/1", "baseline_digest": digest(board),
             "outline_area_mm2": outline.area,
             "envelope_area_sum_mm2": sum(g.area for g in envelopes),
             "outside_outline": [p["id"] for p,g in zip(board["parts"],envelopes) if not outline.covers(g)],
@@ -113,6 +114,8 @@ def render_svg(board, report):
     polygon(shape(board["outline"]), "#eef1ef","#34473c",.1)
     for k in board["keepouts"]:
         polygon(shape(k["shape"]),"#e4b4b4","#a44242",.08,.6)
+    from .tuning_windows import svg_overlay
+    out.extend(svg_overlay(board))
     parts = {p["id"]:p for p in board["parts"]}
     for g in report["groups"]:
         a,b=(parts[r]["origin"] for r in g["parts"])

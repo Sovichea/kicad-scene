@@ -140,6 +140,8 @@ def validate(b):
     for k in b['keepouts']:
         shape(k['shape'])
         if not k['layers'] or not set(k['layers'])<=set(ls):raise ValueError('invalid keepout layers')
+    from .tuning_windows import windows
+    windows(b)
     return b
 
 def has_refillable_zones(board):
@@ -269,7 +271,10 @@ def audit(b):
                 if d<required_clearance-tol or d<1e-7:
                     rec=['short' if d<1e-7 else 'clearance',l,*sorted([id,id2])]
                     (pad_findings if kind==k2=='pad' else findings).append(rec)
-    hs=holes(b);tree=STRtree([h[1] for h in hs]);hc=max(b['rules']['hole_clearance_mm'],c.get('hole_clearance_mm') or 0)
+    hs=holes(b)
+    from .tuning_windows import findings as tuning_findings
+    findings.extend(tuning_findings(b,out,hs))
+    tree=STRtree([h[1] for h in hs]);hc=max(b['rules']['hole_clearance_mm'],c.get('hole_clearance_mm') or 0)
     hh=hole_spacing(b)
     # Non-plated drills have no electrical connection, even if a pad has a net.
     # Check the actual drill envelope against copper on every layer.

@@ -3,7 +3,35 @@
 ## Engineering practice
 Tune electrical delay by group using layer propagation, package and via effects; avoid dense self-coupled meanders.
 
+Identify whether the requirement is intra-pair skew, pair-to-pair delay,
+clock/data group matching, or absolute flight time. Source tolerances from the
+interface and actual stackup. Do not tune signals solely because they are fast
+or share a net class. Preserve pair width, spacing, coupling, symmetry and
+reference continuity; compensate local breakout/bend skew where appropriate.
+
+Reserve tuning space **before M3 placement approval**, not after the ordinary
+routes occupy the board. Estimate the added-length deficit and uncertainty
+from the intended full path, package delays, layer velocities and transitions.
+Plan accessible straight segments, meander amplitude/leg spacing, end ramps,
+guard to adjacent signals and the reference-plane corridor. Budget both
+possible shorter members where the correction direction is uncertain. For
+pair-to-pair/group matching, reserve space for a coupled pair or bundle path;
+do not substitute separate dense uncoupled meanders. Show the dimensioned
+windows and remaining routes together in the layer-specific SVG. Prefer
+moderate distributed corrections when the interface benefits, rather than
+unnecessary dense serpentine runs. Reopen placement or propose a larger
+outline/alternative topology if needed instead of shrinking electrical gaps.
+
+For current engine use, declare `tuning_windows` in `pcb-geometry/1`, and
+reference their IDs in group tuning intent. See [routing tuning reservations](../../../../docs/ROUTING.md#tuning-space-reservations).
+This supports reserved single-member skew tuning, not coupled absolute-delay
+synthesis. Use an explicit engineering plan and verified native tuning for
+unsupported coupled corrections.
+
 ## Inspection and acceptance
+Review the planned and actual tuning geometry: reserved versus used area,
+extra length, spacing/coupling, transitions, remaining skew and reference
+coverage. Do not count an empty rectangle as successful length tuning.
 Check timing and native time-domain tuning with actual stackup. For geometric observations use targeted kicad-scene queries and native objects; electrical conclusions require the appropriate independent evidence.
 
 ## Limits

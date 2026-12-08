@@ -17,6 +17,7 @@ from .group import route_group, group_nets
 from .group_search import search_group
 from .kernel import load_kernel
 from .transaction import route_two_terminal
+from .tuning_windows import obstacles as tuning_obstacles, courtyard_conflicts, drill_obstacles
 
 
 def moved_board(base, poses, movable, protected_nets=(), *, allow_drilled=False):
@@ -59,6 +60,8 @@ def moved_board(base, poses, movable, protected_nets=(), *, allow_drilled=False)
         transform_shape(part['envelope'])
         if not outline.covers(shape(part['envelope'])):
             raise ValueError(f'component courtyard outside board: {ref}')
+        if courtyard_conflicts(board,part):
+            raise ValueError(f'component courtyard intersects tuning window: {ref}')
         if 'reference_at' in part:part['reference_at']=transform(part['reference_at'])
         for pad in pads:
             pad['at']=transform(pad['at']);transform_shape(pad['shape'])
@@ -71,6 +74,11 @@ def moved_board(base, poses, movable, protected_nets=(), *, allow_drilled=False)
                     raise ValueError(f'moved pad violates edge clearance: {pad["id"]}')
                 if any(layer in layers and g.intersects(region) for layers,region in keepouts):
                     raise ValueError(f'moved pad intersects keepout: {pad["id"]}')
+                if any(g.intersects(r) for r in tuning_obstacles(board,layer,kind='pad')):
+                    raise ValueError(f'moved pad intersects tuning window: {pad["id"]}')
+        owned_ids={p['id'] for p in pads}
+        if any(g.intersects(r) for identifier,g,_ in holes({**board,'vias':board.get('vias',[])}) if identifier in owned_ids for r in drill_obstacles(board)):
+            raise ValueError(f'moved drill intersects tuning window: {ref}')
         part['origin']=list(new);part['angle']=angle%360
         if 'native_angle_deg' in part:part['native_angle_deg']=(part['native_angle_deg']-delta)%360
     return board
@@ -113,7 +121,7 @@ def enumerate_poses(board, request):
         *[(v.get('clearance') or 0) for v in ((board.get('constraints') or {}).get('layers') or {}).values()]])
     focus=set(request.get('focus_nets',[]));targets={n:[p['at'] for p in board['pads'] if p['part']!=ref and p['net']==n] for n in {p['net'] for p in owned} if n is not None}
     outline=shape(board['outline']);keepouts=[(k['layers'],shape(k['shape'])) for k in board['keepouts']]
-    small={**{k:board[k] for k in ('outline','rules','layers','keepouts')},'constraints':board.get('constraints'),'parts':[part],'pads':owned}
+    small={**{k:board[k] for k in ('outline','rules','layers','keepouts')},'constraints':board.get('constraints'),'tuning_windows':board.get('tuning_windows',[]),'nets':board['nets'],'parts':[part],'pads':owned,'vias':[]}
     ranked=[]
     for ix in range(nx):
         for iy in range(ny):

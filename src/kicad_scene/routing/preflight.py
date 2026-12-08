@@ -12,7 +12,7 @@ from shapely.ops import unary_union
 
 from .geometry import audit, clearance, digest, positive, shape, validate
 from .bundle import bundle_nets, route_bundle
-from .group import audit_group, route_group
+from .group import audit_group, group_nets, route_group, validate_group
 from .fanout import plan_fanout
 from .kernel import load_kernel
 from .planning import discover
@@ -81,6 +81,8 @@ def outline_options(board, policy):
                 else shape(p["envelope"]) for p in board["parts"]]
     physical += [shape(p["shape"]) for p in board["pads"]]
     physical += [shape(k["shape"]) for k in board["keepouts"]]
+    from .tuning_windows import windows
+    physical += [g for _,g in windows(board)]
     if not physical:
         raise ValueError("placement preflight requires a physical inventory")
     floorplan = unary_union(physical)
@@ -231,6 +233,8 @@ def evaluate(board, policy, kernel=None):
     protected_layers = _unique(policy["protected_layers"], board["layers"], "protected layers")
     protected_nets = _unique(policy["protected_nets"], board["nets"], "protected nets")
     ordinary = _unique(policy["ordinary_nets"], board["nets"], "ordinary nets")
+    if ordinary & {w["net"] for w in board.get("tuning_windows", [])}:
+        raise ValueError("tuning reservation owners require critical, not ordinary routing")
     if not layers or layers & protected_layers or ordinary & protected_nets:
         raise ValueError("preflight scope overlaps protected resources")
     limit = policy.get("max_trials", 32)
@@ -244,6 +248,46 @@ def evaluate(board, policy, kernel=None):
     reports, fanouts, intents, branches = [], [], [], []
     examined = set()
     attempts = 0
+    # Explicit SI-critical groups get real coupled route/tuning trials before
+    # ordinary signals consume their escape space. Reference fill can remain
+    # pending in this private pre-M3 candidate, never in final acceptance.
+    critical_groups = policy.get("critical_group_trials", [])
+    if not isinstance(critical_groups, list) or len(critical_groups) > 16:
+        raise ValueError("invalid critical group trial list")
+    critical_nets = set()
+    critical_ids = set()
+    pads = {p["id"]:p for p in board["pads"]}
+    for spec in critical_groups:
+        nets = group_nets(spec)
+        if (nets & (ordinary | protected_nets | critical_nets) or spec["id"] in critical_ids
+                or not set(spec["allowed_layers"]) <= layers):
+            raise ValueError("critical group overlaps ordinary, protected or repeated scope")
+        if spec.get("tuning") and not spec["tuning"].get("reservation_ids"):
+            raise ValueError("critical tuning trial requires declared reservation_ids")
+        if spec.get("transitions") and (spec.get("reference") or {}).get("net") in protected_nets:
+            raise ValueError("critical group transition touches protected reference net")
+        validate_group(working, spec, protected_nets, protected_layers)
+        critical_nets |= nets
+        critical_ids.add(spec["id"])
+        entry = {"id":spec["id"], "nets":sorted(nets), "strategy":"explicit-critical-group",
+                 "parts":sorted({pads[m[k]]["part"] for m in spec["members"] for k in ("from","to")}),
+                 "attempts":[]}
+        reports.append(entry)
+        if attempts >= limit:
+            entry.update(status="not_tested",reason="trial budget exhausted")
+            continue
+        request = {"schema":"pcb-route-group/1", "baseline_digest":digest(working),
+                   "constraints_fingerprint":board.get("constraints_fingerprint"),
+                   "protected_nets":sorted(protected_nets), "protected_layers":sorted(protected_layers), "group":spec}
+        attempts += 1
+        candidate, result = route_group(working, spec, kernel or load_kernel(), protected_nets, protected_layers)
+        if result["status"] == "accepted":
+            result = audit_group(candidate, spec, result)
+        status = {"accepted":"candidate", "incomplete":"reference_pending"}.get(result["status"],"blocked")
+        entry.update(status=status, route=result, intent=request, reason=result.get("reason"))
+        if status in ("candidate","reference_pending"):
+            working = candidate
+            intents.append(request)
     # Critical branch probes are explicitly authorized, not an automatic
     # per-net fallback for ordinary bundles. Reserve successful copper before
     # fanout and ordinary group trials so all probes compete for the same space.
@@ -256,7 +300,7 @@ def evaluate(board, policy, kernel=None):
     for request in branch_requests:
         row={"id":request["id"],"net":request["net"],"terminals":request["terminals"]}
         # Validate scope even if the remaining search budget is exhausted.
-        if request["net"] in protected_nets or request["net"] in ordinary:
+        if request["net"] in protected_nets or request["net"] in ordinary or request["net"] in critical_nets:
             raise ValueError("branch probe overlaps ordinary or protected net policy")
         if attempts>=limit:
             row.update(status="not_tested",reason="trial budget exhausted")
@@ -404,7 +448,8 @@ def evaluate(board, policy, kernel=None):
     flags = any(before[k] for k in ("findings", "baseline_pad_findings", "fixed_overlap")) or overlaps or outside
     status = ("geometry_conflict" if flags else "marginal_or_untested" if pending or any(f["status"] != "accepted" for f in fanouts)
               or any(r["status"] != "candidate" for r in reports) or any(r["status"] != "accepted" for r in branches) else "candidate_connected")
-    report = {"schema": "pcb-placement-preflight-report/1", "baseline_digest": digest(board),
+    from .tuning_windows import review as tuning_review
+    report = {"tuning_windows": tuning_review(board), "schema": "pcb-placement-preflight-report/1", "baseline_digest": digest(board),
               "policy_digest": digest(policy), "trial_digest": digest(working), "status": status,
               "outline": options, "outside_outline": outside, "authorized_courtyard_overhangs": authorized,
               "same_or_unknown_side_overlaps": overlaps,

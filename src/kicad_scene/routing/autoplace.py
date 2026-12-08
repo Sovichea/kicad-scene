@@ -159,7 +159,7 @@ def _pose_inventory(base, part, owned, request, policy):
     # Only transformation inputs are copied for every pose. Preserve all
     # original native metadata in the returned full-board candidate.
     small={k:base[k] for k in ("outline","rules","layers","keepouts")}
-    small.update(constraints=base.get("constraints"),parts=[part],pads=owned,vias=[])
+    small.update(constraints=base.get("constraints"),tuning_windows=base.get("tuning_windows",[]),nets=base["nets"],parts=[part],pads=owned,vias=[])
     reserved=[(r["sides"],shape(r["shape"])) for r in policy.get("placement_keepouts", [])]
     cluster=next((c for c in policy.get("clusters",[]) if part["id"] in c["members"] and "bounds_mm" in c),None)
     if cluster:

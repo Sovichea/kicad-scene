@@ -18,6 +18,7 @@ from .geometry import clearance, copper, digest, holes, positive, shape, xy
 from .group import _offset, route_group, validate_group
 from .kernel import load_kernel
 from .transaction import compact
+from .tuning_windows import obstacles as tuning_obstacles
 
 
 class _EscapeSearch:
@@ -38,7 +39,7 @@ class _EscapeSearch:
         keep=[shape(k['shape']) for k in board['keepouts'] if self.layer in k['layers']]
         npth={p['id'] for p in board['pads'] if p['drill_mm'] and not p['plated']};hc=max(board['rules']['hole_clearance_mm'],constraints.get('hole_clearance_mm') or 0)
         keep += [g.buffer(hc) for identifier,g,_ in holes(board) if identifier in npth]
-        self.base={n:unary_union([g.buffer(clearance(board,n,q,self.layer)+.001) for q,g in cu if q!=n]+keep) for n in self.nets}
+        self.base={n:unary_union([g.buffer(clearance(board,n,q,self.layer)+.001) for q,g in cu if q!=n]+keep+tuning_obstacles(board,self.layer,n)) for n in self.nets}
         self.masks={n:intersects_xy(g.buffer(self.escape/2+.004),self.X,self.Y)|~intersects_xy(self.outline.buffer(-self.escape/2),self.X,self.Y) for n,g in self.base.items()}
 
     def path(self,net,a,b,extra):

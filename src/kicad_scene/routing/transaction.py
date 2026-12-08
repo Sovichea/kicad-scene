@@ -27,6 +27,7 @@ from .geometry import (
     validate,
 )
 from .kernel import RoutingKernel, load_kernel
+from .tuning_windows import obstacles as tuning_obstacles, drill_obstacles
 
 
 def prepare(b,i):
@@ -133,12 +134,14 @@ def run(base,i,kernel):
             for l in sides&set(b['layers']):mask_obstacles[l].append(opening.buffer(mask_limit))
     for k,l in enumerate(active):
         obs=[g.buffer(clearance(b,n,q,l)+w/2+guard) for _,q,g,_,_ in cu[l] if q!=n]+[g.buffer(w/2+guard) for ls,g in ks if l in ls]
+        obs += [g.buffer(w/2+guard) for g in tuning_obstacles(b,l,n)]
         obs += [g.buffer(hc+w/2+guard) for g in mechanical]+[g.buffer(w/2+guard) for g in mask_obstacles[l]]
         masks[k]=mark(unary_union(obs))|~mark(board.buffer(-edge-w/2-guard))
     # A through via is checked against every physical layer, including fixed planes.
     # No hidden plane cuts or new blind/buried via assumptions.
     obstacles=[g.buffer(clearance(b,n,q,l)+vd/2+guard) for l in b['layers'] for _,q,g,_,_ in cu[l] if q!=n]
     obstacles += [g.buffer(hh+dr/2+guard) for _,g,_ in holes(b)]+[g.buffer(vd/2+guard) for _,g in ks]
+    obstacles += [g.buffer(vd/2+guard) for g in drill_obstacles(b)]
     obstacles += [g.buffer(hc+vd/2+guard) for g in mechanical]
     obstacles += [g.buffer(vd/2+guard) for gs in mask_obstacles.values() for g in gs]
     from .geometry import smd_drill_policy, smd_lands

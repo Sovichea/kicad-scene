@@ -55,8 +55,12 @@ stackup-derived track width/gap and allowed skew. Automatic shared-corridor
 search is planar; explicitly supplied multilayer centerline sections support
 symmetric outer-layer paired through-vias, GSSG ground returns, and
 reference-plane checks. Ground-to-power transitions are not synthesized.
-Use an explicit tuning region to enable bounded length detours; select
-dense package pads with fanout requests for staggered via escapes.
+Before M3, reserve dimensioned, net-owned `tuning_windows` for required
+length corrections. Use explicit critical-group preflight and bind production
+skew tuning to approved `reservation_ids`; the legacy rectangular region is
+for unguarded diagnostic use. Preserve unused tuning lanes during general
+routing, and verify actual delays, pair gap and reference coverage after fill.
+Select dense package pads with fanout requests for staggered via escapes.
 Use group-audit after final fill to recheck measured paths, paired via
 symmetry and reference copper. A geometry pass is not impedance or field
 simulation. Use the layout/optimizer specialists only for relevant tasks.

@@ -151,6 +151,8 @@ def build_plane(board: dict, net: str, layer: str, *, guard: float = 0.035) -> N
         for keepout in board["keepouts"]
         if layer in keepout["layers"]
     ]
+    from .tuning_windows import obstacles as tuning_obstacles
+    clear += [g.buffer(guard) for g in tuning_obstacles(board,layer,kind="region")]
     region = shape(board["outline"]).buffer(-_edge_clearance(board, layer) - 0.04)
     if clear:
         region = region.difference(unary_union(clear))

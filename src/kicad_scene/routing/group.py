@@ -17,6 +17,7 @@ from shapely.ops import unary_union
 from .geometry import audit, clearance, constraint_layer, copper, digest, holes, positive, shape, xy
 from .kernel import load_kernel
 from .transaction import compact
+from .tuning_windows import obstacles as tuning_obstacles, group_windows
 
 
 def _unit(a, b):
@@ -140,6 +141,7 @@ def validate_group(board, spec, protected_nets=(), protected_layers=()):
             if ref["layers"][layer] not in board["layers"] or ref["layers"][layer] == layer:
                 raise ValueError("invalid reference layer")
         positive(ref["max_uncovered_mm"], True)
+    group_windows(board,spec)
     return pads
 
 
@@ -181,6 +183,7 @@ def _automatic_center(board, spec, pads, kernel):
         for identifier,other,geometry,_,_ in copper(board)[layer] if identifier not in excluded
     ]
     obstacles += [shape(k["shape"]).buffer(radius+.015) for k in board["keepouts"] if layer in k["layers"]]
+    obstacles += [g.buffer(radius+.015) for g in tuning_obstacles(board,layer,owners=nets)]
     npth = {p["id"] for p in board["pads"] if p["drill_mm"] and not p["plated"]}
     obstacles += [g.buffer(radius+board["rules"]["hole_clearance_mm"]+.015)
                   for identifier,g,_ in holes(board) if identifier in npth]
@@ -350,7 +353,8 @@ def _tune(board,spec,tracks,lengths,escape_ids=()):
         return board,tracks,lengths,[]
     max_amplitude=positive(options["max_amplitude_mm"])
     min_leg=positive(options.get("min_leg_mm",.3))
-    region=shape({"kind":"rect","bounds":options["region_mm"]})
+    reservations=group_windows(board,spec)
+    region=shape({"kind":"rect","bounds":options["region_mm"]}) if not reservations else None
     attempts=options.get("max_attempts",24)
     if type(attempts) is not int or not 1<=attempts<=64:
         raise ValueError("invalid tuning attempt budget")
@@ -375,20 +379,43 @@ def _tune(board,spec,tracks,lengths,escape_ids=()):
         accepted=False
         for t in eligible:
             a,b=t["a"],t["b"];length=math.dist(a,b)
-            span=2*amplitude+min_leg
-            if length<span+2*min_leg:
-                continue
             u=_unit(a,b);normal=(-u[1],u[0])
-            for fraction in (.5,.3,.7):
-                offset=(length-span)*fraction
-                if offset<min_leg or length-offset-span<min_leg:
+            choices=[]
+            if reservations:
+                axis='x' if abs(u[1])<1e-8 else 'y' if abs(u[0])<1e-8 else None
+                line=LineString([a,b])
+                for w,g in reservations:
+                    if w['net']!=net or w['layer']!=t['layer'] or w['axis']!=axis:
+                        continue
+                    amp=min(amplitude,w['amplitude_mm'])
+                    leg=max(min_leg,w['min_leg_mm'])
+                    span=2*amp+leg
+                    usable=g.buffer(-w['guard_mm'])
+                    crossing=line.intersection(usable.buffer(-t['width_mm']/2))
+                    if crossing.geom_type!='LineString' or crossing.is_empty:
+                        continue
+                    lo,hi=sorted(line.project(Point(q)) for q in (crossing.coords[0],crossing.coords[-1]))
+                    lo=max(lo,leg);hi=min(hi-span,length-span-leg)
+                    if hi>=lo:
+                        choices.extend((lo+(hi-lo)*f,amp,leg,usable,w) for f in (.5,.3,.7))
+            else:
+                span=2*amplitude+min_leg
+                if length>=span+2*min_leg:
+                    choices=[((length-span)*f,amplitude,min_leg,region,None) for f in (.5,.3,.7)]
+            for offset,trial_amplitude,leg,trial_region,window in choices:
+                span=2*trial_amplitude+leg
+                if offset<leg or length-offset-span<leg:
                     continue
                 first=_add(a,u,offset);last=_add(first,u,span)
                 for sign in (-1,1):
-                    p=_add(_add(first,u,amplitude),normal,sign*amplitude)
-                    q=_add(_add(p,u,min_leg),normal,0)
+                    p=_add(_add(first,u,trial_amplitude),normal,sign*trial_amplitude)
+                    q=_add(_add(p,u,leg),normal,0)
                     detour=[a,first,p,q,last,b]
-                    if not region.covers(LineString([first,p,q,last]).buffer(t["width_mm"]/2)):
+                    tuned=LineString([first,p,q,last]).buffer(t["width_mm"]/2)
+                    if not trial_region.covers(tuned):
+                        continue
+                    if window and any(identifier!=t['id'] and other==net and tuned.distance(g)<window['self_gap_mm']-1e-6
+                                      for identifier,other,g,_,_ in copper(board)[t['layer']]):
                         continue
                     candidate=copy.deepcopy(board)
                     candidate["tracks"]=[x for x in candidate["tracks"] if x["id"]!=t["id"]]
@@ -404,7 +431,8 @@ def _tune(board,spec,tracks,lengths,escape_ids=()):
                     added=LineString(detour).length-length
                     lengths[net]+=added
                     board,tracks=candidate,updated
-                    history.append({"net":net,"replaced_track":t["id"],"added_mm":added})
+                    history.append({"net":net,"replaced_track":t["id"],"added_mm":added,
+                                    **({"reservation_id":window["id"]} if window else {})})
                     accepted=True
                     break
                 if accepted:

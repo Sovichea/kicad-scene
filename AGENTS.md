@@ -218,6 +218,12 @@ request changes; the agent is responsible for resolving any resulting defects.
   Size all current paths for their actual load and preserve return paths.
   Follow the [power copper policy](skills/kicad-layout/references/routing/power-polygons.md). Quantify
   congested channels using effective widths, clearances and via sizes.
+  For interfaces that genuinely require delay/length tuning, identify
+  intra-pair skew and group/pair-to-pair timing separately. Budget additional
+  routed length, reserve dimensioned layer-specific tuning lanes and entry/
+  exit access before M3, and keep components, vias, unrelated copper and
+  reference discontinuities out of the planned tuning resource. Straight
+  routing clearance alone is insufficient. Follow the [tuning policy](skills/kicad-layout/references/routing/tuning.md).
   Iterate the plan before routing; a collision-free placement alone is
   insufficient. Follow the G3 procedure and functional-clusters reference.
 - **Co-design pin assignments, placement and routing bundles.** At M1

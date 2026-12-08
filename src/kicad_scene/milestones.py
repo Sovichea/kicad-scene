@@ -51,7 +51,7 @@ def _board(root, entry):
 
 def placement_digest(board):
     """Bind physical placement, net identities and constraints, not new copper."""
-    keys = ("schema", "units", "outline", "layers", "nets", "parts", "pads", "keepouts",
+    keys = ("schema", "units", "outline", "layers", "nets", "parts", "pads", "keepouts", "tuning_windows",
             "rules", "constraints", "constraints_fingerprint", "project_context", "stackup",
             "thickness_mm", "material")
     return _digest({key: board.get(key) for key in keys})
@@ -65,6 +65,8 @@ def _scope(entry, board):
         if (not isinstance(rows, list) or len(rows) != len(set(rows))
                 or not set(rows) <= set(valid)):
             raise ValueError(f"invalid M3/M4 {key}")
+    if not {w["net"] for w in board.get("tuning_windows", [])} <= set(values):
+        raise ValueError("tuning reservation owners must be in the approved critical net scope")
     return set(values), set(layers)
 
 
@@ -139,6 +141,8 @@ def routing_guard(path, phase, board, intent):
     if schema == "pcb-route-group/1":
         group = intent["group"]
         touched = {member["net"] for member in group["members"]}
+        if group.get("tuning") and not group["tuning"].get("reservation_ids"):
+            raise ValueError("approval-controlled tuning requires M3 reservation_ids")
         if group.get("transitions") and group.get("reference"):
             touched.add(group["reference"]["net"])
     elif schema == "pcb-route-bundle/1":
