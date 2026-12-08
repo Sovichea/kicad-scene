@@ -657,3 +657,17 @@ Once these objectives are achieved, freeze the implementation scope and prepare 
 Do not continue adding features or refining numerical accuracy indefinitely. Further development must be justified by demonstrated engineering needs or benchmark results.
 
 The intended outcome is a reliable spatial intelligence layer that helps AI agents understand, evaluate, and correct KiCad designs while preserving KiCad as the authoritative design environment.
+
+## Research-driven optimizer development
+
+Whenever optimizer development exposes a material limitation, investigate
+applicable manufacturer application notes, engineering guidance, and relevant
+routing research before choosing the next algorithmic change. Record the
+sources, applicability, constraints, and what the implementation actually
+borrows in the relevant engine documentation. Treat research-inspired
+heuristics as hypotheses until measured on unchanged fixtures. Preserve failed
+experiments and the best verified checkpoint; never relax acceptance rules or
+invent manual routing guidance to improve a synthetic benchmark. Publish each
+verified optimizer checkpoint to main with regression evidence; keep an
+inferior experimental PCB separate from the best verified board. Synthetic test
+fixtures do not require production-design milestone approvals.

@@ -284,3 +284,37 @@ This matches the previous balanced fresh-board connectivity but does not
 surpass the retained 79-link checkpoint. The per-terminal objective can
 reserve only one endpoint of a multi-terminal ordinary net; full-net
 escape/trunk allocation and plane reachability remain open problems.
+
+### Complete-net escape allocation (experimental)
+
+Research motivation: [Simultaneous Escape Routing using Network Flow
+Optimization](https://mnij.um.edu.my/index.php/MJCS/article/view/7006)
+coordinates ordering and inter-pin capacity; [A Complete PCB Routing
+Methodology with Concurrent Hierarchical Routing](https://ieeexplore.ieee.org/document/9586143/)
+links layer assignment and escape order to subsequent area routing. AMD's
+[UG1099 Layer Count Optimization](https://docs.amd.com/r/en-US/ug1099-bga-device-design-rules/Layer-Count-Optimization)
+allows local neck-down inside breakout regions. The present change is an
+incremental finite conflict MILP, not an implementation of either research
+router. PathFinder's [negotiated congestion approach](https://www.sciencedirect.com/science/article/pii/B9780123705228500248)
+suggests tracking actual channel demand and historical overuse in later work.
+
+`complete_nets=True` requires every pad of each ordinary net in the request.
+Equality constraints select either all of that net's channels or none, even
+if one terminal has no candidate. Site-only requests have priority over
+potential signal links; complete timing groups count their conductors and
+complete ordinary nets count their required pad links. Soft layer-mismatch
+and authorized-corridor overlap penalties break ties without forbidding
+future layer changes. Report full, partial and unreserved ordinary nets
+separately; reservation is not connectivity or power-plane reachability.
+The legacy terminal-coverage mode remains available for controlled comparison.
+
+```sh
+export PYTHONPATH=src:tools
+python tools/benchmark_bga_global.py fixture output --complete-nets --seconds 8 --bank-limit 1
+```
+
+A regression with an actual inner-layer keepout blocks one terminal of an
+ordinary net. The terminal-coverage mode reserves its other terminal; the
+complete-net mode reserves neither, retaining a different complete net.
+The four prospective-channel tests pass. Full dense-board connectivity
+has not yet been measured for this allocation mode.

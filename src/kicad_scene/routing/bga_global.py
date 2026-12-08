@@ -100,14 +100,16 @@ def _ordinary_options(board,pid,layers,pitch,width,diameter,drill,catalog,limit)
                     yield _option(board,pid,launch,[shift],layer,[ch])
 
 
-def allocate_bga_channels(board, requests, site_pads=(), *, ordinary_pads=(), layers=('In2.Cu','B.Cu'), pitch=.8, width=.1, diameter=.48, drill=.25, bank_limit=2, time_limit=20., balance_corridors=True):
+def allocate_bga_channels(board, requests, site_pads=(), *, ordinary_pads=(), layers=('In2.Cu','B.Cu'), pitch=.8, width=.1, diameter=.48, drill=.25, bank_limit=2, time_limit=20., balance_corridors=True, complete_nets=False):
     """Jointly reserve ordered banks, actual local channels and supply/ordinary sites.
 
     Candidate count is bounded by four shifts per bank, available layers, and
     bank_limit. No caller-specified channel paths. With ordinary_pads, maximize
     assigned terminal coverage (timing requests remain atomic); otherwise retain
-    the legacy timing-first objective. Then penalize overlapping
-    authorized corridors on the same signal layer and minimizes channel cost.
+    the legacy timing-first objective. With complete_nets, require all ordinary
+    terminals of a net or none, prioritize site-only demands, then maximize
+    potential pad-to-pad links. Prefer compatible endpoint layers and lower
+    corridor overlap and channel cost.
     This is a local resource model, not a proof of trunk feasibility.
     """
     before=audit(board);site_pads=list(site_pads);ordinary_pads=list(ordinary_pads);requests=list(requests)
@@ -118,6 +120,13 @@ def allocate_bga_channels(board, requests, site_pads=(), *, ordinary_pads=(), la
     def check_pads(ids):
         if any(pid not in padmap or not padmap[pid]['net'] or padmap[pid]['layers']!=['F.Cu'] or padmap[pid]['drill_mm'] for pid in ids):raise ValueError('expected assigned top SMD lands')
         if any(f'bga:t:{pid}' in existing or f'bga:v:{pid}' in existing for pid in ids):raise ValueError('already escaped pad')
+    ordinary_by_net={}
+    check_pads(ordinary_pads)
+    for pid in ordinary_pads:ordinary_by_net.setdefault(padmap[pid]['net'],[]).append(pid)
+    if complete_nets:
+        for n,ids in ordinary_by_net.items():
+            if len(ids)<2 or set(ids)!={p['id'] for p in board['pads'] if p['net']==n}:
+                raise ValueError('complete-net allocation requires every ordinary net terminal')
     claimed=set();keys=set();opts=[];counts={};catalog=launch_catalog(board,width=width,diameter=diameter,drill=drill);candidate,_=catalog
     for r in requests:
         key=r['timing']['id'];pads=[m[k] for m in _members(r) for k in ('from','to')]
@@ -160,23 +169,54 @@ def allocate_bga_channels(board, requests, site_pads=(), *, ordinary_pads=(), la
                 ia=[i for i,o in enumerate(opts) if o['key']==a and o['layer']==l];ib=[i for i,o in enumerate(opts) if o['key']==b and o['layer']==l]
                 if not ia or not ib:continue
                 y=len(opts)+len(overlaps);rows.extend([len(upper)]*(len(ia)+len(ib)+1));cols.extend(ia+ib+[y]);data.extend([1.]*(len(ia)+len(ib))+[-1.]);upper.append(1.);overlaps.append((a,b,l,weight))
+    # Selection sums for all terminals of a net must be equal, including
+    # when one terminal has no candidate. Layer changes remain legal.
+    layer_terms=[]
+    if complete_nets:
+        def row(indices,values,bound):
+            rows.extend([len(upper)]*len(indices));cols.extend(indices);data.extend(values);upper.append(bound)
+        bykey={k:[i for i,o in enumerate(opts) if o['key']==k] for k in keys}
+        for ids in ordinary_by_net.values():
+            first=bykey[ids[0]]
+            for pid in ids[1:]:
+                other=bykey[pid];values=[1.]*len(first)+[-1.]*len(other)
+                row(first+other,values,0.);row(first+other,[-v for v in values],0.)
+            for a,b in combinations(ids,2):
+                for la,lb in product(layers,repeat=2):
+                    if la==lb:continue
+                    ia=[i for i in bykey[a] if opts[i]['layer']==la];ib=[i for i in bykey[b] if opts[i]['layer']==lb]
+                    if not ia or not ib:continue
+                    y=len(opts)+len(overlaps)+len(layer_terms)
+                    row(ia+ib+[y],[1.]*(len(ia)+len(ib))+[-1.],1.)
+                    layer_terms.append((a,b,la,lb))
     selected=[];status='no_candidates';gap=None;timing_keys={r['timing']['id'] for r in requests}
     if opts:
-        nv=len(opts)+len(overlaps);A=coo_matrix((data,(rows,cols)),shape=(len(upper),nv)).tocsc()
+        nv=len(opts)+len(overlaps)+len(layer_terms);A=coo_matrix((data,(rows,cols)),shape=(len(upper),nv)).tocsc()
         # Legacy mode prioritizes complete timing groups. Mixed mode values
         # each assigned physical terminal equally across request classes.
         costs=np.array([-(len(site_pads)+1)*(len(keys)+1) if o['key'] in timing_keys and not ordinary_pads else 0 for o in opts],float)
         costs-=np.array([len(o['launches']) for o in opts]);max_cost=max(o['cost'] for o in opts);costs+=np.array([(.001 if balance_corridors else 1.)*(o['cost']/(1+max_cost)/(len(opts)+1)+i/(len(opts)+1)**2) for i,o in enumerate(opts)])
-        costs=np.r_[costs,[.5*w/max(1,sum(v[3] for v in overlaps)) for _,_,_,w in overlaps]]
+        if complete_nets:
+            # All site-only requests dominate potential signal link counts.
+            # Combined soft penalties are strictly less than one link.
+            timing_links={r['timing']['id']:len(_members(r)) for r in requests}
+            ordinary_links={ids[0]:len(ids)-1 for ids in ordinary_by_net.values()}
+            priority=1+sum(timing_links.values())+sum(ordinary_links.values())
+            costs=np.array([-priority if o['key'] in site_pads else -timing_links.get(o['key'],ordinary_links.get(o['key'],0)) for o in opts],float)
+            costs+=np.array([.1*(o['cost']/(1+max_cost)+i/(len(opts)+1))/(len(opts)+1) for i,o in enumerate(opts)])
+        costs=np.r_[costs,[(.3 if complete_nets else .5)*w/max(1,sum(v[3] for v in overlaps)) for _,_,_,w in overlaps],[.2/max(1,len(layer_terms))]*len(layer_terms)]
         # Overlap rows have a -1 auxiliary term and may take a negative value.
         res=milp(costs,integrality=np.ones(nv),bounds=Bounds(0,1),constraints=LinearConstraint(A,-np.inf,np.array(upper)),options={'time_limit':time_limit,'mip_rel_gap':0.});status='optimal' if res.status==0 else 'bounded';gap=getattr(res,'mip_gap',None)
         if res.x is not None:selected=[i for i,x in enumerate(res.x[:len(opts)]) if x>.5]
     c=deepcopy(board);alloc={}
     for i in selected:
         o=opts[i];c['tracks'].extend(deepcopy(o['tracks']));c['vias'].extend(deepcopy(o['vias']));alloc[o['key']]={k:deepcopy(o[k]) for k in ('launches','shifts','layer','channels')}
+    full=[n for n,ids in sorted(ordinary_by_net.items()) if all(k in alloc for k in ids)]
+    partial=[n for n,ids in sorted(ordinary_by_net.items()) if any(k in alloc for k in ids) and n not in full]
+    if complete_nets and partial:return board,{'status':'blocked','reason':'solver returned partial ordinary demand','rolled_back':True}
     after=audit(c)
     if not clean(after) or not preserves_connections(before,after):return board,{'status':'blocked','reason':'physical audit rejected provisional allocation','findings':after['findings'],'rolled_back':True}
-    return c,dict(status='accepted',solver_status=status,mip_gap=gap,options_per_request=counts,candidate_count=len(opts),conflicts=conflicts,overlap_terms=len(overlaps),same_layer_overlap_score=sum(w for a,b,l,w in overlaps if a in alloc and b in alloc and alloc[a]['layer']==alloc[b]['layer']==l),allocations=alloc,assigned_timing_groups=sum(k in timing_keys for k in alloc),assigned_ordinary_channels=sum(k in ordinary_pads for k in alloc),assigned_site_pads=sum(k in site_pads for k in alloc),baseline_digest=digest(board),candidate_digest=digest(c),allocation_objective='terminal_coverage' if ordinary_pads else 'timing_first',scope='local launch copper and trunk handoff reservations only')
+    return c,dict(status='accepted',solver_status=status,mip_gap=gap,options_per_request=counts,candidate_count=len(opts),conflicts=conflicts,overlap_terms=len(overlaps),same_layer_overlap_score=sum(w for a,b,l,w in overlaps if a in alloc and b in alloc and alloc[a]['layer']==alloc[b]['layer']==l),allocations=alloc,assigned_timing_groups=sum(k in timing_keys for k in alloc),assigned_ordinary_channels=sum(k in ordinary_pads for k in alloc),assigned_site_pads=sum(k in site_pads for k in alloc),baseline_digest=digest(board),candidate_digest=digest(c),allocation_objective='complete_nets' if complete_nets else 'terminal_coverage' if ordinary_pads else 'timing_first',fully_reserved_ordinary_nets=full,partial_ordinary_nets=partial,unreserved_ordinary_nets=sorted(set(ordinary_by_net)-set(full)-set(partial)),ordinary_layer_mismatches=sum(a in alloc and b in alloc and alloc[a]['layer']==la and alloc[b]['layer']==lb for a,b,la,lb in layer_terms),scope='local launch copper and trunk handoff reservations only')
 
 
 def release_bga_allocation(board, allocation):

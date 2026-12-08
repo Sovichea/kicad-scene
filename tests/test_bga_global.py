@@ -70,3 +70,26 @@ def test_mixed_channel_allocation_and_physical_track_handoff():
     assert rep['status']=='accepted',rep
     assert audit(final)['joined_links']==5 and not audit(final)['findings']
     assert not _angular(final,{'ORD'})['violations']
+
+
+def test_complete_net_allocation_does_not_reserve_orphan_terminal():
+    import pytest
+    b,_=fixture();b['nets']+=['ORD','OTHER']
+    for n,y in [('ORD',2.8),('OTHER',12.8)]:
+        for j,x in enumerate((4,26)):
+            ref=f'{n}{j}';at=[x,y]
+            b['parts'].append({'id':ref,'origin':at,'fixed':True,'envelope':{'kind':'rect','bounds':[x-.2,y-.2,x+.2,y+.2]}})
+            b['pads'].append({'id':ref+':1','part':ref,'pin':'1','at':at,'net':n,'shape':{'kind':'circle','at':at,'diameter':.38},'layers':['F.Cu'],'drill_mm':0,'plated':False})
+    # A real inner-layer keepout blocks all dogbone launches at ORD1.
+    b['keepouts'].append({'id':'blocked-inner','layers':['In2.Cu','B.Cu'],'shape':{'kind':'rect','bounds':[24,1,28,4.6]}})
+    ids=['ORD0:1','ORD1:1','OTHER0:1','OTHER1:1']
+    original=deepcopy(b)
+    _,legacy=allocate_bga_channels(b,[],ordinary_pads=ids,layers=['In2.Cu'],bank_limit=1)
+    assert 'ORD' in legacy['partial_ordinary_nets'],legacy
+    c,r=allocate_bga_channels(b,[],ordinary_pads=ids,layers=['In2.Cu'],bank_limit=1,complete_nets=True)
+    assert r['status']=='accepted' and r['fully_reserved_ordinary_nets']==['OTHER'],r
+    assert r['unreserved_ordinary_nets']==['ORD'] and not r['partial_ordinary_nets']
+    assert set(r['allocations'])=={'OTHER0:1','OTHER1:1'} and not audit(c)['findings']
+    assert b==original and audit(c)['joined_links']==0
+    with pytest.raises(ValueError,match='every ordinary net terminal'):
+        allocate_bga_channels(b,[],ordinary_pads=['ORD0:1'],complete_nets=True)
