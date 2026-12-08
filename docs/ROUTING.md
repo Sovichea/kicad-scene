@@ -948,3 +948,127 @@ clearances and zone identity cannot change. All edits are speculative until the
 original parent's connectivity partitions and authoritative refill/DRC pass.
 This is not an automatic shove solver; the agent selects obstructing objects,
 reviews the local geometry, and chooses the repair. Rejection keeps the parent.
+
+### Experimental ordered timing bundles
+
+`kicad_scene.routing.timing_bundle.route_timing_bundle(board, request)` is a
+separate proposal API for same-layer timing groups with identical pair width
+and gap, ordered cardinal terminal banks, and identical signed pin offsets at
+both ends. Explicit timing-group membership, not net-class membership alone,
+identifies the bundle. The original `route_timing` API is unchanged. A request
+uses `pcb-route-timing/1`, the original baseline digest, a `timing` object with
+its normal pair policies, and a top-level `bundle_routing` object:
+
+```json
+{
+  "grid_mm": 1.0,
+  "min_inter_pair_gap_mm": 0.2,
+  "max_layouts": 30,
+  "max_tuning_trials": 10000,
+  "min_radius_mm": 0.45,
+  "min_edge_radius_mm": 0.375,
+  "min_straight_mm": 0.15,
+  "self_gap_mm": 0.15,
+  "max_cells": 12,
+  "max_skew_cells": 3
+}
+```
+
+The grid is anchored to the first bank and the destination center must lie on
+that grid. P/N order defines the directed bank normal. No manual sections,
+access points, escape paths, per-pair route regions or tuning reservations
+are required or supported by this proposal API. Both banks must have the same
+ordered offsets. The planner searches a conservative envelope of the entire
+bundle using heading-state octilinear A*, with a minimum straight run before
+turns. The pair lanes are offsets of the selected backbone; the only lane
+expansion is a bounded tuning bay on an automatically selected cardinal run.
+It evaluates legal unexpanded and expanded layouts and proposes rectangular
+single-conductor and coupled tuning reservations using actual copper and
+keepouts. It tunes intra-pair skew first, then matches the timing group to the
+longest corrected pair (unless an explicit target was supplied). Coupled
+allocation tries the largest remaining corrections first and backtracks up to four accepted
+local alternatives. It compares at most two complete feasible layouts by
+adjusted target length, maximum tuning amplitude, reservation area, and bends
+(in that order). Coupled tuning candidates prefer smaller transverse amplitude, not
+minimum area alone. Intra-pair correction instead prioritizes short runs to
+limit decoupling; its default cell budget is three. Native variable-sweep cells use equal-radius tangent arcs
+with sweep angles solved from the requested extra length; rounded accordions
+remain a fallback. The physical inner conductor radius and copper edge are
+constrained after offsetting and rounding. Defaults are 3 track widths for
+conductor centerline radius, 2.5 track widths for inside copper edge radius,
+one track width for minimum straight length, 0.15 mm self gap, and 12 cells.
+These are configurable proposal policies, not universal SI limits. The
+quality audit independently walks each physical path, rejects short straight
+segments and small radii, and tests nonlocal centerline proximity on a
+conservatively padded 0.02 mm (or finer) sample grid, excluding portions less
+than twice the required center distance apart along the trace. It is a bounded
+nonlocal check rather than a full electromagnetic or continuous clearance
+qualification. Sweep reservations record exact radius and sweep, with
+capacity checked analytically; legacy tuning generators do not reuse them. Search is bounded and not a
+proof of infeasibility or optimality; `max_tuning_trials` is per layout.
+
+The returned report includes `resolved_timing` (the original timing policy
+with generated reservation IDs), the shared backbone, pre-/post-skew lengths,
+search counters and proposed reservations. Successful proposals have
+`proposed_reservations: true`; the caller must review and authorize them before
+milestone routing/commit. An unsuccessful proposal returns the unchanged
+board. Re-audit using `audit_timing(candidate, report['resolved_timing'],
+report['pairs'])`, the board audit, `audit_bundle_quality(candidate, nets,
+request['bundle_routing'])`, and the bundle angular/spacing checks.
+The CLI is an experimental proposal interface, not a milestone-authorized
+route command:
+
+```sh
+python -m kicad_scene.routing.timing_bundle baseline.json intent.json routed.json report.json
+```
+
+The current implementation is single-layer and does not split a bundle, change
+lane order, negotiate multiple simultaneous tuning bays, route arbitrary
+non-cardinal bank orientations, support different pin-bank pitches or place
+accordion cells on diagonal runs. Mitered turns are geometrically legal but
+have local separation increases; the explicit pair-spacing budget still
+applies. All new reservations are provisional. No delay/impedance qualification
+or KiCad DRC replacement is claimed. See `tests/test_timing_bundle.py` for a
+four-pair, perpendicular-bank, ten-obstacle fixture and a blocked-wall test.
+
+#### Fixed timing-bundle routing regions
+
+An optional `bundle_routing.routing_region` is a hard caller-authorized shape
+using the existing `pcb-geometry/1` rectangle or polygon format (including
+polygon holes). For example:
+
+```json
+{
+  "routing_region": {"kind": "rect", "bounds": [3, 20, 58, 34]},
+  "region_guard_mm": 0.15,
+  "max_tuning_sections": 2
+}
+```
+
+The example coordinates are illustrative, not a legal corridor for every board.
+The optional guard defaults to the maximum effective member-to-other-net
+clearance on the common layer and cannot be set below it. Fixed terminal pads
+are not generated routing. The complete backbone envelope must be inside the
+region eroded by its clearance and conservative bundle radius. Expanded layouts
+are rejected unless physical copper is inside the region and meets the guard.
+Each proposed tuning reservation must be contained by the original polygon;
+actual arc copper must also satisfy the guard. The independent
+`audit_bundle_region(board, nets, layer, request['bundle_routing'])` repeats
+these tests against physical geometry, including holes, and rejects unsupported
+bundle vias or region copper. For native re-audit, reattach the proposed
+reservation metadata as with `audit_timing`. Region constraints do not authorize
+new reservations or change milestone permissions.
+
+Constrained search adds intermediate bay pitches and does not consume the
+complete-layout budget for region-invalid expansions (those attempts are
+counted separately). It can try splitting a coupled correction into two
+sections, using deterministic fractions 1/2, 1/3, and 2/3 and bounded local
+alternatives. `coupled_tuning_sections` contains per-section geometry and IDs;
+`coupled_tuning` gives totals if distributed. `max_tuning_sections` is 1 or 2
+(default 2 with a region, 1 without). The same radius, gap, angle and timing
+constraints apply to each section. The existing engine still uses a common
+single expansion bay, cardinal tuning runs, and rectangular reservations;
+there is no claim of globally optimal distributed allocation. A blocked result
+means the bounded search did not find a legal route, not proven infeasibility.
+The proposed region constrains this group only; reserving it against other
+routers requires a separate placement/routing authorization step.

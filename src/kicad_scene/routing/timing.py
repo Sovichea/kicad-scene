@@ -138,7 +138,7 @@ def _parallel_runs(board, group, report, window, region):
 def _alternatives(board,pair,report,delta,budget):
     g=pair['group']; options=g.get('tuning') or {}; width=g['width_mm']
     for window,region in group_windows(board,g):
-        if 'partner_net' not in window: continue
+        if 'partner_net' not in window or 'sweep_radius_mm' in window: continue
         for records,axis,mid,lo,hi,usable,half in _parallel_runs(board,g,report,window,region):
             direction=[1,0] if axis==0 else [0,1]
             normal=[-direction[1],direction[0]]

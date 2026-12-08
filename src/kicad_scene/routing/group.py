@@ -403,7 +403,7 @@ def _tune(board,spec,tracks,lengths,escape_ids=()):
                 axis='x' if abs(u[1])<1e-8 else 'y' if abs(u[0])<1e-8 else None
                 line=LineString([a,b])
                 for w,g in reservations:
-                    if 'partner_net' in w or w['net']!=net or w['layer']!=t['layer'] or w['axis']!=axis:
+                    if 'sweep_radius_mm' in w or 'partner_net' in w or w['net']!=net or w['layer']!=t['layer'] or w['axis']!=axis:
                         continue
                     usable=g.buffer(-w['guard_mm'])
                     crossing=line.intersection(usable.buffer(-t['width_mm']/2))

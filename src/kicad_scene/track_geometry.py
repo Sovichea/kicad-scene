@@ -150,3 +150,44 @@ def arc_meander(first, direction, sign, amplitude, leg_separation=None, radius_r
                 arc((x+b-r,0),(x+b-r+q,r-q),(x+b,r))
     arc((span-r,r),(span-q,r-q),(span,0))
     return pieces
+
+
+def sweep_train_dimensions(radius, angle, cells=1):
+    """Tangent four-arc cells, angle in radians, no residual straight legs."""
+    if not math.isfinite(radius) or radius <= 0 or not 0 < angle <= math.pi/2 or type(cells) is not int or not 1 <= cells <= 64:
+        raise ValueError('invalid sweep train dimensions')
+    return (2*radius*(1-math.cos(angle)), 4*cells*radius*math.sin(angle),
+            4*cells*radius*(angle-math.sin(angle)))
+
+
+def sweep_angle(extra, radius, cells):
+    """Solve the exact monotone extra-length equation for a fixed radius."""
+    if not math.isfinite(extra) or extra <= 0:
+        raise ValueError('invalid sweep correction')
+    if sweep_train_dimensions(radius, math.pi/2, cells)[2] < extra-1e-10:
+        return None
+    lo,hi=0.,math.pi/2
+    for _ in range(55):
+        mid=(lo+hi)/2
+        if sweep_train_dimensions(radius,mid,cells)[2]<extra:lo=mid
+        else:hi=mid
+    return (lo+hi)/2
+
+
+def sweep_meander(first, direction, sign, radius, angle, cells=1):
+    """Exact circular train; merge equal-curvature arcs at successive crests."""
+    sweep_train_dimensions(radius,angle,cells)
+    if sign not in (-1,1) or abs(math.hypot(*direction)-1)>1e-8:
+        raise ValueError('invalid sweep frame')
+    normal=(-direction[1]*sign,direction[0]*sign)
+    def at(x,y):return [round(first[i]+direction[i]*x+normal[i]*y,6) for i in range(2)]
+    x=y=h=0.; pieces=[]
+    turns=[angle]+[v for i in range(cells) for v in ((-2*angle,2*angle) if i+1<cells else (-2*angle,angle))]
+    for turn in turns:
+        signed=math.copysign(radius,turn)
+        def point(t):return at(x+signed*(math.sin(h+t)-math.sin(h)),y+signed*(math.cos(h)-math.cos(h+t)))
+        a,m,b=point(0),point(turn/2),point(turn)
+        if a==m or m==b or a==b:raise ValueError('sweep arc below native coordinate resolution')
+        pieces.append({'a':a,'mid':m,'b':b})
+        x+=signed*(math.sin(h+turn)-math.sin(h));y+=signed*(math.cos(h)-math.cos(h+turn));h+=turn
+    return pieces

@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 from html import escape
 
-from ..track_geometry import accordion_dimensions
+from ..track_geometry import accordion_dimensions, sweep_train_dimensions
 
 from .geometry import clearance, constraint_layer, positive, shape
 
@@ -26,7 +26,7 @@ def windows(board):
     rows = []
     seen = set()
     for w in specs:
-        if not isinstance(w, dict) or set(w)-{'min_radius_mm','leg_separation_mm','corner_radius_ratio','partner_net','pair_gap_mm'} != {'id','net','layer','bounds_mm','axis','width_mm','amplitude_mm','min_leg_mm','self_gap_mm','guard_mm','required_extra_mm'}:
+        if not isinstance(w, dict) or set(w)-{'min_radius_mm','leg_separation_mm','corner_radius_ratio','partner_net','pair_gap_mm','sweep_radius_mm','sweep_angle_deg'} != {'id','net','layer','bounds_mm','axis','width_mm','amplitude_mm','min_leg_mm','self_gap_mm','guard_mm','required_extra_mm'}:
             raise ValueError('invalid tuning window fields')
         identifier, net, layer = w['id'], w['net'], w['layer']
         if (not isinstance(identifier, str) or not identifier.strip() or identifier in seen
@@ -51,7 +51,15 @@ def windows(board):
         radius = positive(w.get("min_radius_mm",width/2))
         separation = w.get("leg_separation_mm")
         ratio = w.get("corner_radius_ratio",1.0)
-        r, span, per_cell = accordion_dimensions(amp,separation,ratio)
+        sweep = 'sweep_radius_mm' in w
+        if sweep != ('sweep_angle_deg' in w) or (sweep and ('leg_separation_mm' in w or 'corner_radius_ratio' in w)):
+            raise ValueError('invalid variable-sweep reservation fields')
+        if sweep:
+            r=positive(w['sweep_radius_mm'])
+            computed_amp,span,per_cell=sweep_train_dimensions(r,math.radians(positive(w['sweep_angle_deg'])))
+            if abs(computed_amp-amp)>1e-6:raise ValueError('sweep reservation amplitude differs from template')
+        else:
+            r, span, per_cell = accordion_dimensions(amp,separation,ratio)
         offset = (width+positive(w['pair_gap_mm']))/2 if paired else 0.
         if paired and w['pair_gap_mm'] < clearance(board,net,w['partner_net'],layer)-1e-9:
             raise ValueError('coupled tuning gap below effective clearance')
@@ -64,7 +72,7 @@ def windows(board):
         transverse -= 2*margin
         # Each interior crest has the same leg pitch as the lower crest.
         # Lead allowances occur only at the two ends of the entire train.
-        pitch = 2*(span-2*r)
+        pitch = span if sweep else 2*(span-2*r)
         count = min(64,max(0, math.floor((run - 2*leg - span + pitch + 1e-9)/pitch))) if transverse >= amp-1e-9 else 0
         extra = count*per_cell
         if extra < required-1e-9:
@@ -79,7 +87,7 @@ def windows(board):
             raise ValueError(f'overlapping tuning windows on one layer: {identifier}')
         rows.append(({**w,'template_count':count,'template_extra_mm':round(extra,6),
                       'usable_run_mm':round(run,6),'usable_transverse_mm':round(transverse,6),
-                      'style':'semicircular' if abs(amp-2*r)<1e-9 and abs(span-4*r)<1e-9 else 'rounded_accordion',
+                      'style':'variable_sweep' if sweep else 'semicircular' if abs(amp-2*r)<1e-9 and abs(span-4*r)<1e-9 else 'rounded_accordion',
                       'template_radius_mm':round(r,6),'template_span_mm':round(span,6),
                       'template_train_span_mm':round(span+(count-1)*pitch,6) if count else 0,'status':'space_budget_only'},region))
     return rows
