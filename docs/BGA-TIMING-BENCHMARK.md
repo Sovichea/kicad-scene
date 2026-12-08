@@ -364,3 +364,17 @@ checkpoint is retained. The complete-net allocation selected 6 timing groups,
 30 supply sites from 1,048 candidates and 29,916 conflicts in 215.376 seconds.
 The finite allocation MILP reported zero gap; this is not board-level
 optimality.
+
+The complete-net allocation benchmark finished at 68/110 native links,
+seven of sixteen timing groups, thirteen of eighteen fully connected
+ordinary nets, and 29/30 supply terminals in their largest connected
+components. It used 381 tracks and 116 vias, with zero internal geometry
+findings and seven passing native timing audits. This regresses the mixed
+terminal-coverage result (75 links) and is not selected. The ordinary-tree
+rerun reached 75 links with 398 tracks and 138 vias, 13 fully connected
+ordinary nets and 29/30 supply terminals. The native timing audit passed
+for all nine groups. The retained best remains 79/110. The static-screen
+regression passes, but a fresh dense-board run with the screen enabled
+has not been performed. The targeted regression batches reported 29
+passes before static screening and seven with it; the batches overlap.
+Neither experiment qualifies electrical SI/EMC/PDN or native KiCad DRC.
