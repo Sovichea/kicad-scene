@@ -91,6 +91,19 @@ length-matching requirement. Mixed widths, reordered or multirow pads,
 complex multilayer bundles and special nets require a separate engineering
 plan. Fanout uses approved per-net track/via dimensions, and explicit allowed
 layer/pad selections. Report unknown dimensions, do not substitute fab minima.
+Each selected fanout request is one atomic allocation across its physical pads,
+including mixed class dimensions. A bounded deterministic search can revisit
+previously allocated launches rather than leave later pads blocked by greedy via
+placement. `max_candidates` limits candidates per pad; `max_search_states`
+limits the total candidate evaluations (default 1024, maximum 4096). If any
+selected pad lacks nominal geometry, the entire request is untested. If no
+complete allocation is found, all trial launches in that request roll back.
+The direct fanout API opts into this behavior with `pad_dimensions`, a map of
+exact pad IDs to `width_mm`, `diameter_mm`, and `drill_mm`; do not combine it
+with scalar geometry fields. Legacy uniform requests retain their original
+behavior. Shared launches currently use one source/target layer pair and
+full-stack vias; they do not prove complete mixed-width bundle connectivity
+or return-path integrity.
 For explicitly selected critical/special branch probes, supply a `branch_trials`
 list with unique `id`, exact `net` and two `terminals` pad IDs, `active_layers`,
 `grid_mm`, `margin_mm`, `max_length_mm`, `max_vias` and `max_cells`. The probe

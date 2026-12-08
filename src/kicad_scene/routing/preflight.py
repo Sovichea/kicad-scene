@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import copy
 import math
-from collections import defaultdict
 
 from shapely.ops import unary_union
 
@@ -270,7 +269,7 @@ def evaluate(board, policy, kernel=None):
             except ValueError as exc:
                 row.update(status="blocked",reason=str(exc))
         branches.append(row)
-    # Explicitly selected fanout endpoints are grouped by approved geometry.
+    # Allocate each selected physical fanout request jointly, with class dimensions.
     pads = {p["id"]: p for p in board["pads"]}
     fanout_requests = policy.get("fanout", [])
     if not isinstance(fanout_requests, list) or len(fanout_requests) > 128:
@@ -284,35 +283,35 @@ def evaluate(board, policy, kernel=None):
         if not selected or selected & used:
             raise ValueError("empty or repeated fanout pads")
         used |= selected
-        buckets = defaultdict(list)
+        dimensions, missing = {}, []
         for identifier in sorted(selected):
             net = pads[identifier]["net"]
             if net is None or net in protected_nets or net not in ordinary:
                 raise ValueError(f"fanout outside ordinary-net policy: {identifier}")
             try:
-                dims = tuple(_nominal(board, net, key) for key in ("track_width", "via_diameter", "via_drill"))
+                width, diameter, drill = (_nominal(board, net, key) for key in ("track_width", "via_diameter", "via_drill"))
+                dimensions[identifier] = {"width_mm": width, "diameter_mm": diameter, "drill_mm": drill}
             except ValueError as e:
-                fanouts.append({"status": "not_tested", "pad": identifier, "reason": str(e)})
-                continue
-            buckets[dims].append(identifier)
-        for k, ((width, diameter, drill), identifiers) in enumerate(sorted(buckets.items())):
-            spec = {"id": f"preflight-fanout-{index}-{k}", "pads": identifiers,
-                    "layer": layer, "target_layer": target, "width_mm": width,
-                    "diameter_mm": diameter, "drill_mm": drill, "required": True}
-            for key in ("directions", "start_mm", "stagger_mm", "step_mm", "max_candidates"):
-                if key in request:
-                    spec[key] = request[key]
-            if attempts >= limit:
-                fanouts.append({"status": "not_tested", "request": spec, "reason": "trial budget exhausted"})
-                continue
-            attempts += 1
-            try:
-                candidate, result = plan_fanout(working, spec, protected_nets, protected_layers)
-            except ValueError as e:
-                candidate, result = working, {"status": "blocked", "reason": str(e)}
-            fanouts.append({"request": spec, **result})
-            if result["status"] == "accepted":
-                working = candidate
+                missing.append({"pad": identifier, "reason": str(e)})
+        spec = {"id": f"preflight-fanout-{index}", "pads": sorted(selected),
+                "layer": layer, "target_layer": target, "pad_dimensions": dimensions, "required": True}
+        for key in ("directions", "start_mm", "stagger_mm", "step_mm", "max_candidates", "max_search_states"):
+            if key in request:
+                spec[key] = request[key]
+        if missing:
+            fanouts.append({"status": "not_tested", "request": spec, "reason": "incomplete nominal geometry", "missing": missing})
+            continue
+        if attempts >= limit:
+            fanouts.append({"status": "not_tested", "request": spec, "reason": "trial budget exhausted"})
+            continue
+        attempts += 1
+        try:
+            candidate, result = plan_fanout(working, spec, protected_nets, protected_layers)
+        except ValueError as e:
+            candidate, result = working, {"status": "blocked", "reason": str(e)}
+        fanouts.append({"request": spec, **result})
+        if result["status"] == "accepted":
+            working = candidate
     # Group order is explicit and deterministic: widest bundles by member
     # count first; no claim of global optimality. Only complete authorized
     # ordinary groups, not arbitrary mixtures of special/electrical nets.
