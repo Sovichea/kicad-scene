@@ -44,3 +44,29 @@ def test_competing_channel_options_are_jointly_allocated():
     assert all(t in out['tracks'] for ch in r['allocations']['second']['channels'] for t in ch['tracks'])
     import pytest
     with pytest.raises(ValueError,match='consumed'):release_bga_allocation(out,a)
+
+
+def test_mixed_channel_allocation_and_physical_track_handoff():
+    from kicad_scene.routing.transaction import route_two_terminal
+    from kicad_scene.routing.timing_bundle import _angular
+    import pytest
+    b,s=fixture()
+    b['nets'].append('ORD')
+    for j,x in enumerate((4,26)):
+        ref=f'O{j}';at=[x,2.8]
+        b['parts'].append({'id':ref,'origin':at,'fixed':True,'envelope':{'kind':'rect','bounds':[x-.2,2.6,x+.2,3.]}})
+        b['pads'].append({'id':ref+':1','part':ref,'pin':'1','at':at,'net':'ORD','shape':{'kind':'circle','at':at,'diameter':.38},'layers':['F.Cu'],'drill_mm':0,'plated':False})
+    c,r=allocate_bga_channels(b,[s],ordinary_pads=['O0:1','O1:1'],layers=['In2.Cu'],bank_limit=1)
+    assert r['status']=='accepted' and r['assigned_timing_groups']==1 and r['assigned_ordinary_channels']==2,r
+    assert audit(c)['joined_links']==0 and not audit(c)['findings']
+    access={p:next(t['id'] for ch in r['allocations'][p]['channels'] for t in ch['tracks'] if t['b']==ch['anchors'][p]) for p in ['O0:1','O1:1']}
+    q={'schema':'pcb-route-branch/1','baseline_digest':digest(c),'net':'ORD','terminals':['O0:1','O1:1'],'active_layers':['In2.Cu'],'protected_layers':s['protected_layers'],'protected_nets':['GND'],'width_mm':.1,'grid_mm':.1,'max_length_mm':40.,'via_diameter_mm':.48,'via_drill_mm':.25,'max_vias':0,'max_cells':500000,'region_mm':[.2,.2,29.8,14.8],'connected_access':True,'access_tracks':access,'costs':{'layer_weights':[1.],'via':5.,'secondary_via_extra':1.,'bend':.3,'extra_turn':1.}}
+    bad=deepcopy(q);bad['access_tracks']['O0:1']=access['O1:1']
+    with pytest.raises(ValueError,match='physically attached'):route_two_terminal(c,bad)
+    out,rep=route_two_terminal(c,q)
+    assert rep['status']=='accepted',rep
+    assert audit(out)['nets']['ORD']['components']==1 and not audit(out)['findings']
+    s['baseline_digest']=digest(out);final,rep=route_reserved_channels(out,s,r['allocations']['group'])
+    assert rep['status']=='accepted',rep
+    assert audit(final)['joined_links']==5 and not audit(final)['findings']
+    assert not _angular(final,{'ORD'})['violations']

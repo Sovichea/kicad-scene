@@ -69,12 +69,14 @@ def finish(source,out,seconds):
     kernel=load_kernel();ordinary={}
     for n in sorted(n for n in c['nets'] if n.startswith('SIG_')):
         pads={p['id']:p for p in c['pads'] if p['net']==n};access={pid:v['launches'][pid]['via']['id'] for pid,v in a['allocations'].items() if pid in pads and pid in v['launches']}
+        channel_access={pid:t['id'] for pid,v in a['allocations'].items() if pid in pads for ch in v.get('channels',[]) if pid in ch['anchors'] for t in ch['tracks'] if t['net']==n and t['b']==ch['anchors'][pid]}
+        access={p:v for p,v in access.items() if p not in channel_access}
         for _ in range(len(pads)-1):
             prior=audit(c);groups=prior['nets'][n]['groups']
             if len(groups)<=1:break
             import math
             x,z=min(((x,z) for i,g in enumerate(groups) for h in groups[i+1:] for x in g for z in h),key=lambda xz:(math.dist(pads[xz[0]]['at'],pads[xz[1]]['at']),xz))
-            q={'schema':'pcb-route-branch/1','baseline_digest':digest(c),'net':n,'terminals':[x,z],'active_layers':SIGNAL,'protected_layers':PROTECTED,'protected_nets':RAILS,'width_mm':.1,'grid_mm':.1,'max_length_mm':120.,'via_diameter_mm':.48,'via_drill_mm':.25,'max_vias':4,'max_cells':500000,'region_mm':[.5,.5,75.5,46.5],'connected_access':True,'access_vias':{p:access[p] for p in (x,z) if p in access},'costs':{'layer_weights':[1.,1.,1.25],'via':5.,'secondary_via_extra':1.,'bend':.3,'extra_turn':1.}}
+            q={'schema':'pcb-route-branch/1','baseline_digest':digest(c),'net':n,'terminals':[x,z],'active_layers':SIGNAL,'protected_layers':PROTECTED,'protected_nets':RAILS,'width_mm':.1,'grid_mm':.1,'max_length_mm':120.,'via_diameter_mm':.48,'via_drill_mm':.25,'max_vias':4,'max_cells':500000,'region_mm':[.5,.5,75.5,46.5],'connected_access':True,'access_vias':{p:access[p] for p in (x,z) if p in access},'access_tracks':{p:channel_access[p] for p in (x,z) if p in channel_access},'costs':{'layer_weights':[1.,1.,1.25],'via':5.,'secondary_via_extra':1.,'bend':.3,'extra_turn':1.}}
             try:b,r=bounded(lambda:route_two_terminal(c,q,kernel),seconds)
             except (TrialTimeout,ValueError) as exc:b,r=c,{'status':'blocked','reason':str(exc)}
             if r['status']=='accepted' and clean(audit(b)) and preserves_connections(prior,audit(b)) and not _angular(b,{n})['violations']:c=b

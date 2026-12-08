@@ -45,3 +45,22 @@ def test_kernel_blocks_without_path():
     costs = np.array([1.0, 1.0, 1.65, 28.0, 12.0, 5.0, 3.0], dtype=np.float32)
     assert kernel.corridor_multi(blocked, via, 4, 4, 0, 0, 0, 3, 3, 0, 0,
                                  output, len(output), costs) == 0
+
+
+@pytest.mark.parametrize('backend',['python','native'])
+def test_heading_constrained_handoff_and_45_degree_turns(backend):
+    try:
+        k=load_kernel(prefer=backend)
+    except RoutingUnavailable as e:
+        pytest.skip(str(e))
+    b=np.zeros((1,12,12),dtype=np.uint8);via=np.zeros((12,12),dtype=np.uint8)
+    out=np.zeros(500,dtype=np.int32);cost=np.array([1.,1.,1.65,28.,12.,5.,3.],dtype=np.float32)
+    # Eastward departure and westward arrival require a proper turnaround,
+    # rather than accepting the otherwise shorter direct path.
+    count=k.corridor_multi(b,via,12,12,2,5,0,8,5,0,0,out,len(out),cost,sh=0,th=4,max_turn=1)
+    assert count>2
+    dirs=[(1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1),(0,-1),(1,-1)]
+    pts=[(int(v%12),int(v//12)) for v in out[:count]]
+    hs=[0]+[dirs.index((z[0]-a[0],z[1]-a[1])) for a,z in zip(pts,pts[1:])]+[4]
+    assert all(min(abs(a-z),8-abs(a-z))<=1 for a,z in zip(hs,hs[1:]))
+    assert len(pts)==len(set(pts))

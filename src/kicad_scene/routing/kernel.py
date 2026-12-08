@@ -97,7 +97,7 @@ def _build() -> tuple[Path | None, str]:
     return target, ""
 
 
-def _load_ctypes(path: Path):
+def _load_ctypes(path: Path, heading=False):
     try:
         import numpy as np
     except ImportError as error:  # pragma: no cover - exercised by capability tests
@@ -106,7 +106,7 @@ def _load_ctypes(path: Path):
             "install kicad-scene[routing]"
         ) from error
     library = ctypes.CDLL(str(path.resolve()))
-    function = library.corridor_multi
+    function = library.corridor_multi_heading if heading else library.corridor_multi
     function.argtypes = [
         np.ctypeslib.ndpointer(dtype=np.uint8, flags="C_CONTIGUOUS"),
         np.ctypeslib.ndpointer(dtype=np.uint8, flags="C_CONTIGUOUS"),
@@ -116,13 +116,15 @@ def _load_ctypes(path: Path):
         ctypes.c_int,
         np.ctypeslib.ndpointer(dtype=np.float32, flags="C_CONTIGUOUS"),
     ]
+    if heading: function.argtypes += [ctypes.c_int]*3
     function.restype = ctypes.c_int
     return function
 
 
 def _python_search(blocked, via, width, height, sx, sy, sl, tx, ty, tl,
-                   allow, capacity, costs):
+                   allow, capacity, costs, sh=8, th=8, max_turn=2):
     """Equivalent bounded A* search used when no compiled kernel is available."""
+    if not (0<=sh<=8 and 0<=th<=8 and 0<=max_turn<=2):return []
     if width <= 0 or height <= 0 or capacity <= 0 or not 0 <= allow <= 2:
         return []
     if sl < 0 or sl > allow or tl < 0 or tl > allow:
@@ -197,7 +199,7 @@ def _python_search(blocked, via, width, height, sx, sy, sl, tx, ty, tl,
     state_count = (size * (allow + 1)) * 9
     distance = [infinity] * state_count
     previous = [-1] * state_count
-    initial = start * 9 + 8
+    initial = start * 9 + sh
     distance[initial] = 0.0
     queue = [(field[start], 0.0, initial)]
     goal = -1
@@ -206,7 +208,7 @@ def _python_search(blocked, via, width, height, sx, sy, sl, tx, ty, tl,
         if used > distance[state]:
             continue
         node, heading = state // 9, state % 9
-        if node == target:
+        if node == target and (th==8 or heading!=8 and min(abs(heading-th),8-abs(heading-th))<=max_turn):
             goal = state
             break
         layer = node // size
@@ -216,7 +218,7 @@ def _python_search(blocked, via, width, height, sx, sy, sl, tx, ty, tl,
             if candidate < 0:
                 continue
             turn = 0 if heading == 8 else min(abs(direction - heading), 8 - abs(direction - heading))
-            if turn >= 3:
+            if turn > max_turn:
                 continue
             value = used + step(direction, layer)
             if turn:
@@ -226,7 +228,7 @@ def _python_search(blocked, via, width, height, sx, sy, sl, tx, ty, tl,
                 distance[next_state] = value
                 previous[next_state] = state
                 heapq.heappush(queue, (value + field[candidate], value, next_state))
-        if vias[remainder] and heading != 8:
+        if vias[remainder] and heading != 8 and not (node==start and sh!=8):
             for other in range(allow + 1):
                 if other == layer:
                     continue
@@ -257,21 +259,27 @@ class RoutingKernel:
         self._function = function
         self.path = path
         self.diagnostic = diagnostic
+        self._heading_function = None
+        if self.compiled and path is not None:
+            try: self._heading_function = _load_ctypes(path, heading=True)
+            except (OSError, AttributeError): pass
 
     @property
     def compiled(self) -> bool:
         return self.backend == "native"
 
     def corridor_multi(self, blocked, via, width, height, sx, sy, sl, tx, ty,
-                       tl, allow, output, capacity, costs):
-        if self.compiled:
+                       tl, allow, output, capacity, costs, *, sh=8, th=8, max_turn=2):
+        if (sh,th,max_turn)!=(8,8,2) and self._heading_function is not None:
+            return int(self._heading_function(blocked,via,width,height,sx,sy,sl,tx,ty,tl,allow,output,capacity,costs,sh,th,max_turn))
+        if self.compiled and (sh,th,max_turn)==(8,8,2):
             return int(self._function(
                 blocked, via, width, height, sx, sy, sl, tx, ty, tl,
                 allow, output, capacity, costs,
             ))
         path = _python_search(
             blocked, via, width, height, sx, sy, sl, tx, ty, tl,
-            allow, capacity, costs,
+            allow, capacity, costs, sh, th, max_turn,
         )
         if not path:
             return 0

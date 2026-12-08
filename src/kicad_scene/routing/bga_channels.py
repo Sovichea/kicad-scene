@@ -15,7 +15,7 @@ from ..track_geometry import track_length
 
 
 def bank_channels(board, launch, ordered_pads, side, layer, policy, trunk_width,
-                  escape_width, pitch, region=None, guard=0., limit=8):
+                  escape_width, pitch, region=None, guard=0., limit=8, outward=None):
     """Yield bounded translated ordered banks with actual channel copper.
 
     Each candidate uses the same path vector and width at corresponding
@@ -25,9 +25,14 @@ def bank_channels(board, launch, ordered_pads, side, layer, policy, trunk_width,
     """
     pads={p['id']:p for p in board['pads']};parts={p['id']:p for p in board['parts']}
     pts=[launch[k]['via']['at'] for k in ordered_pads];nets=[pads[k]['net'] for k in ordered_pads]
-    n=[(pts[-1][i]-pts[0][i])/math.dist(pts[0],pts[-1]) for i in range(2)]
-    if not any(abs(abs(v)-1)<1e-8 for v in n):return
-    u=[n[1],-n[0]] if side=='from' else [-n[1],n[0]]
+    if len(pts)==1:
+        if outward not in ((1,0),(-1,0),(0,1),(0,-1)):raise ValueError('single-pad escape requires a cardinal outward direction')
+        u=list(outward);n=[-u[1],u[0]]
+    else:
+        if outward is not None:raise ValueError('ordered bank derives its own outward direction')
+        n=[(pts[-1][i]-pts[0][i])/math.dist(pts[0],pts[-1]) for i in range(2)]
+        if not any(abs(abs(v)-1)<1e-8 for v in n):return
+        u=[n[1],-n[0]] if side=='from' else [-n[1],n[0]]
     def dot(a,b):return sum(x*y for x,y in zip(a,b))
     def at(p,s,t):return [round(p[i]+s*u[i]+t*n[i],6) for i in range(2)]
     # A cardinal bank's package edge gives a reproducible search origin, not
@@ -106,4 +111,6 @@ def bank_channels(board, launch, ordered_pads, side, layer, policy, trunk_width,
             tracks=merged
             length=sum(track_length(t) for t in tracks if t['net']==nets[0])
             options.append(((round(narrow,6),round(length,6),abs(shift),lead,total,shift),{'tracks':tracks,'anchors':anchors,'length_mm':length,'neckdown_mm':narrow,'offset_mm':shift,'outward_mm':total}))
+            if len(pts)==1 and limit==1 and narrow==0 and shift==0:
+                yield options[-1][1];return
     for _,r in sorted(options,key=lambda x:x[0])[:limit]:yield r

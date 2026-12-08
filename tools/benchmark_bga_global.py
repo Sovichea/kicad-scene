@@ -9,7 +9,7 @@ from benchmark_six_layer_bga import SIGNAL,save,bounded,TrialTimeout
 from benchmark_joint_bga_allocation import finish
 
 
-def run(source,out,seconds=12,bank_limit=1,stage='all',balance_corridors=True):
+def run(source,out,seconds=12,bank_limit=1,stage='all',balance_corridors=True,mixed_channels=False):
     if source.resolve()==out.resolve():raise ValueError('immutable fixture directory')
     if type(seconds) is not int or seconds<=0:raise ValueError('invalid routing budget')
     out.mkdir(exist_ok=True,parents=True)
@@ -18,10 +18,11 @@ def run(source,out,seconds=12,bank_limit=1,stage='all',balance_corridors=True):
     if baseline['tracks'] or baseline['vias'] or baseline['regions']:raise ValueError('expected unrouted board')
     timing_pads={m[k] for r in intents for p in r['intent']['timing']['pairs'] for m in p['group']['members'] for k in ('from','to')}
     sites=[p['id'] for p in baseline['pads'] if p['net'] and p['id'] not in timing_pads]
+    ordinary=[p['id'] for p in baseline['pads'] if p['id'] in sites and p['net'].startswith('SIG_')] if mixed_channels else []
     if stage in ('all','plan'):
-        t=time.monotonic();c,a=allocate_bga_channels(baseline,[r['intent'] for r in intents if r['force_escape']],sites,bank_limit=bank_limit,balance_corridors=balance_corridors)
+        t=time.monotonic();c,a=allocate_bga_channels(baseline,[r['intent'] for r in intents if r['force_escape']],[p for p in sites if p not in ordinary],ordinary_pads=ordinary,bank_limit=bank_limit,balance_corridors=balance_corridors)
         a['elapsed_s']=round(time.monotonic()-t,3);save(out,'channel-plan',a);save(out,'channel-reserved',c)
-        print('channel plan',a['status'],a.get('assigned_timing_groups'),a.get('assigned_site_pads'),a.get('candidate_count'),a.get('conflicts'),a['elapsed_s'],flush=True)
+        print('channel plan',a['status'],a.get('assigned_timing_groups'),a.get('assigned_site_pads'),a.get('assigned_ordinary_channels'),a.get('candidate_count'),a.get('conflicts'),a['elapsed_s'],flush=True)
         if a['status']!='accepted':return False
     if stage=='plan':return True
     a=read(out,'channel-plan');c=read(out,'channel-reserved');alloc=a['allocations'];reports={};decisions=[]
@@ -50,4 +51,4 @@ def run(source,out,seconds=12,bank_limit=1,stage='all',balance_corridors=True):
     return True
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('source',type=Path);p.add_argument('out',type=Path);p.add_argument('--seconds',type=int,default=12);p.add_argument('--bank-limit',type=int,default=1);p.add_argument('--stage',choices=['all','plan','timing','finish'],default='all');p.add_argument('--no-balance',action='store_true');a=p.parse_args();raise SystemExit(0 if run(a.source,a.out,a.seconds,a.bank_limit,a.stage,not a.no_balance) else 2)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('source',type=Path);p.add_argument('out',type=Path);p.add_argument('--seconds',type=int,default=12);p.add_argument('--bank-limit',type=int,default=1);p.add_argument('--stage',choices=['all','plan','timing','finish'],default='all');p.add_argument('--no-balance',action='store_true');p.add_argument('--mixed-channels',action='store_true');a=p.parse_args();raise SystemExit(0 if run(a.source,a.out,a.seconds,a.bank_limit,a.stage,not a.no_balance,a.mixed_channels) else 2)

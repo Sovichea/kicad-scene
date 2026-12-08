@@ -241,3 +241,33 @@ ordinary release experiment removes only unused ordinary reservations from
 the timing-only checkpoint, preserving accepted timing paths and supply sites.
 Compare actual physical connectivity and native timing audits, not the number
 of reservations. No AI-generated escape paths or waypoints are inputs.
+
+### Mixed ordinary/timing escape channels (experimental)
+
+The optional `ordinary_pads` argument to `allocate_bga_channels` enumerates
+physical single-pad channels on the allowed signal layers, using the two
+nearest package edges, interstitial launch offsets and bounded local
+45-degree path alternatives. With mixed requests the MILP maximizes assigned
+terminal coverage, retaining atomic timing-bank requests, rather than always
+prioritizing timing requests. Supply sites remain separate site-only demands.
+The candidate conflict model is conservative; it does not prove whole-net
+or trunk routability. Ordinary reservations may be incomplete or unused.
+
+`pcb-route-branch/1` may include `access_tracks` with `connected_access: true`,
+mapping a terminal ID to the reserved final track ID (its `b` endpoint must
+be on the routing grid). It is mutually exclusive with `access_vias` for
+that terminal. The transaction independently verifies physical attachment,
+requires the existing escape heading at departure/arrival within 45 degrees,
+and limits all abrupt search turns to 45 degrees for this handoff mode.
+The native kernel retains the original ABI; a second heading-aware entry
+point and the Python fallback implement the stricter search. The historical
+unconstrained routing mode remains unchanged. Physical connectivity and
+angular checks are still required before accepting a complete board.
+
+```sh
+export PYTHONPATH=src:tools
+python tools/benchmark_bga_global.py fixture output --mixed-channels --seconds 8 --bank-limit 1
+```
+
+Do not use the reservation count as a connectivity metric. Keep the best
+verified PCB independently of any lower-scoring experimental output.

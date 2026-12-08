@@ -176,7 +176,26 @@ def run(base,i,kernel):
     requested_access=i.get('access_vias',{})
     if not isinstance(requested_access,dict) or not set(requested_access)<=set(i['terminals']):
         raise ValueError('invalid explicit terminal access')
+    requested_tracks=i.get('access_tracks',{})
+    if (not isinstance(requested_tracks,dict) or not set(requested_tracks)<=set(i['terminals'])
+            or any(not isinstance(v,str) or not v for v in requested_tracks.values())
+            or set(requested_tracks)&set(requested_access) or requested_tracks and not (branch and access)):
+        raise ValueError('invalid explicit track access')
+    access_headings={}
     def explicit(p):
+        tid=requested_tracks.get(p['id'])
+        if tid is not None:
+            t=next((t for t in b['tracks'] if t['id']==tid and t['net']==n),None)
+            if not t or not any(row[0]==tid for _,row in connected_copper(b,p,cu)):
+                raise ValueError('explicit access track is not physically attached to terminal')
+            if t['layer'] not in active:return []
+            k=active.index(t['layer']);x,y=t['b'];ix,iy=round((x-x0)/step),round((y-y0)/step)
+            if not(0<=ix<W and 0<=iy<H) or masks[k,iy,ix] or math.dist((x,y),(x0+ix*step,y0+iy*step))>1e-6:return []
+            from ..track_geometry import track_tangent
+            v=track_tangent(t,False);h=math.atan2(-v[1],-v[0])/(math.pi/4)
+            if abs(h-round(h))>1e-6:return []
+            access_headings[p['id']]=round(h)%8
+            return [(ix,iy,k)]
         vid=requested_access.get(p['id'])
         if vid is None:return None
         v=next((v for v in b['vias'] if v['id']==vid and v['net']==n),None)
@@ -220,7 +239,10 @@ def run(base,i,kernel):
     for start,end in trials:
         vmask=vm.copy()
         for _ in range(6):
-            cnt=kernel.corridor_multi(masks,vmask,W,H,*start,*end,len(active)-1,buf,len(buf),costs)
+            if requested_tracks:
+                sh=access_headings.get(pads[0]['id'],8);eh=access_headings.get(pads[1]['id'],8);th=(eh+4)%8 if eh!=8 else 8
+                cnt=kernel.corridor_multi(masks,vmask,W,H,*start,*end,len(active)-1,buf,len(buf),costs,sh=sh,th=th,max_turn=1)
+            else:cnt=kernel.corridor_multi(masks,vmask,W,H,*start,*end,len(active)-1,buf,len(buf),costs)
             if cnt<2:break
             path=[(int(q%N%W),int(q%N//W),int(q//N)) for q in buf[:cnt]]
             sites=[p[:2] for p,q in zip(path,path[1:]) if p[2]!=q[2]]
@@ -244,6 +266,9 @@ def run(base,i,kernel):
             if length>i['max_length_mm']:break
             cand={**b,'tracks':b['tracks']+ts,'vias':b['vias']+vs};after=audit(cand)
             if (not any(set(i['terminals'])<=set(g) for g in after['nets'][n]['groups']) if branch else after['nets'][n]['components']!=1) or (branch and after['nets'][n]['components']>=before['nets'][n]['components']) or any(after['nets'][q]!=before['nets'][q] for q in b['nets'] if q!=n) or any(x not in before['findings'] for x in after['findings']) or after['baseline_pad_findings']!=before['baseline_pad_findings'] or after['fixed_overlap']!=before['fixed_overlap']:break
+            if requested_tracks:
+                from .timing_bundle import _angular
+                if any(v[-1]!='branch' for v in _angular(cand,{n})['violations']):break
             choices.append((cost,length,len(vs),cand,after));break
     if not choices:return blocked('bounded search or independent geometry gate rejected all routes')
     cost,length,nv,cand,after=min(choices,key=lambda x:x[:3]);return cand,{**report,'status':'accepted','candidate_digest':digest(cand),'cost':cost,'length_mm':length,'vias':nv,'audit':after,'feasible_candidates':len(choices)}

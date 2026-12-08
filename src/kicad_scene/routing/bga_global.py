@@ -81,16 +81,36 @@ def _timing_options(board,request,layers,pitch,width,diameter,drill,bank_limit,c
                 if not _conflict(board,p,q):yield _option(board,key,{**la,**lz},[a,z],layer,[x,y])
 
 
-def allocate_bga_channels(board, requests, site_pads=(), *, layers=('In2.Cu','B.Cu'), pitch=.8, width=.1, diameter=.48, drill=.25, bank_limit=2, time_limit=20., balance_corridors=True):
+def _ordinary_options(board,pid,layers,pitch,width,diameter,drill,catalog,limit):
+    """Enumerate actual single-pad escapes, not only interstitial sites."""
+    pads={p['id']:p for p in board['pads']};p=pads[pid];part=next(x for x in board['parts'] if x['id']==p['part'])
+    bounds=shape(part['envelope']).bounds;at=p['at'];dirs=[(-1,0),(1,0),(0,-1),(0,1)]
+    distances=[at[0]-bounds[0],bounds[2]-at[0],at[1]-bounds[1],bounds[3]-at[1]]
+    # The two nearest package edges are a bounded catalog, not manual paths.
+    directions=[d for _,d in sorted(zip(distances,dirs))[:2]]
+    candidate,_=catalog
+    for shift in product((pitch/2,-pitch/2),repeat=2):
+        site=candidate(pid,shift,None,0.)
+        if not site:continue
+        launch={pid:{'track':site['track'],'via':site['via']}}
+        c={**board,'tracks':board['tracks']+[site['track']],'vias':board['vias']+[site['via']]}
+        for layer in layers:
+            for direction in directions:
+                for ch in bank_channels(c,launch,[pid],'ordinary',layer,{},width,width,pitch,limit=limit,outward=direction):
+                    yield _option(board,pid,launch,[shift],layer,[ch])
+
+
+def allocate_bga_channels(board, requests, site_pads=(), *, ordinary_pads=(), layers=('In2.Cu','B.Cu'), pitch=.8, width=.1, diameter=.48, drill=.25, bank_limit=2, time_limit=20., balance_corridors=True):
     """Jointly reserve ordered banks, actual local channels and supply/ordinary sites.
 
     Candidate count is bounded by four shifts per bank, available layers, and
-    bank_limit. No caller-specified channel paths. Objective first maximizes
-    complete timing groups, then pad reservations, then penalizes overlapping
+    bank_limit. No caller-specified channel paths. With ordinary_pads, maximize
+    assigned terminal coverage (timing requests remain atomic); otherwise retain
+    the legacy timing-first objective. Then penalize overlapping
     authorized corridors on the same signal layer and minimizes channel cost.
     This is a local resource model, not a proof of trunk feasibility.
     """
-    before=audit(board);site_pads=list(site_pads);requests=list(requests)
+    before=audit(board);site_pads=list(site_pads);ordinary_pads=list(ordinary_pads);requests=list(requests)
     if not clean(before):raise ValueError('unclean channel baseline')
     if type(bank_limit) is not int or not 1<=bank_limit<=4 or not layers or len(set(layers))!=len(layers) or not set(layers)<=set(board['layers']) or 'F.Cu' in layers or time_limit<=0:raise ValueError('invalid channel planning policy')
     if not 0<drill<diameter or not 0<width or not 0<pitch:raise ValueError('invalid physical launch policy')
@@ -104,12 +124,15 @@ def allocate_bga_channels(board, requests, site_pads=(), *, layers=('In2.Cu','B.
         if key in keys or len(set(pads))!=len(pads) or claimed.intersection(pads) or set(layers)&set(r.get('protected_layers',[])):raise ValueError('overlapping or protected channel requests')
         check_pads(pads)
         keys.add(key);claimed.update(pads);v=list(_timing_options(board,r,layers,pitch,width,diameter,drill,bank_limit,catalog));counts[key]=len(v);opts.extend(v)
-    for pid in site_pads:
+    for pid in site_pads+ordinary_pads:
         if pid in claimed or pid in keys:raise ValueError('pad requested twice')
         check_pads([pid]);claimed.add(pid);keys.add(pid);v=[]
-        for shift in product((pitch/2,-pitch/2),repeat=2):
-            site=candidate(pid,shift,None,0.)
-            if site:v.append(_option(board,pid,{pid:{'track':site['track'],'via':site['via']}},[shift]))
+        if pid in ordinary_pads:
+            v=list(_ordinary_options(board,pid,layers,pitch,width,diameter,drill,catalog,1))
+        else:
+            for shift in product((pitch/2,-pitch/2),repeat=2):
+                site=candidate(pid,shift,None,0.)
+                if site:v.append(_option(board,pid,{pid:{'track':site['track'],'via':site['via']}},[shift]))
         counts[pid]=len(v);opts.extend(v)
     # Spatial broad phase includes all copper and handoff discs, then applies
     # layer-specific distances. Same-request options are mutually exclusive.
@@ -137,12 +160,12 @@ def allocate_bga_channels(board, requests, site_pads=(), *, layers=('In2.Cu','B.
                 ia=[i for i,o in enumerate(opts) if o['key']==a and o['layer']==l];ib=[i for i,o in enumerate(opts) if o['key']==b and o['layer']==l]
                 if not ia or not ib:continue
                 y=len(opts)+len(overlaps);rows.extend([len(upper)]*(len(ia)+len(ib)+1));cols.extend(ia+ib+[y]);data.extend([1.]*(len(ia)+len(ib))+[-1.]);upper.append(1.);overlaps.append((a,b,l,weight))
-    selected=[];status='no_candidates';gap=None
+    selected=[];status='no_candidates';gap=None;timing_keys={r['timing']['id'] for r in requests}
     if opts:
         nv=len(opts)+len(overlaps);A=coo_matrix((data,(rows,cols)),shape=(len(upper),nv)).tocsc()
-        # One extra complete timing group outweighs all site-only requests;
-        # within equal group count prefer complete site inventory.
-        costs=np.array([-(len(site_pads)+1)*(len(keys)+1) if o['channels'] else 0 for o in opts],float)
+        # Legacy mode prioritizes complete timing groups. Mixed mode values
+        # each assigned physical terminal equally across request classes.
+        costs=np.array([-(len(site_pads)+1)*(len(keys)+1) if o['key'] in timing_keys and not ordinary_pads else 0 for o in opts],float)
         costs-=np.array([len(o['launches']) for o in opts]);max_cost=max(o['cost'] for o in opts);costs+=np.array([(.001 if balance_corridors else 1.)*(o['cost']/(1+max_cost)/(len(opts)+1)+i/(len(opts)+1)**2) for i,o in enumerate(opts)])
         costs=np.r_[costs,[.5*w/max(1,sum(v[3] for v in overlaps)) for _,_,_,w in overlaps]]
         # Overlap rows have a -1 auxiliary term and may take a negative value.
@@ -153,7 +176,7 @@ def allocate_bga_channels(board, requests, site_pads=(), *, layers=('In2.Cu','B.
         o=opts[i];c['tracks'].extend(deepcopy(o['tracks']));c['vias'].extend(deepcopy(o['vias']));alloc[o['key']]={k:deepcopy(o[k]) for k in ('launches','shifts','layer','channels')}
     after=audit(c)
     if not clean(after) or not preserves_connections(before,after):return board,{'status':'blocked','reason':'physical audit rejected provisional allocation','findings':after['findings'],'rolled_back':True}
-    return c,dict(status='accepted',solver_status=status,mip_gap=gap,options_per_request=counts,candidate_count=len(opts),conflicts=conflicts,overlap_terms=len(overlaps),same_layer_overlap_score=sum(w for a,b,l,w in overlaps if a in alloc and b in alloc and alloc[a]['layer']==alloc[b]['layer']==l),allocations=alloc,assigned_timing_groups=sum(bool(v['channels']) for v in alloc.values()),assigned_site_pads=sum(not v['channels'] for v in alloc.values()),baseline_digest=digest(board),candidate_digest=digest(c),scope='local launch copper and trunk handoff reservations only')
+    return c,dict(status='accepted',solver_status=status,mip_gap=gap,options_per_request=counts,candidate_count=len(opts),conflicts=conflicts,overlap_terms=len(overlaps),same_layer_overlap_score=sum(w for a,b,l,w in overlaps if a in alloc and b in alloc and alloc[a]['layer']==alloc[b]['layer']==l),allocations=alloc,assigned_timing_groups=sum(k in timing_keys for k in alloc),assigned_ordinary_channels=sum(k in ordinary_pads for k in alloc),assigned_site_pads=sum(k in site_pads for k in alloc),baseline_digest=digest(board),candidate_digest=digest(c),allocation_objective='terminal_coverage' if ordinary_pads else 'timing_first',scope='local launch copper and trunk handoff reservations only')
 
 
 def release_bga_allocation(board, allocation):
