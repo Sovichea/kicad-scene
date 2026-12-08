@@ -16,6 +16,7 @@ from shapely.geometry import box
 from shapely.strtree import STRtree
 
 from .geometry import audit, clearance, digest, hole_spacing, holes, positive, shape, validate
+from .loop_geometry import annotate_loops, loop_metrics, validate_loops
 from .placement import moved_board
 from .planning import analyze, render_svg
 from .preflight import courtyard_overhangs, evaluate
@@ -123,6 +124,7 @@ def _check(board, policy):
             raise ValueError("invalid critical pad pair")
         positive(link["max_distance_mm"])
         positive(link.get("weight", 1), True)
+    validate_loops(policy.get("critical_loops", []), pads)
     for area in policy.get("placement_keepouts", []):
         shape(area["shape"])
         if not area.get("sides") or not set(area["sides"]) <= {"F.Cu", "B.Cu"}:
@@ -243,7 +245,10 @@ def _score(parts, pads, policy):
         left=sorted(rows,key=lambda row:(project(row[0]),row[0]["id"]))
         right=[project(r[1]) for r in left]
         inversions+=sum(a>b+1e-8 for i,a in enumerate(right) for b in right[i+1:])
-    return critical,inversions,span
+    loops = loop_metrics(pads, policy.get("critical_loops", []))
+    if any(not loop["within_limits"] for loop in loops):
+        return None
+    return sum(loop["score"] for loop in loops),critical,inversions,span
 
 
 def _order(parts,pads,anchors,movable,policy):
@@ -251,6 +256,7 @@ def _order(parts,pads,anchors,movable,policy):
     for p in pads.values():
         if p["net"] is not None:nets[p["part"]].add(p["net"])
     critical={p for link in policy.get("critical_links",[]) for p in (pads[i]["part"] for i in link["pads"])}
+    critical.update(pads[i]["part"] for loop in policy.get("critical_loops", []) for i in loop["pads"])
     roots={c["root"] for c in policy.get("clusters",[])}
     done=set(anchors); remaining=set(movable); order=[]
     while remaining:
@@ -280,7 +286,7 @@ def place(board,policy,kernel=None):
         if any(p["id"] in c["members"] and "bounds_mm" in c and not shape({"kind":"rect","bounds":c["bounds_mm"]}).covers(envelope) for c in policy.get("clusters",[])):
             raise ValueError(f"anchor outside engineering cluster: {p['id']}")
     start_score=_score(fixed,fixed_pads,policy)
-    if start_score is None:raise ValueError("fixed anchors violate critical pad distance")
+    if start_score is None:raise ValueError("fixed anchors violate critical pad distance or loop limits")
     # State holds real geometries and no original placeholder pads.
     beam=[(start_score,fixed,fixed_pads)]
     attempts=0; budget=policy.get("max_pose_evaluations",50000); stages=[]
@@ -347,7 +353,7 @@ def place(board,policy,kernel=None):
         return None,report
     winner=None; best=None; winning_evidence=None
     for score,candidate in complete[:policy.get("routing_candidates",3)]:
-        row={"candidate_digest":digest(candidate),"geometric_score":list(score),"poses":{p["id"]:{"origin":p["origin"],"angle":p.get("angle",0)} for p in candidate["parts"]}}
+        row={"candidate_digest":digest(candidate),"geometric_score":list(score),"critical_loops":loop_metrics(candidate["pads"],policy.get("critical_loops",[])),"poses":{p["id"]:{"origin":p["origin"],"angle":p.get("angle",0)} for p in candidate["parts"]}}
         rank=(1,0,0,*score)
         if "preflight" in policy:
             p=deepcopy(policy["preflight"]);p["baseline_digest"]=digest(candidate)
@@ -385,7 +391,7 @@ def main(argv=None):
     screening=analyze(candidate)
     x,y,X,Y=shape(candidate["outline"]).bounds
     svg=render_svg(candidate,screening).replace("</svg>",f'<text x="{x}" y="{y-(Y-y)*.02}" font-size="{max(X-x,Y-y)*.016}">Outline bounds: {X-x:.2f} x {Y-y:.2f} mm; candidate only</text>\n</svg>')
-    paths[4].write_text(svg,encoding="utf-8")
+    paths[4].write_text(annotate_loops(svg,candidate["pads"],policy.get("critical_loops",[])),encoding="utf-8")
     if trial_path:
         from .checkpoint import checkpoint_state, render_review
         preflight=deepcopy(policy["preflight"]);preflight["baseline_digest"]=digest(candidate);preflight["outline"]["anchor_overhangs"]=deepcopy(policy.get("anchor_overhangs",{}))

@@ -18,6 +18,8 @@ from shapely.geometry import LineString
 
 from .autoplace import (_check, _compatible, _integer, _pad_compatible,
                         _pose_inventory, _query_window, _score, _unique)
+from .cluster_moves import group_candidates, pose_count, validate_groups
+from .loop_geometry import annotate_loops, loop_metrics, loops_preserved
 from .geometry import audit, clearance, digest, holes, hole_spacing, positive, shape
 from .intent import normalize_board_intent, plane_layers
 from .kernel import load_kernel
@@ -60,7 +62,7 @@ def _placement_legal(board, policy):
         if any(not _compatible((part,envelope), other, policy['courtyard_gap_mm']) for other in envelopes[i+1:]):
             raise ValueError('initial courtyard gap violates placement policy')
     if _score(board['parts'],board['pads'],policy) is None:
-        raise ValueError('initial placement violates critical pad distance')
+        raise ValueError('initial placement violates critical pad distance or loop limits')
     return anchors
 
 
@@ -138,7 +140,9 @@ def _trial(board, policy, placement, kernel):
                'accepted_fanout_units':sorted(fanout,key=str),
                'branch_outcomes':[{k:r[k] for k in ('id','net','status','reason') if k in r} for r in report.get('branch_trials',[])],
                'group_outcomes':[{k:r[k] for k in ('parts','nets','status','reason','attempts') if k in r} for r in report.get('groups',[])]}
-    rank = (metrics['geometry_findings'], -metrics['joined_links'], failures, metrics['vias'], metrics['track_length_mm'])
+    metrics['critical_loops'] = loop_metrics(board['pads'], placement.get('critical_loops', []))
+    rank = (metrics['geometry_findings'], -metrics['joined_links'], failures,
+            sum(r['score'] for r in metrics['critical_loops']), metrics['vias'], metrics['track_length_mm'])
     return copper, report, result, groups, fanout, metrics, rank
 
 
@@ -249,6 +253,9 @@ def refine(board, policy, kernel=None):
     anchors=_placement_legal(board,placement)
     refs=_unique(policy['refine_refs'],placement['movable'],'refinement refs')
     if not refs:raise ValueError('no explicitly movable refinement refs')
+    move_groups = policy.get('move_groups', [])
+    validate_groups(move_groups, refs, [p['id'] for p in board['parts']])
+    group_by_id = {g['id']: g for g in move_groups}
     budget=_integer(policy.get('max_route_trials',8),1,32,'route trial budget')
     limit=_integer(policy.get('max_local_poses',128),1,1024,'local pose budget')
     per_round=_integer(policy.get('candidates_per_round',3),1,16,'round trial budget')
@@ -277,6 +284,45 @@ def refine(board, policy, kernel=None):
         # repeating a component, so a short-wire surrogate cannot consume all
         # expensive trials on one footprint or exclude a useful rotation.
         buckets=[]; considered=0; budget_exhausted=False
+        # Coordinated candidates are explicit, rigid moves of a group. Check
+        # the complete joint pose (never require a legal intermediate pose).
+        for group in sorted(move_groups, key=lambda g: (-sum(blockers[r] for r in g['members']), g['id'])):
+            upper = pose_count(group, radius, step)
+            if upper > limit or pose_evaluations + upper > pose_budget:
+                budget_exhausted = True
+                continue
+            pose_evaluations += upper
+            options = []
+            for candidate, poses in group_candidates(current, placement, group, radius, step, limit):
+                try:
+                    _placement_legal(candidate, {**placement, 'baseline_digest': digest(candidate)})
+                except ValueError:
+                    continue
+                score = _score(candidate['parts'], candidate['pads'], placement)
+                moved = set(poses)
+                # Strict audit does not forbid every same-net pad overlap;
+                # keep the placement prefilter's stricter physical policy.
+                owned = [(p, shape(p['shape'])) for p in candidate['pads'] if p['part'] in moved]
+                others = [(p, shape(p['shape'])) for p in candidate['pads'] if p['part'] not in moved]
+                if any(not _pad_compatible(candidate, a, b) for a in owned for b in others):
+                    continue
+                owned_ids = {p['id'] for p, _ in owned}
+                all_holes = holes(candidate)
+                own_holes = [g for identifier, g, _ in all_holes if identifier in owned_ids]
+                other_holes = [g for identifier, g, _ in all_holes if identifier not in owned_ids]
+                drill_gap = max(candidate['rules'].get('smd_drill_clearance_mm', candidate['rules']['hole_clearance_mm']),
+                                (candidate.get('constraints') or {}).get('hole_clearance_mm') or 0)
+                if any(g.distance(h) < drill_gap-1e-5 or g.intersects(h) for _,g in owned for h in other_holes):
+                    continue
+                if any(g.distance(h) < drill_gap-1e-5 or g.intersects(h) for _,g in others for h in own_holes):
+                    continue
+                conflicts = sum(_chord_conflicts(candidate, r, [p for p in owned if p[0]['part']==r], chords) for r in moved)
+                displacement = sum(math.dist(poses[p['id']]['origin'], p['origin']) for p in current['parts'] if p['id'] in moved)
+                root_pose = poses[group['root']]
+                options.append(((conflicts, *score), displacement, group['id'], root_pose['origin'], root_pose['angle'], candidate['parts'], candidate['pads']))
+            considered += len(options)
+            if options:
+                buckets.append((group['id'], sorted(options, key=lambda a: a[:5])))
         for ref in sorted(refs,key=lambda r:(-blockers[r],-counts[r],r)):
             upper=(2*math.floor(radius/step+1e-8)+1)**2*len(placement['movable'][ref]['angles'])
             if pose_evaluations+upper>pose_budget:
@@ -312,10 +358,14 @@ def refine(board, policy, kernel=None):
             trial=_trial(candidate,policy,placement,kernel)
             preserves=(preserves_connections(best[2],trial[2]) and best[3]<=trial[3] and best[4]<=trial[4])
             # Strict actual improvement; shorter ratsnest alone is not enough.
-            acceptable=clean(trial[2]) and preserves and trial[6]<winner_trial[6]
+            loop_ok=loops_preserved(best[5]['critical_loops'],trial[5]['critical_loops'])
+            acceptable=clean(trial[2]) and preserves and loop_ok and trial[6]<winner_trial[6]
             row={'id':f'trial-{len(rows)}','step_mm':step,'ref':ref,'origin':origin,'angle':angle,
                  'candidate_digest':digest(candidate),'metrics':trial[5],
-                 'preserves_control_connections':preserves,'decision':'better' if acceptable else 'rejected'}
+                 'preserves_control_connections':preserves,'preserves_critical_loops':loop_ok,'decision':'better' if acceptable else 'rejected'}
+            if ref in group_by_id:
+                row['move_group']=ref
+                row['poses']={p['id']:{'origin':p['origin'],'angle':p.get('angle',0)} for p in candidate['parts'] if p['id'] in group_by_id[ref]['members']}
             rows.append(row)
             if acceptable:winner,winner_trial=deepcopy(candidate),trial
         improved=digest(winner)!=digest(current)
@@ -333,7 +383,8 @@ def refine(board, policy, kernel=None):
             'route_trials':len(rows),'route_trial_budget':budget,'pose_evaluations_upper_bound':pose_evaluations,'pose_budget':pose_budget,'rounds':rounds,'trials':rows,
             'control_metrics':control[5],'selected_metrics':best[5],'production_approved':False,
             'limitations':['Private trials only; candidate remains unrouted and unapproved.',
-                           'Local single-component moves do not prove global placement feasibility or electrical performance.',
+                           'Bounded single-component and explicitly authorized rigid group moves do not prove global placement feasibility.',
+                           'Critical-loop center chords and convex hulls are geometry proxies, not actual copper return paths or electrical acceptance.',
                            'Route length and via count are diagnostic metrics, not RF, PI or thermal acceptance.']}
     return current,report,best[0]
 
@@ -352,7 +403,8 @@ def main(argv=None):
     candidate,report,trial=refine(board,policy)
     for path,value in zip(paths[2:4],(candidate,report)):
         with path.open('x',encoding='utf-8') as stream:json.dump(value,stream,indent=2,allow_nan=False);stream.write('\n')
-    paths[4].write_text(render_svg(candidate,analyze(candidate)),encoding='utf-8')
+    svg=annotate_loops(render_svg(candidate,analyze(candidate)),candidate['pads'],policy['placement'].get('critical_loops',[]))
+    paths[4].write_text(svg,encoding='utf-8')
     if args.trial_svg:
         from .checkpoint import checkpoint_state,render_review
         paths[5].write_text(render_review(trial,checkpoint_state(candidate,trial)).replace('Routing checkpoint |','Private placement refinement trial |'),encoding='utf-8')

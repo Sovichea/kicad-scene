@@ -333,7 +333,10 @@ Immediately after M2 approval, before freezing the outline or anchors:
   critical routes/loops, power trunks and general corridors. Verify actual
   available space against effective trace widths, clearances, via envelopes
   and assembly constraints. Record demand/capacity at bottlenecks and
-  correct avoidable blocked escapes or oversubscribed channels.
+  correct avoidable blocked escapes or oversubscribed channels. Where useful,
+  declare critical-loop pad-center limits and explicitly movable groups for
+  coordinated refinement. Inspect proxy metrics and the selected poses; do
+  not use pad-center loop envelopes as evidence of actual copper return paths.
 - [ ] Actual unrouted top/bottom renders and critical cluster close-ups
   viewed; no arbitrary packing, avoidable escapes/crossings, unacceptable
   clearances, courtyard/keepout collisions or inaccessible connectors.

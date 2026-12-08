@@ -56,7 +56,7 @@ Add exactly one routing policy:
 
 The starting placement must pass independent strict geometry, gap, region,
 keepout, anchor, allowed angle and critical-distance checks. Search local
-single-component pose alternatives on progressively finer grids. The radius
+single-component and explicitly authorized rigid group pose alternatives on progressively finer grids. The radius
 bounds the search in each coordinate for each round; repeated accepted moves
 can accumulate across rounds. Grid spacing, poses, routing trial count and
 number of rounds are bounded; use an external invocation timeout for expensive
@@ -73,10 +73,35 @@ Test different components and permitted orientations before repeatedly trying
 one component. Only a strictly better actual routing result is selected:
 no new geometry findings, no loss of any previously verified terminal
 partition or accepted routing/fanout unit, then joined links, required trial
-failures, via count and actual track length. A shorter ratsnest alone cannot
+failures, critical-loop proxy score (when declared), via count and actual track length. A shorter ratsnest alone cannot
 justify a change. Every selected move stays inside the inherited hard limits.
 The resulting geometry has no trial tracks, vias or regions. Report the
 control and all alternatives, including rejected moves and failed requests.
+
+## Coordinated moves and critical-loop geometry
+
+The optional `move_groups` array authorizes joint rigid moves of 2–32
+components already listed in `refine_refs` (maximum eight groups). For example:
+
+```json
+"move_groups": [{"id": "feedback-pair", "root": "R1", "members": ["R1", "R2"], "rotations_deg": [0, 90]}]
+```
+
+The radius bounds the root translation, and relative cardinal rotations are
+about that root. Each member must satisfy its own permitted absolute angles,
+region, courtyard, pad and drill clearances, and cluster bounds. A rigid move
+is evaluated atomically, without requiring a legal intermediate single-part
+pose. Group and individual moves share the pose and diagnostic route budgets.
+Report joint poses explicitly; no anchor or schematic reassignment is implied.
+
+The nested placement policy can also specify `critical_loops` as described in
+[AUTOPLACE.md](AUTOPLACE.md). Hard perimeter and hull area limits apply to
+complete candidates. Refinement rejects a candidate that increases either
+metric for any declared loop, even within its ceiling. The score is the sum
+of explicit weighted perimeter/max-perimeter and area/max-area ratios. Actual
+connection preservation and geometry audits remain mandatory. Dashed loop
+chords in the placement SVG are **not copper**; an actual copper return path,
+plane continuity, loop inductance, EMC and PI must be assessed separately.
 
 ## Diagnostic benchmark and acceptance boundary
 
@@ -98,6 +123,18 @@ is not production approval. Buck branch widths and via dimensions are taken
 from the existing demo source; its probe length budgets are diagnostic only.
 Do not infer power integrity, RF/SI, thermal performance, switching loop area,
 or native DRC compliance from these results. The remaining M3 acceptance work
-includes physically meaningful critical loop/return geometry, multi-component
+includes actual routed current-loop/return geometry, non-rigid coordinated
 refinement and complex mixed-width/multilayer bundles, routing the remaining
 nets on the larger boards and native verification. No milestone is approved.
+
+### Coordinated refinement diagnostic
+
+Starting from the previously refined buck candidate, six bounded trials with
+explicit feedback-pair and local-capacitor groups and bootstrap/VCC-return
+center-loop ceilings retained all four selected BOOT, VCC and FB branches.
+Track length decreased from 33.394827 to 31.814928 mm; bootstrap center-chord
+perimeter decreased from 25.107651 to 24.421869 mm and hull area from 10.68975
+to 10.05475 mm². The VCC return proxy was unchanged. Independent geometry
+findings remained zero. Ceilings were based on the control candidate, not
+approved electrical specifications. Actual VIN, SW, VOUT and GND power
+geometry and return-current paths remain unqualified.

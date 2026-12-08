@@ -64,13 +64,25 @@ cluster. Author engineering clusters and roots separately. Critical pad
 links have mandatory center-distance limits (not a trace-length or loop-area
 proof), and weights are engineering intent, not inferred from names.
 
+Optional `critical_loops` declare ordered actual pad IDs (3–32 distinct IDs
+per loop, up to 32 loops), a unique `id`, `max_perimeter_mm`, `max_area_mm2`,
+and optional nonnegative `weight`. The agent explicitly identifies the
+forward and return terminals, including relevant component internal legs.
+The engine checks the closed pad-center chord length and the convex hull
+area of those centers when every terminal has been placed. These geometric
+proxies are not actual copper loop length, physical return-current area,
+loop inductance or electrical verification. The SVG labels dashed proxies;
+reports retain the measured values and declared ceilings. For critical loops
+that require actual routes and reference continuity, perform independent
+engineering verification on the final copper.
+
 ## Search and evidence
 
 The engine starts from anchors, orders movable components using cluster
 roots and critical connectivity, and enumerates bounded legal poses using
 existing rigid transformations. It applies real courtyard, pad clearance,
 board-edge, hole spacing, placement keepout and critical-pair checks. A
-bounded beam retains alternatives using critical pad distances, simple
+bounded beam retains alternatives using explicit critical-loop proxy scores, critical pad distances, simple
 bundle-order inversion counts and weighted net bounding-box spans. Board
 area is not an objective. The independent strict geometry audit filters
 complete candidates. Through-hole slot and native angle metadata follow
@@ -122,8 +134,8 @@ invent routing values to fill gaps.
 
 The [local placement refinement stage](PLACEMENT-REFINEMENT.md) now provides
 bounded coarse-to-fine candidate improvement driven by actual private route
-trials. Next acceptance work includes explicit local current-loop/return
-geometry, coordinated multi-part refinement, complete per-board engineering
+trials. Next acceptance work includes actual routed current-loop/return
+geometry, non-rigid coordinated refinement, complete per-board engineering
 policies and full routing evidence. The initial placement engine is a diagnostic
 capability; passing all four placement searches does not close the milestone.
 A blocked search is not proof of infeasibility; present alternative regions,
