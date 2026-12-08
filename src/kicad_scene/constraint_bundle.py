@@ -47,6 +47,9 @@ def fingerprint(board: pcb_model.Board, resolver: constraints.ConstraintResolver
             net: list(resolver.netclass_for(net)) for net in board.nets
         },
     }
+    memberships = {net: list(resolver.netclass_members(net)) for net in board.nets}
+    if any(memberships.values()):
+        payload["class_memberships"] = memberships
     # Native setup rules alone omit the .kicad_pro board minima. Include
     # them when distinct, while retaining existing JSON-only fingerprints.
     if resolver.board_rules != board.rules:
@@ -78,6 +81,8 @@ def build(board: pcb_model.Board, resolver: constraints.ConstraintResolver) -> d
         name, _cls = resolver.netclass_for(net)
         nets[net] = {
             "netclass": name,
+            "memberships": list(resolver.netclass_members(net)),
+            "nominal": resolver.nominal_routing(net),
             "clearance": _effective(resolver, "clearance", net=net, layer=None),
             "track_width": _effective(resolver, "track_width", net=net),
         }
@@ -108,6 +113,8 @@ def build(board: pcb_model.Board, resolver: constraints.ConstraintResolver) -> d
     for net, values in nets.items():
         compact_nets[net] = {
             "netclass": values["netclass"],
+            "memberships": values["memberships"],
+            "nominal": values["nominal"],
             "clearance": values["clearance"]["value"] if values["clearance"] else None,
             "track_width": values["track_width"]["value"] if values["track_width"] else None,
         }
@@ -207,7 +214,7 @@ def resolver_context(input_path, *, manufacturer_name=None, profile_id=None,
     )
     resolver = constraints.ConstraintResolver(
         project_path or source, catalog=catalog, profile=profile, stackup=stackup,
-        overrides=overrides or {}, board_rules=board.rules, project_context=board.project_context,
+        overrides=overrides or {}, board_rules=board.rules, project_context=board.project_context, board=board,
     )
     return board, resolver
 

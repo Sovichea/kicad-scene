@@ -58,3 +58,54 @@ test('explicit symbol translation and wire edits commit atomically',()=>{
  const edited=editNative(out.files,out.root,edits,out.intended,out.nc);assert.deepEqual(edited.report,out.report);
  assert.equal(edited.files[out.root],edits.reduce((src,e)=>src.replace(e.before,e.after),source));
 });
+
+test('45-degree TX/RX crossover preserves independent native net partitions',async()=>{
+ const j=await catalog.symbol('Connector_Generic:Conn_01x06'),u=api.uuidFactory(),id=u();
+ const part=(ref,reverse)=>({ref,k:'j',unit:1,value:'Header',footprint:'',pins:{1:reverse?'RX':'TX',2:reverse?'TX':'RX',3:null,4:null,5:null,6:null}});
+ const s=new api.Sheet({id:'cross',title:'Crossover',parts:[part('J1',false),part('J2',true)],objects:{j:j.object},definitions:{[j.object.id]:j.definition},rootId:id,fileId:id,project:'cross',uuid:u,powerReference:()=>''});
+ s.placeSymbol('J1',20,35,0,1,{mirror:'y'}).fieldPair('J1',20,25);
+ s.placeSymbol('J2',60,35).fieldPair('J2',60,25);
+ const a=s.pin('J1',1),b=s.pin('J1',2),c=s.pin('J2',1),d=s.pin('J2',2);
+ s.connect('TX',a,[33,a[1]],[35,d[1]],d);
+ s.connect('RX',b,[33,b[1]],[35,c[1]],c);
+ for(const ref of ['J1','J2'])for(let i=3;i<=6;i++)s.noConnect(ref,i);
+ assert.equal(s.validate().crossings,1);
+ assert.equal(s.junctions.length,0);
+ const intended={TX:['J1.1','J2.2'],RX:['J1.2','J2.1']},nc=['J1','J2'].flatMap(ref=>[3,4,5,6].map(i=>`${ref}.${i}`));
+ let files={'cross.kicad_sch':s.native()};
+ assert.equal(verifyNative(files,'cross.kicad_sch',intended,nc).netPartitions,2);
+ // Crossing at a directive anchor would ambiguously assign two distinct nets.
+ s.netClassDirective('TX',[34,a[1]+1],'UART');
+ assert.throws(()=>s.validate(),/membership mismatch/);
+ s.directives=[];
+ s.ruleArea({bounds:[[28,a[1]-1],[30,b[1]+1]],netClass:'UART',expected:['TX','RX']});
+ s.netClassDirective('TX',[40,d[1]],'WIDE');
+ assert.doesNotThrow(()=>s.validate());
+ assert.deepEqual(s.netClasses,{RX:['UART'],TX:['UART','WIDE']});
+ files={'cross.kicad_sch':s.native()};
+ assert.throws(()=>api.projectFiles(files,'cross'),/undefined net class/);
+ Object.assign(files,api.projectFiles(files,'cross',{netClasses:[
+  {name:'Default',clearance:.2,track_width:.25,via_diameter:.6,via_drill:.3},
+  {name:'UART',track_width:.3},{name:'WIDE',priority:0,clearance:.25}
+ ]}));
+ const native=parse(files['cross.kicad_sch']);
+ assert.equal(native.filter(n=>Array.isArray(n)&&n[0]==='rule_area').length,1);
+ assert.equal(native.filter(n=>Array.isArray(n)&&n[0]==='directive_label').length,2);
+ assert.equal(JSON.parse(files['cross.kicad_pro']).net_settings.meta.version,5);
+ assert.equal(verifyNative(files,'cross.kicad_sch',intended,nc).netPartitions,2);
+ assert.match(s.svg(renderLibraryObject),/UART/);
+ s.ruleAreas[0].expected=['TX'];
+ assert.throws(()=>s.validate(),/membership mismatch/);
+});
+
+test('diagonal geometry supports staggered connected branches and rejects arbitrary angles',async()=>{
+ const fixture=await sensor(catalog,api,renderLibraryObject,verifyNative),s=fixture.sheet;
+ const pin=s.pin('R2',1);
+ // Replace one straight branch with a 45-degree offset, leaving the same net.
+ s.segments=s.segments.filter(e=>!(e.net==='OUT'&&e.a[0]===38&&e.a[1]===20&&e.b[0]===pin[0]&&e.b[1]===pin[1]));
+ s.connect('OUT',pin,[pin[0],22],[pin[0]+2,20]);
+ assert.throws(()=>s.connect('OUT',[50,40],[52,41]),/45 degrees/);
+ const native=s.native();
+ assert.equal(verifyNative({[fixture.root]:native},fixture.root,fixture.intended,fixture.nc).netPartitions,3);
+ assert.ok(s.junctions.some(p=>p[0]===pin[0]+2&&p[1]===20));
+});

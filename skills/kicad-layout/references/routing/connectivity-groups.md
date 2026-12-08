@@ -122,3 +122,10 @@ approved class map. If a group has incompatible member dimensions or
 electrical requirements, use compatible coordinated subgroups or verified
 authored geometry rather than weakening constraints to fit one shared-width
 router request. Inspect combined routing and retain the parent corridor plan.
+
+
+For an actual placed `pcb-geometry/1` snapshot, the deterministic screening
+command `python -m kicad_scene.routing.planning placed.json --output
+placement-screen.json --svg placement-screen.svg` identifies candidate
+physical bundles and pad-order conflicts. Inspect the generated artifacts;
+the screening report is not a routing or feasibility guarantee.

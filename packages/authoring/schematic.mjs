@@ -2,9 +2,11 @@
 // Device definitions are taken from the caller's resolved KiCad library objects.
 // Stock power geometry is projected from KiCad legacy power.lib at 4e17d7595f9691d45d97aea8ad64572652fb5bed (CC BY-SA).
 import layoutContract from '../../src/kicad_scene/data/page_layouts.json' with { type: 'json' };
+import {pointOnSegment as on,isOctilinear,interiorCrossing,segmentInRect} from './wire-geometry.mjs';
+import {classNames,expectedNets,nativeNetSettings} from './net-classes.mjs';
 export const {Sheet,uuidFactory,topNodes,tag,mm,pt,effect,Q,esc,paperSize,pageLayout,stockPower,projectFiles} = (function authoring(){
 const DRAWING={default_wire_thickness:6,default_bus_thickness:12,default_junction_size:40};
-const G=1.27,Q=JSON.stringify,mm=n=>String(Number((n*G).toFixed(6))),pt=p=>p.map(mm).join(" "),key=p=>p.join(","),eq=(a,b)=>key(a)===key(b),add=(a,b)=>[a[0]+b[0],a[1]+b[1]],rotate=(p,a)=>({0:p,90:[-p[1],p[0]],180:[-p[0],-p[1]],270:[p[1],-p[0]]})[a],on=(p,a,b)=>((a[0]===b[0]&&p[0]===a[0])||(a[1]===b[1]&&p[1]===a[1]))&&p.every((n,i)=>n>=Math.min(a[i],b[i])&&n<=Math.max(a[i],b[i])),esc=x=>String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const G=1.27,Q=JSON.stringify,mm=n=>String(Number((n*G).toFixed(6))),pt=p=>p.map(mm).join(" "),key=p=>p.join(","),eq=(a,b)=>key(a)===key(b),add=(a,b)=>[a[0]+b[0],a[1]+b[1]],rotate=(p,a)=>({0:p,90:[-p[1],p[0]],180:[-p[0],-p[1]],270:[p[1],-p[0]]})[a],esc=x=>String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const point=p=>{if(!Array.isArray(p)||p.length!==2||p.some(x=>!Number.isInteger(x)))throw Error("expected integer 50 mil grid point: "+p);return p.slice()};
 const effect=(size=1.27,justify="")=>`(effects (font (size ${size} ${size})) ${justify?`(justify ${justify})`:""})`;
 const uuidFactory=()=>{let i=0;return()=>`c1310000-1234-4a00-9000-${(++i).toString(16).padStart(12,"0")}`};
@@ -14,18 +16,55 @@ function topNodes(s){let d=0,start=0,quoted=false,escape=false,out=[];for(let i=
 const tag=n=>n.match(/^\(\s*([^\s()]+)/)?.[1];
 const stockPower=n=>{if(n==="PWR_FLAG")return `(symbol ${Q("power:PWR_FLAG")} (power global) (pin_names (offset 0) (hide yes)) (pin_numbers (hide yes)) (in_bom no) (on_board yes) (property "Reference" "#FLG" (at 0 1.905 0) (hide yes) ${effect()}) (property "Value" "PWR_FLAG" (at 0 3.81 0) ${effect()}) (property "Footprint" "" (at 0 0 0) (hide yes) ${effect()}) (property "Datasheet" "" (at 0 0 0) (hide yes) ${effect()}) (symbol ${Q("PWR_FLAG_0_0")} (pin power_out line (at 0 0 90) (length 0) (name "" ${effect()}) (number "1" ${effect()}))) (symbol ${Q("PWR_FLAG_0_1")} (polyline (pts (xy 0 0) (xy 0 1.27) (xy -1.016 1.905) (xy 0 2.54) (xy 1.016 1.905) (xy 0 1.27)) (stroke (width 0) (type default)) (fill (type none)))))`;if(!["GND","+5V","+3V3"].includes(n))throw Error("unsupported stock power rail "+n);let shape=n==="GND"?[[0,0],[0,-1],[1,-1],[0,-2],[-1,-1],[0,-1]]:[[-.6,1],[0,2],[.6,1]];const poly=ps=>`(polyline (pts ${ps.map(p=>`(xy ${pt(p)})`).join(" ")}) (stroke (width 0) (type default)) (fill (type none)))`;return `(symbol ${Q("power:"+n)} (power) (pin_names (offset 0) (hide yes)) (pin_numbers (hide yes)) (in_bom no) (on_board yes) (property "Reference" "#PWR" (at 0 0 0) (hide yes) ${effect()}) (property "Value" ${Q(n)} (at 0 ${n==="GND"?-3.81:3.556} 0) ${effect()}) (symbol ${Q(n+"_0_1")} ${poly(shape)} ${n==="GND"?"":poly([[0,0],[0,2]])}) (symbol ${Q(n+"_1_1")} (pin power_in line (at 0 0 ${n==="GND"?270:90}) (length 0) (hide yes) (name ${Q(n)} ${effect()}) (number "1" ${effect()}))))`};
 class Sheet{
- constructor({id,title,paper="A4",parts,objects,definitions,rootId,sheetId,fileId,project,ports=[],uuid,powerReference,layout=null}){Object.assign(this,{id,title,paper,parts,objects,definitions,rootId,sheetId,fileId,project,uuid,powerReference,layout});this.ports=new Set(ports);this.symbols=new Map();this.segments=[];this.terminals=[];this.markers=[];this.blocks=[];this.explicitJunctions=[];this.pins=[];}
+ constructor({id,title,paper="A4",parts,objects,definitions,rootId,sheetId,fileId,project,ports=[],uuid,powerReference,layout=null}){Object.assign(this,{id,title,paper,parts,objects,definitions,rootId,sheetId,fileId,project,uuid,powerReference,layout});this.ports=new Set(ports);this.symbols=new Map();this.segments=[];this.terminals=[];this.markers=[];this.blocks=[];this.explicitJunctions=[];this.pins=[];this.ruleAreas=[];this.directives=[];}
  placeSymbol(ref,x,y,angle=0,unit=1,{mirror=null,style=1}={}){if(![null,'x','y'].includes(mirror)||!Number.isInteger(style)||style<1)throw Error('unsupported mirror/style');const reflect=p=>mirror==='x'?[p[0],-p[1]]:mirror==='y'?[-p[0],p[1]]:p;let id=ref+":"+unit;if(this.symbols.has(id))throw Error("duplicate "+id);if(![0,90,180,270].includes(angle))throw Error("rotation must be cardinal");let c=this.parts.find(p=>p.ref===ref&&p.unit===unit);if(!c)throw Error("unknown "+id);const pos=point([x,y]),obj=this.objects[c.k],groups=obj.geometry.groups.filter(g=>[0,unit].includes(g.unit)&&[0,style].includes(g.style)),pins=new Map();for(const p of groups.flatMap(g=>g.pins)){let local=[p.at[0]/G,-p.at[1]/G].map(n=>{if(Math.abs(n-Math.round(n))>1e-6)throw Error("off-grid library pin");return Math.round(n)});let at=add(pos,rotate(reflect(local),angle)),out=rotate(reflect(({0:[-1,0],90:[0,1],180:[1,0],270:[0,-1]})[p.at[2]]),angle);if(!(p.number in c.pins)||pins.has(p.number))throw Error("pin coverage "+id);let item={id,number:p.number,at,out,net:c.pins[p.number]};pins.set(p.number,item);this.pins.push(item)}if(pins.size!==Object.keys(c.pins).length)throw Error("pin count "+id);this.symbols.set(id,{id,c,obj,pos,angle,mirror,style,pins,fields:{}});return this}
  pin(ref,n,unit=1){let p=this.symbols.get(ref+":"+unit)?.pins.get(String(n));if(!p)throw Error("unknown pin "+ref+"."+n);return p.at.slice()}
  pinRecord(ref,n,unit=1){let p=this.symbols.get(ref+":"+unit)?.pins.get(String(n));if(!p)throw Error("unknown pin");return p}
  placeField(ref,name,p,anchor="middle",unit=1){if(!["Reference","Value"].includes(name)||!["start","middle","end"].includes(anchor))throw Error("unsupported field");let s=this.symbols.get(ref+":"+unit);if(!s)throw Error("unknown symbol");if(!Array.isArray(p)||p.length!==2||p.some(x=>!Number.isFinite(x)||!Number.isInteger(x*4)))throw Error("field coordinates must be on the 12.5 mil text grid");s.fields[name]={at:p.slice(),anchor};return this}
  fieldPair(ref,x,y,anchor="middle",unit=1){return this.placeField(ref,"Reference",[x,y],anchor,unit).placeField(ref,"Value",[x,y+2],anchor,unit)}
- connect(net,...points){if(typeof net!=="string"||!net||points.length<2)throw Error("invalid route");for(let i=1;i<points.length;i++){let a=point(points[i-1]),b=point(points[i]);if(eq(a,b))continue;if(a[0]!==b[0]&&a[1]!==b[1])throw Error(`${this.id} diagonal ${net}: ${a} -> ${b}`);this.segments.push({net,a,b})}return this}
+ connect(net,...points){if(typeof net!=="string"||!net||points.length<2)throw Error("invalid route");for(let i=1;i<points.length;i++){let a=point(points[i-1]),b=point(points[i]);if(eq(a,b))continue;if(!isOctilinear(a,b))throw Error(`${this.id} wire must be orthogonal or 45 degrees ${net}: ${a} -> ${b}`);this.segments.push({net,a,b})}return this}
  label(net,p,side="R",kind="local"){if(!["L","R"].includes(side)||!["local","port","global"].includes(kind))throw Error("invalid label");if(kind==="port"&&!this.ports.has(net))throw Error("undeclared port "+net);this.terminals.push({net,at:point(p),side,kind});return this}
  powerSymbol(net,p){if(!["GND","+5V","+3V3"].includes(net))throw Error("unsupported power");this.terminals.push({net,at:point(p),kind:"power"});return this}
  powerFlag(net,p){if(typeof net!=="string"||!net)throw Error("invalid flag net");this.terminals.push({net,at:point(p),kind:"flag"});return this}
  noConnect(ref,n,unit=1){let p=this.pinRecord(ref,n,unit);if(p.net!==null)throw Error("NC on connected pin");if(!this.markers.some(a=>eq(a,p.at)))this.markers.push(p.at);return this}
  junction(net,p){this.explicitJunctions.push({net,at:point(p)});return this}
+ // Coordinates are 50 mil grid points. The expected list is a design assertion,
+ // not a net selection: actual intersection geometry determines membership.
+ ruleArea({bounds,netClass,expected,at=null}) {
+  if(!Array.isArray(bounds)||bounds.length!==2)throw Error("rule area bounds required");
+  const a=point(bounds[0]),b=point(bounds[1]);
+  if(a[0]>=b[0]||a[1]>=b[1])throw Error("invalid rule area bounds");
+  const anchor=at===null?[Math.floor((a[0]+b[0])/2),a[1]]:point(at);
+  if(anchor[1]!==a[1]||anchor[0]<a[0]||anchor[0]>b[0])throw Error("rule area directive must attach to top border");
+  this.ruleAreas.push({a,b,anchor,classes:classNames(netClass),expected:expectedNets(expected)});
+  return this;
+ }
+ netClassDirective(net,at,netClass) {
+  this.directives.push({anchor:point(at),classes:classNames(netClass),expected:expectedNets(net)});
+  return this;
+ }
+ classMembership() {
+  const membership=new Map(),L=this.layout||pageLayout(this.paper);
+  const check=(d,found)=>{
+   const actual=[...found].filter(n=>n!==null).sort();
+   if(JSON.stringify(actual)!==JSON.stringify(d.expected))throw Error(`${this.id}: net class membership mismatch: expected ${d.expected.join(", ")}, found ${actual.join(", ")}`);
+   for(const n of actual){if(!membership.has(n))membership.set(n,new Set());for(const c of d.classes)membership.get(n).add(c)}
+   const top=[d.anchor[0],d.anchor[1]-3-d.classes.length];
+   if(!L.contains(top,d.anchor)||L.overlaps(top,[d.anchor[0]+1,d.anchor[1]],L.titleBlock.a,L.titleBlock.b))throw Error("directive outside schematic content");
+  };
+  for(const d of this.ruleAreas){
+   if(!L.contains(d.a,d.b)||L.overlaps(d.a,d.b,L.titleBlock.a,L.titleBlock.b))throw Error("rule area outside schematic content");
+   const inside=p=>p.every((v,i)=>v>=d.a[i]&&v<=d.b[i]);
+   check(d,new Set([...this.edges.filter(e=>segmentInRect(e.a,e.b,d.a,d.b)).map(e=>e.net),...this.pins.filter(p=>inside(p.at)).map(p=>p.net),...this.terminals.filter(t=>inside(t.at)).map(t=>t.net)]));
+  }
+  for(const d of this.directives){
+   // An interior crossing of unrelated nets must never receive a directive
+   // intended for only one of them.
+   check(d,new Set([...this.edges.filter(e=>on(d.anchor,e.a,e.b)).map(e=>e.net),...this.pins.filter(p=>eq(p.at,d.anchor)).map(p=>p.net),...this.terminals.filter(t=>eq(t.at,d.anchor)).map(t=>t.net)]));
+   if(this.ruleAreas.some(r=>segmentInRect(d.anchor,d.anchor,r.a,r.b)&& (d.anchor[0]===r.a[0]||d.anchor[0]===r.b[0]||d.anchor[1]===r.a[1]||d.anchor[1]===r.b[1])))throw Error("direct net class directive overlaps a rule area border");
+  }
+  return Object.fromEntries([...membership.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([n,cs])=>[n,[...cs].sort()]));
+ }
  pinLabel(ref,n,kind="local",length=3,unit=1){let p=this.pinRecord(ref,n,unit);if(p.net===null)throw Error("label on NC");if(p.out[1])throw Error("pinLabel requires horizontal pin");let end=add(p.at,[p.out[0]*length,0]);return this.connect(p.net,p.at,end).label(p.net,end,p.out[0]<0?"L":"R",kind)}
  block(title,x1,y1,x2,y2,titleOffset=2){if(x2<=x1||y2<=y1)throw Error("invalid block");if(!Number.isInteger(titleOffset)||titleOffset<1)throw Error("invalid block title offset");this.blocks.push({title,a:point([x1,y1]),b:point([x2,y2]),titleOffset});return this}
  validate(){
@@ -48,8 +87,9 @@ class Sheet{
    if(this.ports.has(n)&&!terminals.some(t=>t.kind==="port"))fail("missing hierarchy port "+n);
    const scopes=new Set(terminals.filter(t=>t.kind!=="flag").map(t=>["global","power"].includes(t.kind)?"global":"sheet"));if(scopes.size>1)fail("mixed label scope "+n)}
   for(const t of this.terminals)if(t.kind==="port"&&!this.ports.has(t.net))fail("unexpected port");
-  let crossings=0;for(let i=0;i<this.edges.length;i++)for(let j=0;j<i;j++){let a=this.edges[i],b=this.edges[j];if(a.net===b.net||(a.a[0]===a.b[0])===(b.a[0]===b.b[0]))continue;let v=a.a[0]===a.b[0]?a:b,h=v===a?b:a,p=[v.a[0],h.a[1]];if(on(p,v.a,v.b)&&on(p,h.a,h.b))crossings++}
-  const L=this.layout||pageLayout(this.paper),inTitle=p=>p[0]>L.titleBlock.a[0]&&p[0]<L.titleBlock.b[0]&&p[1]>L.titleBlock.a[1]&&p[1]<L.titleBlock.b[1],wireTitle=(a,b)=>{const x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1]);return x1>L.titleBlock.a[0]&&x0<L.titleBlock.b[0]&&y1>L.titleBlock.a[1]&&y0<L.titleBlock.b[1]};for(const b of this.blocks){if(!L.contains(b.a,b.b))fail("block outside page frame "+b.title);if(L.overlaps(b.a,b.b,L.titleBlock.a,L.titleBlock.b))fail("block overlaps title block "+b.title)}for(const p of sites.values()){if(!L.contains(p.at,p.at))fail("site outside page frame "+p.at);if(inTitle(p.at))fail("site overlaps title block "+p.at)}for(const s of this.segments){if(!L.contains(s.a,s.b))fail("wire outside page frame");if(wireTitle(s.a,s.b))fail("wire crosses title block")}for(const s of this.symbols.values())for(const [name,f] of Object.entries(s.fields)){if(!L.contains(f.at,f.at))fail("field outside page frame "+s.id+"."+name);if(inTitle(f.at))fail("field overlaps title block "+s.id+"."+name)}
+  let crossings=0;for(let i=0;i<this.edges.length;i++)for(let j=0;j<i;j++){let a=this.edges[i],b=this.edges[j];if(a.net!==b.net&&interiorCrossing(a.a,a.b,b.a,b.b))crossings++}
+  const L=this.layout||pageLayout(this.paper),inTitle=p=>p[0]>L.titleBlock.a[0]&&p[0]<L.titleBlock.b[0]&&p[1]>L.titleBlock.a[1]&&p[1]<L.titleBlock.b[1],wireTitle=(a,b)=>segmentInRect(a,b,L.titleBlock.a,L.titleBlock.b,{open:true});for(const b of this.blocks){if(!L.contains(b.a,b.b))fail("block outside page frame "+b.title);if(L.overlaps(b.a,b.b,L.titleBlock.a,L.titleBlock.b))fail("block overlaps title block "+b.title)}for(const p of sites.values()){if(!L.contains(p.at,p.at))fail("site outside page frame "+p.at);if(inTitle(p.at))fail("site overlaps title block "+p.at)}for(const s of this.segments){if(!L.contains(s.a,s.b))fail("wire outside page frame");if(wireTitle(s.a,s.b))fail("wire crosses title block")}for(const s of this.symbols.values())for(const [name,f] of Object.entries(s.fields)){if(!L.contains(f.at,f.at))fail("field outside page frame "+s.id+"."+name);if(inTitle(f.at))fail("field overlaps title block "+s.id+"."+name)}
+  this.netClasses=this.classMembership();
   return {instances:this.symbols.size,physicalPins:this.pins.length,connected:this.pins.filter(p=>p.net!==null).length,nc:this.markers.length,wires:this.edges.length,junctions:this.junctions.length,powerSymbols:this.terminals.filter(t=>t.kind==="power").length,powerFlags:this.terminals.filter(t=>t.kind==="flag").length,localLabels:this.terminals.filter(t=>t.kind==="local").length,globalLabels:this.terminals.filter(t=>t.kind==="global").length,ports:this.terminals.filter(t=>t.kind==="port").length,crossings};
  }
  native(){
@@ -66,6 +106,15 @@ class Sheet{
    else if(t.kind==="local")out.push(`(label ${Q(t.net)} (at ${a} 0) ${effect(1.0,left?"right bottom":"left bottom")} (uuid ${Q(u())}))`);
    else if(t.kind==="port")out.push(`(hierarchical_label ${Q(t.net)} (shape bidirectional) (at ${a} ${left?0:180}) ${effect(1.0,left?"right":"left")} (uuid ${Q(u())}))`);
    else out.push(`(global_label ${Q(t.net)} (shape passive) (at ${a} ${left?0:180}) ${effect(1.0,left?"right":"left")} (uuid ${Q(u())}) (property "Intersheetrefs" "\${INTERSHEET_REFS}" (at ${a} 0) (hide yes) ${effect(1)}))`)}
+  const directive=d=>{
+   const fields=d.classes.map((name,i)=>`(property "Net Class" ${Q(name)} (at ${pt([d.anchor[0]+.5,d.anchor[1]-2-i])} 0) ${effect(1.27,"left")})`).join(" ");
+   return `(directive_label "" (shape round) (length ${mm(1.5)}) (at ${pt(d.anchor)} 90) (fields_autoplaced yes) ${effect()} ${fields} (uuid ${Q(u())}))`;
+  };
+  for(const d of this.ruleAreas){
+   const corners=[d.a,[d.b[0],d.a[1]],d.b,[d.a[0],d.b[1]],d.a];
+   out.push(`(rule_area (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (polyline (pts ${corners.map(p=>`(xy ${pt(p)})`).join(" ")}) (stroke (width 0) (type dash)) (fill (type none)) (uuid ${Q(u())})))`,directive(d));
+  }
+  for(const d of this.directives)out.push(directive(d));
   for(const b of this.blocks){out.push(`(rectangle (start ${pt(b.a)}) (end ${pt(b.b)}) (stroke (width 0.15) (type dash)) (fill (type none)) (uuid ${Q(u())}))`);out.push(`(text ${Q(b.title)} (at ${pt([b.a[0]+2,b.a[1]+b.titleOffset])} 0) ${effect(1.5,"left")} (uuid ${Q(u())}))`)}
   out.push("(embedded_fonts no))");return out.join("\n")+"\n"
  }
@@ -75,11 +124,21 @@ class Sheet{
   const textBounds=(p,text,size,anchor="middle")=>{let width=String(text).length*size/G*.8,height=size/G;points.push([p[0]-(anchor==="end"?width:anchor==="middle"?width/2:0),p[1]-height],[p[0]+(anchor==="start"?width:anchor==="middle"?width/2:0),p[1]+height])};
   for(const s of this.symbols.values()){const r=render(s.obj,{unit:s.c.unit,style:s.style,padding:0,showFields:false});renders.set(s.id,r);const [a,b,c,d]=r.bounds;for(const p of [[a,b],[a,d],[c,b],[c,d]]){let local=[p[0]/G*(s.mirror==="y"?-1:1),p[1]/G*(s.mirror==="x"?-1:1)];points.push(add(s.pos,rotate(local,s.angle)))}for(const [n,f] of Object.entries(s.fields))textBounds(f.at,n==="Reference"?s.c.ref:s.c.value,1.27,f.anchor)}
   for(const t of this.terminals){const [x,y]=t.at;points.push([x,y]);if(t.kind==="power"){textBounds([x,y+(t.net==="GND"?3:-3)],t.net,1.1);points.push([x-1,y-3],[x+1,y+3])}else {const d=t.side==="L"?-1:1;points.push([x+d*Math.max(3.2,t.net.length*.8+2.2),y-1],[x,y+1])}}
+  for(const d of [...this.ruleAreas,...this.directives]){
+   if(d.a)points.push(d.a,d.b);
+   d.classes.forEach((name,i)=>textBounds([d.anchor[0]+.5,d.anchor[1]-2-i],name,1.27,"start"));
+  }
   const minX=Math.min(0,Math.floor(Math.min(...points.map(p=>p[0])))-2),minY=Math.min(0,Math.floor(Math.min(...points.map(p=>p[1])))-2),w=Math.ceil(Math.max(...points.map(p=>p[0])))+4-minX,h=Math.ceil(Math.max(...points.map(p=>p[1])))+4-minY;
   const txt=(p,s,size=1.27,anchor="middle",color="#243349",weight="400")=>`<text x="${mm(p[0])}" y="${mm(p[1])}" font-family="Arial,sans-serif" font-size="${size}" text-anchor="${anchor}" dominant-baseline="central" fill="${color}" font-weight="${weight}">${esc(s)}</text>`;
   const line=(a,b,width=DRAWING.default_wire_thickness*.0254,color="#087955")=>`<line x1="${mm(a[0])}" y1="${mm(a[1])}" x2="${mm(b[0])}" y2="${mm(b[1])}" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>`;
   let o=[`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${mm(minX)} ${mm(minY)} ${mm(w)} ${mm(h)}" width="${w*8}" height="${h*8}"><rect x="${mm(minX)}" y="${mm(minY)}" width="${mm(w)}" height="${mm(h)}" fill="white"/>`,txt([5,4],this.title,2.5,"start","#12344c","600")];
   for(const b of this.blocks)o.push(`<rect x="${mm(b.a[0])}" y="${mm(b.a[1])}" width="${mm(b.b[0]-b.a[0])}" height="${mm(b.b[1]-b.a[1])}" fill="none" stroke="#9da8b0" stroke-width=".15" stroke-dasharray="1.5 1"/>`,txt([b.a[0]+2,b.a[1]+b.titleOffset],b.title,1.5,"start","#465969","600"));
+  for(const d of this.ruleAreas)o.push(`<rect x="${mm(d.a[0])}" y="${mm(d.a[1])}" width="${mm(d.b[0]-d.a[0])}" height="${mm(d.b[1]-d.a[1])}" fill="none" stroke="#b45343" stroke-width=".1524" stroke-dasharray="1.5 1"/>`);
+  for(const d of [...this.ruleAreas,...this.directives]){
+   const [x,y]=d.anchor;
+   o.push(line([x,y],[x,y-1.5],.1524,"#555"),`<circle cx="${mm(x)}" cy="${mm(y-1.5)}" r=".38" fill="white" stroke="#555" stroke-width=".1524"/>`);
+   d.classes.forEach((name,i)=>o.push(txt([x+.5,y-2-i],name,1.27,"start","#7651a3")));
+  }
   for(const s of this.edges)o.push(line(s.a,s.b));
   for(const s of this.symbols.values()){let r=renders.get(s.id),[a,b,c,d]=r.bounds;let nested=r.svg.replace(/<rect [^>]*fill="#ffffff"\/>/,"").replace("<svg ",`<svg x="${a}" y="${b}" width="${c-a}" height="${d-b}" `);
    if(s.angle||s.mirror)nested=nested.replace(/<text transform="translate\(([^)]*)\) rotate\((-?[\d.]+)\)" text-anchor="(start|end|middle)"/g,(all,t,angle,anchor)=>{if(!s.mirror){let total=((Number(angle)+s.angle)%360+360)%360;if(total>90&&total<=270)return `<text transform="translate(${t}) rotate(${Number(angle)+180})" text-anchor="${anchor==="start"?"end":anchor==="end"?"start":anchor}"`;return all}const sx=s.mirror==="y"?-1:1,sy=s.mirror==="x"?-1:1;const rad=Number(angle)*Math.PI/180;let screen=Math.atan2(sy*Math.sin(rad),sx*Math.cos(rad))*180/Math.PI+s.angle;let flip=((screen%360+360)%360)>90&&((screen%360+360)%360)<=270;return `<text transform="translate(${t}) scale(${sx} ${sy}) rotate(${screen-s.angle+(flip?180:0)})" text-anchor="${flip?(anchor==="start"?"end":anchor==="end"?"start":anchor):anchor}"`});
@@ -92,7 +151,7 @@ class Sheet{
   return o.join("\n")+"\n</svg>\n"
  }
 }
-const projectFiles=(files,project)=>{
+const projectFiles=(files,project,{netClasses=null,netClassPatterns=[]}={})=>{
  const rootName=project+".kicad_sch",root=files[rootName];
  if(typeof root!=="string")throw Error("missing project root "+rootName);
  const embedded=new Map();
@@ -117,7 +176,17 @@ const projectFiles=(files,project)=>{
  out["sym-lib-table"]=`(sym_lib_table\n${nicks.map(n=>`  (lib (name ${Q(n)})(type "KiCad")(uri ${Q("${KIPRJMOD}/libraries/symbols/"+n+".kicad_sym")})(options "")(descr "Generated symbol cache"))`).join("\n")}\n)\n`;
  const rootUuid=root.match(/\(uuid "([^"]+)"\)/)?.[1];
  if(!rootUuid)throw Error("missing project root uuid");
- out[project+".kicad_pro"]=JSON.stringify({meta:{filename:project+".kicad_pro",version:1},schematic:{drawing:{...DRAWING},top_level_sheets:[{filename:rootName,name:project,uuid:rootUuid}]},sheets:[],text_variables:{}},null,2)+"\n";
+ const usedClasses=new Set();
+ for(const [name,text] of Object.entries(files))if(name.endsWith(".kicad_sch"))for(const n of topNodes(text))if(tag(n)==="directive_label"){
+  for(const prop of topNodes(n))if(tag(prop)==="property"){
+   const m=prop.match(/^\(property\s+"Net Class"\s+("(?:\\.|[^"\\])*")/);
+   if(m)usedClasses.add(JSON.parse(m[1]));
+  }
+ }
+ const settings=netClasses===null?null:nativeNetSettings(netClasses,netClassPatterns);
+ if(usedClasses.size&&(!settings||[...usedClasses].some(name=>!settings.classes.some(c=>c.name===name))))throw Error("schematic directive refers to undefined net class");
+ if(netClasses===null&&netClassPatterns.length)throw Error("net class patterns require definitions");
+ out[project+".kicad_pro"]=JSON.stringify({...(settings?{net_settings:settings}:{}),meta:{filename:project+".kicad_pro",version:1},schematic:{drawing:{...DRAWING},top_level_sheets:[{filename:rootName,name:project,uuid:rootUuid}]},sheets:[],text_variables:{}},null,2)+"\n";
  return out
 };
 return {Sheet,uuidFactory,topNodes,tag,mm,pt,effect,Q,esc,paperSize,pageLayout,stockPower,projectFiles}

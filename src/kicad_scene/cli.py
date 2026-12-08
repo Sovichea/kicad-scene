@@ -658,7 +658,7 @@ def cmd_export_native(args) -> int:
     )
     resolver = constraints.ConstraintResolver(
         args.input, catalog=catalog, profile=profile, stackup=stackup,
-        board_rules=board.rules, project_context=board.project_context,
+        board_rules=board.rules, project_context=board.project_context, board=board,
     )
     if args.fill:
         report = zone_fill.fill(board, resolver)
@@ -1070,7 +1070,7 @@ def cmd_fill(args) -> int:
     )
     resolver = constraints.ConstraintResolver(
         project_path or source, catalog=catalog, profile=profile, stackup=stackup,
-        overrides={}, board_rules=board.rules, project_context=board.project_context,
+        overrides={}, board_rules=board.rules, project_context=board.project_context, board=board,
     )
     report = zone_fill.fill(board, resolver)
     zone_fill.compare(board, report)

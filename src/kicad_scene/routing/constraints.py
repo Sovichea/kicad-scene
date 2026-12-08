@@ -31,6 +31,8 @@ def from_bundle(bundle: dict) -> dict:
         "fingerprint": bundle["fingerprint"],
         "layers": layers,
         "net_clearance_mm": nets,
+        "net_nominal": {net: copy.deepcopy(values.get("nominal", {}))
+                        for net, values in (routing.get("nets") or {}).items()},
         "clearance_mm": routing.get("clearance_mm") or 0.0,
         "track_width_mm": routing.get("track_width_mm"),
         "edge_clearance_mm": routing.get("edge_clearance_mm") or 0.0,

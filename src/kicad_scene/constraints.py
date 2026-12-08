@@ -10,6 +10,7 @@ from dataclasses import dataclass
 import copy
 import fnmatch
 import json
+import math
 from pathlib import Path
 
 from . import manufacturer
@@ -61,7 +62,8 @@ class Effective:
 class ConstraintResolver:
     def __init__(self, input_path=None, *, catalog: dict | None = None, profile: dict | None = None,
                  stackup: dict | None = None, overrides: dict | None = None,
-                 board_rules: dict | None = None, project_context: dict | None = None):
+                 board_rules: dict | None = None, project_context: dict | None = None,
+                 board=None):
         self.input_path = Path(input_path) if input_path is not None else None
         self.catalog = catalog
         self.profile = profile
@@ -84,6 +86,8 @@ class ConstraintResolver:
         else:
             self.project_path = self._project_path()
             self.project = self._load_project()
+            if board is not None:
+                self._bind_schematic_classes(board)
         self.classes, self.default_class = self._netclasses()
         self.board_rules = self._board_rules()
         self._condition_cache = {}
@@ -123,11 +127,65 @@ class ConstraintResolver:
             self.unsupported.append(f"project rules could not be read: {exc}")
             return {}
 
+    def _bind_schematic_classes(self, board):
+        from . import connectivity, project
+        from collections import defaultdict
+
+        try:
+            schematic = (project.resolve(self.project_path).schematic
+                         if self.project_path else None)
+            if schematic is None and self.input_path and self.input_path.suffix == ".kicad_sch":
+                schematic = self.input_path
+            if schematic is None:
+                return
+            conn = connectivity.resolve(schematic, self.project_path.stem if self.project_path else schematic.stem,
+                                        self.project.get("text_variables", {}))
+        except (OSError, ValueError) as exc:
+            self.unsupported.append(f"schematic net classes could not be resolved: {exc}")
+            return
+        class_nets = [net for net in conn.nets if net.netclasses]
+        class_issues = [issue for issue in conn.unsupported
+                        if "net class" in issue or "rule area" in issue]
+        self.unsupported.extend(class_issues)
+        if not class_nets:
+            return
+        if conn.unsupported:
+            self.unsupported.append("schematic class binding has unresolved connectivity")
+            return
+        refs = {part["id"]: part.get("reference", part["id"]) for part in board.parts}
+        partitions = defaultdict(set)
+        for pad in board.pads:
+            if pad.net is not None and pad.terminal:
+                partitions[pad.net].add((refs.get(pad.part, pad.part), pad.number))
+        settings = self.project.setdefault("net_settings", {})
+        assignments = settings.get("netclass_assignments", {})
+        if not isinstance(assignments, dict):
+            assignments = {}
+        assignments = copy.deepcopy(assignments)
+        # Recompute graphical assignments from the live source instead of
+        # relying on a GUI-generated cache or ambiguous net-name guesses.
+        for net in conn.nets:
+            expected = {(pin.reference, pin.number) for pin in net.pins
+                        if pin.on_board and not pin.reference.startswith("#")
+                        and pin.type != "no_connect"}
+            if not expected:
+                continue
+            matches = [name for name, pins in partitions.items() if pins == expected]
+            if len(matches) != 1:
+                if net.netclasses:
+                    self.unsupported.append(f"cannot bind schematic net classes for {net.name!r}: PCB pin partition differs")
+                continue
+            if net.netclasses:
+                assignments[matches[0]] = list(net.netclasses)
+            else:
+                assignments.pop(matches[0], None)
+        settings["netclass_assignments"] = assignments
+
     def _netclasses(self):
         net_settings = self.project.get("net_settings", {})
         classes = net_settings.get("classes", []) if isinstance(net_settings, dict) else []
         if not isinstance(classes, list):
-            return [], {}
+            return {}, {}
         by_name = {str(item.get("name", "")): item for item in classes if isinstance(item, dict)}
         default = by_name.get("Default")
         if default is None and classes:
@@ -214,22 +272,66 @@ class ConstraintResolver:
                 })
         return rules
 
-    def netclass_for(self, net: str) -> tuple[str, dict]:
-        assignments = self.project.get("net_settings", {}).get("netclass_assignments", {}) if isinstance(self.project.get("net_settings"), dict) else {}
-        if isinstance(assignments, dict) and net in assignments:
-            name = str(assignments[net])
-            if name in self.classes:
-                return name, self.classes[name]
-        patterns = self.project.get("net_settings", {}).get("netclass_patterns", []) if isinstance(self.project.get("net_settings"), dict) else []
+    def netclass_members(self, net: str) -> tuple[str, ...]:
+        """KiCad 10 assignments are additive; smaller priority wins.
+
+        Accept legacy scalar assignments as well as native v4/v5 arrays.
+        Implicit classes can be members without defining any properties.
+        """
+        settings = self.project.get("net_settings", {})
+        if not isinstance(settings, dict):
+            return ()
+        members = set()
+        assignments = settings.get("netclass_assignments", {})
+        if isinstance(assignments, dict):
+            names = assignments.get(net, [])
+            if isinstance(names, str):
+                names = [names]
+            if isinstance(names, list):
+                members.update(name for name in names if isinstance(name, str) and name)
+        patterns = settings.get("netclass_patterns", [])
         if isinstance(patterns, list):
             for entry in patterns:
                 if not isinstance(entry, dict):
                     continue
-                pattern = str(entry.get("pattern", ""))
-                name = str(entry.get("netclass", ""))
-                if pattern and name in self.classes and fnmatch.fnmatchcase(net, pattern):
-                    return name, self.classes[name]
-        return "Default", self.default_class
+                pattern, name = entry.get("pattern"), entry.get("netclass")
+                if isinstance(pattern, str) and pattern and isinstance(name, str) and name:
+                    # KiCad's glob-style patterns. Other pattern forms are
+                    # not claimed to be fully equivalent to the native matcher.
+                    if fnmatch.fnmatchcase(net, pattern):
+                        members.add(name)
+        members.discard("Default")
+        order = {name: i for i, name in enumerate(self.classes)}
+        def priority(name):
+            value = self.classes.get(name, {}).get("priority", order.get(name, 2147483647))
+            if not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value):
+                value = 2147483647
+            return value, name
+        return tuple(sorted(members, key=priority))
+
+    def netclass_for(self, net: str) -> tuple[str, dict]:
+        members = self.netclass_members(net)
+        if not members:
+            return "Default", dict(self.default_class)
+        result = dict(self.default_class)
+        for name in reversed(members):
+            for key, value in self.classes.get(name, {}).items():
+                if key not in ("name", "priority") and value is not None:
+                    result[key] = value
+        # Maintain the legacy single-class name for callers while exposing
+        # every constituent separately via netclass_members().
+        result["name"] = members[0]
+        return members[0], result
+
+    def nominal_routing(self, net: str) -> dict:
+        """Preferred routing geometry, NOT hard DRC minima."""
+        _, values = self.netclass_for(net)
+        keys = ("track_width", "clearance", "via_diameter", "via_drill",
+                "diff_pair_width", "diff_pair_gap", "diff_pair_via_gap")
+        return {key: values[key] for key in keys
+                if isinstance(values.get(key), (int, float))
+                and not isinstance(values[key], bool)
+                and math.isfinite(values[key]) and values[key] >= 0}
 
     def _rule_value(self, *keys):
         for key in keys:

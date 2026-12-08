@@ -1,14 +1,15 @@
 // Independent verifier: parse emitted KiCad S-expressions and reconstruct pin partitions.
+import {pointOnSegment as on} from "./wire-geometry.mjs";
 export const {parse,verifyNative} = (function nativeVerification(){
  const parse=s=>{let t=s.match(/"(?:\\.|[^"\\])*"|[()]|[^\s()"]+/g)||[],i=0;function rec(){let a=t[i++];if(a!=="("){if(a===undefined||a===")")throw Error("bad token");return a[0]==='"'?JSON.parse(a):a}let o=[];while(t[i]!==")"){if(i>=t.length)throw Error("unclosed node");o.push(rec())}i++;return o}let o=rec();if(i!==t.length)throw Error("trailing tokens");return o};
- const all=(a,k)=>a.filter(x=>Array.isArray(x)&&x[0]===k),get=(a,k)=>all(a,k)[0],grid=n=>{let x=Number(n)/1.27;if(!Number.isFinite(x)||Math.abs(x-Math.round(x))>1e-5)throw Error("off-grid "+n);return Math.round(x)},xy=a=>a.slice(1,3).map(grid),key=p=>p.join(","),on=(p,a,b)=>((a[0]===b[0]&&p[0]===a[0])||(a[1]===b[1]&&p[1]===a[1]))&&p.every((x,i)=>x>=Math.min(a[i],b[i])&&x<=Math.max(a[i],b[i])),rot=(p,a)=>({0:p,90:[p[1],-p[0]],180:[-p[0],-p[1]],270:[-p[1],p[0]]})[a],add=(a,b)=>[a[0]+b[0],a[1]+b[1]];
+ const all=(a,k)=>a.filter(x=>Array.isArray(x)&&x[0]===k),get=(a,k)=>all(a,k)[0],grid=n=>{let x=Number(n)/1.27;if(!Number.isFinite(x)||Math.abs(x-Math.round(x))>1e-5)throw Error("off-grid "+n);return Math.round(x)},xy=a=>a.slice(1,3).map(grid),key=p=>p.join(","),rot=(p,a)=>({0:p,90:[p[1],-p[0]],180:[-p[0],-p[1]],270:[-p[1],p[0]]})[a],add=(a,b)=>[a[0]+b[0],a[1]+b[1]];
  function verifyNative(files,rootName,intended,expectedNC){
   let parent=new Map(),find=x=>{if(!parent.has(x))parent.set(x,x);let p=parent.get(x);if(p!==x){p=find(p);parent.set(x,p)}return p},join=(a,b)=>{let x=find(a),y=find(b);if(x!==y)parent.set(x,y)},pins=new Map(),ncPins=[],uuids=new Set(),root=parse(files[rootName]),children=all(root,"sheet"),seenRefs=new Set(),allPorts=new Map(),wireCount=0;
   const checkUuid=n=>{if(!Array.isArray(n))return;for(const c of n.slice(1)){if(Array.isArray(c)&&c[0]==="uuid"){if(uuids.has(c[1]))throw Error("duplicate UUID "+c[1]);uuids.add(c[1])}else if(Array.isArray(c))checkUuid(c)}};
   function sheet(n,id,isRoot=false){
    if(!isRoot&&all(n,"sheet").length)throw Error("nested hierarchy not supported by this verifier");
    checkUuid(n);const local=p=>id+"@"+key(p),sites=new Map(),pinSites=new Map(),ncUsed=new Set(),wires=[],nc=new Set(),junction=new Set(),labels=[],symbols=all(n,"symbol"),l=get(n,"lib_symbols"),defs=Object.fromEntries(all(l||[],"symbol").map(d=>[d[1],d]));let mark=p=>{sites.set(key(p),p);find(local(p));return local(p)};
-   for(const w of all(n,"wire")){let a=xy(get(w,"pts")[1]),b=xy(get(w,"pts")[2]);if(a[0]!==b[0]&&a[1]!==b[1])throw Error("diagonal wire");if(key(a)===key(b))throw Error("zero length wire");wires.push([a,b]);mark(a);mark(b);wireCount++}
+   for(const w of all(n,"wire")){let a=xy(get(w,"pts")[1]),b=xy(get(w,"pts")[2]);if(key(a)===key(b))throw Error("zero length wire");wires.push([a,b]);mark(a);mark(b);wireCount++}
    for(const j of all(n,"junction")){let p=xy(get(j,"at"));junction.add(key(p));mark(p)}
    for(const v of all(n,"no_connect")){let p=xy(get(v,"at"));if(nc.has(key(p)))throw Error("duplicate NC");nc.add(key(p));mark(p)}
    for(const type of ["label","global_label","hierarchical_label"])for(const v of all(n,type)){let p=xy(get(v,"at"));labels.push({p,net:v[1],type});mark(p)}

@@ -881,7 +881,7 @@ def check(input_path, *, board_path=None, manufacturer_name=None, profile_id=Non
     )
     resolver = constraints.ConstraintResolver(
         project_path or input_path, catalog=catalog, profile=profile, stackup=stackup,
-        overrides=overrides or {}, board_rules=board.rules, project_context=board.project_context,
+        overrides=overrides or {}, board_rules=board.rules, project_context=board.project_context, board=board,
     )
     fill_report = None
     if refill_zones:

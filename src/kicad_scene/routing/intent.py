@@ -36,6 +36,16 @@ def _constraint_defaults(constraints: dict) -> dict:
     }
 
 
+def _net_defaults(defaults: dict, net: str, constraints: dict) -> dict:
+    result = dict(defaults)
+    nominal = (constraints.get("net_nominal") or {}).get(net, {})
+    for source, target in (("track_width", "width_mm"), ("via_diameter", "via_diameter_mm"),
+                           ("via_drill", "via_drill_mm")):
+        if nominal.get(source) is not None:
+            result[target] = nominal[source]
+    return result
+
+
 def _validate_layer_width(net: str, settings: dict, constraints: dict) -> None:
     layers = constraints.get("layers") or {}
     for layer in settings["active_layers"]:
@@ -45,6 +55,8 @@ def _validate_layer_width(net: str, settings: dict, constraints: dict) -> None:
                 f"routing width {settings['width_mm']} mm for {net} is below "
                 f"the effective {layer} minimum {minimum} mm"
             )
+    if settings["via_drill_mm"] >= settings["via_diameter_mm"]:
+        raise ValueError(f"routing via drill for {net} must be smaller than its diameter")
     via_min = constraints.get("via_diameter_mm")
     drill_min = constraints.get("via_drill_mm")
     ring_min = constraints.get("via_ring_mm")
@@ -125,7 +137,7 @@ def normalize_board_intent(board: dict, intent: dict, bundle: dict,
     policy["defaults"] = defaults
     nets = {}
     for net in board["nets"]:
-        settings = _merge_defaults(defaults, (policy["nets"] or {}).get(net, {}))
+        settings = _merge_defaults(_net_defaults(defaults, net, constraints), (policy["nets"] or {}).get(net, {}))
         _validate_layer_width(net, settings, constraints)
         nets[net] = settings
     policy["nets"] = nets
@@ -171,7 +183,9 @@ def normalize_branch_intent(board: dict, intent: dict, bundle: dict,
     if result.get("constraints_fingerprint") not in (None, expected):
         raise ValueError("branch intent constraints fingerprint is stale")
     result["constraints_fingerprint"] = expected
-    settings = _merge_defaults(_constraint_defaults(constraints), result)
+    defaults = _constraint_defaults(constraints)
+    defaults["active_layers"] = result["active_layers"]
+    settings = _merge_defaults(_net_defaults(defaults, result.get("net", ""), constraints), result)
     _validate_layer_width(result.get("net", ""), settings, constraints)
     result.update({key: settings[key] for key in (
         "width_mm", "grid_mm", "max_length_mm", "via_diameter_mm",

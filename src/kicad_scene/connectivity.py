@@ -251,6 +251,7 @@ class Net:
     aliases: list[Alias]
     name: str
     unnamed: bool = False
+    netclasses: tuple[str, ...] = ()
 
     @property
     def pin_keys(self) -> list[str]:
@@ -418,6 +419,8 @@ class Resolver:
         self.nc_at: dict[tuple[str, Point], list[Pin]] = defaultdict(list)
         self.hier_ports: dict[str, dict[str, list[Label]]] = {}
         self.hier_labels: list[Label] = []
+        self.class_sources = []
+        self.class_areas = []
 
     def unsupported_at(self, scope: str, message: str) -> None:
         self.unsupported.append(f"{scope}: {message}")
@@ -748,10 +751,87 @@ class Resolver:
                       self.graph.add((scope, location[0], location[1], "net", "")),
                       shape=sexpr.value(node, "shape", ""))
         self.labels.append(label)
+        classes = self._class_fields(node, scope)
+        if classes:
+            self.class_sources.append((scope, location, classes, label))
         self.connectable_points.add((scope, location))
         if kind == "hier":
             self.hier_labels.append(label)
         # Bus membership is decided after all bus segments are known.
+
+    def _class_fields(self, node, scope):
+        return tuple(sorted({self.resolve_text(str(p[2]), scope, "Net Class")
+                             for p in sexpr.child_all(node, "property")
+                             if len(p) > 2 and str(p[1]).casefold() == "net class"
+                             and str(p[2]).strip()}))
+
+    def _collect_class_geometry(self, tree, scope):
+        from shapely.geometry import Polygon
+        for area in sexpr.child_all(tree, "rule_area"):
+            poly = sexpr.child(area, "polyline")
+            pts = sexpr.child(poly, "pts") if poly else None
+            try:
+                vertices = [point(*v[1:3]) for v in sexpr.child_all(pts or [], "xy")]
+                geometry = Polygon(vertices)
+                if not geometry.is_valid or geometry.area <= 0:
+                    raise ValueError("invalid polygon")
+                self.class_areas.append((scope, geometry))
+            except (TypeError, ValueError):
+                self.unsupported_at(scope, "invalid schematic rule area")
+        for directive in sexpr.child_all(tree, "directive_label"):
+            classes = self._class_fields(directive, scope)
+            if classes:
+                self.class_sources.append((scope, at(directive), classes, None))
+
+    def _assign_netclasses(self, all_nets, bus_instances):
+        if not self.class_sources:
+            return
+        from shapely.geometry import Point as ShapePoint, LineString
+        memberships = defaultdict(set)
+        def roots_for(item):
+            root = self.graph.root(item.node)
+            if getattr(item, "bus", False):
+                return {self.graph.root(self.member_node(scope, member))
+                        for scope, spec in bus_instances.get(root, [])
+                        for member in spec.members}
+            return {root}
+        for scope, location, classes, label in self.class_sources:
+            roots = set()
+            if label is not None:
+                roots = roots_for(label)
+            else:
+                here = ShapePoint(location)
+                areas = [shape for sc, shape in self.class_areas
+                         if sc == scope and shape.boundary.covers(here)]
+                if len(areas) > 1:
+                    self.unsupported_at(scope, "net class directive touches multiple rule areas")
+                    continue
+                if areas:
+                    area = areas[0]
+                    for wire in (*self.wires, *self.buses):
+                        if wire.sheet == scope and area.intersects(LineString([wire.a, wire.b])):
+                            roots.update(roots_for(wire))
+                    for item in (*self.pins, *self.labels):
+                        if item.sheet == scope and area.covers(ShapePoint(item.at)):
+                            roots.update(roots_for(item))
+                else:
+                    for wire in (*self.wires, *self.buses):
+                        if wire.sheet == scope and on_segment(location, wire.a, wire.b):
+                            roots.update(roots_for(wire))
+                    for item in (*self.pins, *self.labels):
+                        if item.sheet == scope and item.at == location:
+                            roots.update(roots_for(item))
+                    if len(roots) > 1 and not any(
+                            bus.sheet == scope and on_segment(location, bus.a, bus.b)
+                            for bus in self.buses):
+                        self.unsupported_at(scope, "ambiguous net class directive at crossing")
+                        continue
+            if not roots:
+                self.unsupported_at(scope, "net class directive has no electrical target")
+            for root in roots:
+                memberships[root].update(classes)
+        for net in all_nets:
+            net.netclasses = tuple(sorted(memberships[net.root]))
 
     def add_no_connect(self, node, scope: str) -> None:
         location = at(node)
@@ -796,6 +876,7 @@ class Resolver:
         self.sheets += 1
         library = self.symbol_library(tree)
         self.add_bus_aliases(tree, scope)
+        self._collect_class_geometry(tree, scope)
         for symbol in sexpr.child_all(tree, "symbol"):
             self.add_symbol(symbol, scope, library)
         for wire in sexpr.child_all(tree, "wire"):
@@ -1158,6 +1239,7 @@ class Resolver:
             if not specs:
                 self.unsupported_at(root[0], "bus group has no vector, group, or alias label")
         all_nets = self.build_nets()
+        self._assign_netclasses(all_nets, bus_instances)
         nets = [net for net in all_nets if net.pins]
         for entry in self.bus_entries:
             if entry.bus_node is not None:

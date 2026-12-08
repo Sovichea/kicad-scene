@@ -124,6 +124,7 @@ def build(path) -> dict:
             "id": identity,
             "name": net.name,
             "unnamed": net.unnamed,
+            "netclasses": list(net.netclasses),
             "aliases": aliases,
             "pins": entries,
             "physical_pins": sum(1 for item in entries if item["on_board"] and not item["virtual"]),
