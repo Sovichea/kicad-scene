@@ -271,3 +271,16 @@ python tools/benchmark_bga_global.py fixture output --mixed-channels --seconds 8
 
 Do not use the reservation count as a connectivity metric. Keep the best
 verified PCB independently of any lower-scoring experimental output.
+
+The unchanged six-layer mixed-channel experiment (`--seconds 8 --bank-limit 1`)
+selected six timing-bank reservations, 25 of 38 ordinary pad channels, and
+30 supply sites from 1,048 candidates and 29,916 pairwise conflicts. The
+finite MILP reported zero optimality gap; allocation took 229.862 seconds.
+The routed experiment completed nine timing groups and 13 of 18 ordinary
+nets. The two isolated 3.3 V terminals left 28 of 30 supply terminals
+connected. It has 449 tracks, 144 vias, and 75 of 110 required links, with
+zero internal geometry findings and nine passing native timing audits.
+This matches the previous balanced fresh-board connectivity but does not
+surpass the retained 79-link checkpoint. The per-terminal objective can
+reserve only one endpoint of a multi-terminal ordinary net; full-net
+escape/trunk allocation and plane reachability remain open problems.
