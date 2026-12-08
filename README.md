@@ -695,7 +695,7 @@ python tools/validate_skills.py
 ```
 
 The current suite reports 429 passed and 12 subtests passed. The skill
-validator reports 21 skills, 266 specialist topics, 26 topic indexes and 0
+validator reports 21 skills, 268 specialist topics, 26 topic indexes and 0
 errors.
 
 Routine CI is one combined runner job; the full matrix and demo acceptance

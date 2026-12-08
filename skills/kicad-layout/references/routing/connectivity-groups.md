@@ -1,6 +1,8 @@
 # Connectivity-aware pin assignment and group routing
 
-## Design objective
+## Engineering practice
+
+### Design objective
 
 Discover physical routing bundles from actual schematic connectivity and
 transformed footprint pad geometry, not only net names, net classes or
@@ -10,7 +12,7 @@ Plan them together before placement is frozen. Electrical rules take priority:
 preserve required differential pairs, reference paths, isolation, power
 geometry, sensitive nets and timing requirements.
 
-## Pin assignment authority (G1/M1 and G2/M2)
+### Pin assignment authority (G1/M1 and G2/M2)
 
 For each interface record its physical pin/net map, mating direction and
 which assignments are fixed or freely assignable. Propose a routing-friendly
@@ -23,7 +25,7 @@ and approved. MCU pin remapping requires checking actual alternate functions,
 peripheral instances, boot/debug/strap roles, electrical capability, firmware
 and all other affected connections; physical pin numbering never changes.
 
-## Geometry-driven planning (post-M2 feasibility and G3)
+### Geometry-driven planning (post-M2 feasibility and G3)
 
 1. Build an endpoint inventory from the serialized netlist and exact
    footprints: reference, physical pad ID, net, side, transformed coordinates,
@@ -69,7 +71,7 @@ and all other affected connections; physical pin numbering never changes.
    M3. Reserve sufficient corridor width for the group, including turns and
    transitions. Resolve avoidable crossing conflicts before M3 approval.
 
-## Coordinated routing (G4)
+### Coordinated routing (G4)
 
 Route a compatible discovered bundle as a single reviewed engineering unit,
 not a sequence of independently optimized nets. Give it a common corridor,
@@ -100,6 +102,8 @@ per-net routing. A necessary individual escape or crossing is acceptable
 with documented electrical/geometric rationale. Do not force unrelated
 paths into a group when grouping would compromise their requirements.
 
+## Inspection and acceptance
+
 Inspect actual per-layer SVG and group audit, remaining terminal coverage,
 crossings/transition count, lengths, via access, protected references and
 DRC. Reject partial bundles as complete; correct pin-order or placement
@@ -107,9 +111,12 @@ causes upstream rather than repeatedly invoking the router. Final fill,
 strict DRC, actual connectivity, parity and relevant group/reference checks
 remain mandatory.
 
-This is an agent workflow requirement, not a claim that the engine
-automatically discovers groups, optimizes schematic pin assignments, or
-supports arbitrary coordinated routing.
+## Limits
+
+The screening engine identifies candidate physical groups and simple pad-order
+conflicts. It does not automatically optimize approved pin assignments or
+provide arbitrary coordinated routing. Candidate groups require engineering
+review.
 
 ## Relationship to native net classes
 
@@ -129,3 +136,8 @@ command `python -m kicad_scene.routing.planning placed.json --output
 placement-screen.json --svg placement-screen.svg` identifies candidate
 physical bundles and pad-order conflicts. Inspect the generated artifacts;
 the screening report is not a routing or feasibility guarantee.
+
+## References
+
+- [Production routing](../../../../docs/ROUTING.md)
+- [Placement screening](../../../../docs/PLACEMENT-SCREEN.md)

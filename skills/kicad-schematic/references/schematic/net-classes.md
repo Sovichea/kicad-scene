@@ -1,11 +1,12 @@
 # Native schematic net classes and rule areas (KiCad 10)
 
-Reference: [KiCad 10 schematic net classes and rule areas](https://docs.kicad.org/10.0/en/eeschema/eeschema.html).
 Use native objects, not graphical imitations, for new designs and substantial redesigns.
 A net class is a reusable electrical/physical property policy; a physical routing
 group is an ordered set of terminal connections. Neither substitutes for the other.
 
-## G0 and M1: design class properties together
+## Engineering practice
+
+### G0 and M1: design class properties together
 
 Use the approved project PCB technology baseline as the Default class policy.
 Derive special classes from actual interface, current, voltage, isolation,
@@ -23,7 +24,7 @@ merging their independent physical routes. Obtain approval for material departur
 from the baseline. Record unresolved stackup-dependent geometry with due stage;
 do not make optional qualification a prerequisite for M1.
 
-## G2: native graphical assignment
+### G2: native graphical assignment
 
 Define actual net classes and properties in the project `.kicad_pro` net settings,
 not only in an agent's JSON or report. In the authored `.kicad_sch` prefer:
@@ -53,6 +54,8 @@ designed and verified. Prefer simple unambiguous single-class membership when
 current tools cannot resolve aggregate classes; never silently flatten or lose
 a required rule. Use complete hierarchical net identities when resolving patterns.
 
+### Schematic verification
+
 Keep declarations, assignments and the intended membership table versioned in
 the authoring source so regeneration cannot remove them. Check the actual
 native objects and render the exact sheet including visible directives/areas.
@@ -61,7 +64,7 @@ affected canonical net, check effective values and class priorities, check
 untouched electrical connectivity, run ERC and record evidence. Include
 class definitions, assignments, actual rendered areas and any exceptions in M2.
 
-## G3–G6: propagate class policy to real copper
+### G3–G6: propagate class policy to real copper
 
 Consume the approved class definitions and resolved memberships for each net
 when sizing fanout, via drops and routing corridors. Keep the separate physical
@@ -78,7 +81,16 @@ constraint fingerprint and affected checks after any assignment/property change.
 Verify native schematic, project and PCB agree, and retain class/route audits
 with the relevant review. Export editable native files, not just a sidecar.
 
-## Capability and fallback discipline
+## Inspection and acceptance
+
+Confirm native project definitions, actual class memberships and effective
+properties against the approved policy. Inspect the rendered schematic, run
+ERC, verify parity and check actual routing dimensions against applicable
+rules. Retain evidence for the exact candidate revision.
+
+## Limits
+
+### Capability and fallback discipline
 
 Discover installed authoring, rendering, netlist and constraint capabilities.
 If native area/directive authoring is unavailable, use a verified native KiCad
@@ -93,3 +105,8 @@ If not, propose a concrete supported alternative, including a verified explicit
 mapping and route intent where valid, or implement/test the missing capability.
 Do not promote production routing on unverified, silently dropped constraints.
 A missing optional visual feature is not an electrical M1 blocker.
+
+## References
+
+- [KiCad 10 schematic net classes and rule areas](https://docs.kicad.org/10.0/en/eeschema/eeschema.html)
+- [Native net class integration](../../../../docs/NETCLASS-SUPPORT.md)

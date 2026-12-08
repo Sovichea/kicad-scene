@@ -1,6 +1,6 @@
 # Electromechanical engineering skill suite
 
-21 Agent Skills (one tool entry point, one engineering coordinator and 19 specialists), 266 focused topic references (186 electrical, 74 mechanical and six optimizer workflow topics), 26 topic indexes, plus the original five consolidated PCB references in the coordinator. These are authored engineering checklists, not a simulation-validated pattern library or a comprehensive normative standards collection.
+21 Agent Skills (one tool entry point, one engineering coordinator and 19 specialists), 268 focused topic references (188 electrical, 74 mechanical and six optimizer workflow topics), 26 topic indexes, plus the original five consolidated PCB references in the coordinator. These are authored engineering checklists, not a simulation-validated pattern library or a comprehensive normative standards collection.
 
 These skills collect several documented best practices. They are not universal
 standards and do not represent every engineer's preferred practice or every
