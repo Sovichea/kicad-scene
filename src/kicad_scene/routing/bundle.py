@@ -6,6 +6,8 @@ parallelism, matched length, impedance or reference continuity.
 """
 from __future__ import annotations
 
+from ..track_geometry import track_copper, track_length
+
 from copy import deepcopy
 import math
 
@@ -130,7 +132,7 @@ def _intents(board, request):
 
 def _inside(region, tracks, vias):
     # Bound complete new copper, not just the grid center points.
-    return (all(region.covers(LineString([t['a'],t['b']]).buffer(t['width_mm']/2)) for t in tracks)
+    return (all(region.covers(track_copper(t)) for t in tracks)
             and all(region.covers(Point(*v['at']).buffer(v['diameter_mm']/2)) for v in vias))
 
 
@@ -177,7 +179,7 @@ def route_bundle(board, request, kernel=None):
                         or candidate['vias'][:len(current['vias'])] != current['vias']):
                     row.update(status='blocked',reason='shared corridor, aggregate via budget or add-only gate')
                     continue
-                length = sum(math.dist(t['a'],t['b']) for t in ts)
+                length = sum(track_length(t) for t in ts)
                 previous = [p for p in path if p['net'] == net]
                 if (length + sum(p['added_length_mm'] for p in previous) > intent['max_length_mm'] + 1e-9
                         or len(vs) + sum(len(p['added_via_ids']) for p in previous) > intent['max_vias']):

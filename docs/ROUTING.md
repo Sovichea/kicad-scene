@@ -64,7 +64,7 @@ kicad-scene route placement.json --audit --audit-review -o placement-audit.json
 
 Preparation is read-only and requires a new output path. It preserves board-space
 pad/courtyard geometry, component poses and locks, pad mask apertures and margins,
-straight tracks, full-stack vias, and project/manufacturer rule inputs. The
+straight and circular-arc tracks, full-stack vias, and project/manufacturer rule inputs. The
 `project_context` snapshot keeps independent DRC consistent in temporary
 checkpoint directories. Do not edit that context to weaken a requirement;
 regenerate the snapshot after changing the native project, rules or dataset.
@@ -73,7 +73,7 @@ Previously recorded fingerprints may be stale after upgrading the resolver.
 
 Preparation is a routing adapter, not a native-project exporter. It does not
 preserve silkscreen or 3D graphics in the routing representation. It rejects
-unsupported native features (including offset drills, arc tracks, blind/buried
+unsupported native features (including offset drills, blind/buried
 vias, net ties, copper graphics, footprint-local zones, partial keepouts,
 invalid/multipart courtyards). Imported zones are refillable: preparation keeps
 their outlines and rules, discards derived stored fills, and regenerates actual
@@ -420,9 +420,10 @@ are checked before committing; blocked groups do not fall back silently to
 independent net routing. All pads on grouped nets must ultimately be
 connected (additional branches may be seeded in input). One group per net.
 Optional bounded local skew tuning uses approved `tuning.reservation_ids`,
-`max_amplitude_mm`, `min_leg_mm`, `max_attempts` (1–64) and optional `layer`.
-Legacy `tuning.region_mm` remains for unguarded diagnostics. It inserts 45-degree trapezoid detours on shorter
-members, preserving the requested minimum spacing and independently
+`max_amplitude_mm`, `min_leg_mm`, `max_attempts` (1–64), optional `min_radius_mm`
+and optional `layer`. Legacy `tuning.region_mm` remains for unguarded
+diagnostics. Use semicircular meanders with tangent entry/exit on shorter members, preserving
+the requested minimum spacing and independently
 audited connectivity. If no legal correction exists, the whole group
 remains blocked. The caller can also improve explicit centerline waypoints.
 Track spacing is minimum copper spacing, not full coupled-length/maximum
@@ -442,9 +443,14 @@ lane on a specified layer. Example values are illustrative, not defaults:
 ```
 
 The usable run and transverse span subtract guard and half trace width on
-both sides. The capacity model packs separated 45-degree trapezoids (run
-`2*A + leg`, extra length `2*(sqrt(2)-1)*A`) with end legs and inter-detour
-spacing. Reject inadequate capacity, overlaps, invalid clearance guards or
+both sides. The capacity model packs separated semicircular meanders: one 180-degree
+crest and two tangent quarter-circle transitions, all of radius `A/2`.
+Each curved cell uses run `2*A` and adds length `(pi-2)*A`; no flat crest
+or straight chord is allowed. Reserve separate straight lead space and
+inter-detour spacing. `min_leg_mm` refers to this lead space, not a crest. Optional
+`min_radius_mm` constrains the radius of actual tuning arcs. Select it from
+the interface/stackup policy; the geometric floor for a reserved cell is half the sum of trace width and
+self-spacing. Reject inadequate capacity, overlaps, invalid clearance guards or
 out-of-board windows. The model is a template budget, **not** the actual
 routed length, electrical delay, or proof of accessible entry/exit.
 
@@ -470,9 +476,15 @@ spacing to existing owner copper, and records the reservation ID and actual
 added length. If skew cannot be met, roll back the group. A reservation is
 not a demand to add length when the skew already meets intent. Do not add
 unjustified meanders. The existing pair-spacing and reference gates still
-apply. Coupled pair-to-pair absolute-length/delay tuning, curved native
-meanders and electrical self-coupling models are not synthesized by this
-engine. Plan such corridors separately and verify actual native geometry and
+apply. Native circular arcs use the optional `mid` coordinate on a
+`pcb-geometry/1` track, meaning the actual arc midpoint between `a` and `b`.
+Measure analytical arc length, not the endpoint chord. Copper predicates
+use bounded tessellation; native export writes true KiCad `(arc ...)`
+objects and native preparation preserves their geometry. Independent group
+audit checks arc tangency, authorized region and minimum bend radius. Do not
+replace tuning arcs with 45-degree traces or a chain of line segments.
+Coupled pair-to-pair absolute-length/delay tuning and electrical self-coupling
+models are not synthesized by this engine. Plan such corridors separately and verify actual native geometry and
 delay. Do not infer a universal length target or tolerance.
 
 Use `critical_group_trials` in placement preflight to test actual coupled

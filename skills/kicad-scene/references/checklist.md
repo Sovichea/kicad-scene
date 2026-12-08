@@ -314,8 +314,9 @@ Immediately after M2 approval, before freezing the outline or anchors:
   requirements, accounting for layer delay, package and via contributions.
   Distinguish intra-pair skew correction from pair-to-pair or bus delay
   matching. For required tuning, reserve layer-specific straight access and
-  additional meander space with quantified extra-length capacity, amplitude,
-  leg spacing and guard; show the reserved lanes in the M3 SVG and freeze
+  additional semicircular meander space with quantified extra-length
+  capacity, bend radius, amplitude, leg spacing and guard; show the reserved
+  lanes in the M3 SVG and freeze
   them in the board geometry. Run explicit coupled critical-group trials.
   Do not approve a floorplan based only on straight-line clearance. If space
   or reference continuity is inadequate, propose authorized placement,

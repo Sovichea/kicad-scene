@@ -223,7 +223,9 @@ request changes; the agent is responsible for resolving any resulting defects.
   routed length, reserve dimensioned layer-specific tuning lanes and entry/
   exit access before M3, and keep components, vias, unrelated copper and
   reference discontinuities out of the planned tuning resource. Straight
-  routing clearance alone is insufficient. Follow the [tuning policy](skills/kicad-layout/references/routing/tuning.md).
+  routing clearance alone is insufficient. Use semicircular meanders with tangent entry/exit
+  for required tuning, not 45-degree detours or faceted approximations. Budget
+  bend radius, amplitude and spacing. Follow the [tuning policy](skills/kicad-layout/references/routing/tuning.md).
   Iterate the plan before routing; a collision-free placement alone is
   insufficient. Follow the G3 procedure and functional-clusters reference.
 - **Co-design pin assignments, placement and routing bundles.** At M1

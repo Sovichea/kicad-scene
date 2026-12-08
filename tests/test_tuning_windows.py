@@ -29,14 +29,14 @@ def pair():
 def test_capacity_and_reserved_pair_skew():
     b,s=pair();original=deepcopy(b)
     w=review(b)[0]
-    assert w['template_count']==1 and w['template_extra_mm']==pytest.approx(1.242641)
+    assert w['template_count']==1 and w['template_extra_mm']==pytest.approx(1.712389)
     c,r=route_group(b,s,load_kernel(prefer='python'))
     assert r['status']=='accepted',r
-    assert r['tuning'][0]['reservation_id']=='N-lane' and r['tuning'][0]['added_mm']==pytest.approx(1)
+    assert r['tuning'][0]['reservation_id']=='N-lane' and r['tuning'][0]['added_mm']==pytest.approx(1,abs=5e-6)
     assert r['skew_mm']<=s['max_skew_mm'] and audit_group(c,s,r)['status']=='accepted'
     assert not audit(c)['findings'] and b==original
     assert 'Tuning reservation N-lane' in render_svg(b,analyze(b))
-    b['tuning_windows'][0]['required_extra_mm']=1.3
+    b['tuning_windows'][0]['required_extra_mm']=1.8
     with pytest.raises(ValueError,match='template capacity'):validate(b)
     b,s=pair();b['tuning_windows'][0]['guard_mm']=.1
     with pytest.raises(ValueError,match='guard below'):validate(b)

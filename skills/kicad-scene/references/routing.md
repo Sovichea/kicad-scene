@@ -58,8 +58,10 @@ reference-plane checks. Ground-to-power transitions are not synthesized.
 Before M3, reserve dimensioned, net-owned `tuning_windows` for required
 length corrections. Use explicit critical-group preflight and bind production
 skew tuning to approved `reservation_ids`; the legacy rectangular region is
-for unguarded diagnostic use. Preserve unused tuning lanes during general
-routing, and verify actual delays, pair gap and reference coverage after fill.
+for unguarded diagnostic use. Use native semicircular tuning with tangent transitions,
+respecting the authorized radius, amplitude, spacing and tuning region.
+Preserve unused tuning lanes during general routing, and verify actual
+delays, pair gap and reference coverage after fill.
 Select dense package pads with fanout requests for staggered via escapes.
 Use group-audit after final fill to recheck measured paths, paired via
 symmetry and reference copper. A geometry pass is not impedance or field

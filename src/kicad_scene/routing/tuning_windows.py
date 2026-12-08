@@ -1,7 +1,7 @@
 """Explicit geometric tuning reservations, not an electrical delay model.
 
 A window reserves a rectangle for one signal's tuning lane on one layer.
-The 45-degree trapezoid template is an early space budget, not proof that
+The semicircular meander template is an early space budget, not proof that
 an eventual routed centerline can realize that budget or meet SI limits.
 """
 from __future__ import annotations
@@ -20,7 +20,7 @@ def windows(board):
     rows = []
     seen = set()
     for w in specs:
-        if not isinstance(w, dict) or set(w) != {'id','net','layer','bounds_mm','axis','width_mm','amplitude_mm','min_leg_mm','self_gap_mm','guard_mm','required_extra_mm'}:
+        if not isinstance(w, dict) or set(w)-{'min_radius_mm'} != {'id','net','layer','bounds_mm','axis','width_mm','amplitude_mm','min_leg_mm','self_gap_mm','guard_mm','required_extra_mm'}:
             raise ValueError('invalid tuning window fields')
         identifier, net, layer = w['id'], w['net'], w['layer']
         if (not isinstance(identifier, str) or not identifier.strip() or identifier in seen
@@ -39,14 +39,18 @@ def windows(board):
             raise ValueError(f'tuning window guard below effective clearance: {identifier}')
         if leg < width+gap-1e-9:
             raise ValueError(f'tuning window leg below width plus self-spacing: {identifier}')
+        radius = positive(w.get("min_radius_mm",width/2))
+        if amp/2 < max(radius,(width+gap)/2):
+            raise ValueError(f"tuning window amplitude cannot accommodate arc radius: {identifier}")
         margin = guard + width/2
         x,y,X,Y = region.bounds
         run, transverse = (X-x,Y-y) if w['axis']=='x' else (Y-y,X-x)
         run -= 2*margin
         transverse -= 2*margin
+        # Separate cells by straight lead space; no flat crest in the cell.
         pitch = 2*amp + leg + width + gap
         count = max(0, math.floor((run - 2*leg + width+gap + 1e-9)/pitch)) if transverse >= amp-1e-9 else 0
-        extra = count*2*(math.sqrt(2)-1)*amp
+        extra = count*(math.pi-2)*amp
         if extra < required-1e-9:
             raise ValueError(f'tuning window {identifier} has template capacity {extra:.3f} mm below required {required:.3f} mm')
         edge = max(board['rules']['edge_clearance_mm'], c.get('edge_clearance_mm') or 0,
@@ -59,7 +63,7 @@ def windows(board):
             raise ValueError(f'overlapping tuning windows on one layer: {identifier}')
         rows.append(({**w,'template_count':count,'template_extra_mm':round(extra,6),
                       'usable_run_mm':round(run,6),'usable_transverse_mm':round(transverse,6),
-                      'status':'space_budget_only'},region))
+                      'style':'semicircular','status':'space_budget_only'},region))
     return rows
 
 

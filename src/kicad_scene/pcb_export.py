@@ -877,8 +877,25 @@ def _verify_native_geometry(data, text):
         if not matches:
             raise ValueError(f"native geometry parity: pad copper, drill, layer or net differs: {p.id}")
         remaining.remove(matches[0])
+    if not same_geometry(expected.outline, native.outline):
+        raise ValueError("native geometry parity: board outline differs")
+    if len(native.tracks) != len(expected.tracks) or len(native.vias) != len(expected.vias):
+        raise ValueError("native geometry parity: track or via count differs")
+    native_tracks = {t.id: t for t in native.tracks}
+    for t in expected.tracks:
+        other = native_tracks.get(_uuid(t.id))
+        if (other is None or (t.net,t.layer,t.arc) != (other.net,other.layer,other.arc)
+                or abs(t.width-other.width) > 1e-5 or not same_geometry(t.geometry,other.geometry)):
+            raise ValueError(f"native geometry parity: track differs: {t.id}")
+    native_vias = {v.id: v for v in native.vias}
+    for v in expected.vias:
+        other = native_vias.get(_uuid(v.id))
+        if (other is None or (v.net,v.layers) != (other.net,other.layers)
+                or abs(v.diameter-other.diameter) > 1e-5 or abs(v.drill-other.drill) > 1e-5
+                or not same_geometry(v.geometry,other.geometry) or not same_geometry(v.drill_geometry,other.drill_geometry)):
+            raise ValueError(f"native geometry parity: via differs: {v.id}")
     return {"status": "passed", "pads": len(expected.pads), "courtyards": len(parts),
-            "geometry_tolerance_mm": tolerance}
+            "tracks":len(expected.tracks),"vias":len(expected.vias),"geometry_tolerance_mm": tolerance}
 
 
 def write_native(source, board: pcb_model.Board, output, *, schematic=None,
@@ -1005,8 +1022,9 @@ def write_native(source, board: pcb_model.Board, output, *, schematic=None,
         net = track.get("net")
         net_text = f' (net {_quote(net)})' if net in net_ids else ""
         tracks.append(
-            f'  (segment (start {_num(track["a"][0])} {_num(track["a"][1])}) '
-            f'(end {_num(track["b"][0])} {_num(track["b"][1])}) '
+            f'  ({"arc" if "mid" in track else "segment"} (start {_num(track["a"][0])} {_num(track["a"][1])}) '
+            + (f'(mid {_num(track["mid"][0])} {_num(track["mid"][1])}) ' if "mid" in track else "")
+            + f'(end {_num(track["b"][0])} {_num(track["b"][1])}) '
             f'(width {_num(track["width_mm"])}) (layer "{track["layer"]}"){net_text} '
             f'(uuid "{_uuid(str(track.get("id", "track")))}"))'
         )

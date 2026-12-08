@@ -6,6 +6,8 @@ synthesis, reference-change capacitor synthesis, or SI qualification.
 """
 from __future__ import annotations
 
+from ..track_geometry import arc_meander, arc_parameters, track_centerline, track_copper, track_length, track_tangent
+
 import copy
 import math
 
@@ -302,7 +304,7 @@ def _spacing_ok(board,spec,tracks):
         for m in list(tracks)[i+1:]:
             for layer in spec["allowed_layers"]:
                 def member_geometry(net):
-                    return unary_union([LineString([by_id[t]["a"],by_id[t]["b"]]).buffer(by_id[t]["width_mm"]/2)
+                    return unary_union([track_copper(by_id[t])
                                         for t in tracks[net] if by_id[t]["layer"]==layer])
                 a,b=member_geometry(n),member_geometry(m)
                 if not a.is_empty and not b.is_empty and a.distance(b)<gap-1e-5:
@@ -327,17 +329,17 @@ def pair_spacing_measurement(board, spec, tracks):
     for net in nets:
         for layer in spec["allowed_layers"]:
             copper_by_layer[net,layer]=unary_union([
-                LineString([t["a"],t["b"]]).buffer(t["width_mm"]/2,quad_segs=32)
+                track_copper(t)
                 for t in members[net] if t["layer"]==layer])
     measured={}
     for net,other in (nets,nets[::-1]):
         total=separated=0.0
         for track in members[net]:
-            line=LineString([track["a"],track["b"]])
-            total+=line.length
+            line=track_centerline(track)
+            total+=track_length(track)
             band=copper_by_layer[other,track["layer"]].buffer(
                 policy["max_gap_mm"]+track["width_mm"]/2+1e-5,quad_segs=32)
-            separated+=line.difference(band).length
+            separated+=line.difference(band).length*track_length(track)/line.length
         measured[net]={"path_mm":total,"separated_mm":separated,
                        "within_band_mm":max(0.,total-separated)}
     return {"max_gap_mm":policy["max_gap_mm"],"max_separated_mm":policy["max_separated_mm"],
@@ -347,7 +349,7 @@ def pair_spacing_measurement(board, spec, tracks):
 
 
 def _tune(board,spec,tracks,lengths,escape_ids=()):
-    """Insert bounded 45-degree local detours in an explicitly authorized region."""
+    """Insert semicircular meanders in explicitly authorized space."""
     options=spec.get("tuning")
     if not options:
         return board,tracks,lengths,[]
@@ -368,18 +370,20 @@ def _tune(board,spec,tracks,lengths,escape_ids=()):
         mismatch=max(lengths.values())-lengths[net]
         if mismatch<=spec["max_skew_mm"]+1e-6:
             break
-        # A trapezoid with 45-degree ramps adds 2*(sqrt(2)-1)*height.
-        amplitude=min(max_amplitude,mismatch/(2*(math.sqrt(2)-1)))
+        # Two tangent quarter arcs and a semicircle add (pi-2)*height.
+        amplitude=min(max_amplitude,mismatch/(math.pi-2))
         if amplitude<1e-5:
             break
         existing=audit(board)
         eligible=[t for t in board["tracks"] if t["id"] in tracks[net] and t["id"] not in escape_ids
+                  and "mid" not in t
+                  and (":tune:" not in t["id"] or t["id"].rsplit(":",1)[-1] in ("0","4"))
                   and (reference is None or t["layer"]==reference)]
         eligible.sort(key=lambda t:(-math.dist(t["a"],t["b"]),t["id"]))
         accepted=False
         for t in eligible:
             a,b=t["a"],t["b"];length=math.dist(a,b)
-            u=_unit(a,b);normal=(-u[1],u[0])
+            u=_unit(a,b)
             choices=[]
             if reservations:
                 axis='x' if abs(u[1])<1e-8 else 'y' if abs(u[0])<1e-8 else None
@@ -389,7 +393,7 @@ def _tune(board,spec,tracks,lengths,escape_ids=()):
                         continue
                     amp=min(amplitude,w['amplitude_mm'])
                     leg=max(min_leg,w['min_leg_mm'])
-                    span=2*amp+leg
+                    span=2*amp
                     usable=g.buffer(-w['guard_mm'])
                     crossing=line.intersection(usable.buffer(-t['width_mm']/2))
                     if crossing.geom_type!='LineString' or crossing.is_empty:
@@ -399,19 +403,25 @@ def _tune(board,spec,tracks,lengths,escape_ids=()):
                     if hi>=lo:
                         choices.extend((lo+(hi-lo)*f,amp,leg,usable,w) for f in (.5,.3,.7))
             else:
-                span=2*amplitude+min_leg
+                span=2*amplitude
                 if length>=span+2*min_leg:
                     choices=[((length-span)*f,amplitude,min_leg,region,None) for f in (.5,.3,.7)]
             for offset,trial_amplitude,leg,trial_region,window in choices:
-                span=2*trial_amplitude+leg
+                min_radius=max(t['width_mm']/2,positive(options.get('min_radius_mm',t['width_mm']/2)),
+                               window.get('min_radius_mm',0) if window else 0,
+                               (t['width_mm']+window['self_gap_mm'])/2 if window else t['width_mm']/2)
+                if trial_amplitude/2 < min_radius:
+                    continue
+                span=2*trial_amplitude
                 if offset<leg or length-offset-span<leg:
                     continue
                 first=_add(a,u,offset);last=_add(first,u,span)
                 for sign in (-1,1):
-                    p=_add(_add(first,u,trial_amplitude),normal,sign*trial_amplitude)
-                    q=_add(_add(p,u,leg),normal,0)
-                    detour=[a,first,p,q,last,b]
-                    tuned=LineString([first,p,q,last]).buffer(t["width_mm"]/2)
+                    pieces=arc_meander(first,u,sign,trial_amplitude)
+                    pieces=[{**p,'width_mm':t['width_mm']} for p in pieces]
+                    # Use the same serialized endpoints for the entry/exit.
+                    first,last=pieces[0]['a'],pieces[-1]['b']
+                    tuned=unary_union([track_copper(p) for p in pieces])
                     if not trial_region.covers(tuned):
                         continue
                     if window and any(identifier!=t['id'] and other==net and tuned.distance(g)<window['self_gap_mm']-1e-6
@@ -420,7 +430,11 @@ def _tune(board,spec,tracks,lengths,escape_ids=()):
                     candidate=copy.deepcopy(board)
                     candidate["tracks"]=[x for x in candidate["tracks"] if x["id"]!=t["id"]]
                     position=len(candidate["tracks"])
-                    _emit(candidate,net,t["layer"],detour,t["width_mm"],t["id"]+":tune")
+                    detour=[{'a':a,'b':first,'width_mm':t['width_mm']},*pieces,
+                            {'a':last,'b':b,'width_mm':t['width_mm']}]
+                    for index,piece in enumerate(detour):
+                        candidate['tracks'].append({**piece,'net':net,'layer':t['layer'],
+                            'id':_new_id(candidate,f"{t['id']}:tune:{index}")})
                     updated={**tracks,net:[x for x in tracks[net] if x!=t["id"]]+[x["id"] for x in candidate["tracks"][position:]]}
                     if not _spacing_ok(candidate,spec,updated):
                         continue
@@ -428,10 +442,11 @@ def _tune(board,spec,tracks,lengths,escape_ids=()):
                     if (result["findings"]!=existing["findings"] or result["baseline_pad_findings"]!=existing["baseline_pad_findings"]
                             or result["fixed_overlap"]!=existing["fixed_overlap"] or result["nets"]!=existing["nets"]):
                         continue
-                    added=LineString(detour).length-length
+                    added=sum(track_length(p) for p in detour)-length
                     lengths[net]+=added
                     board,tracks=candidate,updated
-                    history.append({"net":net,"replaced_track":t["id"],"added_mm":added,
+                    history.append({"net":net,"replaced_track":t["id"],"added_mm":added,"style":"semicircular",
+                                    "arc_radius_mm":trial_amplitude/2,
                                     **({"reservation_id":window["id"]} if window else {})})
                     accepted=True
                     break
@@ -616,7 +631,8 @@ def verify_reference(board,spec,report,*,require_final=False):
             if identifier not in tracks:
                 issues.append(f"group track missing: {identifier}"); continue
             track=tracks[identifier]
-            uncovered+=LineString([track["a"],track["b"]]).difference(planes[track["layer"]]).length
+            line=track_centerline(track)
+            uncovered+=line.difference(planes[track["layer"]]).length*track_length(track)/line.length
         coverage[n]=uncovered
         if uncovered>ref["max_uncovered_mm"]+1e-6:
             issues.append(f"{n}: reference projection exceeds limit")
@@ -691,7 +707,7 @@ def audit_group(board,spec,report,*,require_final=False):
                         continue
                     for start,end in ((track["a"],track["b"]),(track["b"],track["a"])):
                         if math.dist(start,via["at"])<=tol:
-                            adjacent.append(_unit(start,end))
+                            adjacent.append(track_tangent(track,at_start=start==track["a"]))
                 if len(adjacent)!=1:
                     issues.append("transition has missing or multiple entry/exit tracks")
                     break
@@ -721,9 +737,9 @@ def audit_group(board,spec,report,*,require_final=False):
         expected_segments=list(zip(points,points[1:]))
         records=[tracks.get(i) for i in row["tracks"]]
         bw=branch.get("width_mm",spec.get("escape_width_mm",spec["width_mm"]))
-        if len(records)!=len(expected_segments) or any(t is None or t["net"]!=key[0] or t["layer"]!=branch["layer"] or not equal(t["width_mm"],bw) or t["a"]!=a or t["b"]!=b for t,(a,b) in zip(records,expected_segments)):
+        if len(records)!=len(expected_segments) or any(t is None or t["net"]!=key[0] or t["layer"]!=branch["layer"] or not equal(t["width_mm"],bw) or "mid" in t or t["a"]!=a or t["b"]!=b for t,(a,b) in zip(records,expected_segments)):
             issues.append("auxiliary branch geometry differs from intent")
-        elif sum(math.dist(t["a"],t["b"]) for t in records)>branch["max_length_mm"]+tol:
+        elif sum(track_length(t) for t in records)>branch["max_length_mm"]+tol:
             issues.append("measured auxiliary branch exceeds length limit")
         all_tracks[key[0]].extend(row["tracks"])
     if seen_branches!=set(declared):
@@ -732,8 +748,9 @@ def audit_group(board,spec,report,*,require_final=False):
     generated={t["id"] for t in board["tracks"] if t["id"].startswith(f"group:{spec['id']}:")}
     if len(listed)!=len(set(listed)) or not generated<=set(listed):
         issues.append("duplicate or omitted generated group tracks")
+    reservations=group_windows(board,spec)
     for index,member in enumerate(spec["members"]):
-        net=member["net"];edges={};length=0.
+        net=member["net"];edges={};length=0.;tangents={};arc_nodes=set()
         def node(layer,point):
             return layer,tuple(round(x,6) for x in point)
         def connect(a,b):
@@ -744,8 +761,32 @@ def audit_group(board,spec,report,*,require_final=False):
             if track is None or track["net"]!=net or track["layer"] not in spec["allowed_layers"] or not equal(track["width_mm"],spec.get("escape_width_mm",spec["width_mm"]) if identifier in escape_ids else spec["width_mm"]):
                 issues.append(f"{net}: missing or invalid group track {identifier}")
                 continue
-            connect(node(track["layer"],track["a"]),node(track["layer"],track["b"]))
-            length+=math.dist(track["a"],track["b"])
+            a,b=node(track["layer"],track["a"]),node(track["layer"],track["b"])
+            connect(a,b)
+            tangents.setdefault(a,[]).append(track_tangent(track))
+            tangents.setdefault(b,[]).append(track_tangent(track,at_start=False))
+            if "mid" in track:
+                arc_nodes.update((a,b))
+                options=spec.get("tuning") or {}
+                _,radius,_,_=arc_parameters(track["a"],track["mid"],track["b"])
+                minimum=max(track["width_mm"]/2,options.get("min_radius_mm",0))
+                geometry=track_copper(track)
+                if reservations:
+                    legal=any(w["net"]==net and w["layer"]==track["layer"]
+                              and radius>=max(minimum,w.get("min_radius_mm",0))-tol
+                              and region.buffer(-w["guard_mm"]).covers(geometry)
+                              for w,region in reservations)
+                else:
+                    legal=bool(options.get("region_mm") and radius>=minimum-tol
+                               and options.get("layer",track["layer"])==track["layer"]
+                               and shape({"kind":"rect","bounds":options["region_mm"]}).covers(geometry))
+                if not legal:
+                    issues.append(f"{net}: arc outside authorized tuning space or minimum radius")
+            length+=track_length(track)
+        for p in arc_nodes:
+            directions=tangents[p]
+            if len(directions)!=2 or math.hypot(*(directions[0][i]+directions[1][i] for i in range(2)))>1e-4:
+                issues.append(f"{net}: non-tangent tuning arc joint")
         for row in rows:
             if index>=len(row["signal_vias"]):
                 continue

@@ -6,6 +6,8 @@ artifacts are shown as pending instead of being fabricated.
 """
 from __future__ import annotations
 
+from .track_geometry import track_length
+
 import base64
 import hashlib
 import html as html_mod
@@ -317,7 +319,7 @@ def _segment_stats(board_path: Path, board):
     stats = {"orthogonal": 0, "diagonal": 0, "other": 0, "length_mm": 0.0, "by_layer": Counter(), "by_net": defaultdict(float)}
     try:
         tree = sexpr.parse_file(board_path)
-        segments = sexpr.child_all(tree, "segment")
+        segments = [node for node in tree[1:] if isinstance(node,list) and node and node[0] in ("segment","arc")]
     except Exception:
         return stats
     for track, node in zip(board.tracks, segments):
@@ -325,11 +327,14 @@ def _segment_stats(board_path: Path, board):
         if len(start) < 2 or len(end) < 2:
             continue
         dx, dy = end[0] - start[0], end[1] - start[1]
-        length = math.hypot(dx, dy)
+        length = track_length({"a":start[:2],"b":end[:2],**({"mid":sexpr.floats(node,"mid")} if track.arc else {})})
         stats["length_mm"] += length
         stats["by_layer"][track.layer] += length
         if track.net:
             stats["by_net"][track.net] += length
+        if track.arc:
+            stats["other"] += 1
+            continue
         angle = abs(math.degrees(math.atan2(dy, dx))) % 90.0
         if min(angle, 90.0 - angle) < 0.01:
             stats["orthogonal"] += 1

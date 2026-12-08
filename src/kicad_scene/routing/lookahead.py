@@ -5,6 +5,8 @@ not reservations or changes to engineering constraints.
 """
 from __future__ import annotations
 
+from ..track_geometry import track_copper, track_length
+
 import math
 
 from shapely.geometry import LineString, Point
@@ -71,7 +73,7 @@ def route_with_lookahead(board, intent, kernel, settings_for, excluded, config):
         if not s['active_layers'] or set(s['active_layers']) & set(intent['protected_layers']):
             continue
         geom = LineString(v['points'])
-        pieces = [LineString([t['a'], t['b']]).buffer(t['width_mm']/2 + clearance(board, net, v['net'], t['layer']) + s['width_mm']/2)
+        pieces = [track_copper(t,clearance(board, net, v['net'], t['layer']) + s['width_mm']/2)
                   for t in additions if t['layer'] in s['active_layers']]
         pieces += [Point(*p['at']).buffer(p['diameter_mm']/2 + clearance(board, net, v['net']) + s['width_mm']/2) for p in vias]
         if not pieces or not geom.intersects(unary_union(pieces)):
@@ -99,7 +101,7 @@ def route_with_lookahead(board, intent, kernel, settings_for, excluded, config):
         a = audit(projected)
         opens = sum(a['nets'][v['net']]['components']-1 for v,_ in neighbors)
         return (opens, len(_added(board,projected,'vias')),
-                round(sum(math.dist(t['a'],t['b']) for t in _added(board,projected,'tracks')),6))
+                round(sum(track_length(t) for t in _added(board,projected,'tracks')),6))
     baseline_score = score(probe(baseline))
     reserved = probe(board)
     alt, alt_report = run(reserved, {**intent, 'baseline_digest':digest(reserved)}, kernel)

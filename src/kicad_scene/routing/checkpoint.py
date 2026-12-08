@@ -1,6 +1,8 @@
 """Agent-reviewed intermediate routing transactions, not final acceptance."""
 from __future__ import annotations
 
+from ..track_geometry import track_length
+
 import json
 import math
 from html import escape
@@ -65,7 +67,7 @@ def checkpoint_state(baseline, candidate, before=None, after=None):
         if layers:
             crossings.append({"net": v["net"], "terminals": v["terminals"],
                               "intersects_new_copper_layers": layers})
-    length = lambda board: round(sum(math.dist(t["a"], t["b"]) for t in board["tracks"]), 6)
+    length = lambda board: round(sum(track_length(t) for t in board["tracks"]), 6)
     return {
         "schema": "pcb-routing-checkpoint/1",
         "parent_digest": before["digest"], "candidate_digest": after["digest"],

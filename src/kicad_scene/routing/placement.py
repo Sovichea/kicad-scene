@@ -6,6 +6,8 @@ or signal-integrity certification is implied by a successful transaction.
 """
 from __future__ import annotations
 
+from ..track_geometry import track_copper, track_length
+
 import copy
 import math
 
@@ -172,7 +174,7 @@ def local_branch(board,request,kernel):
     window=box(*bounds).buffer(3)
     near=lambda g:g.intersects(window)
     local={**board,'pads':[p for p in board['pads'] if near(shape(p['shape'])) or p['id'] in settings['terminals']],
-           'tracks':[t for t in board['tracks'] if near(LineString([t['a'],t['b']]).buffer(t['width_mm']/2))],
+           'tracks':[t for t in board['tracks'] if near(track_copper(t))],
            'vias':[v for v in board['vias'] if near(Point(*v['at']).buffer(v['diameter_mm']/2))],
            'regions':[r for r in board['regions'] if near(shape(r['shape']))],
            'keepouts':[k for k in board['keepouts'] if near(shape(k['shape']))]}
@@ -245,7 +247,7 @@ def optimize_placement(base,intent,kernel=None):
             if not clean(after) or not preserves_connections(before,after):
                 row['reason']='final geometry or prior connectivity';rows.append(row);continue
             gain=sum(after['nets'][n]['joined']-before['nets'][n]['joined'] for n in targets)
-            length=sum(math.dist(t['a'],t['b']) for t in board['tracks'][len(base['tracks']):])
+            length=sum(track_length(t) for t in board['tracks'][len(base['tracks']):])
             vias=len(board['vias'])-len(base['vias'])
             displacement=sum(math.dist(original[r]['origin'],p['origin']) for r,p in trial['poses'].items())
             score=(gain,-vias,-length,-displacement)

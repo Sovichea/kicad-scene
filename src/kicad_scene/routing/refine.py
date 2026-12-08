@@ -6,6 +6,8 @@ must not regress. The result is a diagnostic, unrouted placement candidate.
 """
 from __future__ import annotations
 
+from ..track_geometry import track_length
+
 import argparse
 from collections import defaultdict
 from copy import deepcopy
@@ -134,7 +136,7 @@ def _trial(board, policy, placement, kernel):
                'open_nets':sorted(n for n,g in result['nets'].items() if g['components']>1),
                'geometry_findings':sum(len(result[k]) for k in ('findings','baseline_pad_findings','fixed_overlap')),
                'route_failures':failures,'vias':len(copper['vias']),
-               'track_length_mm':round(sum(math.dist(t['a'],t['b']) for t in copper['tracks']),6),
+               'track_length_mm':round(sum(track_length(t) for t in copper['tracks']),6),
                'trial_digest':digest(copper),
                'accepted_route_units':sorted([list(g) for g in groups],key=str),
                'accepted_fanout_units':sorted(fanout,key=str),

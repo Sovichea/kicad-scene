@@ -1,6 +1,8 @@
 """Bounded, agent-directed copper relocation and rerouting transactions."""
 from __future__ import annotations
 
+from ..track_geometry import track_copper
+
 import copy
 from shapely.geometry import LineString, Point
 from .geometry import digest, shape, validate, xy
@@ -24,7 +26,7 @@ def repair(board, intent, kernel=None, *, bundle=None):
     def scope(obj, kind):
         if obj['net'] not in allowed or (kind=='tracks' and obj['layer'] in layers):
             raise ValueError('repair touches protected or unrelated copper')
-        g=(LineString([obj['a'],obj['b']]).buffer(obj['width_mm']/2) if kind=='tracks' else Point(*obj['at']).buffer(obj['diameter_mm']/2))
+        g=(track_copper(obj) if kind=='tracks' else Point(*obj['at']).buffer(obj['diameter_mm']/2))
         if not region.covers(g):raise ValueError('repair copper outside bounded region')
     moves=intent.get('move_vias',[]); edits=intent.get('edits',{}); branches=intent.get('branches',[])
     if set(edits)-{'tracks','vias'} or len(moves)>64 or len(branches)>32:
@@ -44,6 +46,7 @@ def repair(board, intent, kernel=None, *, bundle=None):
         for t in candidate['tracks']:
             if t['net']!=v['net'] or not any(t[k]==old for k in ('a','b')):continue
             scope(t,'tracks')
+            if 'mid' in t:raise ValueError('moving an arc endpoint requires explicit replacement geometry')
             for k in ('a','b'):
                 if t[k]==old:t[k]=list(new_at)
             scope(t,'tracks')

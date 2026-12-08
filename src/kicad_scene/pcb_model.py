@@ -8,6 +8,8 @@ object carries an explicit geometry status.
 """
 from __future__ import annotations
 
+from .track_geometry import track_copper
+
 import json
 import math
 from dataclasses import dataclass, field
@@ -686,8 +688,9 @@ def _from_pcb_geometry(data: dict, path: Path) -> Board:
         width = _mm(entry["width_mm"])
         a = (_mm(entry["a"][0]), _mm(entry["a"][1]))
         b = (_mm(entry["b"][0]), _mm(entry["b"][1]))
-        geometry = LineString([a, b]).buffer(width / 2, quad_segs=16, cap_style=1)
-        track = Track(str(entry.get("id", f"track{index}")), entry.get("net"), str(entry["layer"]), width, _safe(geometry))
+        geometry = track_copper(entry)
+        track = Track(str(entry.get("id", f"track{index}")), entry.get("net"), str(entry["layer"]), width,
+                      _safe(geometry), status="bounded" if "mid" in entry else "exact", arc="mid" in entry)
         tracks.append(track)
         if track.geometry is not None:
             copper.append(CopperObject(track.id, "track", track.net, (track.layer,), track.geometry, status=track.status))
@@ -789,7 +792,8 @@ def _from_pcb_geometry(data: dict, path: Path) -> Board:
         outline_closed=outline is not None,
         holes=holes,
         net_ties=[],
-        approximations=[outline_status] if outline_status != "exact" else [],
+        approximations=([outline_status] if outline_status != "exact" else [])
+                       + (["arc track centerline uses bounded tessellation"] if any(t.arc for t in tracks) else []),
         # The search aliases are not native project rules. Keep the original
         # board setup distinct when checking an imported routing candidate.
         rules=dict(context["board_rules"] if context is not None else data.get("rules", {})),
@@ -950,15 +954,11 @@ def _from_kicad(tree: list, path: Path) -> Board:
                 if len(start) >= 2 and len(end) >= 2 and width > 0:
                     if tag == "arc":
                         mid = sexpr.floats(node, "mid")
-                        points = pcb._arc_points(start[:2], mid[:2], end[:2]) if len(mid) >= 2 else [start[:2], end[:2]]
-                        # The tessellated centerline lies inside the true arc.
-                        # Inflate by the documented chord bound so the copper
-                        # approximation cannot under-report a violation.
-                        geometry = LineString([(_mm(x), _mm(y)) for x, y in points]).buffer(
-                            width / 2 + 0.001, quad_segs=32
-                        )
+                        if len(mid) != 2:
+                            raise ValueError("native circular track arc requires a midpoint")
+                        geometry = track_copper({"a":start[:2],"mid":mid,"b":end[:2],"width_mm":width})
                         status = "bounded"
-                        approximations.append("arc track is tessellated within 0.001 mm")
+                        approximations.append("arc track centerline uses bounded tessellation")
                     else:
                         geometry = LineString([(_mm(start[0]), _mm(start[1])), (_mm(end[0]), _mm(end[1]))]).buffer(
                             width / 2, quad_segs=16)

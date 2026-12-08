@@ -7,6 +7,8 @@ geometry only and are marked as such.
 """
 from __future__ import annotations
 
+from ..track_geometry import track_length
+
 import copy
 import math
 
@@ -608,6 +610,6 @@ def route_board(base: dict, policy: dict, kernel: RoutingKernel | None = None,
     report["tracks"] = len(board["tracks"])
     report["vias"] = len(board["vias"])
     report["path_length_mm"] = round(
-        sum(math.dist(track["a"], track["b"]) for track in board["tracks"]), 6
+        sum(track_length(track) for track in board["tracks"]), 6
     )
     return board, report

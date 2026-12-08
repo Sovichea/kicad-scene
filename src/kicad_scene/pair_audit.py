@@ -1,6 +1,8 @@
 """Read-only planar differential-path measurements on pcb-geometry/1."""
 from __future__ import annotations
 
+from .track_geometry import track_centerline, track_copper
+
 import heapq
 import math
 from collections import defaultdict
@@ -25,7 +27,7 @@ def _section(board, spec, layer):
         pads[key] = shape(matches[0]["shape"])
     if spec["from"] == spec["to"]:
         raise ValueError("pair section endpoints must differ")
-    center = unary_union([LineString([t["a"], t["b"]]) for t in front])
+    center = unary_union([track_centerline(t) for t in front])
     graph = defaultdict(list)
     lines = [center] if center.geom_type == "LineString" else list(getattr(center, "geoms", []))
     for line in lines:
@@ -54,7 +56,7 @@ def _section(board, spec, layer):
              "off_layer_tracks": len(tracks)-len(front),
              "widths_mm": sorted({t["width_mm"] for t in front})},
             center,
-            unary_union([LineString([t["a"], t["b"]]).buffer(t["width_mm"]/2)
+            unary_union([track_copper(t)
                          for t in front]))
 
 

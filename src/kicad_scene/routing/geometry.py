@@ -7,6 +7,8 @@ and zone geometry use the production model and filler.
 """
 from __future__ import annotations
 
+from ..track_geometry import track_centerline, track_copper
+
 import hashlib
 import itertools
 import json
@@ -115,6 +117,7 @@ def validate(b):
         if p['net'] is not None and p['net'] not in ns:raise ValueError('unknown pad net')
     for t in b['tracks']:
         xy(t['a']);xy(t['b']);positive(t['width_mm'])
+        if 'mid' in t:xy(t['mid']);track_centerline(t)
         if t['a']==t['b'] or t['layer'] not in ls or t['net'] not in ns:raise ValueError('invalid track')
         cl=constraint_layer(b,t['layer'])
         minimum=(c or {}).get('track_width_mm')
@@ -204,7 +207,7 @@ def copper(b, *, actual=False):
     for p in b['pads']:
         g=shape(p['shape'])
         for l in p['layers']:out[l].append((p['id'],p['net'],g,'pad',p['id'] if p['plated'] else None))
-    for t in b['tracks']:out[t['layer']].append((t['id'],t['net'],LineString([t['a'],t['b']]).buffer(t['width_mm']/2,quad_segs=16),'track',None))
+    for t in b['tracks']:out[t['layer']].append((t['id'],t['net'],track_copper(t),'track',None))
     for v in b['vias']:
         g=Point(*v['at']).buffer(v['diameter_mm']/2,quad_segs=32)
         for l in v['layers']:out[l].append((v['id'],v['net'],g,'via',v['id']))

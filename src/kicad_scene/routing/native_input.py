@@ -107,8 +107,6 @@ def prepare_native(input_path, *, manufacturer_name=None, profile_id=None,
         raise ValueError("native routing requires a closed board outline")
     if any(item.kind == "copper_graphic" for item in board.copper):
         raise ValueError("native copper graphics are not supported by routing")
-    if any(track.arc for track in board.tracks):
-        raise ValueError("native arc tracks are not supported by routing")
     if any(via.layers != board.copper_layers for via in board.vias):
         raise ValueError("native routing supports full-stack through vias only")
     # A compact bundle probes conditional rules without object context. Capture
@@ -133,12 +131,13 @@ def prepare_native(input_path, *, manufacturer_name=None, profile_id=None,
                       "fixed": sexpr.flag(node, "locked") or "locked" in node,
                       "native_uuid": part["uuid"], "sheet_instance": str(sexpr.value(node, "path", "")),
                       "envelope": _courtyard(node, part)})
-    segments = sexpr.child_all(tree, "segment")
+    segments = [node for node in tree[1:] if isinstance(node,list) and node and node[0] in ("segment","arc")]
     if len(segments) != len(board.tracks):
-        raise ValueError("native segment inventory does not match canonical PCB model")
+        raise ValueError("native track inventory does not match canonical PCB model")
     tracks = [{"id": track.id or f"native-track:{i}", "net": track.net, "layer": track.layer,
                "a": list(sexpr.floats(node, "start")[:2]), "b": list(sexpr.floats(node, "end")[:2]),
-               "width_mm": track.width}
+               "width_mm": track.width,
+               **({"mid": list(sexpr.floats(node, "mid")[:2])} if track.arc else {})}
               for i, (track, node) in enumerate(zip(board.tracks, segments))]
     vias = [{"id": via.id or f"native-via:{i}", "net": via.net, "at": list(via.at),
              "diameter_mm": via.diameter, "drill_mm": via.drill, "layers": list(via.layers)}

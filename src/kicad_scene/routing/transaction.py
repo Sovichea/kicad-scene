@@ -5,6 +5,8 @@ report; callers decide whether to serialize or accept the candidate.
 """
 from __future__ import annotations
 
+from ..track_geometry import track_copper, track_length
+
 import copy
 import math
 
@@ -163,7 +165,7 @@ def run(base,i,kernel):
         if via and trace and trace['layer'] in p['layers']:
             land=Point(*via['at']).buffer(via['diameter_mm']/2,quad_segs=32)
             from shapely.geometry import LineString
-            line=LineString([trace['a'],trace['b']]).buffer(trace['width_mm']/2)
+            line=track_copper(trace)
             if line.intersects(shape(p['shape'])) and line.intersects(land):
                 target=via.get('fanout_target_layer')
                 access=snapped(via['at'],land,[target] if target else via['layers'])
@@ -238,7 +240,7 @@ def run(base,i,kernel):
                     if heading is not None:
                         turn=min(abs(h-heading),8-abs(h-heading));cost+=float(costs[5]+costs[6]*(turn-1)) if turn else 0
                     heading=h
-            emit(path[-1][2],piece);length=sum(math.dist(t['a'],t['b']) for t in ts)
+            emit(path[-1][2],piece);length=sum(track_length(t) for t in ts)
             if length>i['max_length_mm']:break
             cand={**b,'tracks':b['tracks']+ts,'vias':b['vias']+vs};after=audit(cand)
             if (not any(set(i['terminals'])<=set(g) for g in after['nets'][n]['groups']) if branch else after['nets'][n]['components']!=1) or (branch and after['nets'][n]['components']>=before['nets'][n]['components']) or any(after['nets'][q]!=before['nets'][q] for q in b['nets'] if q!=n) or any(x not in before['findings'] for x in after['findings']) or after['baseline_pad_findings']!=before['baseline_pad_findings'] or after['fixed_overlap']!=before['fixed_overlap']:break
