@@ -378,3 +378,41 @@ regression passes, but a fresh dense-board run with the screen enabled
 has not been performed. The targeted regression batches reported 29
 passes before static screening and seven with it; the batches overlap.
 Neither experiment qualifies electrical SI/EMC/PDN or native KiCad DRC.
+
+### Iteration 10: physical route portfolio and agent-guided exchange
+
+[Simultaneous escape routing with a path-conflict graph](https://ieeexplore.ieee.org/document/10617655/)
+and [two-stage ordered escape routing](https://www.sciencedirect.com/science/article/pii/S0167926024001342)
+motivate the finite route-portfolio experiment. This is not an implementation
+of those complete research algorithms. Select whole previously routed units
+using a MILP over copper, drill, tuning-window and object-identity conflicts.
+Require the prior connected units and hold supply copper fixed. The proposal
+must still pass the physical and timing audits after plane refill. Ten
+unchanged-fixture layouts supplied 105 distinct alternatives, with 1,184
+pairwise conflicts and 19 fixed-copper conflicts. The MILP reported zero
+optimality gap but only recovered the original 53 signal links plus 26
+supply links. The 79/110 checkpoint was not improved.
+
+Two targeted regression tests passed: a conflicting old route can be
+replaced by a compatible alternative while adding another unit, and a
+fixed through via blocks a conflicting route. The catalog is finite;
+failure is not proof of physical infeasibility.
+
+The subsequent agent-guided experiment explicitly chose SIG_11 (U1:F4 to
+U2:H7), authorized temporary removal of SIG_04, and selected dogbone shifts
+(+0.4,+0.4) mm and (-0.4,-0.4) mm at its two endpoints. The deterministic
+router found the detailed path with B.Cu/In2.Cu as the initial layer set,
+restored SIG_04, and refilled the original power outlines. This accepted
+candidate has 80/110 joined links (414 tracks, 143 vias), zero internal
+geometry findings and nine passing native timing audits. All 79 previously
+joined links and fixed design inputs were preserved. Ordinary connectivity
+is 16/18 and supply connectivity is 30/30; timing groups remain 9/16.
+This is guided recovery, not a new autonomous-routing success.
+
+Reproduce with `PYTHONPATH=src:tools`:
+`python tools/benchmark_route_portfolio.py checkpoint-v6 out-portfolio other-checkpoints...`
+and `python tools/benchmark_guided_bga.py checkpoint-v6 out-guided`,
+then `python tools/verify_six_layer_bga.py out-guided`.
+The guided script records fixture-specific decisions, not a production
+approval bypass. Native KiCad DRC, SI, EMC and PDN qualification remain
+unverified.
