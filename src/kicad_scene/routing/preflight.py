@@ -11,6 +11,7 @@ import math
 from shapely.ops import unary_union
 
 from .geometry import audit, clearance, digest, positive, shape, validate
+from .bundle import bundle_nets, route_bundle
 from .group import audit_group, route_group
 from .fanout import plan_fanout
 from .kernel import load_kernel
@@ -312,19 +313,49 @@ def evaluate(board, policy, kernel=None):
         fanouts.append({"request": spec, **result})
         if result["status"] == "accepted":
             working = candidate
+    # Explicit coordinated alternatives reserve actual copper before automatic
+    # planar groups. No automatic fallback from SI-critical coupled routing.
+    explicit_nets = set()
+    explicit = policy.get("explicit_bundles", [])
+    if not isinstance(explicit, list) or len(explicit) > 16:
+        raise ValueError("invalid explicit bundle list")
+    for spec in explicit:
+        nets = bundle_nets(spec)
+        if not nets <= ordinary or nets & explicit_nets or not set(spec["allowed_layers"]) <= layers:
+            raise ValueError("explicit bundle outside ordinary-net/layer scope or repeated net")
+        explicit_nets |= nets
+        examined |= nets
+        entry = {"parts": sorted({pads[i]["part"] for m in spec["members"] for i in m["terminals"]}),
+                 "nets": sorted(nets), "attempts": [], "strategy": "explicit-coordinated-bundle"}
+        reports.append(entry)
+        if attempts >= limit:
+            entry.update(status="not_tested", reason="trial budget exhausted")
+            continue
+        request = {"schema": "pcb-route-bundle/1", "baseline_digest": digest(working),
+                   "constraints_fingerprint": board.get("constraints_fingerprint"),
+                   "protected_nets": sorted(protected_nets), "protected_layers": sorted(protected_layers),
+                   "bundle": spec}
+        attempts += 1
+        candidate, result = route_bundle(working, request, kernel)
+        entry.update(status="candidate" if result["status"] == "accepted" else "blocked",
+                     route=result, intent=request, attempts=result["attempts"], reason=result.get("reason"))
+        if result["status"] == "accepted":
+            working = candidate
+            intents.append(request)
     # Group order is explicit and deterministic: widest bundles by member
     # count first; no claim of global optimality. Only complete authorized
     # ordinary groups, not arbitrary mixtures of special/electrical nets.
     groups = sorted(discover(board), key=lambda r: (-len(r["nets"]), r["parts"]))
     for index, row in enumerate(groups):
         nets = set(row["nets"])
-        if not nets & ordinary:
+        if not nets & (ordinary - explicit_nets):
             continue
         examined |= nets & ordinary
         entry = {"parts": row["parts"], "nets": row["nets"], "attempts": []}
         reports.append(entry)
         eligible = [l for l in policy["allowed_layers"] if l in row["common_pad_layers"]]
-        reason = ("mixed eligible and excluded nets; partition deliberately" if not nets <= ordinary else
+        reason = ("partially covered by explicit bundle; partition remaining nets deliberately" if nets & explicit_nets else
+                  "mixed eligible and excluded nets; partition deliberately" if not nets <= ordinary else
                   "resolve pad order before routing" if row["order_ambiguous"] or row["order_inversions"] else
                   "bundle exceeds atomic group size" if not row["ordered_group_size_supported"] else
                   "no common allowed endpoint layer; coordinated multilayer plan required" if not eligible else None)

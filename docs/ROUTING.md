@@ -204,6 +204,57 @@ reported as pending intermediate evidence; final reference recheck
 after real fill is mandatory. Keep the original group spec and report.
 Pre-fill only: do not use stale filled copper as final reference evidence.
 
+### Coordinated mixed-dimension ordinary bundles
+
+Use `pcb-route-bundle/1` for an explicitly authorized ordinary bundle that
+cannot use the uniform-width coupled `pcb-route-group/1` corridor. It is
+an add-only atomic checkpoint, with a shared rectangular search region,
+per-member nominal dimensions (or explicit approved overrides), allowed
+layer alternatives and aggregate via/search budgets. Search reconsiders
+member order and layer alternatives on private copper; only a complete
+bundle survives. This does not guarantee parallelism, matched length,
+controlled impedance, return-via topology or reference continuity. Do not
+use this schema for differential pairs or other coupled SI requirements.
+Unsupported constraint fields are rejected, not ignored.
+
+```json
+{
+  "schema": "pcb-route-bundle/1",
+  "baseline_digest": "exact current board digest",
+  "protected_nets": ["GND"],
+  "protected_layers": ["In1.Cu"],
+  "bundle": {
+    "id": "header-bundle",
+    "allowed_layers": ["F.Cu", "B.Cu"],
+    "region_mm": [10, 10, 30, 25],
+    "grid_mm": 0.1,
+    "max_cells": 50000,
+    "max_search_states": 16,
+    "max_added_vias": 4,
+    "members": [
+      {"net": "P0", "terminals": ["U1:1:actual-id", "J1:1:actual-id"],
+       "layer_options": [["F.Cu"], ["F.Cu", "B.Cu"]],
+       "max_length_mm": 30, "max_vias": 2},
+      {"net": "P1", "terminals": ["U1:2:actual-id", "J1:2:actual-id"],
+       "layer_options": [["F.Cu", "B.Cu"]],
+       "max_length_mm": 30, "max_vias": 2}
+    ]
+  }
+}
+```
+
+Use real canonical net/pad IDs, exact bounds and approved budgets. A member
+may name `access_vias` mapping its terminal pad ID to an existing physically
+attached via ID. Up to 16 distinct nets, one terminal pair per member and
+one to six explicit active-layer alternatives per member are supported.
+Full-stack vias obey fabrication and copper clearance on every layer; the
+protected layer policy forbids new track routing there, not drilled vias
+through the stack. Length and via budgets measure newly added copper;
+previous fanout is preserved and separately counted. The result records
+attempts, rejected alternatives, selected member order and actual copper
+IDs. Budget exhaustion returns the unchanged parent. The checkpoint runs
+independent non-open DRC, connectivity and milestone guards as usual.
+
 Checkpoint routing does not implement autonomous scheduling, global
 congestion optimization, general push-and-shove or a wall-clock guarantee.
 The agent owns review, alternative selection, rollback and promotion.

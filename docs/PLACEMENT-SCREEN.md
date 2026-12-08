@@ -89,7 +89,12 @@ bounded compact corridor with entry anchors when necessary. The group skew
 bound is the explicitly supplied geometric length budget, not an electrical
 length-matching requirement. Mixed widths, reordered or multirow pads,
 complex multilayer bundles and special nets require a separate engineering
-plan. Fanout uses approved per-net track/via dimensions, and explicit allowed
+plan. For ordinary mixed-width/multilayer bundles, explicitly supply
+`explicit_bundles` with the nested `bundle` objects from the
+[coordinated bundle schema](ROUTING.md#coordinated-mixed-dimension-ordinary-bundles).
+Preflight tries each after shared fanout and before automatic planar groups,
+retains complete copper only, and emits the exact draft checkpoint intent.
+No fallback is inferred for special nets or ambiguous routing requirements. Fanout uses approved per-net track/via dimensions, and explicit allowed
 layer/pad selections. Report unknown dimensions, do not substitute fab minima.
 Each selected fanout request is one atomic allocation across its physical pads,
 including mixed class dimensions. A bounded deterministic search can revisit
@@ -122,3 +127,14 @@ no baseline geometry flags; `marginal_or_untested` includes open nets, failed
 trials or untested groups/branches; `geometry_conflict` indicates a baseline conflict.
 None establishes native DRC, electrical or fabrication acceptance. The
 original lower-bound screening report remains available without `--policy`.
+
+### Compact-radio bundle diagnostic
+
+On the previously generated compact-radio floorplan with three allocated MCU
+fanout vias, the explicit ordinary-signal bundle connected MOSI, MISO and
+SCLK to the flash using the original 0.15 mm width, 0.50 mm via diameter and
+0.20 mm drill. Three branch trials added three vias and 40.74 mm of track;
+the independent geometry audit reported zero findings. This is a private
+geometry-only diagnostic on the existing floorplan, not native DRC or SI
+qualification. CS has a third terminal (pull-up resistor) and is not included
+in the two-terminal bundle. The rest of the board remains unrouted.

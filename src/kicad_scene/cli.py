@@ -874,8 +874,8 @@ def cmd_route(args) -> int:
         if args.checkpoint:
             from .routing.constraints import validate as validate_routing_constraints
             validate_routing_constraints(raw, bundle)
-            if intent.get("schema") not in ("pcb-route-branch/1", "pcb-route-intent/1", "pcb-route-group/1", "pcb-route-repair/1"):
-                raise ValueError("checkpoint requires one explicit branch, two-terminal rebuild or ordered group; whole-board intent is not allowed")
+            if intent.get("schema") not in ("pcb-route-branch/1", "pcb-route-intent/1", "pcb-route-group/1", "pcb-route-repair/1", "pcb-route-bundle/1"):
+                raise ValueError("checkpoint requires one explicit branch, two-terminal rebuild or coordinated group; whole-board intent is not allowed")
             if intent.get("baseline_digest") != digest(raw):
                 raise ValueError("checkpoint requires the exact current input baseline_digest")
         constrained = apply(raw, bundle)
@@ -895,6 +895,10 @@ def cmd_route(args) -> int:
             from .routing.repair import repair
             candidate, report = repair(constrained, intent, kernel, bundle=bundle)
             allowed_nets = set(intent["allowed_nets"])
+        elif args.checkpoint and intent.get("schema") == "pcb-route-bundle/1":
+            from .routing.bundle import bundle_nets, route_bundle
+            candidate, report = route_bundle(constrained, intent, kernel)
+            allowed_nets = bundle_nets(intent["bundle"])
         elif args.checkpoint and intent.get("schema") == "pcb-route-group/1":
             from .routing.group import audit_group, group_nets, route_group
             group = intent["group"]

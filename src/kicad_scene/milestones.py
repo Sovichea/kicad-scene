@@ -141,6 +141,8 @@ def routing_guard(path, phase, board, intent):
         touched = {member["net"] for member in group["members"]}
         if group.get("transitions") and group.get("reference"):
             touched.add(group["reference"]["net"])
+    elif schema == "pcb-route-bundle/1":
+        touched = {member["net"] for member in intent["bundle"]["members"]}
     elif schema == "pcb-route-repair/1":
         touched = set(intent["allowed_nets"])
     elif schema in ("pcb-route-branch/1", "pcb-route-intent/1"):
