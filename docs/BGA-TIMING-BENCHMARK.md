@@ -115,3 +115,129 @@ pair-level via-site diagnostic, and transactional refill/export. It does not
 perform joint channel allocation across all timing groups, arbitrary
 inner-ball permutations, mid-route multilayer bundle transitions, impedance
 or fabrication qualification. The native KiCad DRC remains a separate gate.
+
+### Whole-group congestion negotiation
+
+`routing.bga_negotiation` discovers launch conflicts by inserting trial dogbone
+copper and examining the independent board geometry findings. The movable
+units are explicitly authorized ordinary nets and already accepted whole timing
+groups, including their tuning reservations. Only report-owned return vias
+without attached ground tracks can be removed; a shared return via is retained
+unless every owning unit participates in the transaction. Fixed power and
+unreported copper are retained. A launch conflict is evidence of the candidate
+site's blockage, not evidence that no alternate topology exists.
+
+For the synthetic six-layer checkpoint, run the following from the repository
+root with `PYTHONPATH=src:tools` (Linux, because the fixture runner uses a
+per-attempt SIGALRM budget):
+
+```bash
+python tools/recover_bga_congestion.py CHECKPOINT OUTPUT auto-joint --seconds 35 --limit 4
+python tools/recover_bga_congestion.py CHECKPOINT OUTPUT select
+python tools/verify_six_layer_bga.py OUTPUT
+```
+
+The fixture runner automatically enumerates single-blocker timing-group
+exchanges, jointly reserves the two groups' launch banks, then tries both trunk
+allocation orders. The resulting provisional reservations are not connected
+signals. A candidate is selected only after both groups route, all original
+plane outlines are refilled, the original connected terminal partitions are
+preserved, total connectivity strictly increases, and every accepted timing
+group passes its independent physical-path audit. The `diagnose`, `attempt`
+and `joint` subcommands expose intermediate experiments, not production route
+waypoints. This is a bounded fixture recovery search, not an exhaustive solver
+or production milestone bypass. It currently enumerates one joint via-site
+allocation per group exchange and does not negotiate multiple blockers jointly.
+
+On the 74/110 checkpoint, LINK_15 could route after LINK_13 was removed, but
+LINK_13 then could not be restored. Joint launch reservation and the same
+channel/trunk search recovered both groups, producing a 78/110 checkpoint.
+LINK_06/LINK_02 remained blocked in the bounded joint trial. A supplemental
+1.8 V trace produced an independent 75/110 checkpoint but could not be merged
+into the 78/110 checkpoint without losing geometry/connectivity; the 78-link
+candidate is retained. No ball assignment, region or timing limit changed.
+
+### Multi-blocker negotiation and existing-via supply repair
+
+`tools/recover_bga_multi.py` enumerates distinct authorized conflict sets in
+increasing number of obstructing routing units, interleaving target groups
+at equal cost. It jointly reserves the displaced and requested timing banks,
+tries bounded timing-group orders, and restores ordinary routing units. If
+ordinary restoration fails, the failed nets receive first access in the next
+trial. Full launch assignments can be excluded from the MILP with no-good
+cuts; excluding a combination does not prohibit its individual via sites in
+other combinations. The final gate requires strictly better connectivity,
+preservation of all prior terminal partitions, fixed design inputs and
+power region outlines, and the full physical timing audit. No intermediate
+layout is committed. These are heuristic search bounds, not an infeasibility
+proof. The ordinary-net restoration still relies on the existing router.
+
+On the 78-link checkpoint, four tested two-unit exchanges failed; two
+six-unit exchanges admitted valid timing trunks for LINK_05 and LINK_07,
+but ordinary-net restoration prevented acceptance. Retrying other bank
+assignments and restoration orders did not produce an accepted additional
+timing group in this iteration.
+
+A separate deterministic supply-repair trial avoids new through-via antipads
+by searching single signal layers using only existing access vias. The
+selected VDD_1V8 connection from U2:D5 to C5:1 uses seven 0.15 mm B.Cu
+segments, 39.184 mm total, no new vias, and at most 45 degrees abrupt turn.
+The original power polygons are refilled unchanged. All 30 supply terminals
+and previous 78 required links remain connected: 79/110 native required
+links, nine accepted timing groups, zero internal geometry findings. This
+thin, long repair is a connectivity witness, not a current-capacity, voltage
+drop, PDN, manufacturing or EMC qualification.
+
+From the repository root, with `PYTHONPATH=src:tools`:
+
+```sh
+python tools/recover_bga_multi.py checkpoint output --min-blockers 2 --limit 4 --seconds 22 --max-orders 2 --max-allocations 1 --max-ordinary-orders 1
+python tools/recover_bga_multi.py checkpoint output-heavy --min-blockers 6 --limit 2 --seconds 22 --max-orders 1 --max-allocations 1 --max-ordinary-orders 1
+python tools/recover_bga_supply_no_vias.py checkpoint output-supply --seconds 8 --max-targets 4 --export
+python tools/render_six_layer_bga.py output-supply
+python tools/render_bga_supply_repair.py checkpoint output-supply
+```
+
+Use distinct output directories. `--start-plan` is an index into the sorted
+candidate list for bounded continuation. No route waypoints or hand-selected
+via coordinates are required. Native KiCad DRC and electrical verification
+remain separate gates.
+
+## Prospective channel allocation (experimental)
+
+`routing.bga_global.allocate_bga_channels` enumerates physical ordered-bank
+launches and local escape channels on allowed internal/bottom layers. It
+selects compatible channel/site allocations together using a bounded MILP:
+first complete timing-bank requests, then site-only pad coverage, then a soft
+penalty for overlapping authorized regions on the same layer and local
+channel cost. The overlap score is a coarse congestion estimate, **not** an
+exact trunk capacity proof. The static launch catalog avoids repeated
+whole-board audits during candidate generation; the selected proposal is
+independently audited. Handoff discs are part of the candidate conflict
+model, not native copper or permanent keepouts. Subsequent trunk search may
+still invalidate a pending handoff. Reserved copper is physical and cannot
+be occupied by a foreign net.
+
+`route_reserved_channels` consumes only a selected reservation, regenerates
+its exact geometry against the current board and rolls back atomically when
+the trunk fails. A blocked reservation may be released; a consumed timing
+channel cannot be released as if it were unused. The output is still a
+prototype, not an arbitrary multilayer bundle router.
+
+Run from the immutable original six-layer `baseline.json` and `intents.json`:
+
+```sh
+export PYTHONPATH=src:tools
+python tools/benchmark_bga_global.py fixture output --seconds 12 --bank-limit 1
+python tools/benchmark_bga_global.py fixture output-unbalanced --seconds 12 --bank-limit 1 --no-balance
+python tools/recover_fresh_bga_ordinary.py fixture output-unbalanced output-released --seconds 5
+```
+
+The prospective pass covers via-requiring timing groups and ordinary/supply
+site requests; direct-launch timing groups and ordinary trunks are routed
+subsequently. Local channel coverage does not guarantee board completion.
+The experiment must not overwrite the best audited prior checkpoint. The
+ordinary release experiment removes only unused ordinary reservations from
+the timing-only checkpoint, preserving accepted timing paths and supply sites.
+Compare actual physical connectivity and native timing audits, not the number
+of reservations. No AI-generated escape paths or waypoints are inputs.

@@ -31,3 +31,14 @@ def test_competing_sites_and_atomic_banks():
     c,r=allocate_bga_sites(b,req);assert r['assigned_pads']==4 and r['unassigned']['0']=='no_legal_candidate'
     assert not any(v['net'] in ('D0','D1') for v in c['vias'])
     with pytest.raises(ValueError,match='pad requested twice'):allocate_bga_sites(b,[req[0],{**req[0],'id':'duplicate'}])
+
+
+def test_exclude_complete_site_assignment_without_excluding_its_components():
+    b,s=fixture();members=[m for p in s['timing']['pairs'] for m in p['group']['members']]
+    req=[{'id':str(i),'banks':[[m[k] for m in members[2*i:2*i+2]] for k in ('from','to')]} for i in range(2)]
+    c,r=allocate_bga_sites(b,req);assert r['assigned_requests']==2
+    forbidden={k:v['shifts'] for k,v in r['allocations'].items()}
+    c2,r2=allocate_bga_sites(b,req,excluded_assignments=[forbidden]);assert r2['assigned_requests']==2 and r2['excluded_assignments']==1
+    assert {k:v['shifts'] for k,v in r2['allocations'].items()}!=forbidden
+    assert not audit(c2)['findings']
+    with pytest.raises(ValueError,match='complete excluded assignment'):allocate_bga_sites(b,req,excluded_assignments=[{'0':forbidden['0']}])

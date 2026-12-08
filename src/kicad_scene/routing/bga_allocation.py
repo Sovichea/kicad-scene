@@ -13,27 +13,16 @@ from .tuning_windows import windows
 from ..track_geometry import track_copper
 
 
-def allocate_bga_sites(board, requests, *, pitch=.8, width=.1, diameter=.48,
-                       drill=.25, time_limit=15.):
-    """Atomic ordered bank requests: {id,banks,region?,guard_mm?}.
+def launch_catalog(board, *, width=.1, diameter=.48, drill=.25):
+    """Reusable exact static-board predicates for interstitial launch candidates.
 
-    Maximize allocated pads, then complete requests. A bounded MILP solution
-    is only an escape proposal; the physical audit is an independent gate.
+    Enumerating thousands of sites must not rerun a complete board audit for
+    each. Callers still independently audit the selected physical proposal.
     """
-    before=audit(board)
-    if not clean(before):raise ValueError('unclean launch baseline')
-    if not (0<drill<diameter and pitch>0 and width>0 and time_limit>0):raise ValueError('invalid launch policy')
-    pads={p['id']:p for p in board['pads']};ids=set();claimed=set()
-    for r in requests:
-        if r['id'] in ids or not 1<=len(r['banks'])<=2 or any(not b for b in r['banks']):raise ValueError('invalid or repeated request')
-        ids.add(r['id']);pp=[p for b in r['banks'] for p in b]
-        if len(pp)!=len(set(pp)) or claimed.intersection(pp):raise ValueError('pad requested twice')
-        claimed.update(pp)
-        if any(p not in pads or not pads[p]['net'] or pads[p]['layers']!=['F.Cu'] or pads[p]['drill_mm'] for p in pp):raise ValueError('expected assigned top SMD lands')
-        if any(t['id'] in {f'bga:t:{p}' for p in pp} for t in board['tracks']) or any(v['id'] in {f'bga:v:{p}' for p in pp} for v in board['vias']):raise ValueError('already escaped pad')
+    pads={p['id']:p for p in board['pads']}
     layers=board['layers'];cu=copper(board,actual=True);ht=holes(board);lands=smd_lands(board);hh=hole_spacing(board);sm=smd_drill_policy(board)
     cit={l:STRtree([q[2] for q in cu[l]]) for l in layers};hit=STRtree([q[1] for q in ht]);lit=STRtree([q[1] for q in lands]);ws=windows(board)
-    cmax=max(clearance(board,a,b,l) for l in layers for a in [None,*board['nets']] for b in [None,*board['nets']]);edge={l:shape(board['outline']).buffer(-max(board['rules']['edge_clearance_mm'],(board.get('constraints') or {}).get('edge_clearance_mm') or 0,(constraint_layer(board,l) or {}).get('min_edge_clearance') or 0)) for l in layers};ks=[(set(k['layers']),shape(k['shape'])) for k in board['keepouts']];tol=1e-5
+    cmax=max(clearance(board,a,None,l) for l in layers for a in [None,*board['nets']]);edge={l:shape(board['outline']).buffer(-max(board['rules']['edge_clearance_mm'],(board.get('constraints') or {}).get('edge_clearance_mm') or 0,(constraint_layer(board,l) or {}).get('min_edge_clearance') or 0)) for l in layers};ks=[(set(k['layers']),shape(k['shape'])) for k in board['keepouts']];tol=1e-5
     def legal(l,n,g):
         if not edge[l].buffer(1e-6).covers(g) or any(l in ls and g.intersects(s) for ls,s in ks):return False
         if any(l==w['layer'] and g.intersects(s) for w,s in ws):return False
@@ -60,6 +49,30 @@ def allocate_bga_sites(board, requests, *, pitch=.8, width=.1, diameter=.48,
             g,h=(a['top'],b['top']) if l=='F.Cu' else (a['land'],b['land']);d=g.distance(h)
             if d<1e-7 or d<clearance(board,a['net'],b['net'],l)-tol:return True
         return False
+    return candidate,conflict
+
+
+def allocate_bga_sites(board, requests, *, pitch=.8, width=.1, diameter=.48,
+                       drill=.25, time_limit=15., excluded_assignments=()):
+    """Atomic ordered bank requests: {id,banks,region?,guard_mm?}.
+
+    Maximize allocated pads, then complete requests. A bounded MILP solution
+    is only an escape proposal; the physical audit is an independent gate.
+    Complete prior assignments can be excluded to retry different bank shifts.
+    """
+    before=audit(board)
+    if not clean(before):raise ValueError('unclean launch baseline')
+    if not (0<drill<diameter and pitch>0 and width>0 and time_limit>0):raise ValueError('invalid launch policy')
+    pads={p['id']:p for p in board['pads']};ids=set();claimed=set()
+    for r in requests:
+        if r['id'] in ids or not 1<=len(r['banks'])<=2 or any(not b for b in r['banks']):raise ValueError('invalid or repeated request')
+        ids.add(r['id']);pp=[p for b in r['banks'] for p in b]
+        if len(pp)!=len(set(pp)) or claimed.intersection(pp):raise ValueError('pad requested twice')
+        claimed.update(pp)
+        if any(p not in pads or not pads[p]['net'] or pads[p]['layers']!=['F.Cu'] or pads[p]['drill_mm'] for p in pp):raise ValueError('expected assigned top SMD lands')
+        if any(t['id'] in {f'bga:t:{p}' for p in pp} for t in board['tracks']) or any(v['id'] in {f'bga:v:{p}' for p in pp} for v in board['vias']):raise ValueError('already escaped pad')
+    candidate,conflict=launch_catalog(board,width=width,diameter=diameter,drill=drill)
+    cmax=max(clearance(board,a,None,l) for l in board['layers'] for a in [None,*board['nets']]);hh=hole_spacing(board);tol=1e-5
     opts=[];by_request={};offsets=list(product((pitch/2,-pitch/2),repeat=2))
     for r in requests:
         region=shape(r['region']) if 'region' in r else None;guard=r.get('guard_mm',0.);choices=[]
@@ -88,6 +101,18 @@ def allocate_bga_sites(board, requests, *, pitch=.8, width=.1, diameter=.48,
             ij=tuple(sorted((i,z)))
             if ij not in pairs and conflict(s,q):pairs.add(ij)
     for pair in sorted(pairs):row(pair)
+    # No-good cuts exclude a complete launch combination that failed routing.
+    # Do not exclude individual sites: they may work with different neighbors.
+    excluded=0
+    for assignment in excluded_assignments:
+        if set(assignment)!=ids or not ids:raise ValueError('expected complete excluded assignment')
+        indices=[]
+        for key,shifts in assignment.items():
+            matches=[i for i in by_request[key] if opts[i][2]==shifts]
+            if len(matches)!=1:break
+            indices.extend(matches)
+        if len(indices)!=len(ids):continue
+        row(indices);upper[-1]=float(len(indices)-1);excluded+=1
     selected=[];status='no_candidates';message='';gap=None
     if n:
         A=coo_matrix((np.ones(len(rows)),(rows,cols)),shape=(len(upper),n)).tocsc()
@@ -101,4 +126,4 @@ def allocate_bga_sites(board, requests, *, pitch=.8, width=.1, diameter=.48,
         c['tracks'].extend(s['track'] for s in sites);c['vias'].extend(s['via'] for s in sites)
     after=audit(c)
     if not clean(after) or not preserves_connections(before,after):return board,{'status':'blocked','reason':'independent physical audit rejected allocation','findings':after['findings'],'rolled_back':True}
-    return c,{'status':'accepted','solver_status':status,'solver_message':message,'mip_gap':gap,'baseline_digest':digest(board),'candidate_digest':digest(c),'requests':len(requests),'candidate_count':n,'conflicts':len(pairs),'assigned_requests':len(alloc),'assigned_pads':sum(len(r['launches']) for r in alloc.values()),'requested_pads':len(claimed),'unassigned':{r['id']:('no_legal_candidate' if not by_request[r['id']] else 'conflict_or_search_budget') for r in requests if r['id'] not in alloc},'options_per_request':{r:len(v) for r,v in by_request.items()},'allocations':alloc,'scope':'escape sites only; no trunk connectivity or electrical qualification'}
+    return c,{'status':'accepted','solver_status':status,'solver_message':message,'mip_gap':gap,'baseline_digest':digest(board),'candidate_digest':digest(c),'requests':len(requests),'candidate_count':n,'conflicts':len(pairs),'excluded_assignments':excluded,'assigned_requests':len(alloc),'assigned_pads':sum(len(r['launches']) for r in alloc.values()),'requested_pads':len(claimed),'unassigned':{r['id']:('no_legal_candidate' if not by_request[r['id']] else 'conflict_or_search_budget') for r in requests if r['id'] not in alloc},'options_per_request':{r:len(v) for r,v in by_request.items()},'allocations':alloc,'scope':'escape sites only; no trunk connectivity or electrical qualification'}

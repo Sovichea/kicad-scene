@@ -143,7 +143,7 @@ def _bank_shifts(board, members, pitch):
     return sorted(product(offsets,repeat=2),key=lambda ab:(-dot(ab[0],heads[0])+dot(ab[1],heads[1]),abs(dot(ab[0],normals[0])-dot(ab[1],normals[1])),ab))
 
 
-def route_bga_bundle(board,request,layers,*,force_escape=False,pitch=.8,diameter=.48,drill=.25,escape_width=None,max_launch_trials=16,allocated_shifts=None,channel_escape=False,max_channel_trials=4):
+def route_bga_bundle(board,request,layers,*,force_escape=False,pitch=.8,diameter=.48,drill=.25,escape_width=None,max_launch_trials=16,allocated_shifts=None,channel_escape=False,max_channel_trials=4,allocated_channels=None):
     """Select a common trunk layer; fall back atomically to another layer.
 
     The launch view only changes the terminals of this bundle. Other physical
@@ -158,6 +158,7 @@ def route_bga_bundle(board,request,layers,*,force_escape=False,pitch=.8,diameter
     escape_width=width if escape_width is None else escape_width
     if not 0<escape_width<=width or type(max_launch_trials) is not int or not 1<=max_launch_trials<=16:raise ValueError('invalid escape search policy')
     if type(max_channel_trials) is not int or not 1<=max_channel_trials<=16:raise ValueError('invalid channel search budget')
+    if allocated_channels is not None and (not channel_escape or allocated_shifts is None or len(layers)!=1 or len(allocated_channels)!=2):raise ValueError('planned channels require one allocated layer and both banks')
     shifts=_bank_shifts(board,members,pitch)
     if allocated_shifts is not None:
         choice=tuple(tuple(v) for v in allocated_shifts)
@@ -210,8 +211,13 @@ def route_bga_bundle(board,request,layers,*,force_escape=False,pitch=.8,diameter
             options=[(None,None)]
             if channel_escape:
                 from .bga_channels import bank_channels
-                left=list(bank_channels(c,a,[m['from'] for m in members],'from',layer,policy,width,escape_width,pitch,region,guard))
-                right=list(bank_channels(c,z,[m['to'] for m in members],'to',layer,policy,width,escape_width,pitch,region,guard))
+                # A reserved channel is regenerated and revalidated against current
+                # copper, never trusted as a user-provided route.
+                cap=128 if allocated_channels is not None else 8
+                left=list(bank_channels(c,a,[m['from'] for m in members],'from',layer,policy,width,escape_width,pitch,region,guard,limit=cap))
+                right=list(bank_channels(c,z,[m['to'] for m in members],'to',layer,policy,width,escape_width,pitch,region,guard,limit=cap))
+                if allocated_channels is not None:
+                    left=[ch for ch in left if ch==allocated_channels[0]];right=[ch for ch in right if ch==allocated_channels[1]]
                 combos=sorted(product(left,right),key=lambda ab:(sum(x['neckdown_mm'] for x in ab),sum(x['length_mm'] for x in ab)))
                 options=combos[:max_channel_trials]
                 if not options:
