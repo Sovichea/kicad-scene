@@ -160,3 +160,18 @@ items. No electrical violations or opens in that report mention SPI nets;
 one silkscreen warning involves the CS pull-up pad. Native routing reimport
 is blocked by J3's invalid or missing courtyard. These findings prevent
 board-level acceptance; the rest of the board remains unrouted.
+
+### Native placement parity
+
+Back-side native export mirrors the front-library instance in local Y before
+applying its board pose. The original packaged library is not modified. For
+native-derived routing snapshots with complete footprint definitions, the
+exporter compares native pad positions, copper and drill geometry, net/layer
+identity and courtyards against the exact snapshot before publishing a board.
+This gate does not qualify approximate authoring inventories or prove native
+DRC, silkscreen, or electrical acceptance. Unsupported asymmetric back-side
+primitives fail closed. On the radio SPI benchmark, the corrected export
+removed all 69 native DRC errors (including 24 shorting-item findings); 100
+silkscreen warnings and 144 unrelated unconnected items remain. All 214 pads
+and 56 courtyards match the native-derived placement geometry. Native reimport
+has no standalone geometry findings and retains all four SPI connections.

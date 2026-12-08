@@ -6,6 +6,7 @@ import json
 import math
 import re
 import shutil
+import tempfile
 from hashlib import sha256
 from pathlib import Path
 
@@ -256,6 +257,67 @@ def _set_pad_net(node, net, net_id, uuid, placed_angle):
     return header + " " + " ".join(kept) + ")"
 
 
+def _flip_library_footprint(text):
+    """Mirror a front-library definition in local Y before board rotation.
+
+    KiCad stores back-side footprint coordinates already mirrored. Keep the
+    packaged library unmodified; only the placed instance is transformed.
+    Fail closed on asymmetric pad/graphic forms not covered by this adapter.
+    """
+    root = sexpr.parse(text)
+    if sexpr.value(root, "layer") != "F.Cu":
+        raise ValueError("back-side export requires a front-side library footprint")
+    replacements = []
+    for start, end in _direct_children(text, text.index("(")):
+        node = text[start:end]
+        tag = _tag(node)
+        if tag == "pad":
+            parsed = sexpr.parse(node)
+            if parsed[3] not in {"rect", "circle", "oval", "roundrect"} or any(
+                sexpr.find(parsed, key) is not None for key in
+                ("offset", "chamfer", "chamfer_ratio", "padstack", "rect_delta", "primitives")
+            ):
+                raise ValueError("unsupported asymmetric back-side pad geometry")
+        elif tag in {"zone", "group", "image"} or (tag.startswith("fp_") and tag not in {
+            "fp_line", "fp_rect", "fp_circle", "fp_arc", "fp_poly", "fp_curve", "fp_text"
+        }):
+            raise ValueError(f"unsupported back-side footprint primitive: {tag}")
+        elif tag != "property" and not tag.startswith("fp_"):
+            continue
+        # Coordinates in these objects are in footprint-local screen space.
+        # Library pad angles are relative; mirror their sign before adding
+        # the native board footprint angle in _set_pad_net.
+        def reflect(match):
+            kind, x, y, angle = match.groups()
+            return f'({kind} {x} {_num(-float(y))}' + (
+                f' {_num(-float(angle))}' if angle is not None else "") + ")"
+        node = re.sub(r"\((at|start|end|mid|center|xy)\s+([-+\d.eE]+)\s+([-+\d.eE]+)(?:\s+([-+\d.eE]+))?\s*\)", reflect, node)
+        def swap_layers(match):
+            return re.sub(r'"([FB])\.([^"\s]+)"',
+                          lambda m: '"' + ('B' if m[1] == 'F' else 'F') + '.' + m[2] + '"',
+                          match[0])
+        node = re.sub(r"\(layers?\s+[^()]+\)", swap_layers, node)
+        if tag in {"property", "fp_text"}:
+            # A local-Y reflection exchanges top/bottom justification. Back
+            # text requires mirror justification for native display.
+            def justify(match):
+                tokens = match[1].split()
+                tokens = [{"top":"bottom", "bottom":"top"}.get(t, t) for t in tokens]
+                if "mirror" not in tokens:
+                    tokens.append("mirror")
+                return "(justify " + " ".join(tokens) + ")"
+            if re.search(r"\(justify\s+[^()]+\)", node):
+                node = re.sub(r"\(justify\s+([^()]+)\)", justify, node)
+            elif re.search(r"\(effects\b", node):
+                node = re.sub(r"\(effects\b", "(effects (justify mirror)", node, count=1)
+            else:
+                node = node[:-1] + " (effects (justify mirror)))"
+        replacements.append((start, end, node))
+    for start, end, node in reversed(replacements):
+        text = text[:start] + node + text[end:]
+    return text
+
+
 def _instantiate_footprint(part, pads, net_ids, library_id):
     text = str(part["footprint_native"])
     expected = part.get("footprint_sha256")
@@ -268,6 +330,8 @@ def _instantiate_footprint(part, pads, net_ids, library_id):
     origin = part.get("origin", [0, 0])
     angle = float(part.get("angle", 0.0))
     layer = "B.Cu" if str(part.get("layer", "F.Cu")) == "B.Cu" else "F.Cu"
+    if layer == "B.Cu":
+        text = _flip_library_footprint(text)
     text = _replace_footprint_header(
         text, library_id, layer, origin[0], origin[1], angle, _uuid(ref + ":footprint"),
         fixed=part.get("fixed", False),
@@ -771,6 +835,52 @@ def _export_project_data(source, data, schematic, output, project_rules, aliases
     return result
 
 
+def _verify_native_geometry(data, text):
+    """Fail closed before publication for exact native-derived inventories.
+
+    Compare actual serialized pad and courtyard geometry, not merely pin names.
+    Native IDs are regenerated, so match pads by physical owner, pin and pose.
+    """
+    from .routing.geometry import shape
+    from .routing.native_input import _courtyard
+
+    tolerance = .002  # accommodates bounded native polygon tessellation
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "candidate.kicad_pcb"
+        path.write_text(text, encoding="utf-8")
+        native = pcb_model.load(path)
+        expected = pcb_model._from_pcb_geometry(data, path)
+        root = sexpr.parse_file(path)
+    def same_geometry(a, b):
+        return (a is None and b is None) or (a is not None and b is not None
+                                             and a.hausdorff_distance(b) <= tolerance)
+    if len(native.parts) != len(data["parts"]) or len(native.pads) != len(expected.pads):
+        raise ValueError("native geometry parity: footprint or pad count differs")
+    parts = {p["id"]: p for p in native.parts}
+    nodes = {pcb._property(node, "Reference"): node for node in sexpr.child_all(root, "footprint")}
+    for p in data["parts"]:
+        ref = p["id"]
+        q = parts.get(ref)
+        if (q is None or p.get("layer", "F.Cu") != q["layer"]
+                or math.dist(p["origin"], q["at"]) > 1e-5
+                or abs((p.get("angle", 0) + q["angle"] + 180) % 360 - 180) > 1e-5
+                or not same_geometry(shape(p["envelope"]), shape(_courtyard(nodes[ref], q)))):
+            raise ValueError(f"native geometry parity: footprint pose or courtyard differs: {ref}")
+    remaining = list(native.pads)
+    for p in expected.pads:
+        matches = [q for q in remaining if (p.part, p.number, p.net, p.layers, p.plated) ==
+                   (q.part, q.number, q.net, q.layers, q.plated)
+                   and math.dist(p.at, q.at) <= 1e-5
+                   and abs(p.drill_mm-q.drill_mm) <= 1e-5
+                   and same_geometry(p.geometry, q.geometry)
+                   and same_geometry(p.drill_geometry, q.drill_geometry)]
+        if not matches:
+            raise ValueError(f"native geometry parity: pad copper, drill, layer or net differs: {p.id}")
+        remaining.remove(matches[0])
+    return {"status": "passed", "pads": len(expected.pads), "courtyards": len(parts),
+            "geometry_tolerance_mm": tolerance}
+
+
 def write_native(source, board: pcb_model.Board, output, *, schematic=None,
                  project=None, title="kicad-scene export",
                  project_rules=None, allow_missing_footprints=False,
@@ -991,6 +1101,7 @@ def write_native(source, board: pcb_model.Board, output, *, schematic=None,
             + " (pass allow_missing_footprints=True only for a diagnostic "
               "pad-only export)"
         )
+    geometry_parity = _verify_native_geometry(data, text) if data.get("native_source") and not missing_footprints else None
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(text, encoding="utf-8", newline="\n")
     if place_references:
@@ -1047,6 +1158,7 @@ def write_native(source, board: pcb_model.Board, output, *, schematic=None,
         project.write_text(json.dumps(project_data, indent=2) + "\n", encoding="utf-8")
     return {
         "schema": SCHEMA,
+        "native_placement_geometry_parity": geometry_parity,
         "output": str(output),
         "footprints": len(footprints),
         "pads": sum(len(items) for items in pad_by_part.values()),

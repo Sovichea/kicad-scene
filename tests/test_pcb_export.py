@@ -249,3 +249,41 @@ def test_native_export_remaps_class_membership_with_net_names(tmp_path):
     data['project_context']['project']['net_settings']['netclass_patterns'].append({'pattern':'native_*','netclass':'Unexpected'})
     with pytest.raises(ValueError,match='changes net-class policy'):
         pcb_export._export_project_data(source,data,None,tmp_path/'out.kicad_pcb',{}, {'A':'native_A'})
+
+
+def test_native_backside_transform_and_strict_geometry_parity(tmp_path):
+    native = '''(footprint "Asymmetric" (layer "F.Cu")
+      (fp_rect (start -1 -1.2) (end 2 1) (stroke (width .05) (type default)) (fill none) (layer "F.CrtYd"))
+      (pad "1" smd rect (at .7 -.3) (size .4 .8) (layers "F.Cu" "F.Paste" "F.Mask"))
+      (pad "2" smd rect (at -.5 .7) (size .4 .8) (layers "F.Cu" "F.Paste" "F.Mask")))'''
+    data = board_data()
+    data['native_source'] = {'name': 'original.kicad_pcb'}
+    data['parts'] = [{'id':'J1','origin':[5,5],'angle':90,'layer':'B.Cu','fixed':True,
+                      'footprint':'Test:Asymmetric','footprint_native':native,
+                      'envelope':{'kind':'rect','bounds':[3.8,4,6,7]}}]
+    data['pads'] = [dict(id=f'J1:{i}',part='J1',pin=str(i),at=[x,y],net=net,
+                         layers=['B.Cu'],drill_mm=0,plated=False,
+                         shape={'kind':'rect','bounds':[x-.4,y-.2,x+.4,y+.2]})
+                    for i,(x,y,net) in enumerate([(4.7,5.7,'A'),(5.7,4.5,'B')],1)]
+    data['tracks'] = data['vias'] = data['regions'] = []
+    source = tmp_path/'source.json'; source.write_text(json.dumps(data))
+    output = tmp_path/'board.kicad_pcb'
+    report = pcb_export.write_native(source, pcb_model.load(source), output)
+    assert report['native_placement_geometry_parity']['status']=='passed'
+    actual = pcb_model.load(output)
+    assert all(p.layers == ('B.Cu',) and p.mask_layers == ('B.Mask',) for p in actual.pads)
+    assert actual.pads[0].at == pytest.approx([4.7,5.7])
+    assert actual.pads[1].at == pytest.approx([5.7,4.5])
+    assert '(layer "B.CrtYd")' in output.read_text()
+    assert '(layer "F.Cu")' in (tmp_path/'libraries/footprints/Test.pretty/Asymmetric.kicad_mod').read_text()
+    data['pads'][0]['at'] = [4.8,5.7]
+    source.write_text(json.dumps(data))
+    previous = output.read_bytes()
+    with pytest.raises(ValueError,match='native geometry parity: pad'):
+        pcb_export.write_native(source,pcb_model.load(source),output)
+    assert output.read_bytes()==previous
+    data['pads'][0]['at'] = [4.7,5.7]
+    data['parts'][0]['envelope']['bounds'][0] += .1
+    source.write_text(json.dumps(data))
+    with pytest.raises(ValueError,match='native geometry parity: footprint'):
+        pcb_export.write_native(source,pcb_model.load(source),output)
