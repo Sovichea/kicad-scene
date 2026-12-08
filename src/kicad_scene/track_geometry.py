@@ -78,21 +78,56 @@ def track_tangent(track, at_start=True):
     return [-sign*math.sin(start),sign*math.cos(start)]
 
 
-def arc_meander(first, direction, sign, amplitude):
-    """Semicircular crest with tangent quarter-circle entry and exit.
+def accordion_dimensions(amplitude, leg_separation=None, radius_ratio=1.0):
+    """Centerline height A, leg separation B, and fraction of maximum radius.
 
-    No straight crest or faceted approximation. Height A = 2*r, span
-    4*r, and extra length (pi-2)*A. Only the two outer transitions are
-    quarter circles: the crest is a single 180-degree native arc.
-    Coordinates are rounded to native KiCad nanometre precision.
+    With B omitted it follows A, preserving the original semicircular policy
+    at ratio 1. The longitudinal run is B+2*r, not B alone.
     """
-    r=amplitude/2
-    q=r/math.sqrt(2)
+    b = amplitude if leg_separation is None else leg_separation
+    if any(type(v) not in (int, float) or not math.isfinite(v) or v <= 0
+           for v in (amplitude, b, radius_ratio)) or radius_ratio > 1:
+        raise ValueError('invalid accordion dimensions or corner radius ratio')
+    r = min(amplitude, b)*radius_ratio/2
+    return r, b+2*r, 2*amplitude-(8-2*math.pi)*r
+
+
+def accordion_amplitude(extra, maximum, leg_separation=None, radius_ratio=1.0):
+    """Invert the monotonic extra-length equation, capped by the height limit."""
+    _, _, capacity = accordion_dimensions(maximum, leg_separation, radius_ratio)
+    target = min(extra, capacity)
+    slope = 2-(4-math.pi)*radius_ratio
+    if leg_separation is None or target <= slope*leg_separation:
+        return target/slope
+    return (target+(4-math.pi)*radius_ratio*leg_separation)/2
+
+
+def arc_meander(first, direction, sign, amplitude, leg_separation=None, radius_ratio=1.0):
+    """Rounded rectangular cell; degenerate straight pieces are omitted.
+
+    Four tangent 90-degree arcs, or a single 180-degree crest when B=2*r.
+    If A=B=2*r, both straight legs disappear as well. All shapes use native
+    circular arcs and straight segments, not faceted approximations.
+    """
+    r, span, _ = accordion_dimensions(amplitude, leg_separation, radius_ratio)
+    b = amplitude if leg_separation is None else leg_separation
+    q = r/math.sqrt(2)
     normal=(-direction[1]*sign,direction[0]*sign)
     def at(x,y):
         return [round(first[i]+direction[i]*x+normal[i]*y,6) for i in range(2)]
-    return [
-        {'a':at(0,0),'mid':at(q,r-q),'b':at(r,r)},
-        {'a':at(r,r),'mid':at(2*r,2*r),'b':at(3*r,r)},
-        {'a':at(3*r,r),'mid':at(4*r-q,r-q),'b':at(4*r,0)},
-    ]
+    pieces=[]
+    def line(a,b):
+        if at(*a)!=at(*b):pieces.append({'a':at(*a),'b':at(*b)})
+    def arc(a,m,b):
+        pieces.append({'a':at(*a),'mid':at(*m),'b':at(*b)})
+    arc((0,0),(q,r-q),(r,r))
+    line((r,r),(r,amplitude-r))
+    if abs(b-2*r)<1e-9:
+        arc((r,amplitude-r),(2*r,amplitude),(r+b,amplitude-r))
+    else:
+        arc((r,amplitude-r),(2*r-q,amplitude-r+q),(2*r,amplitude))
+        line((2*r,amplitude),(b,amplitude))
+        arc((b,amplitude),(b+q,amplitude-r+q),(b+r,amplitude-r))
+    line((b+r,amplitude-r),(b+r,r))
+    arc((b+r,r),(span-q,r-q),(span,0))
+    return pieces

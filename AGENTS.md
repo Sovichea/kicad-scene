@@ -223,7 +223,7 @@ request changes; the agent is responsible for resolving any resulting defects.
   routed length, reserve dimensioned layer-specific tuning lanes and entry/
   exit access before M3, and keep components, vias, unrelated copper and
   reference discontinuities out of the planned tuning resource. Straight
-  routing clearance alone is insufficient. Use semicircular meanders with tangent entry/exit
+  routing clearance alone is insufficient. Use native rounded accordion meanders (including semicircular cells) with tangent entry/exit
   for required tuning, not 45-degree detours or faceted approximations. Budget
   bend radius, amplitude and spacing. Follow the [tuning policy](skills/kicad-layout/references/routing/tuning.md).
   Iterate the plan before routing; a collision-free placement alone is

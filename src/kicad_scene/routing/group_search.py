@@ -72,7 +72,7 @@ class _EscapeSearch:
             if not line.is_simple:return None,'self_intersection'
             lengths[n]=line.length;member['escapes']={'from':f[1:-1],'to':t[1:-1]}
             added[n]+=[LineString(p).buffer(self.escape/2) for p in (f,t) if len(p)>1]
-        tuning=resolved.get('tuning') or {};possible=(math.pi-2)*tuning.get('max_amplitude_mm',0)*tuning.get('max_attempts',24)
+        tuning=resolved.get('tuning') or {};possible=2*tuning.get('max_amplitude_mm',0)*tuning.get('max_attempts',24)
         if max(lengths.values())-min(lengths.values())>resolved['max_skew_mm']+possible+1e-6:return None,'skew'
         for member in members:
             n=member['net'];other=next(q for q in ns if q!=n)

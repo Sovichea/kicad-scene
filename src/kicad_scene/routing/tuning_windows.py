@@ -1,13 +1,15 @@
 """Explicit geometric tuning reservations, not an electrical delay model.
 
 A window reserves a rectangle for one signal's tuning lane on one layer.
-The semicircular meander template is an early space budget, not proof that
+The rounded accordion template is an early space budget, not proof that
 an eventual routed centerline can realize that budget or meet SI limits.
 """
 from __future__ import annotations
 
 import math
 from html import escape
+
+from ..track_geometry import accordion_dimensions
 
 from .geometry import clearance, constraint_layer, positive, shape
 
@@ -20,7 +22,7 @@ def windows(board):
     rows = []
     seen = set()
     for w in specs:
-        if not isinstance(w, dict) or set(w)-{'min_radius_mm'} != {'id','net','layer','bounds_mm','axis','width_mm','amplitude_mm','min_leg_mm','self_gap_mm','guard_mm','required_extra_mm'}:
+        if not isinstance(w, dict) or set(w)-{'min_radius_mm','leg_separation_mm','corner_radius_ratio'} != {'id','net','layer','bounds_mm','axis','width_mm','amplitude_mm','min_leg_mm','self_gap_mm','guard_mm','required_extra_mm'}:
             raise ValueError('invalid tuning window fields')
         identifier, net, layer = w['id'], w['net'], w['layer']
         if (not isinstance(identifier, str) or not identifier.strip() or identifier in seen
@@ -40,17 +42,20 @@ def windows(board):
         if leg < width+gap-1e-9:
             raise ValueError(f'tuning window leg below width plus self-spacing: {identifier}')
         radius = positive(w.get("min_radius_mm",width/2))
-        if amp/2 < max(radius,(width+gap)/2):
+        separation = w.get("leg_separation_mm")
+        ratio = w.get("corner_radius_ratio",1.0)
+        r, span, per_cell = accordion_dimensions(amp,separation,ratio)
+        if r < max(radius,(width+gap)/2)-1e-9:
             raise ValueError(f"tuning window amplitude cannot accommodate arc radius: {identifier}")
         margin = guard + width/2
         x,y,X,Y = region.bounds
         run, transverse = (X-x,Y-y) if w['axis']=='x' else (Y-y,X-x)
         run -= 2*margin
         transverse -= 2*margin
-        # Separate cells by straight lead space; no flat crest in the cell.
-        pitch = 2*amp + leg + width + gap
+        # Separate cells by straight lead space plus the self-spacing budget.
+        pitch = span + leg + width + gap
         count = max(0, math.floor((run - 2*leg + width+gap + 1e-9)/pitch)) if transverse >= amp-1e-9 else 0
-        extra = count*(math.pi-2)*amp
+        extra = count*per_cell
         if extra < required-1e-9:
             raise ValueError(f'tuning window {identifier} has template capacity {extra:.3f} mm below required {required:.3f} mm')
         edge = max(board['rules']['edge_clearance_mm'], c.get('edge_clearance_mm') or 0,
@@ -63,7 +68,8 @@ def windows(board):
             raise ValueError(f'overlapping tuning windows on one layer: {identifier}')
         rows.append(({**w,'template_count':count,'template_extra_mm':round(extra,6),
                       'usable_run_mm':round(run,6),'usable_transverse_mm':round(transverse,6),
-                      'style':'semicircular','status':'space_budget_only'},region))
+                      'style':'semicircular' if abs(amp-2*r)<1e-9 and abs(span-4*r)<1e-9 else 'rounded_accordion',
+                      'template_radius_mm':round(r,6),'template_span_mm':round(span,6),'status':'space_budget_only'},region))
     return rows
 
 
@@ -139,6 +145,8 @@ def group_windows(board, spec):
     if 'region_mm' in options:
         raise ValueError('reserved tuning uses reservation_ids instead of region_mm')
     selected = [available[i] for i in ids]
+    if any(key in options for key in ("leg_separation_mm","corner_radius_ratio")):
+        raise ValueError("reserved accordion shape parameters belong to the approved tuning window")
     if any(w['layer'] not in spec['allowed_layers'] or abs(w['width_mm']-spec['width_mm'])>1e-9 for w,_ in selected):
         raise ValueError('tuning reservation layer or width differs from group')
     return selected

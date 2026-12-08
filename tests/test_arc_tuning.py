@@ -82,3 +82,55 @@ def test_arc_crest_collision_is_not_hidden_by_straight_chord(tmp_path):
     assert any(f['rule']=='DRC-SHORT' for f in drc.check(src)['findings'])
     b['tracks'][0]['mid']=[5,3]
     with pytest.raises(ValueError,match='degenerate circular track arc'):validate(b)
+
+
+@pytest.mark.parametrize('amplitude,separation,ratio,arcs,segments',[
+    (.8,.8,1,3,3), (1,.8,1,3,5), (1,.8,.75,4,7), (.6,.8,1,4,5),
+])
+def test_unified_accordion_geometry(amplitude,separation,ratio,arcs,segments):
+    from kicad_scene.track_geometry import arc_meander, accordion_dimensions, accordion_amplitude
+    radius,span,extra=accordion_dimensions(amplitude,separation,ratio)
+    pieces=arc_meander([0,0],[1,0],1,amplitude,separation,ratio)
+    assert len(pieces)==segments and sum('mid' in p for p in pieces)==arcs
+    assert pieces[-1]['b']==pytest.approx([span,0],abs=1e-6)
+    assert sum(map(track_length,pieces))-span==pytest.approx(extra,abs=5e-6)
+    assert accordion_amplitude(extra,amplitude*2,separation,ratio)==pytest.approx(amplitude)
+    for a,b in zip(pieces,pieces[1:]):
+        assert a['b']==b['a']
+        assert track_tangent(a,False)==pytest.approx([-v for v in track_tangent(b)],abs=1e-5)
+    for p in pieces:
+        if 'mid' in p:
+            assert arc_parameters(p['a'],p['mid'],p['b'])[1]==pytest.approx(radius,abs=3e-6)
+
+
+@pytest.mark.parametrize('ratio,arc_count',[(1,3),(.75,4)])
+def test_rounded_accordion_reserved_route_and_native_roundtrip(tmp_path,ratio,arc_count):
+    from kicad_scene.routing.tuning_windows import review
+    from kicad_scene.track_geometry import accordion_dimensions
+    b,s=pair();w=b['tuning_windows'][0]
+    w.update(amplitude_mm=1,leg_separation_mm=.8,corner_radius_ratio=ratio,min_radius_mm=.2)
+    s['tuning']['max_amplitude_mm']=1
+    radius,span,extra=accordion_dimensions(1,.8,ratio)
+    info=review(b)[0]
+    assert info['template_radius_mm']==pytest.approx(radius)
+    assert info['template_span_mm']==pytest.approx(span)
+    assert info['template_extra_mm']==pytest.approx(info['template_count']*extra,abs=1e-6)
+    c,r=route_group(native_ready(b),s,load_kernel(prefer='python'))
+    assert r['status']=='accepted',r
+    assert r['tuning'][0]['style']=='rounded_accordion'
+    assert r['tuning'][0]['arc_radius_mm']==pytest.approx(accordion_dimensions(r['tuning'][0]['amplitude_mm'],.8,ratio)[0])
+    assert r['tuning'][0]['added_mm']==pytest.approx(1,abs=5e-6)
+    assert audit_group(c,s,r)['status']=='accepted'
+    assert not audit(c)['findings']
+    assert sum('mid' in t for t in c['tracks'])==arc_count
+    src=tmp_path/'tuned.json';src.write_text(json.dumps(c));dst=tmp_path/'tuned.kicad_pcb'
+    pcb_export.write_native(src,pcb_model.load(src),dst,project=dst.with_suffix('.kicad_pro'),
+                            project_rules={'min_track_width':.15,'min_clearance':.15})
+    out=prepare_native(dst)
+    assert sum('mid' in t for t in out['tracks'])==arc_count
+    assert sum(map(track_length,out['tracks']))==pytest.approx(sum(map(track_length,c['tracks'])),abs=1e-6)
+    assert not audit(out)['findings'] and audit(out)['joined_links']==2
+    w['corner_radius_ratio']=1.1
+    with pytest.raises(ValueError,match='accordion dimensions'):validate(b)
+    w['corner_radius_ratio']=ratio;s['tuning']['corner_radius_ratio']=.5
+    with pytest.raises(ValueError,match='approved tuning window'):route_group(b,s)

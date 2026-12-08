@@ -12,7 +12,7 @@ reference continuity; compensate local breakout/bend skew where appropriate.
 Reserve tuning space **before M3 placement approval**, not after the ordinary
 routes occupy the board. Estimate the added-length deficit and uncertainty
 from the intended full path, package delays, layer velocities and transitions.
-Plan accessible straight segments, semicircular meanders with tangent entry/exit, bend radius,
+Plan accessible straight segments, rounded accordion meanders with tangent entry/exit, bend radius,
 amplitude, straight lead spacing, guard to adjacent signals and the reference-plane
 corridor. Use actual native arc objects rather than 45-degree detours or
 faceted approximations. Each tuning crest must be a true semicircle, with

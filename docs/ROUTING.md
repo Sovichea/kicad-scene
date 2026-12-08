@@ -422,7 +422,7 @@ connected (additional branches may be seeded in input). One group per net.
 Optional bounded local skew tuning uses approved `tuning.reservation_ids`,
 `max_amplitude_mm`, `min_leg_mm`, `max_attempts` (1–64), optional `min_radius_mm`
 and optional `layer`. Legacy `tuning.region_mm` remains for unguarded
-diagnostics. Use semicircular meanders with tangent entry/exit on shorter members, preserving
+diagnostics. Use native rounded accordion meanders (including semicircular cells) with tangent entry/exit on shorter members, preserving
 the requested minimum spacing and independently
 audited connectivity. If no legal correction exists, the whole group
 remains blocked. The caller can also improve explicit centerline waypoints.
@@ -443,14 +443,29 @@ lane on a specified layer. Example values are illustrative, not defaults:
 ```
 
 The usable run and transverse span subtract guard and half trace width on
-both sides. The capacity model packs separated semicircular meanders: one 180-degree
-crest and two tangent quarter-circle transitions, all of radius `A/2`.
-Each curved cell uses run `2*A` and adds length `(pi-2)*A`; no flat crest
-or straight chord is allowed. Reserve separate straight lead space and
-inter-detour spacing. `min_leg_mm` refers to this lead space, not a crest. Optional
-`min_radius_mm` constrains the radius of actual tuning arcs. Select it from
-the interface/stackup policy; the geometric floor for a reserved cell is half the sum of trace width and
-self-spacing. Reject inadequate capacity, overlaps, invalid clearance guards or
+both sides. Use a common rounded rectangular centerline primitive. Optional
+`leg_separation_mm` (B) and `corner_radius_ratio` (k, greater than zero and at
+most one) define the shape at the allowed maximum amplitude A. The default
+B=A and k=1 preserves the original semicircular behavior. For example,
+A=1.0 mm, B=0.8 mm, k=1 gives radius 0.4 mm and a semicircular crest with
+straight side legs. A lower radius ratio can retain a flat crest as well.
+These are illustrative dimensions, not electrical defaults.
+
+The radius is `r=k*min(A,B)/2`; the cell spans `B+2*r` and adds
+`2*A-(8-2*pi)*r` of geometric length. Native quarter-circle arcs join the
+straight portions tangentially. When B=2*r, the crest becomes one true
+180-degree arc. When A=B=2*r, both legs disappear and the cell is fully
+semicircular. No chamfered or faceted tuning is generated. The tuner solves
+for the required amplitude up to its approved maximum, rather than forcing
+unneeded length or shrinking below the approved minimum radius. The same
+primitive determines reservation capacity. Reserve separate straight lead
+space and inter-detour spacing. `min_leg_mm` refers to lead space, not a crest.
+Optional `min_radius_mm` constrains the radius of actual arcs. Select it from
+the interface/stackup policy; the geometric floor for a reserved cell is
+half the sum of trace width and self-spacing. Shape parameters belong to
+the approved window, not a later route override. Unguarded legacy diagnostic
+regions may supply the optional shape parameters directly in `tuning`.
+Reject inadequate capacity, overlaps, invalid clearance guards or
 out-of-board windows. The model is a template budget, **not** the actual
 routed length, electrical delay, or proof of accessible entry/exit.
 
