@@ -19,12 +19,15 @@ from .kernel import load_kernel
 from .transaction import route_two_terminal
 
 
-def moved_board(base, poses, movable, protected_nets=()):
+def moved_board(base, poses, movable, protected_nets=(), *, allow_drilled=False):
     """Apply cardinal rigid transforms to existing native-backed geometry."""
     if poses and base.get('regions'):
         raise ValueError('placement search requires pre-fill geometry')
     board=copy.deepcopy(base)
     parts={p['id']:p for p in board['parts']}
+    outline=shape(board['outline'])
+    edge_regions={layer:outline.buffer(-max(board['rules']['edge_clearance_mm'],(board.get('constraints') or {}).get('edge_clearance_mm') or 0,(constraint_layer(board,layer) or {}).get('min_edge_clearance') or 0)) for layer in board.get('layers', [])}
+    keepouts=[(set(k['layers']),shape(k['shape'])) for k in board['keepouts']]
     for ref,pose in poses.items():
         if ref not in movable or ref not in parts or parts[ref]['fixed']:
             raise ValueError(f'fixed or unauthorized component: {ref}')
@@ -36,7 +39,7 @@ def moved_board(base, poses, movable, protected_nets=()):
         if delta%90:
             raise ValueError('placement rotation must be a cardinal relative rotation')
         pads=[p for p in board['pads'] if p['part']==ref]
-        if any(p['drill_mm'] for p in pads):
+        if not allow_drilled and any(p['drill_mm'] for p in pads):
             raise ValueError('placement search only moves surface-mount parts')
         if any(p['net'] in protected_nets for p in pads):
             raise ValueError(f'component touches protected net: {ref}')
@@ -54,19 +57,22 @@ def moved_board(base, poses, movable, protected_nets=()):
                 s['holes']=[[transform(p) for p in ring] for ring in s.get('holes',[])]
             else:raise ValueError('unsupported placement shape')
         transform_shape(part['envelope'])
-        if not shape(board['outline']).covers(shape(part['envelope'])):
+        if not outline.covers(shape(part['envelope'])):
             raise ValueError(f'component courtyard outside board: {ref}')
         if 'reference_at' in part:part['reference_at']=transform(part['reference_at'])
         for pad in pads:
             pad['at']=transform(pad['at']);transform_shape(pad['shape'])
+            if 'angle_deg' in pad:pad['angle_deg']=(pad['angle_deg']-delta)%360
+            if pad.get('drill_slot'):
+                pad['drill_slot']['angle_deg']=(pad['drill_slot']['angle_deg']+delta)%360
             g=shape(pad['shape'])
             for layer in pad['layers']:
-                edge=max(board['rules']['edge_clearance_mm'],(board.get('constraints') or {}).get('edge_clearance_mm') or 0,(constraint_layer(board,layer) or {}).get('min_edge_clearance') or 0)
-                if not shape(board['outline']).buffer(-edge).covers(g):
+                if not edge_regions[layer].covers(g):
                     raise ValueError(f'moved pad violates edge clearance: {pad["id"]}')
-                if any(layer in k['layers'] and g.intersects(shape(k['shape'])) for k in board['keepouts']):
+                if any(layer in layers and g.intersects(region) for layers,region in keepouts):
                     raise ValueError(f'moved pad intersects keepout: {pad["id"]}')
         part['origin']=list(new);part['angle']=angle%360
+        if 'native_angle_deg' in part:part['native_angle_deg']=(part['native_angle_deg']-delta)%360
     return board
 
 

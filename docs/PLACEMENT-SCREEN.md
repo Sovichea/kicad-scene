@@ -27,11 +27,15 @@ Candidate bundles can contain electrically different nets: inspect their
 requirements before submitting an atomic route group. Groups larger than
 the supported 2–8-net atomic request need coordinated subgroups.
 
+## Automatic candidate generation
+
+For explicitly unplaced inventories, use the bounded [automatic placement engine](AUTOPLACE.md) to propose candidates before preflight. It preserves mechanical anchors and consumes engineering placement intent; it does not approve M3.
+
 ## Bounded placement preflight
 
 After M2, run the diagnostic preflight against a placed snapshot with approved
 nominal geometry (`kicad-scene route --prepare` for native PCB input). The
-preflight executes the existing group and fanout transactions on a **private
+preflight executes the existing branch, group and fanout transactions on a **private
 copy**. It does not accept or write a production PCB. Successful trials reserve
 real copper and via sites for subsequent trials; failed required transactions
 roll back. The report includes draft group intents, actual trial results and
@@ -72,7 +76,9 @@ For rectangular adjustable/unconstrained boards, the optional comparison
 retests the same physical floorplan on at most two enlarged outlines. It does
 not move anchors, pack an unplaced inventory, or optimize the smallest board.
 A proposed expansion requires explicit mechanical approval. Custom contours
-are not replaced by rectangles. Review any remaining placement/routing
+are not replaced by rectangles. A reviewed, bounded `anchor_overhangs` map
+under `outline` can name specific mechanical courtyard overhang regions;
+this does not exempt pads or drills from edge clearance or relax other rules. Review any remaining placement/routing
 conflicts and propose authorized alternative poses or manufacturing choices;
 failed bounded trials are not proofs of infeasibility.
 
@@ -85,11 +91,21 @@ length-matching requirement. Mixed widths, reordered or multirow pads,
 complex multilayer bundles and special nets require a separate engineering
 plan. Fanout uses approved per-net track/via dimensions, and explicit allowed
 layer/pad selections. Report unknown dimensions, do not substitute fab minima.
-Each draft group intent is bound to its private trial parent; regenerate or
+For explicitly selected critical/special branch probes, supply a `branch_trials`
+list with unique `id`, exact `net` and two `terminals` pad IDs, `active_layers`,
+`grid_mm`, `margin_mm`, `max_length_mm`, `max_vias` and `max_cells`. The probe
+uses the actual class nominal `width_mm`, `via_diameter_mm`, `via_drill_mm`
+(or explicit approved overrides). Its local search region follows the real
+endpoint locations. Probe nets must not overlap ordinary groups or protected
+nets. They run before fanout and ordinary group trials and consume the same
+bounded trial budget. Missing dimensions or blocked probes are reported,
+not silently replaced with ordinary per-net routing. See
+[local placement refinement](PLACEMENT-REFINEMENT.md) for comparing candidates.
+Each draft group or branch intent is bound to its private trial parent; regenerate or
 revalidate against the real approved checkpoint before production routing.
 
 `candidate_connected` means the trial has connected its actual terminals with
 no baseline geometry flags; `marginal_or_untested` includes open nets, failed
-trials or untested groups; `geometry_conflict` indicates a baseline conflict.
+trials or untested groups/branches; `geometry_conflict` indicates a baseline conflict.
 None establishes native DRC, electrical or fabrication acceptance. The
 original lower-bound screening report remains available without `--policy`.

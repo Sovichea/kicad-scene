@@ -266,6 +266,15 @@ No PCB placement or routing before G2/M2 acceptance.
 Follow the [SVG-first routing-aware placement procedure](../../kicad-layout/references/placement/functional-clusters.md).
 Use an iterative physical plan before freezing the unrouted board, not
 a conceptual block sketch or a post-hoc screenshot of packed components.
+Where supported, generate bounded candidates with `python -m
+kicad_scene.routing.autoplace` using explicit anchor, cluster, rotation and
+critical pad-pair intent. Inspect the full physical candidate and actual
+preflight evidence; a candidate or a blocked search is not M3 approval.
+For a legal unapproved floorplan, use bounded `python -m
+kicad_scene.routing.refine` with inherited placement permissions and actual
+critical-branch, fanout or group trial policy. Compare against the unchanged
+control and preserve prior verified terminal connections. A local improvement
+is diagnostic evidence, not production copper or electrical approval.
 
 Immediately after M2 approval, before freezing the outline or anchors:
 

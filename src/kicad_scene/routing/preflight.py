@@ -16,6 +16,8 @@ from .group import audit_group, route_group
 from .fanout import plan_fanout
 from .kernel import load_kernel
 from .planning import discover
+from .transaction import route_two_terminal
+from .intent import DEFAULT_COSTS
 
 
 def _unique(values, allowed, name):
@@ -26,6 +28,31 @@ def _unique(values, allowed, name):
 
 def _side(part):
     return {"F.Cu": "front", "B.Cu": "back"}.get(part.get("layer"))
+
+
+def courtyard_overhangs(board, allowances=None):
+    """Return unauthorized courtyard excursions and actual authorized overhangs.
+
+    Each allowance is a specific, reviewable geometric region for a named
+    component. This never exempts copper or drills from normal edge checks.
+    The caller is responsible for limiting permissions to approved anchors.
+    """
+    allowances = {} if allowances is None else allowances
+    parts = {p["id"]: p for p in board["parts"]}
+    if not isinstance(allowances, dict) or not set(allowances) <= set(parts):
+        raise ValueError("invalid courtyard overhang allowances")
+    outline = shape(board["outline"])
+    permitted = {ref: shape(region) for ref, region in allowances.items()}
+    outside, approved = [], []
+    for ref, part in parts.items():
+        excess = shape(part["envelope"]).difference(outline)
+        if excess.is_empty or excess.area <= 1e-8:
+            continue
+        if ref in permitted and permitted[ref].buffer(1e-6).covers(excess):
+            approved.append({"ref": ref, "area_mm2": round(excess.area, 6)})
+        else:
+            outside.append(ref)
+    return outside, approved
 
 
 def outline_options(board, policy):
@@ -47,7 +74,11 @@ def outline_options(board, policy):
                if "maximum_bounds_mm" in policy else None)
     if maximum is not None and not maximum.covers(outline):
         raise ValueError("existing outline exceeds maximum envelope")
-    physical = [shape(p["envelope"]) for p in board["parts"]]
+    allowances = policy.get("anchor_overhangs", {})
+    _, authorized = courtyard_overhangs(board, allowances)
+    authorized_refs = {r["ref"] for r in authorized}
+    physical = [shape(p["envelope"]).intersection(outline) if p["id"] in authorized_refs
+                else shape(p["envelope"]) for p in board["parts"]]
     physical += [shape(p["shape"]) for p in board["pads"]]
     physical += [shape(k["shape"]) for k in board["keepouts"]]
     if not physical:
@@ -79,7 +110,7 @@ def outline_options(board, policy):
                         "requires_outline_approval": label != "existing"})
     return {"mode": mode, "options": options, "recommended_for_trial": next(
         (o["id"] for o in options if o["encloses_inventory_with_margin"]), None),
-        "fixed_geometry_preserved": True,
+        "fixed_geometry_preserved": True, "authorized_courtyard_overhangs": authorized,
         "limitations": "Envelope-based dimensions of a supplied floorplan; not an unplaced packing result or routing guarantee."}
 
 
@@ -149,6 +180,42 @@ def _side_overlaps(board):
     return rows
 
 
+def _branch_intent(board, request, layers, protected_nets, protected_layers, ordinary):
+    """Bind an explicit critical-branch probe to actual current terminal geometry."""
+    net = request["net"]
+    if net not in board["nets"] or net in protected_nets or net in ordinary:
+        raise ValueError("branch probe must be an explicitly selected non-ordinary, unprotected net")
+    pads = {p["id"]: p for p in board["pads"] if p["net"] == net}
+    ids = request["terminals"]
+    if len(ids) != 2 or len(set(ids)) != 2 or not set(ids) <= set(pads):
+        raise ValueError("invalid explicit branch terminal pair")
+    active = request["active_layers"]
+    if not 1 <= len(active) <= 3 or len(set(active)) != len(active) or not set(active) <= layers:
+        raise ValueError("invalid branch probe layers")
+    grid = positive(request["grid_mm"])
+    margin = positive(request["margin_mm"])
+    if margin > 30 or grid > .25:
+        raise ValueError("branch probe requires a bounded local search window")
+    a, b = [pads[i]["at"] for i in ids]
+    x,y,X,Y = shape(board["outline"]).bounds
+    bounds = [max(x,math.floor((min(a[0],b[0])-margin)/grid)*grid),
+              max(y,math.floor((min(a[1],b[1])-margin)/grid)*grid),
+              min(X,math.ceil((max(a[0],b[0])+margin)/grid)*grid),
+              min(Y,math.ceil((max(a[1],b[1])+margin)/grid)*grid)]
+    dims = {}
+    for key, nominal in (("width_mm","track_width"),("via_diameter_mm","via_diameter"),("via_drill_mm","via_drill")):
+        dims[key] = positive(request[key]) if key in request else _nominal(board,net,nominal)
+    costs = {**DEFAULT_COSTS,"layer_weights":DEFAULT_COSTS["layer_weights"][:len(active)]}
+    costs.update(request.get("costs",{}))
+    return {"schema":"pcb-route-branch/1","baseline_digest":digest(board),
+            "constraints_fingerprint":board.get("constraints_fingerprint"),
+            "net":net,"terminals":ids,"active_layers":active,
+            "protected_nets":sorted(protected_nets),"protected_layers":sorted(protected_layers),
+            **dims,"grid_mm":grid,"region_mm":bounds,"costs":costs,
+            "max_length_mm":positive(request["max_length_mm"]),
+            "max_vias":request["max_vias"],"max_cells":request["max_cells"]}
+
+
 def evaluate(board, policy, kernel=None):
     """Trial selected ordinary groups and explicit fanout on a private copy.
 
@@ -174,9 +241,35 @@ def evaluate(board, policy, kernel=None):
     options = outline_options(board, policy["outline"])
     working = copy.deepcopy(board)
     before = audit(board)
-    reports, fanouts, intents = [], [], []
+    reports, fanouts, intents, branches = [], [], [], []
     examined = set()
     attempts = 0
+    # Critical branch probes are explicitly authorized, not an automatic
+    # per-net fallback for ordinary bundles. Reserve successful copper before
+    # fanout and ordinary group trials so all probes compete for the same space.
+    branch_requests = policy.get("branch_trials", [])
+    if not isinstance(branch_requests,list) or len(branch_requests)>128:
+        raise ValueError("invalid branch trial list")
+    ids = [r.get("id") for r in branch_requests]
+    if any(not isinstance(i,str) or not i for i in ids) or len(set(ids))!=len(ids):
+        raise ValueError("invalid or duplicate branch trial id")
+    for request in branch_requests:
+        row={"id":request["id"],"net":request["net"],"terminals":request["terminals"]}
+        # Validate scope even if the remaining search budget is exhausted.
+        if request["net"] in protected_nets or request["net"] in ordinary:
+            raise ValueError("branch probe overlaps ordinary or protected net policy")
+        if attempts>=limit:
+            row.update(status="not_tested",reason="trial budget exhausted")
+        else:
+            attempts+=1
+            try:
+                intent=_branch_intent(working,request,layers,protected_nets,protected_layers,ordinary)
+                candidate,result=route_two_terminal(working,intent,kernel or load_kernel())
+                row.update(status=result["status"],reason=result.get("reason"),intent=intent)
+                if result["status"]=="accepted":working=candidate
+            except ValueError as exc:
+                row.update(status="blocked",reason=str(exc))
+        branches.append(row)
     # Explicitly selected fanout endpoints are grouped by approved geometry.
     pads = {p["id"]: p for p in board["pads"]}
     fanout_requests = policy.get("fanout", [])
@@ -276,16 +369,17 @@ def evaluate(board, policy, kernel=None):
                 entry["attempts"].append({"layer": layer, "status": "blocked", "reason": str(e)})
     after = audit(working)
     overlaps = _side_overlaps(board)
-    outside = [p["id"] for p in board["parts"] if not shape(board["outline"]).covers(shape(p["envelope"]))]
+    outside, authorized = courtyard_overhangs(board, policy["outline"].get("anchor_overhangs"))
     pending = sorted(n for n, row in after["nets"].items() if row["components"] > 1)
     flags = any(before[k] for k in ("findings", "baseline_pad_findings", "fixed_overlap")) or overlaps or outside
     status = ("geometry_conflict" if flags else "marginal_or_untested" if pending or any(f["status"] != "accepted" for f in fanouts)
-              or any(r["status"] != "candidate" for r in reports) else "candidate_connected")
+              or any(r["status"] != "candidate" for r in reports) or any(r["status"] != "accepted" for r in branches) else "candidate_connected")
     report = {"schema": "pcb-placement-preflight-report/1", "baseline_digest": digest(board),
               "policy_digest": digest(policy), "trial_digest": digest(working), "status": status,
-              "outline": options, "outside_outline": outside, "same_or_unknown_side_overlaps": overlaps,
+              "outline": options, "outside_outline": outside, "authorized_courtyard_overhangs": authorized,
+              "same_or_unknown_side_overlaps": overlaps,
               "baseline_geometry_findings": {k: before[k] for k in ("findings", "baseline_pad_findings", "fixed_overlap")},
-              "groups": reports, "fanout": fanouts, "draft_group_intents": intents,
+              "groups": reports, "fanout": fanouts, "branch_trials": branches, "draft_group_intents": intents,
               "ordinary_nets_without_group": sorted(ordinary-examined), "remaining_open_nets": pending,
               "joined_links_before": before["joined_links"], "joined_links_trial": after["joined_links"],
               "trials": attempts, "budget": limit, "production_approved": False,
@@ -308,7 +402,8 @@ def compare_outlines(board, policy, kernel=None):
                     "remaining_open_nets": report["remaining_open_nets"],
                     "joined_links_trial": report["joined_links_trial"],
                     "fanout_failures": sum(f["status"] != "accepted" for f in report["fanout"]),
-                    "group_failures": sum(g["status"] != "candidate" for g in report["groups"])}]
+                    "group_failures": sum(g["status"] != "candidate" for g in report["groups"]),
+                    "branch_failures":sum(r["status"]!="accepted" for r in report["branch_trials"])}]
     for option in report["outline"]["options"][1:]:
         expanded = copy.deepcopy(board)
         expanded["outline"] = {"kind": "rect", "bounds": option["bounds_mm"]}
@@ -323,11 +418,12 @@ def compare_outlines(board, policy, kernel=None):
                             "joined_links_trial": evidence["joined_links_trial"],
                             "fanout_failures": sum(f["status"] != "accepted" for f in evidence["fanout"]),
                             "group_failures": sum(g["status"] != "candidate" for g in evidence["groups"]),
+                            "branch_failures":sum(r["status"]!="accepted" for r in evidence["branch_trials"]),
                             "requires_outline_approval": True})
     report["outline"]["trials"] = comparisons
     # A geometry conflict is always worse than an incomplete diagnostic.
     rank = {"geometry_conflict": 2, "marginal_or_untested": 1, "candidate_connected": 0}
-    best = min(comparisons, key=lambda r: (rank[r["status"]], r["fanout_failures"] + r["group_failures"],
+    best = min(comparisons, key=lambda r: (rank[r["status"]], r["fanout_failures"] + r["group_failures"] + r["branch_failures"],
                                            -r["joined_links_trial"]))
     report["outline"]["best_tested_option"] = best["id"]
     report["outline"]["recommendation"] = (
