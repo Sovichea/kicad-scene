@@ -110,7 +110,12 @@ def audit_bundle_region(board,nets,layer,policy):
 def _backbones(board,groups,centers,offsets,headings,width,policy,region=None,region_guard=0.):
     """Heading-state A* over the full miter envelope. No per-pair search."""
     step=positive(policy.get('grid_mm',1.))
-    if not .25<=step<=2: raise ValueError('bundle grid outside .25 to 2 mm')
+    if not .125<=step<=2: raise ValueError('bundle grid outside .125 to 2 mm')
+    # Preserve the requested resolution when possible; smaller ordered banks
+    # can have centers on a finer lattice than the original bundle.
+    steps=sorted({step,step/2,step/4,.5,.4,.25,.2,.125},reverse=True)
+    step=next((v for v in steps if .125<=v<=step+1e-9 and all(abs((b-a)/v-round((b-a)/v))<1e-6 for a,b in zip(*centers))),None)
+    if step is None: return
     layer=groups[0]['allowed_layers'][0]; outline=shape(board['outline'])
     nets=set().union(*(group_nets(g) for g in groups)); excluded={m[k] for g in groups for m in g['members'] for k in ('from','to')}
     radius=(max(map(abs,offsets))+width/2)/math.cos(math.pi/8)+.02
@@ -121,17 +126,52 @@ def _backbones(board,groups,centers,offsets,headings,width,policy,region=None,re
     edge=max(board['rules']['edge_clearance_mm'],(board.get('constraints') or {}).get('edge_clearance_mm') or 0,(constraint_layer(board,layer) or {}).get('min_edge_clearance') or 0)
     legal=outline.buffer(-edge-radius).difference(unary_union(obstacles))
     if region is not None:legal=legal.intersection(region.buffer(-region_guard-radius))
-    sx,sy=centers[0]; x0,y0,x1,y1=outline.bounds
+    domain=outline if region is None else outline.intersection(region)
+    if domain.is_empty:return
+    sx,sy=centers[0]; x0,y0,x1,y1=domain.bounds
     xs=sx+np.arange(math.ceil((x0-sx)/step),math.floor((x1-sx)/step)+1)*step
     ys=sy+np.arange(math.ceil((y0-sy)/step),math.floor((y1-sy)/step)+1)*step
-    if len(xs)*len(ys)>120000: raise ValueError('bundle grid exceeds cell budget')
+    if len(xs)*len(ys)>250000: return
+    if not len(xs) or not len(ys):return
     start=(int(np.argmin(abs(xs-sx))),int(np.argmin(abs(ys-sy))))
     end=(int(np.argmin(abs(xs-centers[1][0]))),int(np.argmin(abs(ys-centers[1][1]))))
-    if math.dist([xs[end[0]],ys[end[1]]],centers[1])>1e-6: raise ValueError('bundle endpoint not aligned with grid')
+    if math.dist([xs[start[0]],ys[start[1]]],centers[0])>1e-6 or math.dist([xs[end[0]],ys[end[1]]],centers[1])>1e-6:return
     nodes=intersects_xy(legal,xs[:,None],ys[None,:]); safe=legal.buffer(-step*math.sqrt(2)/4)
     edges=[intersects_xy(safe,(xs+dx*step/2)[:,None],(ys+dy*step/2)[None,:]) for dx,dy in DIRS]
-    if not nodes[start] or not nodes[end]: return
-    run_min=max(1,math.ceil((2*max(map(abs,offsets))*math.tan(math.pi/8)+width+.1)/step))
+    # A disk-shaped turn envelope is unnecessarily conservative at a BGA
+    # launch: copper behind the pin bank cannot obstruct a straight exit.
+    # Discover a short straight launch to the first legal grid point, checking
+    # all actual offset tracks against obstacles, not just the centerline.
+    terminal_copper=[(other,geom) for id,other,geom,_,_ in copper(board)[layer] if id not in excluded]
+    fixed=[shape(k['shape']) for k in board['keepouts'] if layer in k['layers']]
+    fixed += [g for w,g in windows(board) if w['layer']==layer]
+    fixed += [g.buffer(board['rules']['hole_clearance_mm']) for id,g,_ in holes(board) if id not in excluded]
+    usable=outline.buffer(-edge)
+    if region is not None: usable=usable.intersection(region.buffer(-region_guard))
+    member_nets=[m['net'] for g in groups for m in g['members']]
+    def launch(node,head,reverse):
+        if nodes[node]:return node
+        dx,dy=DIRS[head];normal=(-dy,dx);sgn=-1 if reverse else 1
+        a=np.array([xs[node[0]],ys[node[1]]]);limit=math.ceil((2*radius+2)/step)
+        for k in range(1,limit+1):
+            q=(node[0]+sgn*k*dx,node[1]+sgn*k*dy)
+            if not (0<=q[0]<len(xs) and 0<=q[1]<len(ys)):return None
+            b=np.array([xs[q[0]],ys[q[1]]])
+            if not nodes[q]:continue
+            ok=True
+            for n,d in zip(member_nets,offsets):
+                shift=np.asarray(normal)*d
+                cu=LineString([a+shift,b+shift]).buffer(width/2+1e-5)
+                if not usable.covers(cu) or any(cu.intersects(g) for g in fixed) or any(cu.distance(g)<clearance(board,n,other,layer)-1e-6 for other,g in terminal_copper):
+                    ok=False;break
+            if ok:return q
+        return None
+    start=launch(start,headings[0],False);end=launch(end,headings[1],True)
+    if start is None or end is None:return
+    # Count physical run length, not grid steps alone: diagonal steps
+    # travel sqrt(2) times farther than cardinal steps.
+    run_length=2*max(map(abs,offsets))*math.tan(math.pi/8)+width+.1
+    run_min=[max(1,math.ceil(run_length/(step*math.hypot(*d)))) for d in DIRS]
     def heuristic(i,j):
         a,b=sorted((abs(i-end[0]),abs(j-end[1]))); return step*(b+(math.sqrt(2)-1)*a)
     max_states=policy.get('max_grid_states',220000)
@@ -144,12 +184,12 @@ def _backbones(board,groups,centers,offsets,headings,width,policy,region=None,re
             _,v,s=heapq.heappop(queue)
             if v!=cost.get(s): continue
             i,j,h,run=s; expanded+=1
-            if (i,j)==end and h==headings[1] and run>=run_min: goal=s; break
+            if (i,j)==end and h==headings[1] and run>=run_min[h]: goal=s; break
             for hh in (h,(h-1)%8,(h+1)%8):
-                if hh!=h and run<run_min:continue
+                if hh!=h and run<run_min[h]:continue
                 dx,dy=DIRS[hh]; ii,jj=i+dx,j+dy
                 if not (0<=ii<len(xs) and 0<=jj<len(ys)) or not nodes[ii,jj] or not edges[hh][i,j]:continue
-                rr=min(run_min,run+1) if hh==h else 1
+                rr=min(run_min[hh],run+1) if hh==h else 1
                 new=(ii,jj,hh,rr); nv=v+step*math.hypot(dx,dy)+(bend_cost if hh!=h else 0)+(.18*step if (ii,jj) in previous and bend_cost!=2. else 0)
                 if nv+1e-10<cost.get(new,math.inf):
                     cost[new]=nv;parent[new]=s;heapq.heappush(queue,(nv+heuristic(ii,jj),nv,new))
@@ -160,7 +200,7 @@ def _backbones(board,groups,centers,offsets,headings,width,policy,region=None,re
             if p==origin: break
             p=parent[p]
         previous.update((i,j) for i,j,_,_ in states)
-        pts=compact([_rounded([xs[i],ys[j]]) for i,j,_,_ in reversed(states)])
+        pts=compact([centers[0],*[_rounded([xs[i],ys[j]]) for i,j,_,_ in reversed(states)],centers[1]])
         key=tuple(map(tuple,pts))
         if key not in seen:
             seen.add(key);yield pts,expanded
@@ -185,7 +225,7 @@ def _angular(board,nets):
 
 def _bundle_spacing(board,groups,minimum):
     cu={g['id']:unary_union([track_copper(t) for t in board['tracks'] if t['net'] in group_nets(g)]) for g in groups}
-    return min(a.distance(b) for a,b in itertools.combinations(cu.values(),2)) >= minimum-1e-5
+    return min((a.distance(b) for a,b in itertools.combinations(cu.values(),2)),default=math.inf) >= minimum-1e-5
 
 
 def _emit_layout(base,groups,backbone,offsets,bay=None):
@@ -515,7 +555,62 @@ def _joint_tuning(raw,groups,reports,spec,policy,budget,region,guard,tol,target,
     if result is None and sections==2 and budget[0]>0:
         stats['distributed_fallbacks']+=1
         result=search(True)
+        if result is not None:
+            for r in result[2].values():
+                if len(r.get('coupled_tuning_sections',[]))>1:
+                    r['split_decision']={'reason':'no_contiguous_complete_allocation_found',
+                        'single_section_feasibility':'undetermined',
+                        'scope':'bounded joint search on selected raw topology'}
     return result
+
+
+def _ordered_partitions(count):
+    """Contiguous subsets only; prefer fewer, balanced sub-bundles."""
+    for parts in range(2,count+1):
+        choices=[]
+        for cuts in itertools.combinations(range(1,count),parts-1):
+            bounds=(0,*cuts,count)
+            chunks=tuple((a,b) for a,b in zip(bounds,bounds[1:]))
+            choices.append(chunks)
+        yield from sorted(choices,key=lambda p:(sum((b-a)**2 for a,b in p),p))
+
+
+def _partition_layouts(board,spec,policy,region,guard,stats,limit):
+    """Bounded joint search of ordered sub-bundle corridors.
+
+    Each sub-bundle is routed as a common envelope. Alternate allocations
+    are backtracked before any timing or board changes are committed. No
+    reference path, per-pair waypoint or assigned tuning pocket is read.
+    """
+    all_groups=[p['group'] for p in spec['pairs']];layer=all_groups[0]['allowed_layers'][0]
+    inter=policy.get('min_inter_pair_gap_mm',.15);count=len(all_groups)
+    for partition in _ordered_partitions(count):
+        if stats['partition_states']>=limit:return
+        stats['partitions']+=1
+        # Try both orders: routing the constrained side first can matter.
+        for order in (partition,tuple(reversed(partition))):
+            def visit(k,current,reports,paths,allocated):
+                if k==len(order):
+                    yield current,reports,paths;return
+                if stats['partition_states']>=limit:return
+                stats['partition_states']+=1
+                lo,hi=order[k];sub={**spec,'pairs':spec['pairs'][lo:hi]}
+                groups,centers,offsets,heads,w,_=_layout(current,sub,policy)
+                for backbone,states in _backbones(current,groups,centers,offsets,heads,w,policy,region,guard):
+                    stats['partition_grid_states']+=states
+                    # Try no expansion, then a bounded selection of local bays.
+                    for bay in itertools.islice(_bays(backbone,offsets,groups,policy),8 if len(groups)>1 else 1):
+                        if stats['partition_states']>=limit:return
+                        stats['partition_states']+=1
+                        try:
+                            raw,rs=_emit_layout(current,groups,backbone,offsets,bay)
+                            scope=allocated+groups;nets=set().union(*(group_nets(g) for g in scope))
+                            if audit_bundle_region(raw,nets,layer,policy)['violations'] or _angular(raw,nets)['violations'] or not clean(audit(raw)) or not _bundle_spacing(raw,scope,inter):continue
+                        except ValueError:continue
+                        detail={'pairs':[g['id'] for g in groups],'backbone':backbone,'bay':bay}
+                        yield from visit(k+1,raw,{**reports,**rs},paths+[detail],scope)
+                        stats['partition_backtracks']+=1
+            yield from visit(0,board,{},[],[])
 
 
 def route_timing_bundle(board,request):
@@ -526,8 +621,10 @@ def route_timing_bundle(board,request):
     """
     spec,_,_,_,tol,requested_target=_policy(board,request);policy=request.get('bundle_routing')
     if not isinstance(policy,dict):raise ValueError('bundle_routing policy required')
-    if set(policy)-{'grid_mm','min_inter_pair_gap_mm','max_grid_states','bay_pitches_mm','max_amplitude_mm','self_gap_mm','min_radius_mm','max_layouts','max_tuning_trials','min_edge_radius_mm','min_straight_mm','max_cells','max_skew_cells','routing_region','region_guard_mm','max_tuning_sections'}:raise ValueError('unknown bundle routing option')
+    if set(policy)-{'grid_mm','min_inter_pair_gap_mm','max_grid_states','bay_pitches_mm','max_amplitude_mm','self_gap_mm','min_radius_mm','max_layouts','max_tuning_trials','min_edge_radius_mm','min_straight_mm','max_cells','max_skew_cells','routing_region','region_guard_mm','max_tuning_sections','max_partition_states'}:raise ValueError('unknown bundle routing option')
     max_layouts=policy.get('max_layouts',24);max_trials=policy.get('max_tuning_trials',16000)
+    partition_limit=policy.get('max_partition_states',0)
+    if type(partition_limit) is not int or not 0<=partition_limit<=512:raise ValueError('invalid partition search budget')
     if type(max_layouts) is not int or not 1<=max_layouts<=128 or type(max_trials) is not int or not 1<=max_trials<=200000:raise ValueError('invalid bundle proposal budget')
     for key,default in (('max_cells',12),('max_skew_cells',3)):
         if type(policy.get(key,default)) is not int or not 1<=policy.get(key,default)<=64:raise ValueError('invalid '+key)
@@ -539,17 +636,26 @@ def route_timing_bundle(board,request):
     if not clean(before):raise ValueError('bundle requires clean baseline')
     groups,centers,offsets,headings,width,inter=_layout(board,spec,policy);nets=set().union(*(group_nets(g) for g in groups));stats=defaultdict(int);best=None
     layer=groups[0]['allowed_layers'][0];region,region_guard=_routing_region(board,nets,layer,policy)
-    for backbone,expanded in _backbones(board,groups,centers,offsets,headings,width,policy,region,region_guard):
-        stats['backbones']+=1;stats['grid_states']+=expanded
-        for bay in _bays(backbone,offsets,groups,policy):
-            if stats['layouts']>=max_layouts:break
-            stats['layouts']+=1
-            try:
-                raw,rs=_emit_layout(board,groups,backbone,offsets,bay)
-                if audit_bundle_region(raw,nets,layer,policy)['violations']:
-                    stats['region_rejections']+=1;stats['layouts']-=1;continue
-                if _angular(raw,nets)['violations'] or not clean(audit(raw)) or not _bundle_spacing(raw,groups,inter):stats['geometry_rejections']+=1;continue
-            except ValueError:stats['geometry_rejections']+=1;continue
+    def layouts():
+        for backbone,expanded in _backbones(board,groups,centers,offsets,headings,width,policy,region,region_guard):
+            stats['backbones']+=1;stats['grid_states']+=expanded
+            for bay in _bays(backbone,offsets,groups,policy):
+                if stats['layouts']>=max_layouts:return
+                stats['layouts']+=1
+                try:
+                    raw,rs=_emit_layout(board,groups,backbone,offsets,bay)
+                    if audit_bundle_region(raw,nets,layer,policy)['violations']:
+                        stats['region_rejections']+=1;stats['layouts']-=1;continue
+                    if _angular(raw,nets)['violations'] or not clean(audit(raw)) or not _bundle_spacing(raw,groups,inter):stats['geometry_rejections']+=1;continue
+                except ValueError:stats['geometry_rejections']+=1;continue
+                yield raw,rs,[{'pairs':[g['id'] for g in groups],'backbone':backbone,'bay':bay}]
+    def topology_candidates():
+        yield from layouts()
+        if best is None and partition_limit:
+            yield from _partition_layouts(board,spec,policy,region,region_guard,stats,partition_limit)
+    for raw,rs,paths in topology_candidates():
+            backbone=paths[0]['backbone'] if len(paths)==1 else None
+            bay=paths[0]['bay'] if len(paths)==1 else None
             initial={g['id']:deepcopy(rs[g['id']]['lengths_mm']) for g in groups};budget=[max_trials]
             corrected={p['group']['id']:_corrected_length(p['group'],rs[p['group']['id']],p.get('offset_mm',0)) for p in spec['pairs']}
             target=max(corrected.values()) if requested_target is None else requested_target
@@ -579,13 +685,15 @@ def route_timing_bundle(board,request):
             amplitude=max((w['amplitude_mm'] for w in current.get('tuning_windows',[]) if w['id'].startswith('auto:')),default=0.)
             cells=sum(v['cells'] for p in rs.values() for v in [*p.get('tuning',[]),*p.get('coupled_tuning_sections',[])])
             fragments=sum(max(0,len(p.get('coupled_tuning_sections',[]))-1) for p in rs.values())
-            score=(round(target,6),fragments,cells,round(area,6),round(amplitude,6),len(backbone)-2,total)
-            checked.update(routing_region_audit=region_audit,backbone=backbone,bay=bay,initial_lengths_mm=initial,after_skew_lengths_mm=after_skew,resolved_timing=resolved,angular=angular,quality=quality,score=list(score),proposed_reservations=True,baseline_digest=digest(board),candidate_digest=digest(current),intent_digest=digest(request),rolled_back=False)
+            score=(len(paths)-1,round(target,6),fragments,cells,round(area,6),round(amplitude,6),sum(len(p['backbone'])-2 for p in paths),total)
+            for g in gs:
+                identifier=g['id']
+                if rs[identifier].get('split_decision'):checked['pairs'][identifier]['split_decision']=rs[identifier]['split_decision']
+            checked.update(routing_region_audit=region_audit,backbone=backbone,bay=bay,sub_bundles=paths,initial_lengths_mm=initial,after_skew_lengths_mm=after_skew,resolved_timing=resolved,angular=angular,quality=quality,score=list(score),proposed_reservations=True,baseline_digest=digest(board),candidate_digest=digest(current),intent_digest=digest(request),rolled_back=False)
             stats['feasible']+=1
             if best is None or score<best[0]:best=score,current,checked
             # A small bounded comparison, not an exhaustive optimum claim.
             if stats['feasible']>=2:break
-        if stats['feasible']>=2 or stats['layouts']>=max_layouts:break
     if best is None:return board,{'status':'blocked','reason':'no complete ordered bundle within authorized region and proposal budget' if region is not None else 'no complete ordered bundle within proposal budget','search':dict(stats),'rolled_back':True,'baseline_digest':digest(board)}
     _,candidate,report=best;report['search']=dict(stats);return candidate,report
 

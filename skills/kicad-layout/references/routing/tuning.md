@@ -66,7 +66,11 @@ Prefer one consecutive coupled train per pair. The optimizer may reserve the
 coupled train before placing its skew correction; the original skew constraint
 must pass on the complete result. Distributed compensation is a bounded
 fallback, not a request for the agent to manually fragment a train.
-Automatic bundle splitting and coordinated multilayer routing remain unsupported.
+An optional `max_partition_states` policy enables deterministic ordered
+sub-bundle alternate-bend search without manual waypoints. Treat a blocked
+result as a bounded search failure. Inner BGA fanout, branch/rejoin topology
+and coordinated multilayer routing remain unsupported. A split-decision
+report is evidence of the search outcome, not proof of geometric necessity.
 
 ## Inspection and acceptance
 Review the planned and actual tuning geometry: reserved versus used area,

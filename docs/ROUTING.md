@@ -1022,8 +1022,8 @@ route command:
 python -m kicad_scene.routing.timing_bundle baseline.json intent.json routed.json report.json
 ```
 
-The current implementation is single-layer and does not split a bundle, change
-lane order, negotiate multiple simultaneous tuning bays, route arbitrary
+The current implementation is single-layer and does not change lane order,
+negotiate multiple simultaneous tuning bays, route arbitrary
 non-cardinal bank orientations, or support different pin-bank pitches.
 Mitered turns are geometrically legal but have local separation increases; the explicit pair-spacing budget still
 applies. All new reservations are provisional. No delay/impedance qualification
@@ -1114,7 +1114,74 @@ stage and 48 completed-pair candidates per phase per layout, sharing the
 physical trial budget. The search returns after two feasible complete layouts
 or budget exhaustion. The tuning trial budget counts physical candidate attempts
 following cheap placement filtering. The local packing proxy does not model
-future ordinary-net capacity. Neither automatic sub-bundle partitioning nor
-multiple common expansion bays is implemented here. The full-region and
+future ordinary-net capacity. An optional bounded ordered sub-bundle fallback is described below;
+multiple common expansion bays remain unsupported. The full-region and
 physical geometry audits remain authoritative; no electrical qualification or
 proof of global optimality is claimed.
+
+#### Ordered alternate-bend fallback and dense-bank launches
+
+Set `bundle_routing.max_partition_states` to a positive integer (up to 512;
+0 disables the experimental fallback). After no complete full-width layout
+is found, the planner enumerates contiguous partitions, preferring fewer
+and balanced sub-bundles. Each sub-bundle has its own heading-aware shared
+backbone and optional local expansion. Both allocation orders and alternate
+backbones are considered with backtracking; the full original timing group
+is tuned jointly only after a complete raw topology passes copper checks.
+`sub_bundles` records member IDs, actual backbones and expansion metadata.
+The original region, net order, skew, radius, width and clearance limits
+remain unchanged. Every subgroup search and attempted emitted layout counts
+against the partition budget. A blocked search leaves the original board
+unchanged. This is not a graph-level branch/rejoin router: sub-bundles use
+separate endpoint-to-endpoint backbones and singleton partitions are allowed
+as a last resort. No general feasibility or optimality claim is made.
+
+For dense pad banks, the router can discover a straight launch from a pad
+bank to a legal backbone node, where the conservative disk envelope would
+otherwise overlap pads behind the bank. The emitted launch copper is checked
+against every foreign pad/track, keepout, drill obstacle and region guard.
+The grid may refine to an aligned step down to 0.125 mm within its cell
+budget, and minimum straight run length is measured in physical units rather
+than treating a diagonal step as a cardinal step. Inner BGA ball fanout,
+layer transitions and arbitrary bank pin mappings remain unsupported.
+
+If a complete layout requires distributed compensation after a bounded
+contiguous search, `split_decision` reports that no contiguous complete
+allocation was found. It explicitly leaves single-section feasibility
+undetermined; it is not evidence that no continuous layout exists.
+The staggered regression uses independent rectangular authorization and
+two offset obstacles, not guided paths. The synthetic BGA fixture is a
+separate benchmark, not a production circuit or milestone-authorized design.
+
+Synthetic multi-group BGA stress benchmark (no production approvals):
+
+```sh
+PYTHONPATH=src python tools/benchmark_bga_timing.py /tmp/bga-test
+PYTHONPATH=src python tools/benchmark_bga_schematic.py /tmp/bga-test
+```
+
+The first command intentionally returns 2 when one or more timing groups
+remain blocked. It emits baseline and partial native PCB/project files,
+per-group input/output reports and native audits; it never labels the partial
+board a completed design. The second command generates an interface-only
+native schematic and checks its named net/pin sets against the baseline.
+Unused BGA physical balls are represented in the PCB and ball map, not in
+the synthetic schematic symbols. Power, ground, reset and configuration
+networks are deliberately not routed by the timing benchmark. The four
+timing groups share one synthetic LVDS net class, use only accessible outer
+balls and include one explicit 1 mm package-delay proxy offset. This is a
+routing stress fixture, not real device selection, electrical qualification
+or authorization to bypass production milestone gates.
+
+#### Experimental local BGA escape channels
+
+The optional `channel_escape=True` argument to `route_bga_bundle` permits
+physical ordered narrow channels through the through-via field before the
+common trunk. The permitted `escape_width` is a caller-owned geometric
+constraint. The search uses real copper checks, prefers nominal width, and
+restores that width whenever it fits. No manual egress coordinates are
+required. Trunk search and channel allocations are provisional until the
+original complete physical path passes spacing, timing, radius, region and
+connectivity audits. A failed candidate rolls back; bounded search failure
+is not proof of geometric impossibility. See the six-layer benchmark for
+positive and negative regression evidence.

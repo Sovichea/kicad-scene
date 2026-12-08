@@ -271,3 +271,60 @@ def test_pending_skew_audit_not_final_approval():
     assert len(rs[g['id']]['coupled_tuning_sections'])==1 and rs[g['id']]['tuning']
     assert rs[g['id']]['lengths_mm']==pytest.approx({m['net']:target for m in g['members']},abs=1e-5)
     assert not audit(c)['findings']
+
+
+def staggered_partition_fixture():
+    """Independent rectangular authorization, with staggered obstacle edges."""
+    b,s=bundle_fixture()
+    b['keepouts']=[{'id':ref,'layers':['F.Cu'],'shape':rect(bounds)} for ref,bounds in
+                   [('U3',[18,30.5,33,31.25]),('U4',[32,31.1,43,32.25])]]
+    for p in b['pads']:
+        if p['part']=='U2':
+            d=p['at'][0]-54;p['at']=[58,32+d];x,y=p['at'];p['shape']=rect([x-.125,y-.125,x+.125,y+.125])
+    for p in b['parts']:
+        if p['id']=='U2':p.update(origin=[58,32],envelope=rect([57.65,29.5,58.35,34.5]),footprint='Test:BankV',footprint_native=b['parts'][0]['footprint_native'])
+    s['baseline_digest']=digest(b)
+    s['bundle_routing'].update(grid_mm=.5,routing_region=rect([3,27.5,61,36.5]),region_guard_mm=.15,max_partition_states=64,max_layouts=10,max_tuning_trials=3000)
+    return b,s
+
+
+def test_staggered_ordered_partition_and_joint_timing():
+    b,s=staggered_partition_fixture();before=deepcopy(b)
+    disabled=deepcopy(s);disabled['bundle_routing']['max_partition_states']=0
+    c,r=route_timing_bundle(b,disabled)
+    assert c==b and r['status']=='blocked' and r['rolled_back']
+    c,r=route_timing_bundle(b,s)
+    assert b==before and r['status']=='accepted',r
+    assert [q['pairs'] for q in r['sub_bundles']]==[['CLK','D0'],['D1','D2']]
+    assert abs(r['sub_bundles'][0]['backbone'][1][0]-r['sub_bundles'][1]['backbone'][1][0])>10
+    assert audit(c)['joined_links']==8 and not audit(c)['findings']
+    assert r['inter_skew_mm']<.01 and r['routing_region_audit']['status']=='accepted'
+    assert any(v.get('coupled_tuning') for v in r['pairs'].values())
+    assert not r['quality']['violations'] and not r['angular']['violations']
+    assert audit_timing(c,r['resolved_timing'],r['pairs'])['status']=='accepted'
+
+
+def test_partition_budget_and_wall_rollback():
+    b,s=staggered_partition_fixture();s['bundle_routing']['max_partition_states']=1
+    c,r=route_timing_bundle(b,s)
+    assert c==b and r['status']=='blocked' and r['search']['partition_states']<=1
+    b['keepouts'].append({'id':'wall','layers':['F.Cu'],'shape':rect([45,0,46,45])})
+    s['baseline_digest']=digest(b);s['bundle_routing']['max_partition_states']=12
+    c,r=route_timing_bundle(b,s)
+    assert c==b and r['status']=='blocked' and r['search']['partition_states']<=12
+
+
+def test_straight_dense_bank_launch_respects_actual_copper():
+    b,s=staggered_partition_fixture();b['keepouts']=[]
+    for p in list(b['pads']):
+        x,y=p['at'];x+=-.8 if p['part']=='U1' else .8
+        q={**p,'id':p['id']+':inner','pin':p['pin']+'i','net':None,'at':[x,y],'shape':rect([x-.125,y-.125,x+.125,y+.125])}
+        b['pads'].append(q)
+    s['baseline_digest']=digest(b);s['bundle_routing'].update(max_partition_states=0,max_layouts=2,routing_region=rect([3,27,61,37]))
+    c,r=route_timing_bundle(b,s)
+    assert r['status']=='accepted',r
+    assert len(r['sub_bundles'])==1 and audit(c)['joined_links']==8
+    # Real copper in the outward launch direction must not be ignored.
+    b['keepouts']=[{'id':'launch-wall','layers':['F.Cu'],'shape':rect([6.3,27,6.6,37])}];s['baseline_digest']=digest(b)
+    c,r=route_timing_bundle(b,s)
+    assert c==b and r['status']=='blocked'
