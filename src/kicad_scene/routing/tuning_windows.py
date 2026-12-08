@@ -52,9 +52,10 @@ def windows(board):
         run, transverse = (X-x,Y-y) if w['axis']=='x' else (Y-y,X-x)
         run -= 2*margin
         transverse -= 2*margin
-        # Separate cells by straight lead space plus the self-spacing budget.
-        pitch = span + leg + width + gap
-        count = max(0, math.floor((run - 2*leg + width+gap + 1e-9)/pitch)) if transverse >= amp-1e-9 else 0
+        # Each interior crest has the same leg pitch as the lower crest.
+        # Lead allowances occur only at the two ends of the entire train.
+        pitch = 2*(span-2*r)
+        count = min(64,max(0, math.floor((run - 2*leg - span + pitch + 1e-9)/pitch))) if transverse >= amp-1e-9 else 0
         extra = count*per_cell
         if extra < required-1e-9:
             raise ValueError(f'tuning window {identifier} has template capacity {extra:.3f} mm below required {required:.3f} mm')
@@ -69,7 +70,8 @@ def windows(board):
         rows.append(({**w,'template_count':count,'template_extra_mm':round(extra,6),
                       'usable_run_mm':round(run,6),'usable_transverse_mm':round(transverse,6),
                       'style':'semicircular' if abs(amp-2*r)<1e-9 and abs(span-4*r)<1e-9 else 'rounded_accordion',
-                      'template_radius_mm':round(r,6),'template_span_mm':round(span,6),'status':'space_budget_only'},region))
+                      'template_radius_mm':round(r,6),'template_span_mm':round(span,6),
+                      'template_train_span_mm':round(span+(count-1)*pitch,6) if count else 0,'status':'space_budget_only'},region))
     return rows
 
 

@@ -60,6 +60,8 @@ length corrections. Use explicit critical-group preflight and bind production
 skew tuning to approved `reservation_ids`; the legacy rectangular region is
 for unguarded diagnostic use. Use native rounded accordion tuning with tangent transitions,
 respecting the authorized radius, amplitude, spacing and tuning region.
+Each group uses consecutive cells with uniform leg pitch, not arbitrary
+straight gaps between cells. Retain electrical self-spacing and end leads.
 Preserve unused tuning lanes during general routing, and verify actual
 delays, pair gap and reference coverage after fill.
 Select dense package pads with fanout requests for staggered via escapes.

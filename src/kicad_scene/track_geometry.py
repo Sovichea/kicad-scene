@@ -102,14 +102,23 @@ def accordion_amplitude(extra, maximum, leg_separation=None, radius_ratio=1.0):
     return (target+(4-math.pi)*radius_ratio*leg_separation)/2
 
 
-def arc_meander(first, direction, sign, amplitude, leg_separation=None, radius_ratio=1.0):
-    """Rounded rectangular cell; degenerate straight pieces are omitted.
+def accordion_train_dimensions(amplitude, leg_separation=None, radius_ratio=1.0, cells=1):
+    """One continuous train with uniform centerline leg pitch, no inserted gaps."""
+    if type(cells) is not int or not 1 <= cells <= 64:
+        raise ValueError('invalid accordion cell count')
+    r, single_span, extra = accordion_dimensions(amplitude, leg_separation, radius_ratio)
+    b = single_span - 2*r
+    return r, (2*cells-1)*b+2*r, cells*extra
 
-    Four tangent 90-degree arcs, or a single 180-degree crest when B=2*r.
-    If A=B=2*r, both straight legs disappear as well. All shapes use native
-    circular arcs and straight segments, not faceted approximations.
+
+def arc_meander(first, direction, sign, amplitude, leg_separation=None, radius_ratio=1.0, cells=1):
+    """Continuous rounded accordion: equal pitch at upper and lower crests.
+
+    Only the two outer transitions are quarter turns onto the original
+    baseline. Interior crests join directly to their neighboring legs; when
+    B=2*r each is one 180-degree arc. No additional inter-cell lead exists.
     """
-    r, span, _ = accordion_dimensions(amplitude, leg_separation, radius_ratio)
+    r, span, _ = accordion_train_dimensions(amplitude, leg_separation, radius_ratio, cells)
     b = amplitude if leg_separation is None else leg_separation
     q = r/math.sqrt(2)
     normal=(-direction[1]*sign,direction[0]*sign)
@@ -121,13 +130,23 @@ def arc_meander(first, direction, sign, amplitude, leg_separation=None, radius_r
     def arc(a,m,b):
         pieces.append({'a':at(*a),'mid':at(*m),'b':at(*b)})
     arc((0,0),(q,r-q),(r,r))
-    line((r,r),(r,amplitude-r))
-    if abs(b-2*r)<1e-9:
-        arc((r,amplitude-r),(2*r,amplitude),(r+b,amplitude-r))
-    else:
-        arc((r,amplitude-r),(2*r-q,amplitude-r+q),(2*r,amplitude))
-        line((2*r,amplitude),(b,amplitude))
-        arc((b,amplitude),(b+q,amplitude-r+q),(b+r,amplitude-r))
-    line((b+r,amplitude-r),(b+r,r))
-    arc((b+r,r),(span-q,r-q),(span,0))
+    for i in range(cells):
+        x = r+2*i*b
+        line((x,r),(x,amplitude-r))
+        if abs(b-2*r)<1e-9:
+            arc((x,amplitude-r),(x+r,amplitude),(x+b,amplitude-r))
+        else:
+            arc((x,amplitude-r),(x+r-q,amplitude-r+q),(x+r,amplitude))
+            line((x+r,amplitude),(x+b-r,amplitude))
+            arc((x+b-r,amplitude),(x+b-r+q,amplitude-r+q),(x+b,amplitude-r))
+        line((x+b,amplitude-r),(x+b,r))
+        if i+1 < cells:
+            x += b
+            if abs(b-2*r)<1e-9:
+                arc((x,r),(x+r,0),(x+b,r))
+            else:
+                arc((x,r),(x+r-q,r-q),(x+r,0))
+                line((x+r,0),(x+b-r,0))
+                arc((x+b-r,0),(x+b-r+q,r-q),(x+b,r))
+    arc((span-r,r),(span-q,r-q),(span,0))
     return pieces

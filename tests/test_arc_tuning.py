@@ -29,11 +29,11 @@ def test_arc_meanders_are_tangent_and_repeated_on_one_straight_run():
     s['tuning']['max_amplitude_mm']=.5
     candidate,report=route_group(b,s,load_kernel(prefer='python'))
     assert report['status']=='accepted',report
-    assert len(report['tuning'])==2
+    assert len(report['tuning'])==1 and report['tuning'][0]['cells']==2
     arcs=[t for t in candidate['tracks'] if 'mid' in t]
-    assert len(arcs)==6
+    assert len(arcs)==5
     sweeps=sorted(abs(arc_parameters(t['a'],t['mid'],t['b'])[3]) for t in arcs)
-    assert sweeps==pytest.approx([math.pi/2]*4+[math.pi]*2,abs=2e-5)
+    assert sweeps==pytest.approx([math.pi/2]*2+[math.pi]*3,abs=2e-5)
     # A true 180-degree crest joins the two transitions directly.
     for t in arcs:
         if abs(abs(arc_parameters(t['a'],t['mid'],t['b'])[3])-math.pi)<1e-5:
@@ -134,3 +134,23 @@ def test_rounded_accordion_reserved_route_and_native_roundtrip(tmp_path,ratio,ar
     with pytest.raises(ValueError,match='accordion dimensions'):validate(b)
     w['corner_radius_ratio']=ratio;s['tuning']['corner_radius_ratio']=.5
     with pytest.raises(ValueError,match='approved tuning window'):route_group(b,s)
+
+
+@pytest.mark.parametrize('amplitude,separation,ratio,cells',[(.8,.8,1,3),(1,.8,1,2),(1,.8,.75,4)])
+def test_continuous_train_has_uniform_pitch_and_no_added_lead(amplitude,separation,ratio,cells):
+    from kicad_scene.track_geometry import arc_meander, accordion_train_dimensions
+    r,span,extra=accordion_train_dimensions(amplitude,separation,ratio,cells)
+    pieces=arc_meander([0,0],[1,0],1,amplitude,separation,ratio,cells)
+    assert span==pytest.approx((2*cells-1)*separation+2*r)
+    assert pieces[-1]['b']==pytest.approx([span,0],abs=1e-6)
+    assert sum(map(track_length,pieces))-span==pytest.approx(extra,abs=2e-5)
+    for a,b in zip(pieces,pieces[1:]):
+        assert a['b']==b['a']
+        assert track_tangent(a,False)==pytest.approx([-v for v in track_tangent(b)],abs=1e-5)
+    top_flats=[p for p in pieces if 'mid' not in p and p['a'][1]==p['b'][1]==0]
+    if abs(separation-2*r)<1e-9:
+        assert not top_flats
+        assert sum('mid' in p for p in pieces)==2*cells+1
+    else:
+        assert len(top_flats)==cells-1
+        assert all(track_length(p)==pytest.approx(separation-2*r,abs=1e-6) for p in top_flats)

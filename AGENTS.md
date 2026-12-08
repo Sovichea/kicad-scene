@@ -225,7 +225,9 @@ request changes; the agent is responsible for resolving any resulting defects.
   reference discontinuities out of the planned tuning resource. Straight
   routing clearance alone is insufficient. Use native rounded accordion meanders (including semicircular cells) with tangent entry/exit
   for required tuning, not 45-degree detours or faceted approximations. Budget
-  bend radius, amplitude and spacing. Follow the [tuning policy](skills/kicad-layout/references/routing/tuning.md).
+  bend radius, amplitude and spacing. Make each tuning group a consecutive
+  accordion train with no added inter-cell leads; preserve intrinsic leg
+  spacing and electrical clearance. Follow the [tuning policy](skills/kicad-layout/references/routing/tuning.md).
   Iterate the plan before routing; a collision-free placement alone is
   insufficient. Follow the G3 procedure and functional-clusters reference.
 - **Co-design pin assignments, placement and routing bundles.** At M1

@@ -15,8 +15,13 @@ from the intended full path, package delays, layer velocities and transitions.
 Plan accessible straight segments, rounded accordion meanders with tangent entry/exit, bend radius,
 amplitude, straight lead spacing, guard to adjacent signals and the reference-plane
 corridor. Use actual native arc objects rather than 45-degree detours or
-faceted approximations. Each tuning crest must be a true semicircle, with
-quarter-circle tangent entry and exit; do not insert a flat crest. Measure arc length, not the endpoint chord. Budget both
+faceted approximations. Generate one consecutive accordion train per tuning
+group, with no additional straight spacing between cells. Maintain equal
+leg pitch at upper and lower crests; intrinsic flat crests are allowed for
+the rounded rectangular geometry, and merge into semicircles at maximum
+radius where applicable. Reserve straight lead space only at the two ends.
+Maintain engineering-derived self-spacing and guards. Measure arc length,
+not the endpoint chord. Budget both
 possible shorter members where the correction direction is uncertain. For
 pair-to-pair/group matching, reserve space for a coupled pair or bundle path;
 do not substitute separate dense uncoupled meanders. Show the dimensioned

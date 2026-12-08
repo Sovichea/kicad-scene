@@ -6,7 +6,7 @@ synthesis, reference-change capacitor synthesis, or SI qualification.
 """
 from __future__ import annotations
 
-from ..track_geometry import accordion_amplitude, accordion_dimensions, arc_meander, arc_parameters, track_centerline, track_copper, track_length, track_tangent
+from ..track_geometry import accordion_amplitude, accordion_dimensions, accordion_train_dimensions, arc_meander, arc_parameters, track_centerline, track_copper, track_length, track_tangent
 
 import copy
 import math
@@ -366,6 +366,9 @@ def _tune(board,spec,tracks,lengths,escape_ids=()):
     board=copy.deepcopy(board);tracks=copy.deepcopy(tracks);lengths=dict(lengths)
     history=[]
     for _ in range(attempts):
+        remaining_cells=attempts-sum(row["cells"] for row in history)
+        if remaining_cells<=0:
+            break
         net=min(lengths,key=lambda n:(lengths[n],n))
         mismatch=max(lengths.values())-lengths[net]
         if mismatch<=spec["max_skew_mm"]+1e-6:
@@ -373,7 +376,7 @@ def _tune(board,spec,tracks,lengths,escape_ids=()):
         existing=audit(board)
         eligible=[t for t in board["tracks"] if t["id"] in tracks[net] and t["id"] not in escape_ids
                   and "mid" not in t
-                  and (":tune:" not in t["id"] or t["id"].rsplit(":",1)[-1] in ("0","4","lead-in","lead-out"))
+                  and ":tune:" not in t["id"]
                   and (reference is None or t["layer"]==reference)]
         eligible.sort(key=lambda t:(-math.dist(t["a"],t["b"]),t["id"]))
         accepted=False
@@ -381,44 +384,47 @@ def _tune(board,spec,tracks,lengths,escape_ids=()):
             a,b=t["a"],t["b"];length=math.dist(a,b)
             u=_unit(a,b)
             choices=[]
+            def add_choices(w, usable, lo, hi):
+                separation = w.get('leg_separation_mm') if w else options.get('leg_separation_mm')
+                ratio = w.get('corner_radius_ratio',1.) if w else options.get('corner_radius_ratio',1.)
+                limit = min(max_amplitude,w['amplitude_mm']) if w else max_amplitude
+                leg = max(min_leg,w['min_leg_mm']) if w else min_leg
+                # Prefer fewer cells, but try smaller consecutive cells when
+                # the high-amplitude alternative does not fit the actual lane.
+                for cells in range(1,remaining_cells+1):
+                    amp = accordion_amplitude(mismatch/cells,limit,separation,ratio)
+                    radius,span,extra = accordion_train_dimensions(amp,separation,ratio,cells)
+                    if extra < mismatch-1e-6:
+                        continue
+                    low=max(lo,leg);high=min(hi-span,length-span-leg)
+                    if high>=low:
+                        choices.extend((low+(high-low)*f,amp,leg,usable,w,separation,ratio,cells) for f in (.5,.3,.7))
             if reservations:
                 axis='x' if abs(u[1])<1e-8 else 'y' if abs(u[0])<1e-8 else None
                 line=LineString([a,b])
                 for w,g in reservations:
                     if w['net']!=net or w['layer']!=t['layer'] or w['axis']!=axis:
                         continue
-                    separation=w.get('leg_separation_mm')
-                    ratio=w.get('corner_radius_ratio',1.0)
-                    amp=accordion_amplitude(mismatch,min(max_amplitude,w['amplitude_mm']),separation,ratio)
-                    leg=max(min_leg,w['min_leg_mm'])
-                    _,span,_=accordion_dimensions(amp,separation,ratio)
                     usable=g.buffer(-w['guard_mm'])
                     crossing=line.intersection(usable.buffer(-t['width_mm']/2))
                     if crossing.geom_type!='LineString' or crossing.is_empty:
                         continue
                     lo,hi=sorted(line.project(Point(q)) for q in (crossing.coords[0],crossing.coords[-1]))
-                    lo=max(lo,leg);hi=min(hi-span,length-span-leg)
-                    if hi>=lo:
-                        choices.extend((lo+(hi-lo)*f,amp,leg,usable,w,separation,ratio) for f in (.5,.3,.7))
+                    add_choices(w,usable,lo,hi)
             else:
-                separation=options.get('leg_separation_mm')
-                ratio=options.get('corner_radius_ratio',1.0)
-                amp=accordion_amplitude(mismatch,max_amplitude,separation,ratio)
-                _,span,_=accordion_dimensions(amp,separation,ratio)
-                if length>=span+2*min_leg:
-                    choices=[((length-span)*f,amp,min_leg,region,None,separation,ratio) for f in (.5,.3,.7)]
-            for offset,trial_amplitude,leg,trial_region,window,separation,ratio in choices:
+                add_choices(None,region,0,length)
+            for offset,trial_amplitude,leg,trial_region,window,separation,ratio,cells in choices:
                 min_radius=max(t['width_mm']/2,positive(options.get('min_radius_mm',t['width_mm']/2)),
                                window.get('min_radius_mm',0) if window else 0,
                                (t['width_mm']+window['self_gap_mm'])/2 if window else t['width_mm']/2)
-                radius,span,_=accordion_dimensions(trial_amplitude,separation,ratio)
+                radius,span,_=accordion_train_dimensions(trial_amplitude,separation,ratio,cells)
                 if radius < min_radius-1e-9:
                     continue
                 if offset<leg or length-offset-span<leg:
                     continue
                 first=_add(a,u,offset);last=_add(first,u,span)
                 for sign in (-1,1):
-                    pieces=arc_meander(first,u,sign,trial_amplitude,separation,ratio)
+                    pieces=arc_meander(first,u,sign,trial_amplitude,separation,ratio,cells)
                     pieces=[{**p,'width_mm':t['width_mm']} for p in pieces]
                     # Use the same serialized endpoints for the entry/exit.
                     first,last=pieces[0]['a'],pieces[-1]['b']
@@ -447,9 +453,10 @@ def _tune(board,spec,tracks,lengths,escape_ids=()):
                     added=sum(track_length(p) for p in detour)-length
                     lengths[net]+=added
                     board,tracks=candidate,updated
-                    history.append({"net":net,"replaced_track":t["id"],"added_mm":added,"style":"semicircular" if abs(trial_amplitude-2*radius)<1e-9 and abs(span-4*radius)<1e-9 else "rounded_accordion",
+                    history.append({"net":net,"replaced_track":t["id"],"added_mm":added,"style":"semicircular" if abs(trial_amplitude-2*radius)<1e-9 and abs((separation if separation is not None else trial_amplitude)-2*radius)<1e-9 else "rounded_accordion",
                                     "arc_radius_mm":radius,"amplitude_mm":trial_amplitude,
-                                    "leg_separation_mm":span-2*radius,"corner_radius_ratio":ratio,
+                                    "leg_separation_mm":separation if separation is not None else trial_amplitude,"corner_radius_ratio":ratio,
+                                    "cells":cells,"train_span_mm":span,
                                     **({"reservation_id":window["id"]} if window else {})})
                     accepted=True
                     break

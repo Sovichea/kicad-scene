@@ -420,7 +420,7 @@ are checked before committing; blocked groups do not fall back silently to
 independent net routing. All pads on grouped nets must ultimately be
 connected (additional branches may be seeded in input). One group per net.
 Optional bounded local skew tuning uses approved `tuning.reservation_ids`,
-`max_amplitude_mm`, `min_leg_mm`, `max_attempts` (1–64), optional `min_radius_mm`
+`max_amplitude_mm`, `min_leg_mm`, `max_attempts` (total cell budget, 1–64), optional `min_radius_mm`
 and optional `layer`. Legacy `tuning.region_mm` remains for unguarded
 diagnostics. Use native rounded accordion meanders (including semicircular cells) with tangent entry/exit on shorter members, preserving
 the requested minimum spacing and independently
@@ -458,8 +458,19 @@ straight portions tangentially. When B=2*r, the crest becomes one true
 semicircular. No chamfered or faceted tuning is generated. The tuner solves
 for the required amplitude up to its approved maximum, rather than forcing
 unneeded length or shrinking below the approved minimum radius. The same
-primitive determines reservation capacity. Reserve separate straight lead
-space and inter-detour spacing. `min_leg_mm` refers to lead space, not a crest.
+primitive determines reservation capacity. A tuning group is one consecutive
+accordion train, not isolated cells separated by additional straight track.
+Every adjacent leg has centerline pitch B, including at the upper crests.
+For N cells the complete span is `(2*N-1)*B+2*r`, and added length is
+`N*(2*A-(8-2*pi)*r)`. At maximum radius with B=2*r, both upper and lower
+crests are semicircles; otherwise any straight crest is intrinsic to the
+chosen B and radius, not an extra inter-cell gap. `min_leg_mm` applies only
+at the two outer leads. Self-spacing and electrical guards remain required.
+The bounded tuner tries increasing cell counts with uniform amplitude to
+fit a complete correction on one straight run in one reserved lane; it does
+not insert disconnected partial trains to consume a remaining deficit.
+It does not yet optimize the joint choice of leg pitch, radius and window
+allocation across multiple lanes.
 Optional `min_radius_mm` constrains the radius of actual arcs. Select it from
 the interface/stackup policy; the geometric floor for a reserved cell is
 half the sum of trace width and self-spacing. Shape parameters belong to
