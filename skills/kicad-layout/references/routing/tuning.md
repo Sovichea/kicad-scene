@@ -32,9 +32,14 @@ outline/alternative topology if needed instead of shrinking electrical gaps.
 
 For current engine use, declare `tuning_windows` in `pcb-geometry/1`, and
 reference their IDs in group tuning intent. See [routing tuning reservations](../../../../docs/ROUTING.md#tuning-space-reservations).
-This supports reserved single-member skew tuning, not coupled absolute-delay
-synthesis. Use an explicit engineering plan and verified native tuning for
-unsupported coupled corrections.
+Use `pcb-route-timing/1` for geometric matching of several same-layer,
+two-terminal pairs, with explicit intra-pair skew and inter-pair target/offset
+constraints. Reserve single-member skew lanes separately from shared coupled
+windows. Inspect actual selected native arc paths and remeasure the complete
+timing group after final fill. See [hierarchical timing groups](../../../../docs/ROUTING.md#hierarchical-differential-timing-groups).
+The current engine does not synthesize layer-dependent electrical delay,
+package/via delay or electromagnetic coupling. Use an explicit engineering
+plan and verified native tuning for unsupported corrections.
 
 ## Inspection and acceptance
 Review the planned and actual tuning geometry: reserved versus used area,

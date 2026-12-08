@@ -509,9 +509,9 @@ use bounded tessellation; native export writes true KiCad `(arc ...)`
 objects and native preparation preserves their geometry. Independent group
 audit checks arc tangency, authorized region and minimum bend radius. Do not
 replace tuning arcs with 45-degree traces or a chain of line segments.
-Coupled pair-to-pair absolute-length/delay tuning and electrical self-coupling
-models are not synthesized by this engine. Plan such corridors separately and verify actual native geometry and
-delay. Do not infer a universal length target or tolerance.
+For same-layer differential timing groups, use the hierarchical checkpoint below.
+Electrical delay synthesis and self-coupling models are not implemented. Do not
+infer a universal length target or tolerance.
 
 Use `critical_group_trials` in placement preflight to test actual coupled
 routing/tuning before ordinary routes; missing reference fill is explicitly
@@ -561,6 +561,83 @@ handles multiple open nets, retaining only strictly improving candidates
 with no connectivity regression or new geometry findings. Source, RF,
 protected and grouped nets are not ripped up. It is still local bounded
 one-blocker recovery, not a global negotiated-congestion solver.
+
+
+## Hierarchical differential timing groups
+
+`pcb-route-timing/1` atomically routes 2–8 distinct two-terminal differential
+pairs and geometrically matches their mean P/N path lengths, after independent
+intra-pair skew correction. This first implementation requires a common signal
+layer, unrouted member nets, no auxiliary branches or layer transitions, and
+an explicit `pair_spacing` maximum gap/separated-length budget per pair.
+Do not equate the geometric result with electrical delay, impedance, package
+flight time or eye-diagram acceptance. Source actual tolerances and timing
+relationships from the interface, transceivers, PHY and stackup; not every
+Ethernet or LVDS interface requires equal pair lengths.
+
+For each coupled correction, reserve one **shared** tuning window with the
+existing fields plus `partner_net` (the other conductor) and `pair_gap_mm`
+(the same edge gap as the pair's `gap_mm`). The original `net` identifies
+one conductor. Width remains the width of one trace. Amplitude and leg
+separation refer to the shared centerline. The capacity calculation includes
+both conductors, the offset radii and guards; neither member may lose its
+reserved space to other signals. Use separate single-net windows for local
+P/N skew. The group `tuning.reservation_ids` lists the approved windows for
+both operations. Example coupled window (illustrative dimensions):
+
+```json
+{"id":"DATA_pair_trim","net":"DATA_P","partner_net":"DATA_N",
+ "pair_gap_mm":0.35,"layer":"F.Cu","bounds_mm":[3,12,18,18],
+ "axis":"x","width_mm":0.15,"amplitude_mm":2.2,"leg_separation_mm":1.4,
+ "min_radius_mm":0.15,"min_leg_mm":0.3,"self_gap_mm":0.15,
+ "guard_mm":0.15,"required_extra_mm":3.0}
+```
+
+The timing checkpoint uses the same baseline digest and protection fields
+as other routing checkpoints. Its `timing` object has a unique `id`,
+`max_inter_skew_mm`, `max_search_states` (1–256, default 64), an optional
+`target_length_mm`, and `pairs`, a list of objects containing a complete
+`group` (the existing two-member group specification) and optional signed
+`offset_mm` relative to the common target. The engine chooses the longest
+initial mean length minus its offset if no explicit target is supplied.
+It verifies both the max difference among adjusted means and each adjusted
+mean's absolute difference from the common target against the inter-pair
+limit. An explicit target cannot shorten already-routed paths. A target or
+offset is a geometric length requirement, not an inferred protocol delay.
+
+For each deficient pair, the bounded search enumerates consecutive-cell
+counts and positions on overlapping straight, nominal-gap portions of the
+pair. Both paths are exact offsets of one native circular-arc centerline,
+so curvature radii differ but the net added lengths agree. The inner radius
+and self-spacing constrain the center radius; every candidate must pass
+actual copper geometry, path connectivity, pair gap/separation and skew
+checks. The search backtracks coupled alternatives across pairs, preserves
+previously connected paths, and rolls back the entire interface if the
+specified timing constraints cannot be met. It does not yet backtrack the
+initial pair-routing order, split a coupled correction across multiple
+windows, jointly optimize leg pitch/radius, or synthesize multilayer delay.
+A blocked bounded search is not proof of infeasibility.
+
+Use `critical_timing_trials` in placement preflight with a list of `timing`
+objects. Production uses `kicad-scene route --checkpoint` with the full
+`pcb-route-timing/1` intent and the critical routing phase. Both conductors
+of every paired window must belong to the approved critical scope. Record
+the actual selected timing target and path inventory, and recheck them after
+final routing and plane fill:
+
+```sh
+python -m kicad_scene.routing.timing routed.json \
+  --intent timing-intent.json --report timing-report.json \
+  --output timing-audit.json
+```
+
+This audit remeasures actual paths from the preserved routing IDs and requires
+final reference evidence when reference constraints were specified. Native
+export/reimport preserves arcs and analytical lengths, but native-generated
+IDs cannot be substituted directly for the original report inventory.
+Reference-plane checks and geometric matching do not prove SI; confirm the
+final board with native DRC and appropriate electrical/timing evidence.
+
 
 ## Physical hole-to-SMD-land clearance
 

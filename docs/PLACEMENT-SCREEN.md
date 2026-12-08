@@ -39,7 +39,13 @@ Use `critical_group_trials` (a list of explicit `pcb-route-group/1` group
 objects) for critical coupled paths, with actual pad IDs, electrical gap/skew
 budgets and `tuning.reservation_ids` if needed. These groups run before
 ordinary trials; a missing reference plane yields `reference_pending` and
-the preflight remains marginal. The windows alone do not establish routed
+the preflight remains marginal. For same-layer interfaces with multiple
+pairs, supply `critical_timing_trials` with the hierarchical `timing`
+objects described in [timing groups](ROUTING.md#hierarchical-differential-timing-groups).
+Reserve both single-member skew windows and shared two-conductor windows
+(`partner_net`, `pair_gap_mm`) before M3. The entire interface trial is
+atomic; successful tuned copper competes for space with the remaining
+critical and ordinary trials. The windows alone do not establish routed
 length or electrical acceptance.
 
 ## Automatic candidate generation

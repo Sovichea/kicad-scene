@@ -313,7 +313,10 @@ Immediately after M2 approval, before freezing the outline or anchors:
 - [ ] Identify actual timing-critical nets and pairs from interface/package
   requirements, accounting for layer delay, package and via contributions.
   Distinguish intra-pair skew correction from pair-to-pair or bus delay
-  matching. For required tuning, reserve layer-specific straight access and
+  matching. Define pair identities, relative timing relationships and separate
+  intra-/inter-pair limits. For supported same-layer timing groups, reserve
+  shared two-conductor windows in addition to single-member skew windows and
+  run an atomic `critical_timing_trials` preflight. For required tuning, reserve layer-specific straight access and
   additional consecutive rounded accordion tuning space (no extra inter-cell
   leads) with quantified extra-length
   capacity, bend radius, amplitude, leg spacing and guard; show the reserved

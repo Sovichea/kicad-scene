@@ -62,6 +62,11 @@ for unguarded diagnostic use. Use native rounded accordion tuning with tangent t
 respecting the authorized radius, amplitude, spacing and tuning region.
 Each group uses consecutive cells with uniform leg pitch, not arbitrary
 straight gaps between cells. Retain electrical self-spacing and end leads.
+For multiple differential pairs on a common signal layer, use the atomic
+`pcb-route-timing/1` intent and `critical_timing_trials` preflight. Use
+separate single-member skew and shared pair windows, match the approved
+mean-length target/offset relationships, and independently remeasure both
+intra-pair skew and inter-pair mismatch. Do not equate length with delay.
 Preserve unused tuning lanes during general routing, and verify actual
 delays, pair gap and reference coverage after fill.
 Select dense package pads with fanout requests for staggered via escapes.

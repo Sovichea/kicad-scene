@@ -65,7 +65,8 @@ def _scope(entry, board):
         if (not isinstance(rows, list) or len(rows) != len(set(rows))
                 or not set(rows) <= set(valid)):
             raise ValueError(f"invalid M3/M4 {key}")
-    if not {w["net"] for w in board.get("tuning_windows", [])} <= set(values):
+    from .routing.tuning_windows import window_owners
+    if not {n for w in board.get("tuning_windows", []) for n in window_owners(w)} <= set(values):
         raise ValueError("tuning reservation owners must be in the approved critical net scope")
     return set(values), set(layers)
 
@@ -145,6 +146,13 @@ def routing_guard(path, phase, board, intent):
             raise ValueError("approval-controlled tuning requires M3 reservation_ids")
         if group.get("transitions") and group.get("reference"):
             touched.add(group["reference"]["net"])
+    elif schema == "pcb-route-timing/1":
+        from .routing.timing import timing_nets
+        touched = timing_nets(intent["timing"])
+        if phase != "critical":
+            raise ValueError("timing groups require critical routing phase")
+        if any(not p["group"].get("tuning", {}).get("reservation_ids") for p in intent["timing"]["pairs"] if p["group"].get("tuning")):
+            raise ValueError("approval-controlled timing requires M3 reservation_ids")
     elif schema == "pcb-route-bundle/1":
         touched = {member["net"] for member in intent["bundle"]["members"]}
     elif schema == "pcb-route-repair/1":

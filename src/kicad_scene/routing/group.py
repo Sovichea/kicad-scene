@@ -19,7 +19,7 @@ from shapely.ops import unary_union
 from .geometry import audit, clearance, constraint_layer, copper, digest, holes, positive, shape, xy
 from .kernel import load_kernel
 from .transaction import compact
-from .tuning_windows import obstacles as tuning_obstacles, group_windows
+from .tuning_windows import obstacles as tuning_obstacles, group_windows, window_owners as tuning_owners
 
 
 def _unit(a, b):
@@ -403,7 +403,7 @@ def _tune(board,spec,tracks,lengths,escape_ids=()):
                 axis='x' if abs(u[1])<1e-8 else 'y' if abs(u[0])<1e-8 else None
                 line=LineString([a,b])
                 for w,g in reservations:
-                    if w['net']!=net or w['layer']!=t['layer'] or w['axis']!=axis:
+                    if 'partner_net' in w or w['net']!=net or w['layer']!=t['layer'] or w['axis']!=axis:
                         continue
                     usable=g.buffer(-w['guard_mm'])
                     crossing=line.intersection(usable.buffer(-t['width_mm']/2))
@@ -782,7 +782,7 @@ def audit_group(board,spec,report,*,require_final=False):
                 minimum=max(track["width_mm"]/2,options.get("min_radius_mm",0))
                 geometry=track_copper(track)
                 if reservations:
-                    legal=any(w["net"]==net and w["layer"]==track["layer"]
+                    legal=any(net in tuning_owners(w) and w["layer"]==track["layer"]
                               and radius>=max(minimum,w.get("min_radius_mm",0))-tol
                               and region.buffer(-w["guard_mm"]).covers(geometry)
                               for w,region in reservations)

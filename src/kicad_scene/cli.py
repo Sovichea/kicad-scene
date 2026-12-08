@@ -874,7 +874,7 @@ def cmd_route(args) -> int:
         if args.checkpoint:
             from .routing.constraints import validate as validate_routing_constraints
             validate_routing_constraints(raw, bundle)
-            if intent.get("schema") not in ("pcb-route-branch/1", "pcb-route-intent/1", "pcb-route-group/1", "pcb-route-repair/1", "pcb-route-bundle/1"):
+            if intent.get("schema") not in ("pcb-route-branch/1", "pcb-route-intent/1", "pcb-route-group/1", "pcb-route-repair/1", "pcb-route-bundle/1", "pcb-route-timing/1"):
                 raise ValueError("checkpoint requires one explicit branch, two-terminal rebuild or coordinated group; whole-board intent is not allowed")
             if intent.get("baseline_digest") != digest(raw):
                 raise ValueError("checkpoint requires the exact current input baseline_digest")
@@ -895,6 +895,13 @@ def cmd_route(args) -> int:
             from .routing.repair import repair
             candidate, report = repair(constrained, intent, kernel, bundle=bundle)
             allowed_nets = set(intent["allowed_nets"])
+        elif args.checkpoint and intent.get("schema") == "pcb-route-timing/1":
+            from .routing.timing import route_timing, timing_nets
+            candidate, report = route_timing(constrained, intent, kernel)
+            allowed_nets = timing_nets(intent["timing"])
+            if report["status"] == "incomplete":
+                report["group_reference_pending"] = True
+                report["status"] = "accepted"  # intermediate copper only
         elif args.checkpoint and intent.get("schema") == "pcb-route-bundle/1":
             from .routing.bundle import bundle_nets, route_bundle
             candidate, report = route_bundle(constrained, intent, kernel)
@@ -964,6 +971,14 @@ def cmd_route(args) -> int:
                     if any(g["status"]!="accepted" for g in report["groups"]):
                         report["status"] = "incomplete"
                         report["reason"] = "group reference check failed after final fill"
+                if intent.get("schema") == "pcb-route-timing/1" and report.get("pairs"):
+                    from .routing.timing import audit_timing
+                    checked = audit_timing(candidate, {**intent["timing"], "target_length_mm": report["target_length_mm"]},
+                                           report["pairs"], require_final=True)
+                    report.update(checked)
+                    report["group_reference_pending"] = checked["status"] == "incomplete"
+                    if checked["status"] != "accepted":
+                        report["reason"] = "timing group verification failed after final fill"
                 if fill_report.findings and report.get("status") == "accepted":
                     report["status"] = "incomplete"
                     report["reason"] = "zone fill reported unresolved findings"

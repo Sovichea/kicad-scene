@@ -233,7 +233,8 @@ def evaluate(board, policy, kernel=None):
     protected_layers = _unique(policy["protected_layers"], board["layers"], "protected layers")
     protected_nets = _unique(policy["protected_nets"], board["nets"], "protected nets")
     ordinary = _unique(policy["ordinary_nets"], board["nets"], "ordinary nets")
-    if ordinary & {w["net"] for w in board.get("tuning_windows", [])}:
+    from .tuning_windows import window_owners
+    if ordinary & {n for w in board.get("tuning_windows", []) for n in window_owners(w)}:
         raise ValueError("tuning reservation owners require critical, not ordinary routing")
     if not layers or layers & protected_layers or ordinary & protected_nets:
         raise ValueError("preflight scope overlaps protected resources")
@@ -257,6 +258,35 @@ def evaluate(board, policy, kernel=None):
     critical_nets = set()
     critical_ids = set()
     pads = {p["id"]:p for p in board["pads"]}
+    # Hierarchical timing interfaces compete for the same private copper.
+    from .timing import route_timing, timing_nets
+    timing_groups = policy.get("critical_timing_trials", [])
+    if not isinstance(timing_groups, list) or len(timing_groups) > 8:
+        raise ValueError("invalid critical timing trial list")
+    for spec in timing_groups:
+        nets = timing_nets(spec)
+        if (nets & (ordinary | protected_nets | critical_nets) or spec["id"] in critical_ids
+                or any(not set(p["group"]["allowed_layers"]) <= layers for p in spec["pairs"])):
+            raise ValueError("critical timing overlaps ordinary, protected or repeated scope")
+        critical_nets |= nets
+        critical_ids.add(spec["id"])
+        entry = {"id":spec["id"], "nets":sorted(nets), "strategy":"explicit-critical-timing",
+                 "parts":sorted({pads[m[k]]["part"] for p in spec["pairs"] for m in p["group"]["members"] for k in ("from","to")}),
+                 "attempts":[]}
+        reports.append(entry)
+        if attempts >= limit:
+            entry.update(status="not_tested",reason="trial budget exhausted")
+            continue
+        request = {"schema":"pcb-route-timing/1", "baseline_digest":digest(working),
+                   "constraints_fingerprint":board.get("constraints_fingerprint"),
+                   "protected_nets":sorted(protected_nets), "protected_layers":sorted(protected_layers), "timing":spec}
+        attempts += 1
+        candidate, result = route_timing(working, request, kernel or load_kernel())
+        status = {"accepted":"candidate", "incomplete":"reference_pending"}.get(result["status"],"blocked")
+        entry.update(status=status, route=result, intent=request, reason=result.get("reason"))
+        if status in ("candidate","reference_pending"):
+            working = candidate
+            intents.append(request)
     for spec in critical_groups:
         nets = group_nets(spec)
         if (nets & (ordinary | protected_nets | critical_nets) or spec["id"] in critical_ids
