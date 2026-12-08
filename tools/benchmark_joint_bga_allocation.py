@@ -60,17 +60,40 @@ def timing_pass(source,out,seconds,limit):
     return c,reports
 
 
-def finish(source,out,seconds):
+def finish(source,out,seconds,ordinary_tree=False):
     read=lambda p,n:json.loads((p/(n+'.json')).read_text());c=read(out,'fresh-progress');a=read(out,'joint-launch-report');reports=read(out,'fresh-timing-reports');intents=read(source,'intents');assert len(reports)==len(intents)
     # Failed timing-group stubs are proposals, not completed routes.
     for n,r in reports.items():
         if r['status']!='accepted' and n in a['allocations']:
             for v in a['allocations'][n]['launches'].values():c['tracks'].remove(v['track']);c['vias'].remove(v['via'])
     kernel=load_kernel();ordinary={}
-    for n in sorted(n for n in c['nets'] if n.startswith('SIG_')):
+    nets=sorted(n for n in c['nets'] if n.startswith('SIG_'))
+    if ordinary_tree:
+        # Prefer complete reserved nets, then deterministic name order.
+        nets.sort(key=lambda n:(-sum(p['id'] in a['allocations'] for p in c['pads'] if p['net']==n)/sum(p['net']==n for p in c['pads']),n))
+    for n in nets:
         pads={p['id']:p for p in c['pads'] if p['net']==n};access={pid:v['launches'][pid]['via']['id'] for pid,v in a['allocations'].items() if pid in pads and pid in v['launches']}
         channel_access={pid:t['id'] for pid,v in a['allocations'].items() if pid in pads for ch in v.get('channels',[]) if pid in ch['anchors'] for t in ch['tracks'] if t['net']==n and t['b']==ch['anchors'][pid]}
         access={p:v for p,v in access.items() if p not in channel_access}
+        if ordinary_tree:
+            from kicad_scene.routing.ordinary_tree import route_ordinary_tree
+            q={'schema':'pcb-route-branch/1','baseline_digest':digest(c),'net':n,'active_layers':SIGNAL,'protected_layers':PROTECTED,'protected_nets':RAILS,'width_mm':.1,'grid_mm':.1,'max_length_mm':120.,'via_diameter_mm':.48,'via_drill_mm':.25,'max_vias':4,'max_cells':500000,'region_mm':[.5,.5,75.5,46.5],'access_vias':access,'access_tracks':channel_access,'costs':{'layer_weights':[1.,1.,1.25],'via':5.,'secondary_via_extra':1.,'bend':.3,'extra_turn':1.}}
+            def branch(base,request):
+                try:return bounded(lambda:route_two_terminal(base,request,kernel),seconds)
+                except (TrialTimeout,ValueError) as exc:return base,{'status':'blocked','reason':str(exc)}
+            c,r=route_ordinary_tree(c,q,max_trials=8,branch_router=branch)
+            ordinary[n]={**r,'components':audit(c)['nets'][n]['components']}
+            if r['status']!='accepted' and ordinary[n]['components']==len(pads):
+                # Failed, unconsumed reservations must not obstruct later nets.
+                planned={pid:a['allocations'][pid] for pid in pads if pid in a['allocations']}
+                reserved_tracks=[t for v in planned.values() for t in [*(x['track'] for x in v['launches'].values()),*(t for ch in v['channels'] for t in ch['tracks'])]]
+                reserved_vias=[x['via'] for v in planned.values() for x in v['launches'].values()]
+                if all(t in reserved_tracks for t in c['tracks'] if t['net']==n) and all(v in reserved_vias for v in c['vias'] if v['net']==n):
+                    trial=deepcopy(c);trial['tracks']=[t for t in trial['tracks'] if t not in reserved_tracks];trial['vias']=[v for v in trial['vias'] if v not in reserved_vias]
+                    after=audit(trial)
+                    if clean(after) and preserves_connections(audit(c),after):c=trial;ordinary[n]['released_failed_reservations']=list(planned)
+            print(n,ordinary[n]['components'],r['status'],flush=True)
+            continue
         for _ in range(len(pads)-1):
             prior=audit(c);groups=prior['nets'][n]['groups']
             if len(groups)<=1:break

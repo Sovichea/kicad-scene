@@ -43,6 +43,7 @@ def prepare(b,i):
     constraints=b.get('constraints') or {}
     if board_fingerprint is not None and constraints.get('fingerprint') not in (None,board_fingerprint):
         raise ValueError('board constraints are stale or do not match the fingerprint')
+    if i.get('max_turn_deg',45) != 45:raise ValueError('only explicit 45 degree turn limit is supported')
     n=i['net'];pads=[p for p in b['pads'] if p['net']==n]
     if n not in b['nets'] or len(i['terminals'])!=2 or len(set(i['terminals']))!=2 or not set(i['terminals'])<={p['id'] for p in pads} or (not branch and len(pads)!=2):raise ValueError('invalid route terminal pair')
     if any(z['net']==n for z in b['regions']):raise ValueError('target net has protected copper region')
@@ -239,7 +240,7 @@ def run(base,i,kernel):
     for start,end in trials:
         vmask=vm.copy()
         for _ in range(6):
-            if requested_tracks:
+            if requested_tracks or 'max_turn_deg' in i:
                 sh=access_headings.get(pads[0]['id'],8);eh=access_headings.get(pads[1]['id'],8);th=(eh+4)%8 if eh!=8 else 8
                 cnt=kernel.corridor_multi(masks,vmask,W,H,*start,*end,len(active)-1,buf,len(buf),costs,sh=sh,th=th,max_turn=1)
             else:cnt=kernel.corridor_multi(masks,vmask,W,H,*start,*end,len(active)-1,buf,len(buf),costs)
@@ -266,7 +267,7 @@ def run(base,i,kernel):
             if length>i['max_length_mm']:break
             cand={**b,'tracks':b['tracks']+ts,'vias':b['vias']+vs};after=audit(cand)
             if (not any(set(i['terminals'])<=set(g) for g in after['nets'][n]['groups']) if branch else after['nets'][n]['components']!=1) or (branch and after['nets'][n]['components']>=before['nets'][n]['components']) or any(after['nets'][q]!=before['nets'][q] for q in b['nets'] if q!=n) or any(x not in before['findings'] for x in after['findings']) or after['baseline_pad_findings']!=before['baseline_pad_findings'] or after['fixed_overlap']!=before['fixed_overlap']:break
-            if requested_tracks:
+            if requested_tracks or 'max_turn_deg' in i:
                 from .timing_bundle import _angular
                 if any(v[-1]!='branch' for v in _angular(cand,{n})['violations']):break
             choices.append((cost,length,len(vs),cand,after));break

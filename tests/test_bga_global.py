@@ -93,3 +93,18 @@ def test_complete_net_allocation_does_not_reserve_orphan_terminal():
     assert b==original and audit(c)['joined_links']==0
     with pytest.raises(ValueError,match='every ordinary net terminal'):
         allocate_bga_channels(b,[],ordinary_pads=['ORD0:1'],complete_nets=True)
+
+
+def test_static_trunk_reachability_excludes_layer_with_wall():
+    b,s=fixture()
+    b['keepouts'].append({'id':'inner-wall','layers':['In2.Cu'],'shape':{'kind':'rect','bounds':[14,0,16,15]}})
+    _,old=allocate_bga_channels(b,[s],layers=['In2.Cu'],bank_limit=1)
+    assert old['assigned_timing_groups']==1  # both launch banks are legal
+    c,r=allocate_bga_channels(b,[s],layers=['In2.Cu','B.Cu'],bank_limit=1,trunk_reachability=True)
+    assert r['status']=='accepted' and r['assigned_timing_groups']==1,r
+    assert r['static_trunk_rejections']['group']['In2.Cu']>0
+    assert r['allocations']['group']['layer']=='B.Cu'
+    s['baseline_digest']=digest(c)
+    out,rep=route_reserved_channels(c,s,r['allocations']['group'])
+    assert rep['status']=='accepted',rep
+    assert audit(out)['joined_links']==4 and not audit(out)['findings']

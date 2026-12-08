@@ -318,3 +318,49 @@ ordinary net. The terminal-coverage mode reserves its other terminal; the
 complete-net mode reserves neither, retaining a different complete net.
 The four prospective-channel tests pass. Full dense-board connectivity
 has not yet been measured for this allocation mode.
+
+### Complete ordinary trunk search and static reachability (experimental)
+
+The [two-stage ordered escape routing study](https://doi.org/10.1145/3566097.3567901)
+uses a capacity-aware global stage, while the [matching-based escape routing
+work](https://scholars.lib.ntu.edu.tw/entities/publication/84cb474e-5460-4f5a-a1b7-208929c42bea)
+incorporates variable design rules and channel-aware initialization. A
+[survey of multi-net global routing](https://www.sciencedirect.com/science/article/pii/S0167926001000207)
+discusses multi-terminal tree construction and the limitations of sequential
+net ordering. These motivate the following incremental changes, not a claim
+to have implemented those research algorithms.
+
+- `route_ordinary_tree` searches alternative terminal pairs and backtracks
+  when a later branch fails. A candidate must connect the complete net,
+  preserve previous copper and terminal partitions, and pass geometry and
+  angular audits. The branch-call budget is explicit; a blocked search is
+  not proof of infeasibility. This still decomposes the tree into terminal
+  pairs and accepts the first complete candidate, not an optimal Steiner tree.
+- An optional `max_turn_deg: 45` branch policy uses the existing heading-aware
+  kernel even without explicit track handoff. The normal legacy policy is
+  unchanged. Angular auditing remains a track-junction check, not a full SI
+  analysis of tees or copper geometry.
+- `--ordinary-tree` enables the atomic tree search in the fresh-board
+  benchmark. Entire unconsumed ordinary-net reservations may be removed
+  after a failed search only if the existing connectivity is preserved.
+- `--trunk-reachability` screens timing-channel candidates against continuous
+  single-layer free-space components before the allocation MILP. It relaxes
+  clearance slightly and ignores coupling, turn restrictions, tuning and
+  other proposals. The filter is specific to the current common-trunk-layer
+  model; it must not be used to exclude future arbitrary multilayer paths.
+  It rejects a layer with a complete fixed wall even when both banks are
+  locally legal. The regression then routes the group on the other layer.
+  None of the selected timing-channel candidates in the dense iteration-8
+  or complete-net iteration-9 plans failed this optimistic screen, either on
+  the unrouted board or with all provisional reservations. Passing the screen
+  is not evidence of available bundle width or detailed routability.
+
+Controlled ordinary-tree rerun from iteration 8's exact timing checkpoint:
+75/110 native links, zero internal geometry findings and nine passing native
+physical timing audits. One previously isolated 3.3 V terminal was recovered,
+but one ordinary branch was lost relative to iteration 8. The best 79-link
+checkpoint is retained. The complete-net allocation selected 6 timing groups,
+10 complete ordinary nets (21 terminals, no partial net reservations), and
+30 supply sites from 1,048 candidates and 29,916 conflicts in 215.376 seconds.
+The finite allocation MILP reported zero gap; this is not board-level
+optimality.

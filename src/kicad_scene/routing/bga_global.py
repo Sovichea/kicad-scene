@@ -16,7 +16,7 @@ from shapely.strtree import STRtree
 from .bga_layers import _bank_shifts
 from .bga_allocation import launch_catalog
 from .bga_channels import bank_channels
-from .geometry import audit, digest, clearance, hole_spacing, shape
+from .geometry import audit, digest, clearance, hole_spacing, shape, copper, constraint_layer
 from .placement import clean, preserves_connections
 from .timing_bundle import _routing_region, _contains_copper, _region_track_copper
 from ..track_geometry import track_copper
@@ -100,7 +100,39 @@ def _ordinary_options(board,pid,layers,pitch,width,diameter,drill,catalog,limit)
                     yield _option(board,pid,launch,[shift],layer,[ch])
 
 
-def allocate_bga_channels(board, requests, site_pads=(), *, ordinary_pads=(), layers=('In2.Cu','B.Cu'), pitch=.8, width=.1, diameter=.48, drill=.25, bank_limit=2, time_limit=20., balance_corridors=True, complete_nets=False):
+def _trunk_reachability(board, request, options):
+    """Optimistic static single-layer reachability, not a detailed route.
+
+    Ignore intra-bundle coupling, turns, tuning and other proposed channels.
+    A continuous single-conductor centerline must be possible for each member
+    on the common trunk layer. Use relaxed clearances to avoid rejecting
+    candidates at numerical boundaries. Recompute on every static input.
+    """
+    members=_members(request);nets={m['net'] for m in members}
+    w=min(p['group']['width_mm'] for p in request['timing']['pairs']);cu=copper(board)
+    bylayer={};valid=[];rejected={}
+    for option in options:
+        layer=option['layer']
+        if layer not in bylayer:
+            region,guard=_routing_region(board,nets,layer,request['bundle_routing'])
+            edge=max(board['rules']['edge_clearance_mm'],(board.get('constraints') or {}).get('edge_clearance_mm') or 0,(constraint_layer(board,layer) or {}).get('min_edge_clearance') or 0)
+            # Optimistic relaxation: continuous centerlines with 1 um slack
+            # on the nominal radius/clearance, not an exact bottleneck proof.
+            slack=.001;radius=max(0.,w/2-slack)
+            free=shape(board['outline']).buffer(-max(0.,edge+radius-slack))
+            if region is not None:free=free.intersection(region.buffer(-max(0.,guard+radius-slack)))
+            obstacles=[shape(k['shape']).buffer(radius) for k in board['keepouts'] if layer in k['layers']]
+            obstacles.extend(g.buffer(max(0.,radius+min(clearance(board,n,other,layer) for n in nets)-slack)) for _,other,g,_,_ in cu[layer] if other not in nets)
+            free=free.difference(unary_union(obstacles))
+            bylayer[layer]=[free] if free.geom_type=='Polygon' and not free.is_empty else [g for g in getattr(free,'geoms',[]) if g.geom_type=='Polygon' and not g.is_empty]
+        a,z=option['channels'];components=bylayer[layer]
+        ok=all(any(g.covers(Point(*a['anchors'][m['from']])) and g.covers(Point(*z['anchors'][m['to']])) for g in components) for m in members)
+        if ok:valid.append(option)
+        else:rejected[layer]=rejected.get(layer,0)+1
+    return valid,rejected
+
+
+def allocate_bga_channels(board, requests, site_pads=(), *, ordinary_pads=(), layers=('In2.Cu','B.Cu'), pitch=.8, width=.1, diameter=.48, drill=.25, bank_limit=2, time_limit=20., balance_corridors=True, complete_nets=False, trunk_reachability=False):
     """Jointly reserve ordered banks, actual local channels and supply/ordinary sites.
 
     Candidate count is bounded by four shifts per bank, available layers, and
@@ -110,6 +142,7 @@ def allocate_bga_channels(board, requests, site_pads=(), *, ordinary_pads=(), la
     terminals of a net or none, prioritize site-only demands, then maximize
     potential pad-to-pad links. Prefer compatible endpoint layers and lower
     corridor overlap and channel cost.
+    With trunk_reachability, screen disconnected fixed single-layer domains.
     This is a local resource model, not a proof of trunk feasibility.
     """
     before=audit(board);site_pads=list(site_pads);ordinary_pads=list(ordinary_pads);requests=list(requests)
@@ -127,12 +160,16 @@ def allocate_bga_channels(board, requests, site_pads=(), *, ordinary_pads=(), la
         for n,ids in ordinary_by_net.items():
             if len(ids)<2 or set(ids)!={p['id'] for p in board['pads'] if p['net']==n}:
                 raise ValueError('complete-net allocation requires every ordinary net terminal')
-    claimed=set();keys=set();opts=[];counts={};catalog=launch_catalog(board,width=width,diameter=diameter,drill=drill);candidate,_=catalog
+    claimed=set();keys=set();opts=[];counts={};reachability_rejections={};catalog=launch_catalog(board,width=width,diameter=diameter,drill=drill);candidate,_=catalog
     for r in requests:
         key=r['timing']['id'];pads=[m[k] for m in _members(r) for k in ('from','to')]
         if key in keys or len(set(pads))!=len(pads) or claimed.intersection(pads) or set(layers)&set(r.get('protected_layers',[])):raise ValueError('overlapping or protected channel requests')
         check_pads(pads)
-        keys.add(key);claimed.update(pads);v=list(_timing_options(board,r,layers,pitch,width,diameter,drill,bank_limit,catalog));counts[key]=len(v);opts.extend(v)
+        keys.add(key);claimed.update(pads);v=list(_timing_options(board,r,layers,pitch,width,diameter,drill,bank_limit,catalog))
+        if trunk_reachability:
+            v,rejected=_trunk_reachability(board,r,v)
+            reachability_rejections[key]=rejected
+        counts[key]=len(v);opts.extend(v)
     for pid in site_pads+ordinary_pads:
         if pid in claimed or pid in keys:raise ValueError('pad requested twice')
         check_pads([pid]);claimed.add(pid);keys.add(pid);v=[]
@@ -216,7 +253,7 @@ def allocate_bga_channels(board, requests, site_pads=(), *, ordinary_pads=(), la
     if complete_nets and partial:return board,{'status':'blocked','reason':'solver returned partial ordinary demand','rolled_back':True}
     after=audit(c)
     if not clean(after) or not preserves_connections(before,after):return board,{'status':'blocked','reason':'physical audit rejected provisional allocation','findings':after['findings'],'rolled_back':True}
-    return c,dict(status='accepted',solver_status=status,mip_gap=gap,options_per_request=counts,candidate_count=len(opts),conflicts=conflicts,overlap_terms=len(overlaps),same_layer_overlap_score=sum(w for a,b,l,w in overlaps if a in alloc and b in alloc and alloc[a]['layer']==alloc[b]['layer']==l),allocations=alloc,assigned_timing_groups=sum(k in timing_keys for k in alloc),assigned_ordinary_channels=sum(k in ordinary_pads for k in alloc),assigned_site_pads=sum(k in site_pads for k in alloc),baseline_digest=digest(board),candidate_digest=digest(c),allocation_objective='complete_nets' if complete_nets else 'terminal_coverage' if ordinary_pads else 'timing_first',fully_reserved_ordinary_nets=full,partial_ordinary_nets=partial,unreserved_ordinary_nets=sorted(set(ordinary_by_net)-set(full)-set(partial)),ordinary_layer_mismatches=sum(a in alloc and b in alloc and alloc[a]['layer']==la and alloc[b]['layer']==lb for a,b,la,lb in layer_terms),scope='local launch copper and trunk handoff reservations only')
+    return c,dict(status='accepted',solver_status=status,mip_gap=gap,options_per_request=counts,candidate_count=len(opts),conflicts=conflicts,overlap_terms=len(overlaps),same_layer_overlap_score=sum(w for a,b,l,w in overlaps if a in alloc and b in alloc and alloc[a]['layer']==alloc[b]['layer']==l),allocations=alloc,assigned_timing_groups=sum(k in timing_keys for k in alloc),assigned_ordinary_channels=sum(k in ordinary_pads for k in alloc),assigned_site_pads=sum(k in site_pads for k in alloc),baseline_digest=digest(board),candidate_digest=digest(c),allocation_objective='complete_nets' if complete_nets else 'terminal_coverage' if ordinary_pads else 'timing_first',fully_reserved_ordinary_nets=full,partial_ordinary_nets=partial,unreserved_ordinary_nets=sorted(set(ordinary_by_net)-set(full)-set(partial)),ordinary_layer_mismatches=sum(a in alloc and b in alloc and alloc[a]['layer']==la and alloc[b]['layer']==lb for a,b,la,lb in layer_terms),static_trunk_reachability=trunk_reachability,static_trunk_rejections=reachability_rejections,scope='local launch copper and trunk handoff reservations only')
 
 
 def release_bga_allocation(board, allocation):
