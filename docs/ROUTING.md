@@ -245,8 +245,15 @@ Unsupported constraint fields are rejected, not ignored.
 
 Use real canonical net/pad IDs, exact bounds and approved budgets. A member
 may name `access_vias` mapping its terminal pad ID to an existing physically
-attached via ID. Up to 16 distinct nets, one terminal pair per member and
-one to six explicit active-layer alternatives per member are supported.
+attached via ID. Up to 16 distinct nets, 32 total terminal pairs and one to
+six explicit active-layer alternatives per member are supported. For a net
+with a pull-up or other additional terminal, supply an optional `auxiliary`
+array of real terminal pairs, e.g. `[["U1:4:actual-id", "R2:1:actual-id"]]`.
+The explicit pairs must form a connected graph spanning every pad on that
+net. All its branches share the member's aggregate added-length and via
+budgets, and every selected pair must be physically connected before the
+atomic bundle can succeed. The report distinguishes completed members from
+completed branches and includes branch indices.
 Full-stack vias obey fabrication and copper clearance on every layer; the
 protected layer policy forbids new track routing there, not drilled vias
 through the stack. Length and via budgets measure newly added copper;

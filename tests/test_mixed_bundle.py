@@ -114,3 +114,23 @@ def test_backtracking_reallocates_first_member_to_another_layer():
     assert {t['layer'] for t in out['tracks'] if t['net']=='P0'}=={'lower'}
     assert {t['layer'] for t in out['tracks'] if t['net']=='P1'}=={'upper'}
     assert audit(out)['joined_links']==2
+
+
+def test_multi_terminal_bundle_routes_auxiliary_and_respects_net_budget():
+    board=bundle_board()
+    board['parts'].append({'id':'R','origin':[205,301],'fixed':True,'envelope':rect([204.7,300.7,205.3,301.3])})
+    board['pads'].append({'id':'R:1','part':'R','pin':'1','at':[205,301],'net':'P0',
+                         'shape':rect([204.8,300.8,205.2,301.2]),'drill_mm':0,'plated':False,'layers':['upper']})
+    s=request(board); s['bundle']['members'][0]['auxiliary']=[['X0:0','R:1']]
+    k=load_kernel(prefer='python')
+    out,r=route_bundle(board,s,k)
+    assert r['status']=='accepted',r
+    assert audit(out)['nets']['P0']['components']==1
+    assert audit(out)['joined_links']==4 and len(r['members'])==4
+    assert r['maximum_completed_members']==3 and r['maximum_completed_branches']==4
+    s['bundle']['members'][0]['max_length_mm']=8
+    out,r=route_bundle(board,s,k)
+    assert out==board and r['rolled_back']
+    assert any(a.get('reason')=='aggregate member length or via budget' for a in r['attempts'])
+    s['bundle']['members'][0]['auxiliary']=[['X0:0','X1:0']]
+    with pytest.raises(ValueError,match='duplicate bundle terminal pair'):route_bundle(board,s,k)

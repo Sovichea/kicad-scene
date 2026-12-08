@@ -325,7 +325,7 @@ def evaluate(board, policy, kernel=None):
             raise ValueError("explicit bundle outside ordinary-net/layer scope or repeated net")
         explicit_nets |= nets
         examined |= nets
-        entry = {"parts": sorted({pads[i]["part"] for m in spec["members"] for i in m["terminals"]}),
+        entry = {"parts": sorted({pads[i]["part"] for m in spec["members"] for pair in [m["terminals"], *m.get("auxiliary", [])] for i in pair}),
                  "nets": sorted(nets), "attempts": [], "strategy": "explicit-coordinated-bundle"}
         reports.append(entry)
         if attempts >= limit:

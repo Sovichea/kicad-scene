@@ -64,9 +64,9 @@ def _intents(board, request):
     if grid > .25:
         raise ValueError('bundle grid exceeds 0.25 mm')
     c = board.get('constraints') or {}
-    by_net = {}
+    by_branch = {}
     for member in members:
-        if set(member) - {'net','terminals','layer_options','max_vias','max_length_mm','access_vias','costs','width_mm','via_diameter_mm','via_drill_mm'}:
+        if set(member) - {'net','terminals','layer_options','max_vias','max_length_mm','access_vias','costs','width_mm','via_diameter_mm','via_drill_mm','auxiliary'}:
             raise ValueError('unsupported bundle member constraint')
         net = member['net']
         nominal = c.get('net_nominal', {}).get(net, {})
@@ -83,27 +83,49 @@ def _intents(board, request):
             raise ValueError('invalid bundle layer options')
         max_vias = _bounded_int(member['max_vias'], 0, 16, 'member via budget')
         length = positive(member['max_length_mm'])
+        auxiliary = member.get('auxiliary', [])
+        if not isinstance(auxiliary, list) or len(auxiliary) > 15:
+            raise ValueError('invalid auxiliary branch count')
+        pairs = [member['terminals'], *auxiliary]
+        pad_ids = {p['id'] for p in board['pads'] if p['net'] == net}
+        if any(not isinstance(pair, list) or len(pair) != 2 or len(set(pair)) != 2
+               or not set(pair) <= pad_ids for pair in pairs):
+            raise ValueError('invalid bundle terminal pair')
+        if len({frozenset(pair) for pair in pairs}) != len(pairs):
+            raise ValueError('duplicate bundle terminal pair')
+        terminal_ids = set().union(*map(set, pairs))
+        if auxiliary:
+            # An explicit multi-terminal member must span all its real pads.
+            reached = set(pairs[0])
+            for _ in pairs:
+                for pair in pairs:
+                    if reached & set(pair):
+                        reached.update(pair)
+            if reached != terminal_ids or terminal_ids != pad_ids:
+                raise ValueError('auxiliary branches must connect every member terminal')
         access = member.get('access_vias', {})
-        if not isinstance(access, dict) or not set(access) <= set(member['terminals']):
+        if not isinstance(access, dict) or not set(access) <= terminal_ids:
             raise ValueError('invalid member access vias')
-        intents = []
-        for active in options:
-            if not 1 <= len(active) <= 3 or not _scope(active, layers, 'member layers'):
-                raise ValueError('invalid member layer selection')
-            costs = {**DEFAULT_COSTS, 'layer_weights':DEFAULT_COSTS['layer_weights'][:len(active)]}
-            # Layer costs are explicit if the member needs a third penalized layer.
-            costs.update(member.get('costs', {}))
-            intent = {'schema':'pcb-route-branch/1', 'baseline_digest':digest(board),
-                      'constraints_fingerprint':board.get('constraints_fingerprint'),
-                      'net':net,'terminals':member['terminals'],'active_layers':active,
-                      'protected_nets':sorted(protected_nets),'protected_layers':sorted(protected_layers),
-                      'region_mm':spec['region_mm'],'grid_mm':grid,'max_cells':cells,
-                      'max_vias':max_vias,'max_length_mm':length,'costs':costs,
-                      'connected_access':True,'access_vias':access,**dims}
-            prepare(board, intent)
-            intents.append(intent)
-        by_net[net] = intents
-    return by_net, region, budget, total_vias
+        for index, pair in enumerate(pairs):
+            intents = []
+            for active in options:
+                if not 1 <= len(active) <= 3 or not _scope(active, layers, 'member layers'):
+                    raise ValueError('invalid member layer selection')
+                costs = {**DEFAULT_COSTS, 'layer_weights':DEFAULT_COSTS['layer_weights'][:len(active)]}
+                costs.update(member.get('costs', {}))
+                intent = {'schema':'pcb-route-branch/1', 'baseline_digest':digest(board),
+                          'constraints_fingerprint':board.get('constraints_fingerprint'),
+                          'net':net,'terminals':pair,'active_layers':active,
+                          'protected_nets':sorted(protected_nets),'protected_layers':sorted(protected_layers),
+                          'region_mm':spec['region_mm'],'grid_mm':grid,'max_cells':cells,
+                          'max_vias':max_vias,'max_length_mm':length,'costs':costs,
+                          'connected_access':True,'access_vias':{k:v for k,v in access.items() if k in pair},**dims}
+                prepare(board, intent)
+                intents.append(intent)
+            by_branch[(net, index)] = intents
+    if len(by_branch) > 32:
+        raise ValueError('bundle exceeds 32 total terminal pairs')
+    return by_branch, region, budget, total_vias
 
 
 def _inside(region, tracks, vias):
@@ -120,18 +142,21 @@ def route_bundle(board, request, kernel=None):
         raise ValueError('bundle requires clean baseline geometry')
     kernel = kernel or load_kernel()
     attempts, path = [], []
-    best_depth = 0
+    best_depth = best_members = 0
+    nets = bundle_nets(request['bundle'])
     # A cache avoids repeating an identical branch on identical private copper.
     visited = set()
     def search(current, remaining):
-        nonlocal best_depth
+        nonlocal best_depth, best_members
         best_depth = max(best_depth, len(path))
+        best_members = max(best_members, len(nets - {net for net, _ in remaining}))
         if not remaining:
             return current
         if len(attempts) >= budget:
             return None
-        for net in remaining:
-            for template in intents[net]:
+        for branch in remaining:
+            net, branch_index = branch
+            for template in intents[branch]:
                 if len(attempts) >= budget:
                     return None
                 intent = {**template, 'baseline_digest':digest(current)}
@@ -140,7 +165,7 @@ def route_bundle(board, request, kernel=None):
                     continue
                 visited.add(key)
                 candidate, result = route_two_terminal(current, intent, kernel)
-                row = {'net':net,'active_layers':intent['active_layers'], 'depth':len(path),
+                row = {'net':net,'branch_index':branch_index,'active_layers':intent['active_layers'], 'depth':len(path),
                        'status':result['status'],'reason':result.get('reason')}
                 attempts.append(row)
                 if result['status'] != 'accepted':
@@ -152,11 +177,17 @@ def route_bundle(board, request, kernel=None):
                         or candidate['vias'][:len(current['vias'])] != current['vias']):
                     row.update(status='blocked',reason='shared corridor, aggregate via budget or add-only gate')
                     continue
+                length = sum(math.dist(t['a'],t['b']) for t in ts)
+                previous = [p for p in path if p['net'] == net]
+                if (length + sum(p['added_length_mm'] for p in previous) > intent['max_length_mm'] + 1e-9
+                        or len(vs) + sum(len(p['added_via_ids']) for p in previous) > intent['max_vias']):
+                    row.update(status='blocked',reason='aggregate member length or via budget')
+                    continue
                 path.append({**row,'terminals':intent['terminals'], 'width_mm':intent['width_mm'],
                              'via_diameter_mm':intent['via_diameter_mm'],'via_drill_mm':intent['via_drill_mm'],
                              'added_track_ids':[t['id'] for t in ts],'added_via_ids':[v['id'] for v in vs],
-                             'added_length_mm':sum(math.dist(t['a'],t['b']) for t in ts)})
-                complete = search(candidate, [n for n in remaining if n != net])
+                             'added_length_mm':length})
+                complete = search(candidate, [k for k in remaining if k != branch])
                 if complete is not None:
                     return complete
                 path.pop()
@@ -168,19 +199,19 @@ def route_bundle(board, request, kernel=None):
               'constraints_fingerprint':board.get('constraints_fingerprint'),
               'status':'blocked','candidate_digest':digest(board),'attempts':attempts,
               'search_states':len(attempts),'search_state_budget':budget,
-              'maximum_completed_members':best_depth,'rolled_back':True,
+              'maximum_completed_members':best_members,'maximum_completed_branches':best_depth,'rolled_back':True,
               'scope':'atomic add-only ordinary signal bundle; shared search region, not coupled SI routing'}
     if candidate is None:
         result['reason'] = 'bundle search budget exhausted' if len(attempts)>=budget else 'no complete allocation within authorized alternatives'
         return board, result
     after = audit({**candidate, 'rules': {**candidate['rules'], 'strict_pad_checks':True}})
     if (not clean(after) or not preserves_connections(before, after)
-            or any(not any(set(rows[0]['terminals'])<=set(g) for g in after['nets'][n]['groups']) for n,rows in intents.items())
-            or any(before['nets'][n]!=after['nets'][n] for n in set(board['nets'])-set(intents))
+            or any(not any(set(rows[0]['terminals'])<=set(g) for g in after['nets'][n]['groups']) for (n, _),rows in intents.items())
+            or any(before['nets'][n]!=after['nets'][n] for n in set(board['nets'])-nets)
             or any(board[k]!=candidate[k] for k in board if k not in ('tracks','vias'))):
         result['reason']='independent bundle geometry or connectivity audit failed'
         return board,result
-    result.update(status='accepted',candidate_digest=digest(candidate),members=path,
+    result.update(status='accepted',candidate_digest=digest(candidate),members=path,completed_nets=sorted(nets),
                   rolled_back=False,added_vias=len(candidate['vias'])-len(board['vias']),
                   joined_links_before=before['joined_links'],joined_links_after=after['joined_links'])
     return candidate,result

@@ -136,5 +136,12 @@ SCLK to the flash using the original 0.15 mm width, 0.50 mm via diameter and
 0.20 mm drill. Three branch trials added three vias and 40.74 mm of track;
 the independent geometry audit reported zero findings. This is a private
 geometry-only diagnostic on the existing floorplan, not native DRC or SI
-qualification. CS has a third terminal (pull-up resistor) and is not included
-in the two-terminal bundle. The rest of the board remains unrouted.
+qualification. A subsequent atomic bundle with an explicit CS auxiliary
+branch (pull-up resistor) connected all four SPI nets, five terminal pairs,
+with 64.60 mm of added track, three additional vias and zero independent
+geometry findings. KiCad 10.0.8 native DRC on the exported diagnostic board
+reported 217 violations (69 errors and 148 warnings) and 144 unconnected
+items. No electrical violations or opens in that report mention SPI nets;
+one silkscreen warning involves the CS pull-up pad. Native routing reimport
+is blocked by J3's invalid or missing courtyard. These findings prevent
+board-level acceptance; the rest of the board remains unrouted.
