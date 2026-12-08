@@ -137,3 +137,137 @@ def test_two_coupled_tuning_sections_inside_region():
     assert audit_group(c,g,r)['status']=='accepted'
     assert audit_bundle_region(c,{'P','N'},'F.Cu',policy)['status']=='accepted'
     assert not audit(c)['findings']
+
+
+@pytest.mark.parametrize('angle',[45,-45])
+def test_diagonal_coupled_tuning_with_real_oriented_reservation(angle):
+    from math import cos,sin,radians
+    from shapely.affinity import rotate,translate
+    from kicad_scene.routing.geometry import shape
+    from kicad_scene.routing.group import route_group,audit_group
+    from kicad_scene.routing.timing_bundle import _tune_options,audit_bundle_region,_routing_region
+    from kicad_scene.routing.tuning_windows import window_region,review
+    b,g=fixture();g['pair_spacing']={'max_gap_mm':.36,'max_separated_mm':.01}
+    b['outline']=rect([0,0,40,40]);theta=radians(angle)
+    def at(p):return [round(15+cos(theta)*p[0]-sin(theta)*p[1],6),round(15+sin(theta)*p[0]+cos(theta)*p[1],6)]
+    def transformed(s):
+        poly=translate(rotate(shape(s),angle,origin=(0,0)),15,15)
+        return {'kind':'polygon','outer':[list(p) for p in poly.exterior.coords[:-1]]}
+    for p in b['parts']:p['origin']=at(p['origin']);p['envelope']=transformed(p['envelope'])
+    for p in b['pads']:p['at']=at(p['at']);p['shape']=transformed(p['shape'])
+    g['sections'][0]['points']=[at(p) for p in g['sections'][0]['points']]
+    from kicad_scene.routing.timing_bundle import _emit_layout
+    c,rs=_emit_layout(b,[g],g['sections'][0]['points'],[-.25,.25]);r=rs[g['id']]
+    assert audit_group(c,g,r)['status']=='accepted'
+    # Narrow diagonal strip excludes the world-space AABB of a valid window.
+    policy={'routing_region':transformed(rect([1,2,19,8])), 'max_cells':12}
+    region,guard=_routing_region(c,{'P','N'},'F.Cu',policy)
+    c,g,r=next(_tune_options(c,g,r,['P','N'],1.,policy,[1000],region,guard))
+    w=c['tuning_windows'][0]
+    assert w['axis']=='u' and w['angle_deg']==angle
+    assert r['coupled_tuning']['cells']==1
+    assert r['coupled_tuning']['added_mm']==pytest.approx({'P':1.,'N':1.},abs=1e-5)
+    assert review(c)[0]['template_count']==1
+    assert region.covers(window_region(w))
+    assert audit_bundle_region(c,{'P','N'},'F.Cu',policy)['status']=='accepted'
+    assert audit_group(c,g,r)['status']=='accepted' and not audit(c)['findings']
+    assert not _angular(c,{'P','N'})['violations']
+
+
+def test_adaptive_cells_and_late_pocket():
+    from kicad_scene.routing.timing_bundle import _tune_options,_routing_region
+    from kicad_scene.routing.group import route_group
+    from kicad_scene.routing.tuning_windows import window_region
+    b,g=fixture();g['pair_spacing']={'max_gap_mm':.36,'max_separated_mm':.01}
+    b['outline']=rect([0,0,40,12]);g['sections'][0]['points'][-1][0]=38
+    for part in b['parts']:
+        if part['id'].endswith('1'):
+            part['origin'][0]+=20;part['envelope']['bounds'][0]+=20;part['envelope']['bounds'][2]+=20
+    for pad in b['pads']:
+        if pad['part'].endswith('1'):pad['shape']['bounds'][0]+=20;pad['shape']['bounds'][2]+=20
+    c,r=route_group(b,g);assert r['status']=='accepted'
+    # No room for tuning before x=20. Do not provide tuning waypoints.
+    for id,bounds in [('above',[1,1,20,4.4]),('below',[1,5.6,20,10])]:
+        c['keepouts'].append({'id':id,'layers':['F.Cu'],'shape':rect(bounds)})
+    for max_amp,minimum_cells in [(3.,1),(.5,3)]:
+        result,gg,rr=next(_tune_options(c,g,r,['P','N'],1.,{'max_amplitude_mm':max_amp,'max_cells':12},[1000]))
+        detail=rr['coupled_tuning']; assert detail['amplitude_mm']<=max_amp+1e-6
+        assert detail['cells']>=minimum_cells
+        if max_amp==3.:assert detail['cells']==1
+        assert window_region(result['tuning_windows'][0]).bounds[0]>=20
+        assert not audit(result)['findings']
+
+
+def test_joint_tuning_retries_skew_before_fragmenting(monkeypatch):
+    """A centered skew edit must not force a split in the remaining run."""
+    from collections import defaultdict
+    from kicad_scene.routing import timing_bundle as tb
+    g={'id':'P','members':[{'net':'P'},{'net':'N'}],'max_skew_mm':.01}
+    report={'status':'accepted','lengths_mm':{'P':10.,'N':11.}}
+    calls=[]
+    def options(cur,g,r,names,delta,policy,budget,region,guard,*,pending_skew=False,preserve_run=False):
+        calls.append((tuple(cur),tuple(names),round(delta,6)))
+        budget[0]-=1
+        if len(names)==2:
+            if pending_skew or 'middle' in cur:return
+            assert 'end' in cur
+            yield cur+['train'],g,{**r,'status':'accepted','lengths_mm':{'P':13.,'N':13.},'coupled_tuning_sections':[{'cells':2}]}
+        else:
+            for loc in ('middle','end'):
+                yield cur+[loc],g,{**r,'status':'accepted','lengths_mm':{'P':11.,'N':11.}}
+    monkeypatch.setattr(tb,'_tune_options',options)
+    stats=defaultdict(int);budget=[100]
+    c,gs,rs=tb._joint_tuning([], [g], {'P':report}, {'pairs':[{'group':g}]}, {},budget,None,0.,.01,13.,2,stats)
+    assert c==['end','train'] and gs==[g]
+    assert len(rs['P']['coupled_tuning_sections'])==1
+    assert stats['distributed_fallbacks']==0
+    assert (('middle',),('P','N'),2.) in calls
+    assert all(d in (1.,2.) for _,_,d in calls)
+
+
+def test_joint_tuning_split_is_only_fallback(monkeypatch):
+    from collections import defaultdict
+    from kicad_scene.routing import timing_bundle as tb
+    g={'id':'P','members':[{'net':'P'},{'net':'N'}],'max_skew_mm':.01}
+    report={'status':'accepted','lengths_mm':{'P':10.,'N':10.}}
+    calls=[]
+    def options(cur,g,r,names,delta,policy,budget,region,guard,*,pending_skew=False,preserve_run=False):
+        calls.append(delta);budget[0]-=1
+        if delta>1.001:return
+        sections=[*r.get('coupled_tuning_sections',[]),{'cells':1}]
+        yield cur+[delta],g,{**r,'status':'incomplete' if pending_skew else 'accepted','lengths_mm':{n:v+delta for n,v in r['lengths_mm'].items()},'coupled_tuning_sections':sections}
+    monkeypatch.setattr(tb,'_tune_options',options)
+    monkeypatch.setattr(tb,'audit_group',lambda c,g,r:{**r,'status':'accepted'})
+    stats=defaultdict(int)
+    args=([],[g],{'P':report},{'pairs':[{'group':g}]},{})
+    assert tb._joint_tuning(*args,[100],None,0.,.01,12.,1,stats) is None
+    assert all(d==2. for d in calls)
+    calls.clear();result=tb._joint_tuning(*args,[100],None,0.,.01,12.,2,stats)
+    assert result[0]==[1.,1.] and stats['distributed_fallbacks']==1
+    assert calls[0]==2. and len(result[2]['P']['coupled_tuning_sections'])==2
+
+
+def test_pending_skew_audit_not_final_approval():
+    # Construct one perpendicular pair using two legal 45-degree bends.
+    # Exercise real geometry, not just the allocator control flow.
+    from kicad_scene.routing.timing_bundle import _emit_layout,_tune_options,_joint_tuning
+    from kicad_scene.routing.group import audit_group
+    from collections import defaultdict
+    b,g=fixture();b['outline']=rect([0,0,40,30]);g['pair_spacing']={'max_gap_mm':.36,'max_separated_mm':4.}
+    g.pop('sections',None)
+    for m,dy in zip(g['members'],(-.25,.25)):
+        for key,at in [('from',[2.,15.+dy]),('to',[32.+dy,2.])]:
+            pad=next(p for p in b['pads'] if p['id']==m[key]);p=next(p for p in b['parts'] if p['id']==pad['part']);x,y=at
+            pad.update(at=at,shape=rect([x-.125,y-.125,x+.125,y+.125]));p.update(origin=at,envelope=rect([x-.15,y-.15,x+.15,y+.15]))
+    raw,rs=_emit_layout(b,[g],[[2.,15.],[23.,15.],[32.,6.],[32.,2.]],[-.25,.25]);r=rs[g['id']]
+    assert audit_group(raw,g,r)['status']=='blocked'
+    policy={'max_cells':4,'max_amplitude_mm':3.,'min_inter_pair_gap_mm':.15}
+    c,g2,r2=next(_tune_options(raw,g,r,[m['net'] for m in g['members']],2.,policy,[1000],pending_skew=True))
+    assert r2['status']=='incomplete' and g2['max_skew_mm']==g['max_skew_mm']
+    assert audit_group(c,g2,r2)['status']=='blocked'
+    target=max(r['lengths_mm'].values())+2.
+    c,gs,rs=_joint_tuning(raw,[g],rs,{'pairs':[{'group':g}]},policy,[1000],None,0.,.01,target,2,defaultdict(int))
+    assert audit_group(c,gs[0],rs[g['id']])['status']=='accepted'
+    assert len(rs[g['id']]['coupled_tuning_sections'])==1 and rs[g['id']]['tuning']
+    assert rs[g['id']]['lengths_mm']==pytest.approx({m['net']:target for m in g['members']},abs=1e-5)
+    assert not audit(c)['findings']

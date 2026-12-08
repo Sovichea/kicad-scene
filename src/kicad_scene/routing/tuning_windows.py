@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 from html import escape
+from shapely.affinity import rotate
 
 from ..track_geometry import accordion_dimensions, sweep_train_dimensions
 
@@ -18,6 +19,23 @@ def window_owners(window):
     return {window["net"]} | ({window["partner_net"]} if "partner_net" in window else set())
 
 
+def window_region(window):
+    """Legacy XY rectangle, or rectangle in an oriented (u,v) frame.
+
+    For axis='u', bounds_mm are projected onto the axes rotated by
+    angle_deg about the board origin. Never substitute the world AABB.
+    """
+    region = shape({'kind':'rect', 'bounds':window['bounds_mm']})
+    if window.get('axis') == 'u':
+        angle = window.get('angle_deg')
+        if type(angle) not in (int,float) or not math.isfinite(angle) or not -90 < angle < 90 or angle == 0:
+            raise ValueError('invalid oriented tuning window angle')
+        return rotate(region,angle,origin=(0,0))
+    if 'angle_deg' in window:
+        raise ValueError('angle requires oriented tuning window')
+    return region
+
+
 def windows(board):
     """Validate declarations and compute a reproducible geometric budget."""
     specs = board.get('tuning_windows', [])
@@ -26,17 +44,17 @@ def windows(board):
     rows = []
     seen = set()
     for w in specs:
-        if not isinstance(w, dict) or set(w)-{'min_radius_mm','leg_separation_mm','corner_radius_ratio','partner_net','pair_gap_mm','sweep_radius_mm','sweep_angle_deg'} != {'id','net','layer','bounds_mm','axis','width_mm','amplitude_mm','min_leg_mm','self_gap_mm','guard_mm','required_extra_mm'}:
+        if not isinstance(w, dict) or set(w)-{'min_radius_mm','leg_separation_mm','corner_radius_ratio','partner_net','pair_gap_mm','sweep_radius_mm','sweep_angle_deg','angle_deg'} != {'id','net','layer','bounds_mm','axis','width_mm','amplitude_mm','min_leg_mm','self_gap_mm','guard_mm','required_extra_mm'}:
             raise ValueError('invalid tuning window fields')
         identifier, net, layer = w['id'], w['net'], w['layer']
         if (not isinstance(identifier, str) or not identifier.strip() or identifier in seen
-                or net not in board['nets'] or layer not in board['layers'] or w['axis'] not in ('x', 'y')):
+                or net not in board['nets'] or layer not in board['layers'] or w['axis'] not in ('x', 'y', 'u')):
             raise ValueError('invalid tuning window identity, net, layer or axis')
         paired = 'partner_net' in w
         if paired != ('pair_gap_mm' in w) or (paired and (w['partner_net'] not in board['nets'] or w['partner_net']==net)):
             raise ValueError('invalid coupled tuning window owners')
         seen.add(identifier)
-        region = shape({'kind':'rect', 'bounds':w['bounds_mm']})
+        region = window_region(w)
         width, amp, leg, gap, guard, required = [positive(w[k]) for k in
             ('width_mm','amplitude_mm','min_leg_mm','self_gap_mm','guard_mm','required_extra_mm')]
         c = board.get('constraints') or {}
@@ -66,8 +84,8 @@ def windows(board):
         if r < offset+max(radius,(width+gap)/2)-1e-9:
             raise ValueError(f"tuning window amplitude cannot accommodate arc radius: {identifier}")
         margin = guard + width/2 + offset
-        x,y,X,Y = region.bounds
-        run, transverse = (X-x,Y-y) if w['axis']=='x' else (Y-y,X-x)
+        x,y,X,Y = w['bounds_mm']
+        run, transverse = (X-x,Y-y) if w['axis'] in ('x','u') else (Y-y,X-x)
         run -= 2*margin
         transverse -= 2*margin
         # Each interior crest has the same leg pitch as the lower crest.
@@ -145,7 +163,8 @@ def svg_overlay(board, layer=None):
             continue
         x,y,X,Y = g.bounds
         title = escape(f"Tuning reservation {w['id']} | {', '.join(sorted(window_owners(w)))} | {w['layer']} | required +{w['required_extra_mm']} mm; template +{w['template_extra_mm']} mm (not routed)")
-        out.append(f'<rect x="{x}" y="{y}" width="{X-x}" height="{Y-y}" fill="#a06bc3" fill-opacity=".15" stroke="#9461be" stroke-width=".10" stroke-dasharray=".35 .2"><title>{title}</title></rect>')
+        points = ' '.join(f'{a},{b}' for a,b in g.exterior.coords)
+        out.append(f'<polygon points="{points}" fill="#a06bc3" fill-opacity=".15" stroke="#9461be" stroke-width=".10" stroke-dasharray=".35 .2"><title>{title}</title></polygon>')
     return out
 
 

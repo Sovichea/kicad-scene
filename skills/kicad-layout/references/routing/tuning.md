@@ -41,6 +41,33 @@ The current engine does not synthesize layer-dependent electrical delay,
 package/via delay or electromagnetic coupling. Use an explicit engineering
 plan and verified native tuning for unsupported corrections.
 
+## Experimental autonomous timing-bundle proposal
+
+For compatible coplanar ordered differential timing groups, prefer the
+shared-bundle proposal interface documented in
+[ROUTING.md](../../../../docs/ROUTING.md#experimental-ordered-timing-bundles).
+Supply the unrouted geometry, engineering timing/pair constraints, and the
+approved routing region. Let the optimizer discover the shared route and
+native arc locations; do not prescribe bend waypoints, cell counts,
+orientations or per-pair tuning rectangles just to make a benchmark pass.
+A manual reference is a feasibility witness only, not an autonomous result.
+
+```sh
+python -m kicad_scene.routing.timing_bundle baseline.json intent.json routed.json report.json
+```
+
+Review `resolved_timing`, physical copper, actual tuning windows (including
+rotated windows), and region/geometry/timing audits before authorizing any
+proposed reservations or committing routes through the milestone workflow.
+A blocked proposal is not proof of infeasibility; report the search limits,
+revisit placement or authorized space with approval, and keep the baseline
+unchanged. Do not reduce radius or clearance constraints to hide a failure.
+Prefer one consecutive coupled train per pair. The optimizer may reserve the
+coupled train before placing its skew correction; the original skew constraint
+must pass on the complete result. Distributed compensation is a bounded
+fallback, not a request for the agent to manually fragment a train.
+Automatic bundle splitting and coordinated multilayer routing remain unsupported.
+
 ## Inspection and acceptance
 Review the planned and actual tuning geometry: reserved versus used area,
 extra length, spacing/coupling, transitions, remaining skew and reference

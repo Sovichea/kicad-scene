@@ -116,6 +116,7 @@ def audit_timing(board,spec,reports,*,require_final=False):
 
 
 def _parallel_runs(board, group, report, window, region):
+    if window['axis'] not in ('x','y'): return  # oriented reservations are bundle-only
     by_id={t['id']:t for t in board['tracks']}
     n,m=(p['net'] for p in group['members']); half=(group['width_mm']+group['gap_mm'])/2
     axis=0 if window['axis']=='x' else 1; other=1-axis

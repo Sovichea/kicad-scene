@@ -21,9 +21,9 @@ from ..track_geometry import (arc_meander, accordion_amplitude,
 from .geometry import audit, clearance, constraint_layer, copper, digest, holes, positive, shape
 from .group import _offset, _unit, _normal, _add, group_nets, audit_group, pair_spacing_measurement
 from .placement import clean, preserves_connections
-from .timing import _policy, _offset_piece, audit_timing, _adjusted
+from .timing import _policy, _offset_piece, audit_timing
 from .transaction import compact
-from .tuning_windows import windows
+from .tuning_windows import windows, window_region
 
 DIRS=((1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1),(0,-1),(1,-1))
 
@@ -99,7 +99,7 @@ def audit_bundle_region(board,nets,layer,policy):
         if t['layer']!=layer or not _contains_copper(region,guard,cu):bad.append([t['id'],'outside routing region or guard'])
     for w in board.get('tuning_windows',[]):
         if not ({w['net'],w.get('partner_net')} & nets):continue
-        if w['layer']!=layer or not region.covers(box(*w['bounds_mm'])):bad.append([w['id'],'reservation outside routing region'])
+        if w['layer']!=layer or not region.covers(window_region(w)):bad.append([w['id'],'reservation outside routing region'])
     for key in ('vias','regions'):
         for item in board.get(key,[]):
             if item['net'] in nets:bad.append([item['id'],'unsupported bundle copper'])
@@ -228,17 +228,38 @@ def _bays(backbone,offsets,groups,policy):
                     yield j,begin,begin+span,pitch
 
 
+def _frame(angle):
+    # Exact axes for cardinal runs, canonical positive-X diagonals.
+    if angle==0:return (1.,0.),(0.,1.)
+    if angle==90:return (0.,1.),(-1.,0.)
+    t=math.radians(angle);u=(math.cos(t),math.sin(t));return u,(-u[1],u[0])
+
+
 def _runs(board,r,names):
     lookup={t['id']:t for t in board['tracks']}; rows=[]
     for n in names:
-        rows.append([lookup[i] for i in r['tracks'][n] if 'mid' not in lookup[i]])
+        rows.append([lookup[i] for i in r['tracks'][n] if 'mid' not in lookup[i] and i not in r.get('escape_tracks',[])])
     for records in itertools.product(*rows):
-        for axis in (0,1):
-            other=1-axis
-            if any(abs(t['a'][other]-t['b'][other])>1e-7 for t in records):continue
-            lo=max(min(t['a'][axis],t['b'][axis]) for t in records);hi=min(max(t['a'][axis],t['b'][axis]) for t in records)
+        for angle in (0,90,45,-45):
+            u,v=_frame(angle)
+            if any(abs(_dot(t['a'],v)-_dot(t['b'],v))>2e-6 for t in records):continue
+            ends=[sorted(_dot(t[k],u) for k in ('a','b')) for t in records]
+            lo=max(e[0] for e in ends);hi=min(e[1] for e in ends)
             if hi-lo<1.:continue
-            yield records,axis,lo,hi,sum(t['a'][other] for t in records)/len(records)
+            yield records,angle,lo,hi,sum(_dot(t['a'],v) for t in records)/len(records)
+
+
+def _window_frame(angle,lo,hi,low,high):
+    if angle==0:return {'axis':'x','bounds_mm':[lo,low,hi,high]}
+    if angle==90:return {'axis':'y','bounds_mm':[-high,lo,-low,hi]}
+    return {'axis':'u','angle_deg':angle,'bounds_mm':[lo,low,hi,high]}
+
+
+def _shape_rank(option,single):
+    area,amp,cells,span=option[:4]
+    # Avoid excess decoupled length for single-member skew. For coupled
+    # tuning use the fewest cells that fit the actual authorized free space.
+    return (span,cells,area,amp) if single else (cells,area,span,amp)
 
 
 def _min_radius(width,policy):
@@ -298,14 +319,15 @@ def audit_bundle_quality(board,nets,policy):
     return {'nets':result,'violations':[[n,*v] for n,r in result.items() for v in r['violations']]}
 
 
-def _tune_options(board,g,r,names,delta,policy,budget,allowed=None,region_guard=0.):
+def _tune_options(board,g,r,names,delta,policy,budget,allowed=None,region_guard=0.,*,pending_skew=False,preserve_run=False):
     """Enumerate real free-space reservations and their exact native arc edits."""
     w=g['width_mm'];half=(w+g['gap_mm'])/2 if len(names)==2 else 0.;layer=g['allowed_layers'][0]
     guard=max(policy.get('min_inter_pair_gap_mm',.15),max(clearance(board,n,q,layer) for n in names for q in [None,*board['nets']] if q!=n))
     selfgap=positive(policy.get('self_gap_mm',.15)); minimum=_min_radius(w,policy)
     margin=guard+w/2+half+.00005;leg=w+selfgap;options=[]
-    for records,axis,lo,hi,mid in _runs(board,r,names):
-        if len(names)==2 and abs(abs(records[0]['a'][1-axis]-records[1]['a'][1-axis])-2*half)>1e-6:continue
+    for records,angle,lo,hi,mid in _runs(board,r,names):
+        direction,normal=_frame(angle)
+        if len(names)==2 and abs(abs(_dot(records[0]['a'],normal)-_dot(records[1]['a'],normal))-2*half)>2e-6:continue
         for cells in range(1,min(policy.get('max_cells',12),policy.get('max_skew_cells',3) if len(names)==1 else 64)+1):
             # Large physical radius is preserved even as the sweep decreases.
             for factor in (1.,1.25,1.5,2.):
@@ -314,75 +336,186 @@ def _tune_options(board,g,r,names,delta,policy,budget,allowed=None,region_guard=
                 if theta is None or theta<math.radians(10):continue
                 amp,span,extra=sweep_train_dimensions(radius,theta,cells)
                 if amp>policy.get('max_amplitude_mm',3.) or hi-lo<span+2*(leg+margin):continue
-                options.append((span*amp,amp,cells,span,None,axis,lo,hi,mid,records,radius,theta))
+                options.append((span*amp,amp,cells,span,None,angle,lo,hi,mid,records,radius,theta))
             # Retain the full rounded accordion for larger corrections in short runs.
             for sep in (2*(half+minimum)+.0001,2*(half+minimum)+.2,2*(half+minimum)+.5):
                 amp=accordion_amplitude(delta/cells,policy.get('max_amplitude_mm',3.),sep,1.)
                 radius,span,extra=accordion_train_dimensions(amp,sep,1.,cells)
                 if abs(extra-delta)>1e-6 or radius<half+minimum+.00002 or hi-lo<span+2*(leg+margin):continue
-                options.append((span*amp,amp,cells,span,sep,axis,lo,hi,mid,records,radius,None))
+                options.append((span*amp,amp,cells,span,sep,angle,lo,hi,mid,records,radius,None))
     existing=[(i,n,geom,kind) for i,n,geom,kind,_ in copper(board)[layer]]
     obstacles=[shape(k['shape']) for k in board['keepouts'] if layer in k['layers']]+[shape(p['envelope']) for p in board['parts']]+[geom for _,geom in windows(board)]
     edge=max(board['rules']['edge_clearance_mm'],(board.get('constraints') or {}).get('edge_clearance_mm') or 0,(constraint_layer(board,layer) or {}).get('min_edge_clearance') or 0)
     outline=shape(board['outline']).buffer(-edge)
-    for _,amp,cells,span,sep,axis,lo,hi,mid,records,radius,theta in sorted(options,key=lambda x:((x[3],x[1],x[0],x[2]) if len(names)==1 else (x[1],x[0],-x[2],x[3]))+(x[5],x[6])):
-        direction=[1,0] if axis==0 else [0,1];normal=[-direction[1],direction[0]];other=1-axis
+    # Collect cheap legal placements across every eligible run before
+    # generating copper. A deterministic local free-space proxy favors
+    # using pockets beside existing boundaries over consuming open space.
+    placements=[]
+    # When another correction is still owed, prefer skew reservations that
+    # preserve long contiguous parallel runs. This is a cheap geometric
+    # look-ahead, not a substitute for checking the full coupled train.
+    parallel=[]
+    if preserve_run and len(names)==1:
+        halfpair=(g['width_mm']+g['gap_mm'])/2
+        for records,angle,lo,hi,mid in _runs(board,r,[m['net'] for m in g['members']]):
+            u,v=_frame(angle)
+            if abs(abs(_dot(records[0]['a'],v)-_dot(records[1]['a'],v))-2*halfpair)>2e-6:continue
+            line=LineString([tuple(t*u[i]+mid*v[i] for i in range(2)) for t in (lo,hi)])
+            parallel.append((hi-lo,line))
+    from shapely.strtree import STRtree
+    obstacle_tree=STRtree(obstacles)
+    foreign=[geom for _,n,geom,kind in existing if n not in names or kind!='track']
+    foreign_tree=STRtree(foreign)
+    for option in options:
+        _,amp,cells,span,sep,angle,lo,hi,mid,records,radius,theta=option
+        direction,normal=_frame(angle)
         left=lo+leg+margin;right=hi-leg-margin-span
-        for fraction in ((0.,1.,.2,.8,.5) if len(names)==1 else (.5,.2,.8,0.,1.)):
+        # All locations are considered, not just the near-end or midpoint.
+        for fraction in (.5,.25,.75,0.,1.,.125,.375,.625,.875):
             at=left+(right-left)*fraction
-            first=[at,mid] if axis==0 else [mid,at]
+            first=_rounded([at*direction[i]+mid*normal[i] for i in range(2)])
             for sign in (-1,1):
-                if budget[0]<=0:return
-                budget[0]-=1
-                transverse=mid+sign*normal[other]*amp
-                u0,u1=at-leg-margin,at+span+leg+margin
-                v0,v1=min(mid,transverse)-margin,max(mid,transverse)+margin
-                bounds=[u0,v0,u1,v1] if axis==0 else [v0,u0,v1,u1]
-                region=box(*bounds)
-                if not outline.covers(region) or (allowed is not None and not allowed.covers(region)) or any(region.intersects(x) for x in obstacles):continue
-                if any(region.intersects(geom) and (n not in names or kind!='track') for _,n,geom,kind in existing):continue
-                center=(sweep_meander(first,direction,sign,radius,theta,cells) if theta is not None else arc_meander(first,direction,sign,amp,sep,1.,cells))
-                candidate=deepcopy(board);updated=deepcopy(r);all_good=True;added={}
-                for t in records:
-                    distance=_dot([t['a'][i]-first[i] for i in range(2)],normal)
-                    pieces=[{**_offset_piece(p,distance),'width_mm':w} for p in center]
-                    for a,b in zip(pieces,pieces[1:]):b['a']=a['b']
-                    cu=unary_union([track_copper(p) for p in pieces]);id=t['id']
-                    if (allowed is not None and not _contains_copper(allowed,region_guard,cu)) or not region.buffer(-guard).covers(cu) or any(qid!=id and cu.distance(geom)<(selfgap if n==t['net'] else clearance(board,t['net'],n,layer))-1e-6 for qid,n,geom,_ in existing if qid not in {q['id'] for q in records}):all_good=False;break
-                    a,b=sorted((t['a'],t['b']),key=lambda p:p[axis]);kind='skew' if len(names)==1 else 'coupled'
-                    pieces=[{'a':a,'b':pieces[0]['a'],'width_mm':w},*pieces,{'a':pieces[-1]['b'],'b':b,'width_mm':w}]
-                    new=[{**p,'id':f'{id}:{kind}:{k}','net':t['net'],'layer':layer} for k,p in enumerate(pieces)]
-                    if _quality(new,policy)['violations']:all_good=False;break
-                    added[t['net']]=sum(map(track_length,new))-track_length(t)
-                    if abs(added[t['net']]-delta)>1e-5:all_good=False;break
-                    candidate['tracks']=[q for q in candidate['tracks'] if q['id']!=id]+new
-                    updated['tracks'][t['net']]=[i for i in updated['tracks'][t['net']] if i!=id]+[p['id'] for p in new];updated['lengths_mm'][t['net']]+=added[t['net']]
-                if not all_good:continue
-                prefix=f"auto:{g['id']}:{'skew' if len(names)==1 else 'coupled'}"
-                used={w['id'] for w in candidate.get('tuning_windows',[])}
-                wid=prefix
-                for serial in itertools.count(2):
-                    if wid not in used:break
-                    wid=f'{prefix}:{serial}'
-                window={'id':wid,'net':names[0],'layer':layer,'bounds_mm':bounds,'axis':'xy'[axis],'width_mm':w,'amplitude_mm':amp,'min_radius_mm':minimum,'min_leg_mm':leg,'self_gap_mm':selfgap,'guard_mm':guard,'required_extra_mm':delta-1e-8}
-                if theta is not None:window.update(sweep_radius_mm=radius,sweep_angle_deg=math.degrees(theta))
-                elif sep is not None:window['leg_separation_mm']=sep
-                if len(names)==2:window.update(partner_net=names[1],pair_gap_mm=g['gap_mm'])
-                candidate.setdefault('tuning_windows',[]).append(window)
-                g2=deepcopy(g);g2['tuning']={'reservation_ids':[*(g.get('tuning') or {}).get('reservation_ids',[]),wid],'max_amplitude_mm':policy.get('max_amplitude_mm',3.),'min_radius_mm':minimum,'max_attempts':policy.get('max_cells',12),'layer':layer}
-                try:
-                    if len(names)==1 and not pair_spacing_measurement(candidate,g2,updated['tracks'])['pass']:continue
-                    if not clean(audit(candidate)):continue
-                    measured=audit_group(candidate,g2,updated)
-                    if measured['status']=='blocked':continue
-                except ValueError:continue
-                detail={'reservation_id':wid,'cells':cells,'amplitude_mm':amp,'added_mm':added,'axis':'xy'[axis],'span_mm':span,'center_radius_mm':radius,'shape':'variable_sweep' if theta is not None else 'rounded_accordion','sweep_angle_deg':math.degrees(theta) if theta is not None else None}
-                if len(names)==1:measured['tuning']=[*r.get('tuning',[]),{**detail,'net':names[0]}]
-                else:
-                    sections=[*r.get('coupled_tuning_sections',[]),detail]
-                    measured['coupled_tuning_sections']=sections
-                    measured['coupled_tuning']=detail if len(sections)==1 else {'reservation_ids':[v['reservation_id'] for v in sections],'cells':sum(v['cells'] for v in sections),'amplitude_mm':max(v['amplitude_mm'] for v in sections),'added_mm':{n:sum(v['added_mm'][n] for v in sections) for n in names},'span_mm':sum(v['span_mm'] for v in sections),'shape':'distributed'}
-                yield candidate,g2,measured
+                transverse=mid+sign*amp
+                frame=_window_frame(angle,at-leg-margin,at+span+leg+margin,min(mid,transverse)-margin,max(mid,transverse)+margin)
+                region=window_region(frame)
+                if not outline.covers(region) or (allowed is not None and not allowed.covers(region)):continue
+                if len(obstacle_tree.query(region,predicate='intersects')) or len(foreign_tree.query(region,predicate='intersects')):continue
+                # Distance from the outside of the candidate to a boundary
+                # is a proxy for local packing, NOT an unrouted-net capacity proof.
+                near=min(region.distance(outline.boundary),region.distance(allowed.boundary) if allowed is not None else math.inf)
+                if obstacles:near=min(near,region.distance(obstacles[obstacle_tree.nearest(region)]))
+                if foreign:near=min(near,region.distance(foreign[foreign_tree.nearest(region)]))
+                remaining=[]
+                for length,line in parallel:
+                    parts=line.difference(region.buffer(w+g['gap_mm']))
+                    remaining.append(max((p.length for p in getattr(parts,'geoms',[parts])),default=0.))
+                lookahead=(-round(max(remaining,default=0.),6),) if parallel else ()
+                key=(*lookahead,*_shape_rank(option,len(names)==1),round(near,6),abs(fraction-.5),angle,lo,at,sign)
+                placements.append((key,option,at,first,sign,frame,region))
+    for _,option,at,first,sign,frame,region in sorted(placements,key=lambda p:p[0]):
+        if budget[0]<=0:return
+        budget[0]-=1
+        _,amp,cells,span,sep,angle,lo,hi,mid,records,radius,theta=option
+        direction,normal=_frame(angle)
+        center=(sweep_meander(first,direction,sign,radius,theta,cells) if theta is not None else arc_meander(first,direction,sign,amp,sep,1.,cells))
+        candidate=deepcopy(board);updated=deepcopy(r);all_good=True;added={}
+        for t in records:
+            distance=_dot([t['a'][i]-first[i] for i in range(2)],normal)
+            pieces=[{**_offset_piece(p,distance),'width_mm':w} for p in center]
+            for a,b in zip(pieces,pieces[1:]):b['a']=a['b']
+            cu=unary_union([track_copper(p) for p in pieces]);id=t['id']
+            if (allowed is not None and not _contains_copper(allowed,region_guard,cu)) or not region.buffer(-guard).covers(cu) or any(qid!=id and cu.distance(geom)<(selfgap if n==t['net'] else clearance(board,t['net'],n,layer))-1e-6 for qid,n,geom,_ in existing if qid not in {q['id'] for q in records}):all_good=False;break
+            a,b=sorted((t['a'],t['b']),key=lambda p:_dot(p,direction));kind='skew' if len(names)==1 else 'coupled'
+            pieces=[{'a':a,'b':pieces[0]['a'],'width_mm':w},*pieces,{'a':pieces[-1]['b'],'b':b,'width_mm':w}]
+            new=[{**p,'id':f'{id}:{kind}:{k}','net':t['net'],'layer':layer} for k,p in enumerate(pieces)]
+            if _quality(new,policy)['violations']:all_good=False;break
+            added[t['net']]=sum(map(track_length,new))-track_length(t)
+            if abs(added[t['net']]-delta)>1e-5:all_good=False;break
+            candidate['tracks']=[q for q in candidate['tracks'] if q['id']!=id]+new
+            updated['tracks'][t['net']]=[i for i in updated['tracks'][t['net']] if i!=id]+[p['id'] for p in new];updated['lengths_mm'][t['net']]+=added[t['net']]
+        if not all_good:continue
+        prefix=f"auto:{g['id']}:{'skew' if len(names)==1 else 'coupled'}"
+        used={w['id'] for w in candidate.get('tuning_windows',[])}
+        wid=prefix
+        for serial in itertools.count(2):
+            if wid not in used:break
+            wid=f'{prefix}:{serial}'
+        window={'id':wid,'net':names[0],'layer':layer,**frame,'width_mm':w,'amplitude_mm':amp,'min_radius_mm':minimum,'min_leg_mm':leg,'self_gap_mm':selfgap,'guard_mm':guard,'required_extra_mm':delta-1e-8}
+        if theta is not None:window.update(sweep_radius_mm=radius,sweep_angle_deg=math.degrees(theta))
+        elif sep is not None:window['leg_separation_mm']=sep
+        if len(names)==2:window.update(partner_net=names[1],pair_gap_mm=g['gap_mm'])
+        candidate.setdefault('tuning_windows',[]).append(window)
+        g2=deepcopy(g);g2['tuning']={'reservation_ids':[*(g.get('tuning') or {}).get('reservation_ids',[]),wid],'max_amplitude_mm':policy.get('max_amplitude_mm',3.),'min_radius_mm':minimum,'max_attempts':policy.get('max_cells',12),'layer':layer}
+        try:
+            if len(names)==1 and not pair_spacing_measurement(candidate,g2,updated['tracks'])['pass']:continue
+            if not clean(audit(candidate)):continue
+            # A coupled-first intermediate still owes its original skew
+            # correction. Check other group constraints now; the original
+            # skew limit is enforced before this pair leaves the allocator.
+            check=g2
+            if pending_skew:
+                if len(names)!=2:raise ValueError('pending skew is only for coupled compensation')
+                initial_skew=max(r['lengths_mm'].values())-min(r['lengths_mm'].values())
+                check={**g2,'max_skew_mm':max(g2['max_skew_mm'],initial_skew+1e-5)}
+            measured=audit_group(candidate,check,updated)
+            if measured['status']=='blocked':continue
+            if pending_skew:measured['status']='incomplete'
+        except ValueError:continue
+        detail={'reservation_id':wid,'cells':cells,'amplitude_mm':amp,'added_mm':added,'axis':frame['axis'],'angle_deg':angle,'span_mm':span,'center_radius_mm':radius,'shape':'variable_sweep' if theta is not None else 'rounded_accordion','sweep_angle_deg':math.degrees(theta) if theta is not None else None}
+        if len(names)==1:measured['tuning']=[*r.get('tuning',[]),{**detail,'net':names[0]}]
+        else:
+            sections=[*r.get('coupled_tuning_sections',[]),detail]
+            measured['coupled_tuning_sections']=sections
+            measured['coupled_tuning']=detail if len(sections)==1 else {'reservation_ids':[v['reservation_id'] for v in sections],'cells':sum(v['cells'] for v in sections),'amplitude_mm':max(v['amplitude_mm'] for v in sections),'added_mm':{n:sum(v['added_mm'][n] for v in sections) for n in names},'span_mm':sum(v['span_mm'] for v in sections),'shape':'distributed'}
+        yield candidate,g2,measured
+
+
+def _corrected_length(g,r,offset):
+    """Predict the mean after the required shorter-member compensation."""
+    lengths=list(r['lengths_mm'].values())
+    return (max(lengths) if max(lengths)-min(lengths)>g['max_skew_mm'] else sum(lengths)/len(lengths))-offset
+
+
+def _joint_tuning(raw,groups,reports,spec,policy,budget,region,guard,tol,target,sections,stats):
+    """Allocate complete pair edits transactionally; split only on fallback.
+
+    Favor skew locations preserving long common runs, and also try reserving
+    the coupled train first. Neither order is a commitment. Completed pairs
+    are backtracked as a group. Pending skew is private to this search;
+    the original skew limit is audited before a pair is returned.
+    """
+    offsets={p['group']['id']:p.get('offset_mm',0) for p in spec['pairs']}
+    def corrected(g,r):return _corrected_length(g,r,offsets[g['id']])
+    predicted={g['id']:corrected(g,reports[g['id']]) for g in groups}
+    order=sorted(range(len(groups)),key=lambda i:(predicted[groups[i]['id']],groups[i]['id']))
+    def skew_options(cur,g,r,preserve=False):
+        lengths=r['lengths_mm'];n=min(lengths,key=lengths.get);delta=max(lengths.values())-lengths[n]
+        if delta<=g['max_skew_mm']:
+            measured=audit_group(cur,g,r)
+            if measured['status']!='blocked':yield cur,g,measured
+        else:
+            yield from itertools.islice(_tune_options(cur,g,r,[n],delta,policy,budget,region,guard,**({'preserve_run':True} if preserve else {})),4)
+    def coupled_options(cur,g,r,delta,split,pending):
+        if delta<=tol:
+            yield cur,g,r;return
+        names=[m['net'] for m in g['members']]
+        def options(c,gg,rr,d):
+            return _tune_options(c,gg,rr,names,d,policy,budget,region,guard,pending_skew=pending)
+        if not split:
+            yield from itertools.islice(options(cur,g,r,delta),4)
+        else:
+            for fraction in (.5,.33,.67):
+                for c,g2,r2 in itertools.islice(options(cur,g,r,delta*fraction),2):
+                    yield from itertools.islice(options(c,g2,r2,delta*(1-fraction)),2)
+    def pair_options(cur,g,r,split):
+        delta=target-corrected(g,r)
+        for c,g2,r2 in skew_options(cur,g,r,preserve=delta>tol):
+            yield from coupled_options(c,g2,r2,target-corrected(g2,r2),split,False)
+        if budget[0]<=0:return
+        if delta>tol:
+            for c,g2,r2 in coupled_options(cur,g,r,delta,split,True):
+                yield from skew_options(c,g2,r2)
+    def search(allow_split):
+        nodes=[0]
+        def visit(index,cur,gg,rr):
+            if index==len(order):return cur,gg,rr
+            if budget[0]<=0 or nodes[0]>=48:return None
+            i=order[index];g=gg[i];r=rr[g['id']]
+            for split in (False,True) if allow_split and target-corrected(g,r)>tol else (False,):
+                for c,g2,r2 in pair_options(cur,g,r,split):
+                    nodes[0]+=1;stats['joint_pair_candidates']+=1
+                    if r2['status']!='blocked':
+                        nxt=visit(index+1,c,[g2 if k==i else q for k,q in enumerate(gg)],{**rr,g['id']:r2})
+                        if nxt:return nxt
+                    stats['joint_backtracks']+=1
+                    if budget[0]<=0 or nodes[0]>=48:return None
+            return None
+        return visit(0,raw,groups,reports)
+    result=search(False)
+    if result is None and sections==2 and budget[0]>0:
+        stats['distributed_fallbacks']+=1
+        result=search(True)
+    return result
 
 
 def route_timing_bundle(board,request):
@@ -417,49 +550,36 @@ def route_timing_bundle(board,request):
                     stats['region_rejections']+=1;stats['layouts']-=1;continue
                 if _angular(raw,nets)['violations'] or not clean(audit(raw)) or not _bundle_spacing(raw,groups,inter):stats['geometry_rejections']+=1;continue
             except ValueError:stats['geometry_rejections']+=1;continue
-            initial={g['id']:deepcopy(rs[g['id']]['lengths_mm']) for g in groups};gs=deepcopy(groups);current=raw;budget=[max_trials];failed=False
-            for i,g in enumerate(gs):
+            initial={g['id']:deepcopy(rs[g['id']]['lengths_mm']) for g in groups};budget=[max_trials]
+            corrected={p['group']['id']:_corrected_length(p['group'],rs[p['group']['id']],p.get('offset_mm',0)) for p in spec['pairs']}
+            target=max(corrected.values()) if requested_target is None else requested_target
+            if any(v>target+tol for v in corrected.values()):stats['target_rejections']+=1;continue
+            # Screen for an individually legal skew correction before the
+            # expensive joint search. A failed bounded screen rejects this
+            # fixed backbone/bay only, not the original routing problem.
+            possible=True
+            for g in groups:
                 r=rs[g['id']];lengths=r['lengths_mm'];n=min(lengths,key=lengths.get);delta=max(lengths.values())-lengths[n]
-                if delta<=g['max_skew_mm']:
-                    rs[g['id']]=audit_group(current,g,r)
-                    if rs[g['id']]['status']=='blocked':failed=True;break
-                    continue
-                option=next(_tune_options(current,g,r,[n],delta,policy,budget,region,region_guard),None)
-                if option is None:failed=True;break
-                current,gs[i],rs[g['id']]=option
-            if failed:stats['skew_rejections']+=1;stats['tuning_trials']+=max_trials-budget[0];continue
-            resolved={**spec,'pairs':[{**p,'group':g} for p,g in zip(spec['pairs'],gs)]};adjusted=_adjusted(resolved,rs)
-            target=max(adjusted.values()) if requested_target is None else requested_target
-            if any(v>target+tol for v in adjusted.values()):stats['target_rejections']+=1;continue
-            after_skew={g['id']:deepcopy(rs[g['id']]['lengths_mm']) for g in gs}
-            # Full-bundle topology is fixed here. Backtrack the local tuning
-            # allocation rather than rerouting individual pairs independently.
-            # Allocate the largest remaining timing correction first.
-            order=sorted(range(len(gs)),key=lambda i:adjusted[gs[i]['id']])
-            def allocate(index,cur,gg,rr):
-                if index==len(order):return cur,gg,rr
-                i=order[index];g=gg[i];delta=target-adjusted[g['id']]
-                if delta<=tol:return allocate(index+1,cur,gg,rr)
-                names=[m['net'] for m in g['members']]
-                def options():
-                    yield from itertools.islice(_tune_options(cur,g,rr[g['id']],names,delta,policy,budget,region,region_guard),4)
-                    if sections==2:
-                        for fraction in (.5, .33, .67):
-                            for c,g2,r2 in itertools.islice(_tune_options(cur,g,rr[g['id']],names,delta*fraction,policy,budget,region,region_guard),2):
-                                yield from itertools.islice(_tune_options(c,g2,r2,names,delta*(1-fraction),policy,budget,region,region_guard),2)
-                for c,g2,r2 in options():
-                    nxt=allocate(index+1,c,[g2 if k==i else q for k,q in enumerate(gg)],{**rr,g['id']:r2})
-                    if nxt:return nxt
-                return None
-            result=allocate(0,current,gs,rs);stats['tuning_trials']+=max_trials-budget[0]
-            if result is None:stats['coupled_rejections']+=1;continue
-            current,gs,rs=result;resolved={**resolved,'target_length_mm':target,'pairs':[{**p,'group':g} for p,g in zip(spec['pairs'],gs)]}
+                if delta>g['max_skew_mm'] and next(_tune_options(raw,g,r,[n],delta,policy,budget,region,region_guard),None) is None:
+                    possible=False;break
+            if not possible:
+                stats['skew_screen_rejections']+=1;stats['tuning_trials']+=max_trials-budget[0];continue
+            result=_joint_tuning(raw,groups,rs,spec,policy,budget,region,region_guard,tol,target,sections,stats)
+            stats['tuning_trials']+=max_trials-budget[0]
+            if result is None:stats['joint_rejections']+=1;continue
+            current,gs,rs=result
+            # Report the skew-corrected length exclusive of coupled additions,
+            # regardless of the speculative order used to allocate the edits.
+            after_skew={g['id']:{n:v-rs[g['id']].get('coupled_tuning',{}).get('added_mm',{}).get(n,0.) for n,v in rs[g['id']]['lengths_mm'].items()} for g in gs}
+            resolved={**spec,'target_length_mm':target,'pairs':[{**p,'group':g} for p,g in zip(spec['pairs'],gs)]}
             checked=audit_timing(current,resolved,rs);geometry=audit(current);angular=_angular(current,nets);quality=audit_bundle_quality(current,nets,policy)
             region_audit=audit_bundle_region(current,nets,layer,policy)
             if region_audit['violations'] or checked['status']=='blocked' or angular['violations'] or quality['violations'] or not clean(geometry) or not preserves_connections(before,geometry) or not _bundle_spacing(current,gs,inter) or any(before['nets'][n]!=geometry['nets'][n] for n in set(board['nets'])-nets):stats['final_rejections']+=1;continue
-            total=sum(sum(p['lengths_mm'].values()) for p in checked['pairs'].values());area=sum(shape({'kind':'rect','bounds':w['bounds_mm']}).area for w in current.get('tuning_windows',[]) if w['id'].startswith('auto:'))
+            total=sum(sum(p['lengths_mm'].values()) for p in checked['pairs'].values());area=sum(window_region(w).area for w in current.get('tuning_windows',[]) if w['id'].startswith('auto:'))
             amplitude=max((w['amplitude_mm'] for w in current.get('tuning_windows',[]) if w['id'].startswith('auto:')),default=0.)
-            score=(round(target,6),round(amplitude,6),round(area,6),len(backbone)-2,total)
+            cells=sum(v['cells'] for p in rs.values() for v in [*p.get('tuning',[]),*p.get('coupled_tuning_sections',[])])
+            fragments=sum(max(0,len(p.get('coupled_tuning_sections',[]))-1) for p in rs.values())
+            score=(round(target,6),fragments,cells,round(area,6),round(amplitude,6),len(backbone)-2,total)
             checked.update(routing_region_audit=region_audit,backbone=backbone,bay=bay,initial_lengths_mm=initial,after_skew_lengths_mm=after_skew,resolved_timing=resolved,angular=angular,quality=quality,score=list(score),proposed_reservations=True,baseline_digest=digest(board),candidate_digest=digest(current),intent_digest=digest(request),rolled_back=False)
             stats['feasible']+=1
             if best is None or score<best[0]:best=score,current,checked

@@ -1024,9 +1024,8 @@ python -m kicad_scene.routing.timing_bundle baseline.json intent.json routed.jso
 
 The current implementation is single-layer and does not split a bundle, change
 lane order, negotiate multiple simultaneous tuning bays, route arbitrary
-non-cardinal bank orientations, support different pin-bank pitches or place
-accordion cells on diagonal runs. Mitered turns are geometrically legal but
-have local separation increases; the explicit pair-spacing budget still
+non-cardinal bank orientations, or support different pin-bank pitches.
+Mitered turns are geometrically legal but have local separation increases; the explicit pair-spacing budget still
 applies. All new reservations are provisional. No delay/impedance qualification
 or KiCad DRC replacement is claimed. See `tests/test_timing_bundle.py` for a
 four-pair, perpendicular-bank, ten-obstacle fixture and a blocked-wall test.
@@ -1067,8 +1066,55 @@ alternatives. `coupled_tuning_sections` contains per-section geometry and IDs;
 `coupled_tuning` gives totals if distributed. `max_tuning_sections` is 1 or 2
 (default 2 with a region, 1 without). The same radius, gap, angle and timing
 constraints apply to each section. The existing engine still uses a common
-single expansion bay, cardinal tuning runs, and rectangular reservations;
-there is no claim of globally optimal distributed allocation. A blocked result
-means the bounded search did not find a legal route, not proven infeasibility.
+single expansion bay and there is no claim of globally optimal distributed
+allocation. A blocked result means the bounded search did not find a legal route, not proven infeasibility.
 The proposed region constrains this group only; reserving it against other
 routers requires a separate placement/routing authorization step.
+
+#### Orientation-independent adaptive tuning
+
+The shared-bundle tuner searches eligible straight runs in all four canonical
+orientations (0, 45, 90 and -45 degrees). Parallel runs are matched by their
+longitudinal projections and perpendicular spacing. The same circular-arc
+constructors operate in the resulting local orthonormal frame. The actual
+copper is checked against the rotated reservation, keepouts, other copper,
+physical radius, pair spacing, self-spacing and the hard authorized region.
+
+Legacy `axis: "x"` and `axis: "y"` windows retain their world-coordinate
+`bounds_mm`. An oriented window has `axis: "u"`, an `angle_deg` strictly
+between -90 and 90 (nonzero), and `bounds_mm: [u_min, v_min, u_max, v_max]`
+in a frame rotated around the board origin. Consumers must use
+`routing.tuning_windows.window_region(window)` rather than treating those
+bounds as a board-coordinate rectangle. The legacy non-bundle tuning
+constructors do not allocate oriented reservations; the shared geometry and
+audit paths do validate them.
+
+The allocator enumerates candidate shapes on all eligible runs and checks
+nine longitudinal positions in both transverse directions. Cheap region,
+keepout and foreign-copper tests precede the physical arc generation and
+independent audit. Candidate shapes for coupled tuning are ranked by cell
+count, nominal area, span and amplitude; intra-pair tuning ranks short span
+first to limit the decoupled run. A local boundary-distance packing heuristic
+breaks shape ties, followed by centered placement and deterministic coordinate
+ties. More cells remain available when a smaller cell count fails geometry,
+space or amplitude constraints. This removes the unconditional preference for
+low amplitude and the start-first skew placement heuristic; it does not forbid
+early tuning when that is the best candidate under this heuristic.
+
+Complete layout scoring compares target length, additional coupled tuning
+sections, total tuning cell count, reservation area, amplitude, bend count
+and total length. The joint allocator first searches complete layouts with
+one coupled train per pair. It tries coupled-first and skew-first allocation
+orders and backtracks completed pair edits if a later pair fails. Coupled-first
+intermediate candidates have a private pending-skew audit against their initial
+skew; they are incomplete and must be reaudited under the unchanged original
+skew limit before leaving the allocator. Two-section compensation is a bounded
+fallback, not the default. The search considers up to four local options per
+stage and 48 completed-pair candidates per phase per layout, sharing the
+physical trial budget. The search returns after two feasible complete layouts
+or budget exhaustion. The tuning trial budget counts physical candidate attempts
+following cheap placement filtering. The local packing proxy does not model
+future ordinary-net capacity. Neither automatic sub-bundle partitioning nor
+multiple common expansion bays is implemented here. The full-region and
+physical geometry audits remain authoritative; no electrical qualification or
+proof of global optimality is claimed.
