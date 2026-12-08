@@ -132,11 +132,30 @@ def main(argv=None):
     parser.add_argument("geometry",help="placed pcb-geometry/1 JSON")
     parser.add_argument("--svg",required=True)
     parser.add_argument("--output",required=True)
+    parser.add_argument("--policy", help="approved diagnostic placement preflight policy JSON")
+    parser.add_argument("--trial-svg", help="layer-separated diagnostic copper review SVG (requires --policy)")
+    parser.add_argument("--compare-outlines", action="store_true", help="trial permitted rectangular outline alternatives")
     args=parser.parse_args(argv)
-    board=json.loads(Path(args.geometry).read_text())
+    paths = [Path(args.geometry), Path(args.output), Path(args.svg)]
+    paths += [Path(x) for x in (args.policy, args.trial_svg) if x]
+    if len({p.resolve() for p in paths}) != len(paths):
+        parser.error("input, policy and output paths must be distinct")
+    if (args.trial_svg or args.compare_outlines) and not args.policy:
+        parser.error("trial outputs and outline comparison require --policy")
+    board=json.loads(Path(args.geometry).read_text(encoding="utf-8"))
     report=analyze(board)
-    Path(args.output).write_text(json.dumps(report,indent=2)+"\n")
-    Path(args.svg).write_text(render_svg(board,report))
+    if args.policy:
+        from .preflight import evaluate, compare_outlines
+        policy=json.loads(Path(args.policy).read_text(encoding="utf-8"))
+        trial, evidence=(compare_outlines if args.compare_outlines else evaluate)(board, policy)
+        report["preflight"]=evidence
+        if args.trial_svg:
+            from .checkpoint import checkpoint_state, render_review
+            svg=render_review(trial, checkpoint_state(board, trial)).replace(
+                "Routing checkpoint |", "Private placement trial (not accepted routing) |")
+            Path(args.trial_svg).write_text(svg, encoding="utf-8")
+    Path(args.output).write_text(json.dumps(report,indent=2,allow_nan=False)+"\n",encoding="utf-8")
+    Path(args.svg).write_text(render_svg(board,report),encoding="utf-8")
     return 0
 
 

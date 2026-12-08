@@ -1,6 +1,7 @@
 """Deterministic native KiCad export for the internal PCB authoring model."""
 from __future__ import annotations
 
+import copy
 import json
 import math
 import re
@@ -598,6 +599,7 @@ def apply_native_net_names(data, netlist_path):
     if len(set(names)) != len(names) or set(names) & isolated:
         raise ValueError("native schematic net names collide with authored nets")
     data["nets"] = names + sorted(isolated)
+    return aliases
 
 
 def place_silkscreen_references(path, parts, outline, *, front_body_boxes=()):
@@ -668,6 +670,107 @@ def place_silkscreen_references(path, parts, outline, *, front_body_boxes=()):
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
+
+def _export_project_data(source, data, schematic, output, project_rules, aliases):
+    """Retain source project policy rather than synthesize a Default-only table.
+
+    A portable routing context takes precedence for rule inputs. The source
+    schematic project supplies non-routing settings (drawing, sheet metadata,
+    text variables). Remap exact assignments if the PCB nets were translated
+    by physical pin partition; refuse ambiguous pattern changes.
+    """
+    from .constraints import ConstraintResolver
+
+    context = data.get("project_context")
+    metadata = {}
+    candidates = [source.with_suffix(".kicad_pro")]
+    if schematic is not None:
+        candidates.append(schematic.with_suffix(".kicad_pro"))
+    for path in dict.fromkeys(candidates):
+        if path.is_file():
+            value = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(value, dict):
+                raise ValueError(f"invalid source project: {path}")
+            # Schematic metadata comes from the source project, not stale output.
+            metadata.update(value)
+    result = copy.deepcopy(metadata)
+    captured = (context or {}).get("project", {})
+    if captured:
+        existing_settings = result.get("net_settings", {})
+        captured_settings = captured.get("net_settings", {})
+        for key in ("classes", "netclass_patterns"):
+            if (existing_settings.get(key) and captured_settings.get(key)
+                    and existing_settings[key] != captured_settings[key]):
+                raise ValueError("source project and routed constraint context disagree: " + key)
+        if captured_settings:
+            result["net_settings"] = copy.deepcopy(captured_settings)
+        if captured.get("board"):
+            result.setdefault("board", {}).setdefault("design_settings", {}).update(
+                copy.deepcopy(captured["board"].get("design_settings", {})))
+    rules = data.get("rules", {})
+    settings = result.setdefault("board", {}).setdefault("design_settings", {})
+    merged = {"min_clearance": rules.get("clearance_mm", 0.2),
+              "min_track_width": rules.get("track_width_mm", 0.2),
+              "min_through_hole_diameter": rules.get("min_through_hole_diameter", 0.2),
+              "min_hole_clearance": rules.get("hole_clearance_mm", 0.2),
+              "min_copper_edge_clearance": rules.get("edge_clearance_mm", 0.2)}
+    merged.update(settings.get("rules", {}))
+    merged.update(project_rules or {})
+    settings["rules"] = merged
+    result.setdefault("meta", {}).update(filename=output.with_suffix(".kicad_pro").name)
+    result["meta"].setdefault("version", 3)
+    net_settings = result.setdefault("net_settings", {})
+    if not isinstance(net_settings, dict):
+        raise ValueError("invalid source net settings")
+    if not net_settings.get("classes"):
+        net_settings["classes"] = [{"name": "Default", "clearance": rules.get("clearance_mm", 0.2),
+                                    "track_width": rules.get("track_width_mm", 0.2),
+                                    "via_diameter": 0.6, "via_drill": 0.3,
+                                    "wire_width": 6, "bus_width": 12}]
+    net_settings.setdefault("meta", {"version": 5})
+    # Context assignments use the input board names. Schematic sidecar
+    # assignments, absent a context, already use native names and need not
+    # be translated. Only translate exact names, never rewrite glob patterns.
+    if aliases and captured.get("net_settings"):
+        original = copy.deepcopy(context)
+        previous = ConstraintResolver(board_rules=original["board_rules"], project_context=original)
+        assignments = net_settings.get("netclass_assignments", {})
+        if not isinstance(assignments, dict):
+            raise ValueError("invalid net-class assignments in portable context")
+        remapped = {}
+        for net, values in assignments.items():
+            new = aliases.get(net, net)
+            if new in remapped and remapped[new] != values:
+                raise ValueError("net-class assignment collision after native naming")
+            remapped[new] = values
+        net_settings["netclass_assignments"] = remapped
+        # Compare effective membership for every renamed net. Preserve a
+        # pattern-derived membership using a native exact assignment if the
+        # new name no longer matches; reject newly acquired classes.
+        for old, new in aliases.items():
+            test = copy.deepcopy(context)
+            test["project"]["net_settings"] = copy.deepcopy(net_settings)
+            current = ConstraintResolver(board_rules=test["board_rules"], project_context=test)
+            expected = set(previous.netclass_members(old))
+            actual = set(current.netclass_members(new))
+            if actual - expected:
+                raise ValueError(f"native naming changes net-class policy for {old}: {sorted(actual-expected)}")
+            if expected - actual:
+                names = remapped.get(new, [])
+                names = [names] if isinstance(names, str) else names
+                remapped[new] = sorted(set(names) | (expected-actual))
+    drawing = result.setdefault("schematic", {}).setdefault("drawing", {})
+    for key, value in (("default_wire_thickness", 6), ("default_bus_thickness", 12),
+                       ("default_junction_size", 40)):
+        drawing.setdefault(key, value)
+    if schematic is not None:
+        for sheet in result["schematic"].get("top_level_sheets", []):
+            if sheet.get("filename") == schematic.name:
+                sheet["filename"] = output.with_suffix(".kicad_sch").name
+    result.setdefault("sheets", [])
+    return result
+
+
 def write_native(source, board: pcb_model.Board, output, *, schematic=None,
                  project=None, title="kicad-scene export",
                  project_rules=None, allow_missing_footprints=False,
@@ -678,8 +781,7 @@ def write_native(source, board: pcb_model.Board, output, *, schematic=None,
     schematic = Path(schematic) if schematic is not None else None
     project = Path(project) if project is not None else None
     data = json.loads(source.read_text(encoding="utf-8"))
-    if native_netlist is not None:
-        apply_native_net_names(data, native_netlist)
+    aliases = apply_native_net_names(data, native_netlist) if native_netlist is not None else {}
     nets = [str(net) for net in data.get("nets", [])]
     net_ids = {net: index + 1 for index, net in enumerate(nets)}
     layers = [str(layer) for layer in data.get("layers", board.copper_layers)]
@@ -687,6 +789,15 @@ def write_native(source, board: pcb_model.Board, output, *, schematic=None,
                                 or project.stem != output.stem):
         raise ValueError("project and board must share directory and basename")
     sheets = schematic_tree(schematic, output.with_suffix(".kicad_sch")) if schematic else {}
+    if rules_file is None and project is not None and (data.get("project_context") or {}).get("custom_rules"):
+        candidates = [source.with_suffix(".kicad_dru")]
+        if schematic is not None:
+            candidates.append(schematic.with_suffix(".kicad_dru"))
+        rules_file = next((path for path in candidates if path.is_file()), None)
+        if rules_file is None:
+            raise ValueError("portable custom rules require the original .kicad_dru for native delivery")
+    project_data = (_export_project_data(source, data, schematic, output, project_rules, aliases)
+                    if project is not None else None)
     if rules_file is not None:
         rules_file = Path(rules_file)
         if rules_file.suffix.lower() != ".kicad_dru" or not rules_file.is_file():
@@ -933,25 +1044,6 @@ def write_native(source, board: pcb_model.Board, output, *, schematic=None,
         if rules_file.resolve() != rule_output.resolve():
             shutil.copyfile(rules_file, rule_output)
     if project is not None:
-        rules = data.get("rules", {})
-        merged_rules = {
-            "min_clearance": rules.get("clearance_mm", 0.2),
-            "min_track_width": rules.get("track_width_mm", 0.2),
-            "min_through_hole_diameter": rules.get("min_through_hole_diameter", 0.2),
-            "min_hole_clearance": rules.get("hole_clearance_mm", 0.2),
-            "min_copper_edge_clearance": rules.get("edge_clearance_mm", 0.2),
-        }
-        merged_rules.update(project_rules or {})
-        project_data = {
-            "board": {"design_settings": {"rules": merged_rules}},
-            "meta": {"filename": output.with_suffix(".kicad_pro").name, "version": 3},
-            "net_settings": {"classes": [{
-                "name": "Default", "clearance": rules.get("clearance_mm", 0.2),
-                "track_width": rules.get("track_width_mm", 0.2),
-                "via_diameter": 0.6, "via_drill": 0.3,
-            }], "meta": {"version": 5}},
-            "sheets": [],
-        }
         project.write_text(json.dumps(project_data, indent=2) + "\n", encoding="utf-8")
     return {
         "schema": SCHEMA,

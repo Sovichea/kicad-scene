@@ -210,3 +210,42 @@ def test_schematic_tree_missing_sheet_is_not_silently_exported(tmp_path):
     root.write_text('(kicad_sch (sheet (property "Sheetfile" "missing.kicad_sch")))')
     with pytest.raises(ValueError, match="missing hierarchical schematic"):
         pcb_export.schematic_tree(root,tmp_path/"out"/"board.kicad_sch")
+
+
+def test_native_export_preserves_portable_aggregate_classes(tmp_path):
+    from kicad_scene.constraints import ConstraintResolver
+    data=board_data()
+    source=tmp_path/'input.json'
+    sidecar=source.with_suffix('.kicad_pro')
+    net_settings={'meta':{'version':5}, 'classes':[
+        {'name':'Default','clearance':.15,'track_width':.25,'via_diameter':.6,'via_drill':.3},
+        {'name':'Signal','priority':2,'track_width':.3},
+        {'name':'WideClear','priority':1,'clearance':.4}],
+        'netclass_assignments':{'A':['Signal','WideClear']},'netclass_patterns':[]}
+    sidecar.write_text(json.dumps({'net_settings':net_settings,'schematic':{'drawing':{'default_wire_thickness':8}}}))
+    resolver=ConstraintResolver(sidecar,board_rules=data['rules'])
+    data['project_context']=resolver.snapshot({})
+    source.write_text(json.dumps(data))
+    output=tmp_path/'delivered.kicad_pcb'; project=output.with_suffix('.kicad_pro')
+    pcb_export.write_native(source,pcb_model.load(source),output,project=project,allow_missing_footprints=True)
+    saved=json.loads(project.read_text())
+    assert saved['net_settings']==net_settings
+    assert saved['schematic']['drawing']=={'default_wire_thickness':8,'default_bus_thickness':12,'default_junction_size':40}
+    delivered=ConstraintResolver(project)
+    assert delivered.netclass_members('A')==('WideClear','Signal')
+    assert delivered.nominal_routing('A')==resolver.nominal_routing('A')
+
+
+def test_native_export_remaps_class_membership_with_net_names(tmp_path):
+    from kicad_scene.constraints import ConstraintResolver
+    data=board_data(); source=tmp_path/'input.json'; source.write_text(json.dumps(data))
+    sidecar=source.with_suffix('.kicad_pro')
+    sidecar.write_text(json.dumps({'net_settings':{'classes':[{'name':'Default'},{'name':'Signal','track_width':.3}],
+        'netclass_assignments':{},'netclass_patterns':[{'pattern':'A','netclass':'Signal'}]}}))
+    data['project_context']=ConstraintResolver(sidecar,board_rules=data['rules']).snapshot({})
+    saved=pcb_export._export_project_data(source,data,None,tmp_path/'out.kicad_pcb',{}, {'A':'native_A'})
+    assert saved['net_settings']['netclass_assignments']['native_A']==['Signal']
+    sidecar.unlink()
+    data['project_context']['project']['net_settings']['netclass_patterns'].append({'pattern':'native_*','netclass':'Unexpected'})
+    with pytest.raises(ValueError,match='changes net-class policy'):
+        pcb_export._export_project_data(source,data,None,tmp_path/'out.kicad_pcb',{}, {'A':'native_A'})

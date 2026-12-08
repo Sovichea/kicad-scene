@@ -491,5 +491,11 @@ Next allowed action:
 
 Keep the record concise. No need to duplicate raw reports. Do not mark
 every item PASS by default, invent findings or infer acceptance from silence.
-This checklist is procedural until a deterministic stage gate is implemented;
-it does not itself prevent direct invocation of lower-level commands.
+Use the [revision-bound milestone record](../../../docs/MILESTONE-RECORD.md)
+for deterministic verification of check families, artifact hashes and recorded
+human decisions before each authorized stage. For production route checkpoints
+use `--milestone-ledger` with `--routing-phase critical` or `general`; preserve
+approved placement, constraint and critical-copper identities. The guard
+verifies recorded evidence, not human identity or engineering judgment.
+Lower-level commands remain available for diagnostics; do not use them to
+bypass the approved workflow.

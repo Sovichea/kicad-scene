@@ -26,3 +26,70 @@ routability and does not automatically alter a schematic or placement.
 Candidate bundles can contain electrically different nets: inspect their
 requirements before submitting an atomic route group. Groups larger than
 the supported 2–8-net atomic request need coordinated subgroups.
+
+## Bounded placement preflight
+
+After M2, run the diagnostic preflight against a placed snapshot with approved
+nominal geometry (`kicad-scene route --prepare` for native PCB input). The
+preflight executes the existing group and fanout transactions on a **private
+copy**. It does not accept or write a production PCB. Successful trials reserve
+real copper and via sites for subsequent trials; failed required transactions
+roll back. The report includes draft group intents, actual trial results and
+remaining open nets. Review the layer-separated diagnostic SVG alongside the
+placement SVG. No human approval is inferred from a clean result.
+
+```sh
+python -m kicad_scene.routing.planning placed.json \
+  --policy preflight-policy.json --output placement-screen.json \
+  --svg placement-screen.svg --trial-svg trial-copper.svg --compare-outlines
+```
+
+Example policy (illustrative values only; replace with approved values and
+actual net names, pad IDs and digest):
+
+```json
+{
+  "schema": "pcb-placement-preflight/1",
+  "baseline_digest": "exact placed snapshot digest",
+  "allowed_layers": ["F.Cu", "B.Cu"],
+  "protected_layers": ["In1.Cu", "In2.Cu"],
+  "protected_nets": ["GND", "USB_DP", "USB_DM"],
+  "ordinary_nets": ["P0", "P1", "P2"],
+  "minimum_group_gap_mm": 0.2,
+  "max_group_length_mm": 100,
+  "max_trials": 32,
+  "grid_mm": 0.1,
+  "max_cells": 150000,
+  "outline": {"mode": "unconstrained", "margin_mm": 2, "growth_mm": 4},
+  "fanout": [{"pads": ["U1:1:actual-id"], "layer": "F.Cu", "target_layer": "B.Cu",
+              "directions": {"U1:1:actual-id": "right"}}]
+}
+```
+
+Use fixed mode for a fixed board; adjustable mode additionally requires
+`maximum_bounds_mm` (xmin, ymin, xmax, ymax). Existing geometry is never shrunk.
+For rectangular adjustable/unconstrained boards, the optional comparison
+retests the same physical floorplan on at most two enlarged outlines. It does
+not move anchors, pack an unplaced inventory, or optimize the smallest board.
+A proposed expansion requires explicit mechanical approval. Custom contours
+are not replaced by rectangles. Review any remaining placement/routing
+conflicts and propose authorized alternative poses or manufacturing choices;
+failed bounded trials are not proofs of infeasibility.
+
+Only fully authorized ordinary two-terminal, same-component-pair bundles with
+matching unambiguous pad order, 2–8 members and compatible nominal widths are
+synthesized. Preserve an aligned physical lane pitch where practical; try a
+bounded compact corridor with entry anchors when necessary. The group skew
+bound is the explicitly supplied geometric length budget, not an electrical
+length-matching requirement. Mixed widths, reordered or multirow pads,
+complex multilayer bundles and special nets require a separate engineering
+plan. Fanout uses approved per-net track/via dimensions, and explicit allowed
+layer/pad selections. Report unknown dimensions, do not substitute fab minima.
+Each draft group intent is bound to its private trial parent; regenerate or
+revalidate against the real approved checkpoint before production routing.
+
+`candidate_connected` means the trial has connected its actual terminals with
+no baseline geometry flags; `marginal_or_untested` includes open nets, failed
+trials or untested groups; `geometry_conflict` indicates a baseline conflict.
+None establishes native DRC, electrical or fabrication acceptance. The
+original lower-bound screening report remains available without `--policy`.

@@ -776,6 +776,9 @@ def cmd_route(args) -> int:
 
     source = Path(args.input)
     intent_path = Path(args.intent) if args.intent else None
+    if bool(args.milestone_ledger) != bool(args.routing_phase) or (args.milestone_ledger and not args.checkpoint):
+        print("route: milestone ledger and routing phase must be used together with --checkpoint", file=sys.stderr)
+        return 2
     output = Path(args.output)
     review_svg = output.with_suffix(".review.svg") if args.checkpoint or args.audit_review else None
     if args.audit_review and (not args.audit or args.checkpoint):
@@ -855,6 +858,7 @@ def cmd_route(args) -> int:
     if args.report and Path(args.report).resolve() in protected:
         print("route report must not overwrite another artifact", file=sys.stderr)
         return 2
+    gate = None
     try:
         raw = json.loads(source.read_text(encoding="utf-8"))
         intent = json.loads(intent_path.read_text(encoding="utf-8"))
@@ -876,6 +880,9 @@ def cmd_route(args) -> int:
                 raise ValueError("checkpoint requires the exact current input baseline_digest")
         constrained = apply(raw, bundle)
         constrained["project_context"] = context
+        if args.milestone_ledger:
+            from .milestones import routing_guard
+            gate = routing_guard(args.milestone_ledger, args.routing_phase, constrained, intent)
         # The dataset path was resolved relative to the original project.
         args.dataset = context["manufacturer"].get("dataset")
         if intent.get("baseline_digest") in (None, digest(raw)):
@@ -913,8 +920,11 @@ def cmd_route(args) -> int:
             candidate, report = evaluate(constrained, branch, kernel)
             allowed_nets = {branch["net"]}
             report["terminals"] = branch["terminals"]
+        if gate is not None and report.get("status") == "accepted":
+            gate(candidate)
+            report["milestone_record_verified"] = True
         report["kernel"] = kernel_info(kernel)
-    except (ValueError, RoutingUnavailable, OSError, json.JSONDecodeError) as error:
+    except (ValueError, RoutingUnavailable, OSError, json.JSONDecodeError, KeyError, TypeError) as error:
         print(f"route: {error}", file=sys.stderr)
         return 2
     if args.fill:
@@ -1544,6 +1554,9 @@ def build_parser() -> argparse.ArgumentParser:
                        help="with --audit, emit current ratsnest state and layer-separated review SVG")
     route.add_argument("--checkpoint", action="store_true",
                        help="route one explicit branch/rebuild/group; verify intermediate progress and write a review SVG")
+    route.add_argument("--milestone-ledger", help="verify a frozen human approval record for a production checkpoint")
+    route.add_argument("--routing-phase", choices=("critical", "general"),
+                       help="required phase when using --milestone-ledger")
     route.add_argument("--fill", action="store_true",
                        help="fill provisional planes with the production zone filler")
     route.add_argument("--allow-partial", action="store_true",

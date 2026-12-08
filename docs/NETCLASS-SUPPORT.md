@@ -1,8 +1,8 @@
 # Native net class integration
 
 The engine now implements initial native schematic net class authoring and
-standalone membership resolution. Native KiCad 10 roundtrip validation remains
-required before claiming full interoperability.
+standalone membership resolution. Targeted KiCad 10.0.8 native schematic and
+PCB interoperability fixtures have been verified; broader coverage remains needed.
 
 ## Implemented
 
@@ -25,8 +25,14 @@ required before claiming full interoperability.
 
 ## Remaining validation and scope
 
-Native KiCad 10 load/save, visual rendering and parity/DRC roundtrip have not
-yet been demonstrated. The standalone schematic scene renderer does not yet
+Native export now preserves source project class definitions, assignments,
+patterns and drawing settings. A portable routed constraint context is
+retained; incompatible class policies or lost custom rules fail closed.
+A KiCad 10.0.8 fixture using two actual three-pin header footprints and
+three routed signals produced zero native DRC errors and no unconnected
+items. A deliberate 0.30 mm clearance against a 0.40 mm aggregate class
+was detected by native DRC. The fixture validates this scoped PCB case,
+not full schematic/PCB parity or all class matching features. The standalone schematic scene renderer does not yet
 draw all native rule-area/directive graphics; the authoring SVG does.
 Pattern matching currently uses glob-style matching; custom KiCad matcher
 and composite-class conditions need further parity tests. Differential
