@@ -58,7 +58,13 @@ validation. Distinguish design verification from later hardware qualification.
 Follow project-specific constraints and the mandatory checklist; do not add
 unnecessary acceptance gates or waive actual mandatory checks.
 Use exact catalog parts, recorded engineering requirements and selected
-manufacturing constraints. Preserve original files and review candidates
+manufacturing constraints. During G0, follow references/pcb-baseline.md:
+propose and obtain consolidated approval of minimum/preferred passive
+packages, assembly sides, signal widths/clearances, via geometry/types,
+layer count/roles, physical stackup and fabrication assumptions before
+committing packages or layout constraints. Reuse applicable approved records;
+never treat tool defaults or manufacturer minima as approved design targets.
+Obtain explicit approval of material changes with recommended alternatives. Preserve original files and review candidates
 before accepting. Check ERC, physical connectivity, parity, DRC and current
 zone fills as appropriate. Never weaken rules or hide incomplete checks.
 Use optional native KiCad only as a separate interoperability gate.
@@ -74,10 +80,29 @@ checked candidate and stop for explicit human approval of the exact electrical
 design, completed schematic,
 placement, critical-path routing, completed routing and final delivery
 milestone revisions. The agent accepts individual checked blocks/branches,
-not its own milestones. Do not proceed with failed or pending checks;
+not its own milestones. Do not proceed with failed or pending checks due
+at the current gate; later qualification is recorded separately. M1 is
+electrical-intent review, not product qualification. Use datasheets,
+reference designs and calculations first; simulation blocks M1 only when
+needed to resolve a material design uncertainty or explicitly required
+at M1. Present blocked reviews promptly after bounded correction attempts;
 general permission to continue is not milestone approval.
-Review rendered circuit blocks before PCB placement; inspect unrouted
-engineering placement before routing. Follow the design guide's stage gates
+Compose compact schematic blocks from real pin geometry with short local
+wires; render, inspect and correct each before advancing. Before routing,
+produce and inspect an SVG placement plan containing every exact physical
+footprint, pad geometry and courtyard, with layer-specific escape, via-drop
+and routing corridor overlays and bottleneck capacity checks. Revise
+placement before M3; a clean collision audit alone is insufficient.
+After M2 approval and before committing mechanical geometry, assess board
+feasibility using exact courtyards, usable outline and routing demand.
+If the outline is unconstrained, propose adequate routing headroom, not
+minimum board area. If constrained, respect the supplied outline and
+compare credible solutions (e.g. two-sided assembly, more layers or
+fabricator-supported blind vias) with geometry, tradeoffs and a recommended
+option for approval. Do not present a naked blocker or ask the human to
+design the solution; do not silently change requirements or processes.
+If routing exposes a placement bottleneck, propose a revised plan and
+reopen affected approvals instead of repeatedly retrying unchanged geometry. Follow the design guide's stage gates
 and record concrete review observations and decisions. Do not substitute
 per-pin labels, grid packing or batch routing for engineering design.
 Consult the engineering knowledge index at kicad-engineering/references/knowledge/index.md before design investigations. Reuse only applicable evidence, recalculate where needed, and record new reusable findings, sources, calculations, failures and limitations even if blocked. Keep the knowledge index current.

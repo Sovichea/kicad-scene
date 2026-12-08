@@ -6,28 +6,58 @@ catalog, Python tool and intended fabrication profile. Discover with
 `kicad-scene capabilities --repo /path/to/kicad-scene --format json`.
 The Python wheel alone does not supply the JavaScript authoring APIs.
 
+0. During G0, propose and confirm the [PCB technology and assembly baseline](pcb-baseline.md)
+   before committing component packages or physical design constraints.
+   Reuse applicable approved records; present one consolidated recommendation
+   for missing decisions and record explicit approval.
 1. Establish electrical intent: power tree, interfaces, exact MPNs, pin map,
    required connections and no-connects. Load schematic and relevant specialists.
+   Use datasheets/reference circuits and calculations first; separate G1
+   design-critical evidence from later qualification. Present the M1 review
+   as soon as the current-gate evidence is complete or genuinely blocked.
 2. Retrieve actual symbols and footprints (see [components](components.md)).
    Use the checkout's `packages/authoring/README.md` and `schematic.mjs` API.
-   Compose recognizable blocks and short orthogonal local wires, inspect
+   Compose recognizable blocks and short local wires using the preferred
+   [wiring conventions](../../kicad-schematic/references/schematic/readability.md#preferred-wire-topology-and-junction-style), inspect
    rendered sheets and validate serialized connectivity. Do not substitute
    a similarly named footprint without verifying the pin map and land pattern.
+   Follow the [native net-class policy](../../kicad-schematic/references/schematic/net-classes.md):
+   design class properties during M1, assign with native rule areas/directives
+   or suitable native alternatives during M2, and verify membership and
+   effective properties before physical design. Retain the exact class map.
 3. Run `kicad-scene erc project.kicad_sch --strict` and
    `kicad-scene netlist project.kicad_sch --strict -o netlist.json`.
    Resolve findings before layout.
-4. Select appropriate manufacturing profile and stackup; confirm layers,
-   weights and process. Complete the
+4. After M2 approval, screen board feasibility from the exact footprint
+   inventory and routing demand before committing the outline. Follow the
+   [board sizing and feasibility policy](../../kicad-layout/references/placement/functional-clusters.md#board-sizing-and-feasibility).
+   Prefer adequate routing space and conventional fabrication over minimum
+   area when size is not constrained. For fixed or inadequate outlines,
+   compare dimensioned alternatives and recommend a solution for approval.
+   Reassess the approved technology baseline against actual footprint and
+   routing demand. Finalize the applicable manufacturing profile and stackup;
+   obtain approval of any material changes before committing layout. Complete the
    [manual mechanical placement gate](../../kicad-layout/references/placement/mechanical.md).
    Obtain manually specified, approved connector and mounting-hole poses,
    physical mating/access datums and mounting pattern. Present a dimensioned
    proposal if approval is needed. Freeze approved anchors, record
    mechanical keepouts and do not invent missing positions.
-5. Place engineering-critical clusters around the anchors and authorize
-   only bounded flexible-part optimization. Plan loops, decoupling,
-   reference planes and protected regions. Use the checkout's
+5. Plan the complete board in SVG using the actual footprints, pads and
+   courtyards at physical scale. Follow the
+   [routing-aware placement procedure](../../kicad-layout/references/placement/functional-clusters.md).
+   Place engineering-critical clusters around the anchors and authorize
+   only bounded flexible-part optimization. Reserve and measure escape,
+   via-drop, signal/return corridors and power trunks before finalizing
+   flexible poses. Inspect and revise the SVG plan before freezing placement.
+   Plan loops, decoupling, reference planes and protected regions. Use the checkout's
    `packages/authoring/pcb.mjs` Board API to compose a pcb-geometry/1 board.
    Retain complete selected native footprint definitions and hashes.
+   Discover physical routing groups and optimize actual endpoint order
+   before M3: compare legal orientations, and revise explicitly flexible
+   schematic pin assignments where advantageous. Follow the
+   [connectivity groups policy](../../kicad-layout/references/routing/connectivity-groups.md).
+   Reopen affected approvals, regenerate schematic/netlist/ERC and check
+   parity for changes; retain group corridors and ordered terminal maps.
 6. Resolve effective constraints, verify schematic-to-PCB parity and
    mechanical anchor poses, then route with explicit intent (see
    [routing](routing.md)). Preserve the anchors in every candidate and
@@ -52,16 +82,18 @@ are required for new design and substantial redesign.
    sources for numerical requirements. Check the circuit and calculate
    critical values before composing it. Preserve existing approved
    requirements on redesign; disclose any unresolved assumption.
-2. **Schematic:** use recognizable circuit topology, short local orthogonal
-   wires, aligned pins, readable references/values, power symbols and
+2. **Schematic:** use recognizable circuit topology, short local wires
+   following the preferred junction and crossover conventions,
+   aligned pins, readable references/values, power symbols and
    hierarchy where useful. Labels are for meaningful interfaces, not a
    substitute for drawing each local circuit. Render the actual sheet after
    each block; inspect the whole sheet and readable close-ups. Reject
    overlaps, ambiguous crossings, disconnected-looking local topology,
    clipped fields and unintelligible signal flow. Compare serialized
    netlist and no-connects against intent and pass strict ERC.
-3. **Placement:** obtain and freeze the required mechanical anchor
-   approval. Choose layer/plane roles and per-net electrical constraints
+3. **Placement:** assess board feasibility immediately after M2 approval,
+   propose a routable outline or evaluate fixed-outline alternatives,
+   then obtain and freeze the required mechanical anchor approval. Choose layer/plane roles and per-net electrical constraints
    first. Place functional clusters by real pin relationships, critical
    current-loop geometry, decoupling, signal/return paths, thermal and
    assembly needs. Inspect unrouted top/bottom views and targeted close-ups
@@ -77,7 +109,9 @@ are required for new design and substantial redesign.
    reconsider local placement where authorized. Directly authored
    power polygons/critical geometry are allowed when independently checked
    for scope, connectivity and applicable electrical/physical constraints.
-   Apply the [power-polygon policy](../../kicad-layout/references/routing/power-polygons.md);
+   Apply the [power copper policy](../../kicad-layout/references/routing/power-polygons.md):
+   prefer shaped polygons where beneficial, accept adequately sized uniform
+   wide tracks for simple corridors, and combine them where appropriate;
    reject avoidable necks and irregular boundaries even when electrically legal;
    do not use them to bypass verification or substitute an unattended
    whole-board routing script. Preserve the reviewed parent and record the
@@ -99,8 +133,9 @@ checks. For routing, record each accepted checkpoint's parent/candidate
 digests, selected net/group and terminals, report/review paths, delta
 summary, and decision. Do not reconstruct a fictional review log after
 batch routing. If a needed capability is unavailable or a bounded search
-is exhausted, retain evidence and report the blocker instead of claiming
-success. An agent cannot self-approve mechanical anchors or manufacture
+is exhausted, retain evidence and report the blocker with evaluated
+alternatives, tradeoffs, a recommendation and the decision required instead
+of claiming success or delegating solution design to the human. An agent cannot self-approve mechanical anchors or manufacture
 readiness.
 
 For a reproducible example, from the compatible checkout run:

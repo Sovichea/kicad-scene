@@ -98,6 +98,8 @@ For a separate PCB project, use the project instruction template in
 `docs/AGENT-ONBOARDING.md`; this repository's developer instructions are not
 a substitute for that project's requirements.
 
+For new schematics, use native KiCad drawing defaults: 6 mil wire, 12 mil bus, 40 mil junction diameter. Store the project settings, inherit object styling, and verify actual preview and native geometry. Preserve existing approved styles. These are not PCB copper dimensions.
+
 For PCB design, use `kicad-scene route --audit --audit-review` to inspect the
 initial copper and ratsnest. Route one branch or atomic ordered group with
 `route --checkpoint`, inspect the report and SVG, revise or accept from an
@@ -156,6 +158,85 @@ integrated, checked candidate for approval, not a succession of incomplete
 revisions for the manager to supervise. The manager may approve, reject or
 request changes; the agent is responsible for resolving any resulting defects.
 
+### Stage scope and mandatory design method
+
+- **G0 is project technology baseline approval.** Before committing package
+  selections or layout constraints, present a consolidated recommendation and
+  obtain human approval of minimum/preferred passive sizes, assembly sides,
+  signal widths/clearances, via dimensions/types, layer count, layer roles,
+  physical stackup and fabrication assumptions. Reuse applicable approved
+  project profiles. Follow `skills/kicad-scene/references/pcb-baseline.md`.
+  Tool defaults and fabrication minima are not approved design targets.
+  Changes outside the approved envelope require a recommended alternative
+  and explicit approval, not silent substitution.
+
+- **M1 is electrical-intent approval, not product qualification.** Complete
+  the G1 evidence using exact datasheets, reference designs and calculations
+  first. Require simulation only for an explicit M1 requirement or a material
+  design uncertainty that cannot be resolved with simpler evidence. Record
+  later qualification with owner, acceptance method and due stage; missing
+  later-stage evidence is not an M1 blocker. Never hide a known defect.
+- **Native net classes carry electrical design intent into layout.** Define
+  class properties from G0/M1 requirements, assign them in M2 using actual
+  KiCad schematic rule areas and net class directives where appropriate,
+  and verify project definitions, actual membership and effective values.
+  Follow `skills/kicad-schematic/references/schematic/net-classes.md`.
+  Keep physical routing groups separate; use class-specific nominal geometry
+  and hard limits during feasibility, routing and verification. Do not claim
+  support for native features or aggregate classes that the installed tools
+  cannot author, resolve or verify.
+
+- **M2 is compact schematic composition.** Place actual symbols, align
+  connected pin endpoints, draw short direct local wires using the preferred
+  wiring conventions (separate T-junctions, intentional short 45-degree
+  branch transitions and signal crossovers where supported), and
+  inspect each block SVG before composing the next. Start passive-to-passive
+  free spans at one to two 50 mil grid intervals. Reject avoidable long
+  wires, oversized loops and excess internal whitespace; move symbols
+  before extending wires. Keep readable text and recognizable topology.
+- **Board size follows routability, not minimum area.** Immediately after
+  M2 approval and before freezing mechanical geometry, perform the board
+  feasibility assessment in the placement reference. Unless a human
+  specifies a fixed outline or explicit size objective, propose a practical
+  outline with generous escape, via, routing and assembly space using
+  ordinary fabrication. Do not shrink it merely to make the PCB compact.
+  For a supplied outline, use the approved M2 footprint inventory,
+  courtyards, anchors, keepouts and routing demand to assess fit and routing
+  capacity before committing placement. Respect immutable geometry.
+  If the baseline is inadequate, compare feasible compromises (e.g.
+  outline enlargement where permitted, two-sided assembly, additional
+  layers, or supported blind/buried vias), with evidence, consequences
+  and a recommendation. Obtain approval for changed requirements or
+  manufacturing assumptions; do not ask the human to invent the solution.
+- **M3 is routing-aware SVG-first placement.** Before freezing component
+  poses, generate and view a dimensioned SVG plan of every physical
+  component using its actual footprint, pads, orientation and courtyard.
+  Overlay pad escapes, via-drop sites, layer-specific routing corridors,
+  critical loops, power trunks and mechanical/return keepouts. Prefer shaped
+  power polygons where beneficial; allow adequately sized, reasonably uniform
+  wide tracks for simple power corridors and hybrid geometry where useful.
+  Size all current paths for their actual load and preserve return paths.
+  Follow the [power copper policy](skills/kicad-layout/references/routing/power-polygons.md). Quantify
+  congested channels using effective widths, clearances and via sizes.
+  Iterate the plan before routing; a collision-free placement alone is
+  insufficient. Follow the G3 procedure and functional-clusters reference.
+- **Co-design pin assignments, placement and routing bundles.** At M1
+  identify fixed versus explicitly flexible interface pin maps; include
+  actual assignments at M2. During post-M2 feasibility and M3 discover
+  physical bundles from real netlist endpoints and transformed pad order,
+  including unrelated GPIOs between the same components. Compare permitted
+  poses and optimize free schematic assignments to eliminate avoidable
+  crossings; preserve fixed pinouts and mechanical anchors. Reopen affected
+  approvals for schematic or mechanical changes and regenerate netlist/ERC/
+  parity. Reserve shared corridors and route compatible bundles together
+  using atomic ordered groups or explicitly coordinated supported subgroups.
+  Follow `skills/kicad-layout/references/routing/connectivity-groups.md`;
+  do not invent length-matching requirements for ordinary GPIOs.
+- **M4/M5 must not compensate for bad placement.** After a bounded local
+  routing failure, identify the physical bottleneck. If placement is the
+  cause, propose a corrected SVG placement and reopen affected approvals
+  instead of repeatedly routing the same obstructed geometry.
+
 ### Agent review and correction loop
 
 For each functional block, placement cluster, routing checkpoint and major stage:
@@ -167,19 +248,32 @@ For each functional block, placement cluster, routing checkpoint and major stage
    Record specific defects and observations, not just metrics or assertions.
 4. Correct failed items, regenerate the affected artifacts, inspect them
    again and rerun affected checks. Repeat until all mandatory applicable
-   items pass. Do not defer routine corrections to the human reviewer.
+   items due at the current gate pass, or the bounded correction loop ends.
+   Do not defer routine corrections to the human reviewer.
 5. Review the entire completed stage, including interactions between blocks.
 6. Only then freeze the candidate revision and mark it READY_FOR_REVIEW.
    Present its evidence and stop for human milestone approval.
 
 Every item starts unchecked. PASS requires evidence tied to the exact
-candidate. N/A requires a reason. FAIL or PENDING blocks progression.
-A successful ERC/DRC, generated image or passing metric does not replace
+candidate. N/A requires a reason. FAIL or PENDING on a mandatory check due
+at the current gate blocks progression.
+PENDING later-stage qualification is recorded separately from current-gate
+checks. Freeze and present a blocked review promptly if a material check
+cannot be resolved after a targeted investigation and two correction
+attempts on the same obstacle without new evidence. This is a review of an
+incomplete candidate, not permission to advance. Do not repeat unchanged
+attempts or silently expand the scope. A successful ERC/DRC, generated image
+or passing metric does not replace
 actual engineering and visual review. Inspect actual renders at overview
 and relevant detail scales. If the correction loop encounters a genuine blocker, first pursue reasonable
-engineering alternatives within scope. Report the specific obstacle, attempted
-corrections and evidence only when it cannot be resolved independently; do not
-present a known-defective candidate as a completed milestone.
+engineering alternatives within scope. Report the specific obstacle, attempted corrections and evidence. For
+a decision outside the agent's authority, present evaluated actionable
+alternatives, their tradeoffs, a recommended option, and the precise
+approval required. Distinguish verified, estimated and unverified options.
+If no compliant option is known, state why and propose the smallest
+requirement change or investigation that could resolve it. Never present
+a known-defective candidate as a completed milestone or silently relax
+requirements.
 
 ### Mandatory human milestones
 

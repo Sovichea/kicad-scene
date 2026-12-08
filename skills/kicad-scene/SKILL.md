@@ -58,12 +58,38 @@ Load relevant electrical specialists only when the task needs them: [power](../k
 [simulation](../kicad-simulation/SKILL.md). The engineering coordinator links
 mechanical specialties. Do not load every reference or all catalog geometry.
 
-For new design or substantial redesign, use the [engineering execution checklist](references/checklist.md) as the mandatory stage-transition protocol, together with the [design-stage acceptance gates](references/design.md). Record evidence and stop for explicit human approval of the exact milestone revision: electrical design, schematic, placement, critical-path routing, complete routing and delivery. The agent owns individual block and route reviews, not milestone approval. Do not proceed with failed or pending mandatory checks. A clean ERC or DRC does not substitute for visual or engineering review.
+For new design or substantial redesign, use the [engineering execution checklist](references/checklist.md) as the mandatory stage-transition protocol, together with the [design-stage acceptance gates](references/design.md). Record evidence and stop for explicit human approval of the exact milestone revision: electrical design, schematic, placement, critical-path routing, complete routing and delivery. The agent owns individual block and route reviews, not milestone approval. Do not proceed with failed or pending mandatory checks due at the current gate.
+M1 approves electrical intent; do not make optional simulations or
+later qualification prerequisites. M2 requires compact block-by-block
+schematic composition and viewed SVGs. M3 requires a full-component,
+routing-aware SVG placement plan with actual escape/via/corridor capacity
+checks, as specified by the checklist. After M2 approval, estimate board
+feasibility before committing mechanical geometry. Without an explicit
+size constraint/objective, prioritize routing headroom and ordinary
+fabrication over compactness. For fixed-outline conflicts, evaluate and
+recommend solutions with tradeoffs rather than waiting for the human to
+solve the constraint problem. A clean ERC or DRC does not substitute for visual or engineering review.
+
+For new boards, identify physical routing bundles and fixed/flexible
+pin assignments before freezing placement. Follow the
+[connectivity groups policy](../kicad-layout/references/routing/connectivity-groups.md)
+for schematic pin-order optimization, approved mechanical changes and
+coordinated group routing.
+
+Define native project net classes from the approved technology baseline and
+electrical requirements; use native schematic rule areas/directives for
+coherent signal groups when appropriate. Follow the
+[native net class policy](../kicad-schematic/references/schematic/net-classes.md)
+and propagate verified class membership and effective values to layout.
+Physical routing groups are independent of net classes.
 
 ## Work in a bounded feedback loop
 
 1. Identify the project, exact component definitions, requirements, baseline
-   and accepted scope. Preserve the original design; obtain user approval for
+   and accepted scope. For new PCB designs and substantial redesigns follow
+   the [G0 technology baseline](references/pcb-baseline.md) before committing
+   packages or layout constraints; obtain consolidated human approval or
+   reuse an applicable approved record. Preserve the original design; obtain user approval for
    changes to requirements, protected geometry or manufacturing options.
 2. Retrieve compact findings, netlist subsets, selected objects and local
    geometry. Save full JSON on disk, not in model context. Use build/index,
@@ -72,12 +98,15 @@ For new design or substantial redesign, use the [engineering execution checklist
    before automated PCB placement or routing. Connectors and mounting holes
    require explicitly approved manual poses and physical alignment datums.
    Freeze anchors; an agent-generated fixed flag is not approval.
-   Request missing mechanical decisions rather than self-approving a layout.
+   Develop dimensioned feasible mechanical proposals and recommend one
+   for missing decisions rather than self-approving a layout or asking
+   the human to invent poses.
 4. Express intent explicitly: net/pin identities, positions, constraints,
    allowed layers, route budgets and fixed objects. Use the deterministic
    authoring and routing interfaces rather than inventing geometry from names.
-   Use 0.20 mm as the default trace width and plan a dedicated via for each
-   ground pin. See the [routing guide](references/routing.md) for
+   Use the approved project general signal width, local neckdown, clearance,
+   via geometry and layer policy; plan a dedicated via for each ground pin.
+   Do not substitute a tool default for approved project geometry. See the [routing guide](references/routing.md) for
    impedance-controlled traces and ground returns.
    For PCB design use the [incremental routing loop](references/routing.md): one branch or atomic group, inspect report and review SVG, revise or accept the candidate, update the ratsnest, then choose the next connection. Unattended whole-board routing is only for explicitly authorized batch workflows.
 5. Evaluate a candidate on a separate artifact. Compare against the immutable
@@ -92,5 +121,9 @@ For new design or substantial redesign, use the [engineering execution checklist
    electrical function, SI/PI, thermal, EMC or fabrication acceptance.
 
 Stop when the requested design task is complete or a bounded search is
-exhausted. Report the actual evidence, unresolved items and artifact paths.
+exhausted. Present a blocked review promptly when a targeted investigation
+and two correction attempts on the same obstacle produce no new evidence;
+do not repeatedly expand the scope or withhold the partial review. Report
+the actual evidence, unresolved items, artifact paths, evaluated solutions,
+tradeoffs, recommendation and the precise decision required.
 Do not invent a capability, numerical limit, simulation, or native test result.

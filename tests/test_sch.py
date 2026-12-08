@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -51,6 +52,33 @@ class SchematicTests(unittest.TestCase):
         scene = sch.load(path)
         directory.cleanup()
         return scene
+
+    def test_drawing_defaults_and_explicit_overrides(self):
+        extra = """
+          (bus (pts (xy 10 10) (xy 20 10)) (stroke (width 0) (type default)))
+          (junction (at 20 10) (diameter 0))
+          (wire (pts (xy 10 20) (xy 20 20)) (stroke (width 0.25) (type default)))
+          (junction (at 20 20) (diameter 0.7))
+        """
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "root.kicad_sch"
+            path.write_text(SHEET.replace("(embedded_fonts no)", extra + "(embedded_fonts no)"), encoding="utf-8")
+            scene = sch.load(path)
+            self.assertAlmostEqual(scene.by_kind("wire")[0].meta["width"], 0.1524)
+            self.assertAlmostEqual(scene.by_kind("bus")[0].meta["width"], 0.3048)
+            self.assertAlmostEqual(scene.by_kind("junction")[0].meta["radius"], 0.508)
+            self.assertAlmostEqual(scene.by_kind("wire")[-1].meta["width"], 0.25)
+            self.assertAlmostEqual(scene.by_kind("junction")[-1].meta["radius"], 0.35)
+            path.with_suffix(".kicad_pro").write_text(json.dumps({"schematic": {"drawing": {
+                "default_wire_thickness": 8, "default_bus_thickness": 16,
+                "default_junction_size": 50,
+            }}}), encoding="utf-8")
+            scene = sch.load(path)
+            self.assertAlmostEqual(scene.by_kind("wire")[0].meta["width"], 0.2032)
+            self.assertAlmostEqual(scene.by_kind("bus")[0].meta["width"], 0.4064)
+            self.assertAlmostEqual(scene.by_kind("junction")[0].meta["radius"], 0.635)
+            self.assertAlmostEqual(scene.by_kind("wire")[-1].meta["width"], 0.25)
+            self.assertAlmostEqual(scene.by_kind("junction")[-1].meta["radius"], 0.35)
 
     def test_documents(self):
         scene = self.load()

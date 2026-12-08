@@ -91,12 +91,29 @@ Use connected_access for branch repair through physically attached copper;
 do not invent virtual pads. Final native DRC and actual filled reference
 checks remain mandatory.
 
+## Discover and route physical bundles
+
+Follow the [connectivity groups policy](../../kicad-layout/references/routing/connectivity-groups.md).
+Use the M3 inventory of ordered terminal IDs and shared corridors, including
+independent signals between the same MCU and header. Route compatible
+bundles atomically using the existing group checkpoint schema, or coordinate
+supported subgroups/explicit geometry where the kernel cannot handle a whole
+bundle. Reserve lanes for remaining members and review combined geometry.
+Do not introduce artificial timing or skew targets. If arbitrary pin order
+or a frozen pose obstructs routing, return to the approved change process
+rather than silently swapping nets, moving anchors or routing greedily.
+
 ## Required checkpoint workflow
 
-Set the default trace width to **0.20 mm** in routing intent. For
+Set routing intent to the approved project general signal trace width,
+clearance, permitted local neckdowns, standard via diameter/drill/types and
+layer permissions from the [PCB technology baseline](pcb-baseline.md).
+A tool default or manufacturer floor is not a design target. For
 impedance-controlled traces, use the width and spacing determined for
-the actual stackup and routing geometry. Carry explicit electrical,
-fabrication and project constraints into the checkpoint.
+the actual approved stackup and routing geometry. Carry explicit electrical,
+fabrication and project constraints into the checkpoint. Verify actual
+candidate geometry against the baseline; do not silently reduce dimensions
+or change process to recover routing.
 
 Give each GND pin its own nearby via to the ground plane or reference
 layer. Use a short, direct connection from the pad to its via, and
@@ -126,7 +143,7 @@ agent design workflow.
    Review added/removed segments, lengths, via access, possible future
    crossings, power/return paths and electrical/assembly constraints.
    A potential crossing is advisory, not a hard routing obstacle.
-   For power polygons apply the [power-polygon policy](../../kicad-layout/references/routing/power-polygons.md). Inspect actual free space and authored/filled boundaries; reject avoidable necks and width oscillations, not only DRC violations. Retain necessary constrictions with documented engineering rationale and applicable qualification.
+   For all power paths apply the [power copper policy](../../kicad-layout/references/routing/power-polygons.md). Prefer shaped polygons where beneficial; accept sufficiently wide uniform tracks for simple corridors and hybrid geometry where useful. Inspect actual free space, native tracks and authored/filled boundaries; reject avoidable necks and width oscillations, not only DRC violations. Retain necessary constrictions with documented engineering rationale and applicable qualification.
 5. Accept only a good engineering result, not merely a legal route. If the
    route is poor, keep the same parent checkpoint, revise region, permitted
    layers, launch/escape, priorities, justified costs or explicitly

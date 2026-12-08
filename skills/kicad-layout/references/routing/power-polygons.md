@@ -2,7 +2,16 @@
 
 ## Engineering practice
 
-Design long-distance and high-current supply paths as intentional two-dimensional copper regions, following exact manufacturer layout recommendations where applicable. Establish source and load terminals, operating scenarios, shared trunk and branch currents, return paths, copper thickness, voltage-drop budgets and thermal requirements before selecting geometry.
+Design supply paths as intentional current-carrying copper, following exact manufacturer layout recommendations where applicable. Prefer shaped polygons for distribution, branching, broad or variable-width regions and high-current geometry where they provide a real benefit. A sufficiently wide, reasonably uniform track is an equally valid implementation for a simple power trunk or branch when it satisfies the electrical, thermal, manufacturing and routing-space requirements. Do not convert a good wide track to a polygon merely because the net is a power net. Establish source and load terminals, operating scenarios, shared trunk and branch currents, return paths, copper thickness, voltage-drop budgets and thermal requirements before selecting geometry.
+
+### Select copper representation from the path
+
+- Prefer deliberate polygons for irregular or broad free-space envelopes, multiple loads, variable cross-sections, spreading current and thermal copper where appropriate.
+- Use native wide tracks for simple, continuous corridors with adequate and reasonably uniform width, including long or high-current trunks when justified. Use orderly bends and avoid unnecessary narrowing. A wide track is not inherently inferior to a polygon with an equivalent conducting cross-section.
+- Combine tracks and polygons when a uniform trunk feeds local distribution regions or pad access requires a short transition. Verify overlap/contact, transition cross-section, clearance and actual filled geometry.
+- Size every segment from aggregate downstream current, permitted voltage drop, copper thickness, temperature rise, operating conditions and applicable fabrication constraints. Check bottlenecks, pad connections and via capacity regardless of representation.
+- Preserve ground-reference continuity, critical loop geometry and signal corridors. In particular, do not enlarge a switching node simply because polygons are preferred.
+- Do not require a polygon solely because a net is classified as power, or reject a suitable track solely because of high current or length.
 
 ### Preferred geometry
 
@@ -32,16 +41,16 @@ Avoid unexplained necks, repeated width oscillations, abrupt notches, redundant 
 
 If a neck can be removed or widened without compromising other design requirements, prefer the simpler geometry. Check surrounding free space before accepting a constriction. Do not fabricate an obstacle or electrical rationale to justify it.
 
-Do not substitute unrestricted power pours for intentionally planned source-to-load copper. Not every low-current branch needs a polygon.
+Do not substitute unrestricted power pours for intentionally planned source-to-load copper. Both trunks and branches may use properly sized tracks, polygons or a combination.
 
 ## Inspection and acceptance
 
-- Inspect actual conducting copper after clearance and fill, not zone outlines alone. Trace significant source-to-load paths, including shared trunks, branch junctions, pad connections, thermal spokes and via transitions.
+- Inspect actual conducting copper, including native wide tracks and filled polygons after clearance and fill, not zone outlines alone. Trace significant source-to-load paths, including shared trunks, branch junctions, pad connections, thermal spokes and via transitions.
 - Identify significant local minima in conducting cross-section relative to adjacent regions. Inspect actual free space on the relevant layer, including intentional reservations and return-path requirements.
 - For each significant constriction, record its location, layer, geometry, reason and applicable load cases. Where no engineering purpose is identifiable, simplify or widen it locally and recheck.
 - Size via banks and branches from applicable electrical requirements, not merely minimum fabrication dimensions.
 - Evaluate actual copper geometry using appropriate DC resistance/current distribution, thermal and dynamic PDN analysis. Electrical qualification establishes feasibility; it does not justify avoidable geometric inefficiency.
-- Compare plausible local alternatives using electrical performance, boundary simplicity, routing-space consumption and reference-plane continuity. Do not sacrifice ground quality or unrelated critical routing for a marginal resistance improvement.
+- Compare plausible local alternatives using electrical performance, geometry simplicity, routing-space consumption and reference-plane continuity. Do not sacrifice ground quality or unrelated critical routing for a marginal resistance improvement.
 - Use scoped geometry/checkpoint verification for authored polygons. Preserve the parent, candidate, actual layer views and independent connectivity/DRC evidence. Follow the applicable project review gates.
 - Recheck critical paths after subsequent routing and final fill. New constrictions or material changes reopen affected review.
 - Accept a necessary, electrically qualified constriction regardless of appearance. If required evidence is absent, mark qualification pending.

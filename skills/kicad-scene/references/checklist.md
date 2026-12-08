@@ -17,8 +17,11 @@ It applies equally to every agent and model.
   unavailable tool, omitted check or unresolved requirement.
 - Perform the work, inspect the actual artifacts, repair defects, rerun
   affected checks, then make a gate decision. Do not run the next stage
-  while any mandatory item is FAIL or PENDING. Diagnostic work does not
-  promote a candidate.
+  while any mandatory item due at that gate is FAIL or PENDING. Diagnostic
+  work does not promote a candidate. Track later-stage qualification
+  separately, with its due stage (including post-M6 hardware qualification),
+  rationale, acceptance method and owner; do not mark it PASS or N/A merely
+  because it is not due yet.
 - For visual checks, open the actual render at sheet/board scale and at
   each relevant block/cluster scale. Record specific observations and
   corrections. Creating an image, reading a file name or counting
@@ -67,8 +70,17 @@ For every functional block, routing checkpoint and major stage:
    separate from human approval.
 
 A blocked or exhausted correction loop is reported as BLOCKED, with the
-specific failed checks, attempted corrections and evidence. Request human
-input only for a genuine decision, missing requirement, approval or blocker;
+specific failed checks, attempted corrections and evidence. After a targeted
+investigation and two correction attempts on the same obstacle without new
+evidence, stop and present the partial review, exact decision needed and
+evaluated alternatives, tradeoffs and a recommended next action; do not
+restart the same search indefinitely. Correct routine defects autonomously.
+If a constraint must change, give the human a concrete choice, not merely
+a problem statement. State what evidence supports each option and any
+remaining checks; if no compliant option is known, propose the smallest
+requirement change or targeted investigation that might resolve it.
+A blocked review is not READY_FOR_REVIEW and cannot authorize advancement.
+Request human input only for a genuine decision or approval;
 do not present a known-defective candidate as a completed milestone.
 If human feedback requests changes, repeat the same internal review and
 correction loop before resubmitting. Do not make the human conduct
@@ -116,19 +128,56 @@ completing them.
   authoring API and verification capabilities. Distinguish detection from
   execution. Identify any mandatory unavailable capability.
 
-Exit evidence: scope, baseline and capability record.
+- [ ] Present and obtain explicit approval of the consolidated [PCB technology
+  and assembly baseline](pcb-baseline.md), or cite an existing applicable
+  approved revision. Record package limits/preferences, assembly, board
+  constraint, track/clearance and via policy, layer count/roles, physical
+  stackup and fabrication assumptions. Identify any provisional values and
+  their due gates; no committed selection against unapproved assumptions.
+
+Exit evidence: scope, approved technology baseline revision and capability record.
 
 ## G1. Electrical intent
+
+Objective: a reviewable, technically justified circuit suitable for
+schematic capture. Do not perform product qualification in this gate.
+
+Before investigation, classify required evidence as current-gate or
+later qualification. Prefer exact datasheet requirements, manufacturer
+reference designs, hand calculations and documented margins. Reuse qualified
+topologies where their operating assumptions hold. A simulation is due now
+only if explicitly required at M1 or needed to resolve a material uncertainty
+in topology, sizing, stability, protection or safe operation that cannot be
+adequately justified by simpler evidence. An unavailable model or simulator
+is not independently a blocker; the unresolved design-critical question,
+if any, is the blocker. Do not add optional studies to the exit criteria.
+
 
 - [ ] Requirements, interfaces, supply ranges, operating modes and limits
   stated; open assumptions do not invalidate the proposed circuit.
 - [ ] Exact parts, datasheet pin functions, footprints and pin/pad mapping
   verified; intentional no-connects justified.
+- [ ] Exact package selections comply with the approved passive size and
+  assembly policy; any exception is separately justified and approved.
+- [ ] Interface pin maps identify fixed versus explicitly flexible assignments,
+  mating constraints and MCU peripheral/firmware restrictions; propose
+  routing-friendly assignments for free headers and obtain M1 policy approval.
+- [ ] Proposed Default and special net-class property table, including
+  nominal dimensions, applicable hard rules, intended members and sources,
+  agrees with approved baseline and electrical intent. Defer only
+  genuinely later stackup-dependent details with due stage.
 - [ ] Power tree, signal direction and critical functional circuits defined.
 - [ ] Critical component values and operating margins calculated or justified
   against relevant sources; required protection, decoupling, clock and
   interface provisions checked.
 - [ ] Explicit net/pin intent and unresolved qualification requirements recorded.
+  Each remaining qualification item has a reason for deferral, due stage,
+  acceptance method and owner. Any known design-critical defect or
+  unresolved material design assumption remains FAIL or PENDING at G1.
+- [ ] Present a concise M1 package: circuit/block topology, power tree,
+  interface and pin/net intent, component rationale and key calculations,
+  current-gate blockers (if any), and separate later qualification list.
+  Do not postpone presentation for optional investigation.
 
 Exit evidence: circuit intent, power/interface summary, calculations and
 source references. M1 requires human approval of design intent, not a hardware
@@ -151,11 +200,24 @@ at the end.
   design intent; inspect each actual rendered unit for legible pin names,
   adequate body width and absence of collisions. Generic GPIO/NC pins may
   retain canonical names. Do not substitute external net labels for names.
-- [ ] Local connections use short orthogonal wires and aligned endpoints;
-  parallel branches share rails and junctions. Labels are meaningful
-  interfaces, not substitutes for local wiring.
+- [ ] Local connections use short direct wires and aligned endpoints;
+  parallel branches share rails. Apply the [preferred wiring conventions](../../kicad-schematic/references/schematic/readability.md#preferred-wire-topology-and-junction-style):
+  distinct T-junctions for connected opposing branches, short 45-degree
+  transitions for aligned branches and symmetric unjoined signal crossovers
+  when supported. Inspect junction-dot separation and verify actual net
+  identities; no accidental short at a crossover. Use verified orthogonal
+  equivalents and disclose if diagonal authoring is unavailable; the
+  style fallback alone does not block M2. Labels are meaningful interfaces,
+  not substitutes for local wiring.
 - [ ] Start passive-to-passive free wire spans around one to two 50 mil
-  intervals where practical; justify longer runs by actual geometry.
+  intervals where practical. Build from actual transformed pin endpoints
+  outward. Reject avoidable long wires and empty rectangles inside a local
+  circuit. Try moving/rotating/aligning symbols and fields before extending
+  wires. For visibly long spans, record the required reason (pin geometry,
+  branch junction, readable field or intentional topology); inspect a
+  compact alternative if the current arrangement has avoidable whitespace.
+  Compare the candidate and refinement at the same scale without changing
+  symbol/text sizes. Do not replace local wiring with labels to game length.
 - [ ] Appropriate power/ground symbols and intentional label scopes used.
   Oscillators, reset, feedback, bypass and other local networks are visibly
   associated with the circuitry they serve.
@@ -181,6 +243,17 @@ or justified exceptions and PASS/FAIL/PENDING decision.
   intentional no-connects and hierarchy. Strict standalone ERC passed.
 - [ ] Native load/ERC/netlist verification passed when required; report
   unavailable checks explicitly. For the demo trial native checks are required.
+- [ ] Native `.kicad_pro` class definitions and priorities agree with M1.
+  Use actual schematic rule areas with attached net class directives for
+  coherent groups where appropriate; use supported native alternatives
+  with recorded rationale. Inspect rendered areas and fields, verify
+  intended vs actual canonical membership/effective properties (including
+  unintended intersecting nets, hierarchy and overlapping classes), and
+  unchanged electrical connectivity. Document any tool support limitations.
+- [ ] Actual connector pin/net maps agree with approved interface policy;
+  flexible assignments and fixed external contracts are recorded.
+- [ ] Complete footprint inventory reconciled against the approved package
+  and assembly baseline; exceptions approved and recorded.
 - [ ] Present actual schematic render(s) and concrete review findings,
   not a schematic illustration, metric-only summary or link-only substitute.
 
@@ -190,11 +263,39 @@ No PCB placement or routing before G2/M2 acceptance.
 
 ## G3. PCB placement
 
+Follow the [SVG-first routing-aware placement procedure](../../kicad-layout/references/placement/functional-clusters.md).
+Use an iterative physical plan before freezing the unrouted board, not
+a conceptual block sketch or a post-hoc screenshot of packed components.
+
+Immediately after M2 approval, before freezing the outline or anchors:
+
+- [ ] Record whether the outline is fixed by human requirements/drawing,
+  an adjustable envelope, or unconstrained. Do not infer a minimum-area
+  objective. Record any actual size, enclosure and fabrication constraints.
+- [ ] Assess feasibility using the approved M2 footprint inventory, real
+  courtyard geometry per assembly side, usable outline/keepouts, critical
+  cluster envelopes, pad escape/via sites and layer-aware corridor demand.
+  Area alone is only a screening estimate. Use a dimensioned preliminary
+  SVG to examine local fit and congestion. Record estimated feasibility,
+  assumptions, margins and uncertainties before seeking mechanical approval.
+- [ ] For an unconstrained outline, propose a comfortably routable board
+  using the simplest suitable assembly and fabrication process. For a
+  constrained outline that fails screening, compare applicable alternatives
+  with indicative geometry, layer/via and assembly assumptions, electrical,
+  manufacturing, cost and reliability tradeoffs, and recommendation.
+  Respect fixed geometry; obtain human approval before changing requirements
+  or selecting unapproved manufacturing compromises. If no credible
+  solution exists yet, present the closest alternatives and the next
+  decision/investigation rather than only a blocker.
+
 - [ ] Board outline, connector/mounting poses, access/mating datums and
   keepouts explicitly approved or preserved from the approved reference;
   anchor manifest recorded and fixed. A fixed flag is not approval.
 - [ ] Exact physical footprints, orientation, pin mapping and intended
-  fabrication profile/stackup verified; constraint fingerprint recorded.
+  fabrication profile/stackup verified against the approved technology
+  baseline; actual layers/roles, widths, clearances, via geometry/types and
+  assembly sides match it. Resolve relevant provisional assumptions; record
+  baseline revision and constraint fingerprint. Do not silently change them.
 - [ ] Critical component clusters placed using actual pin locations,
   decoupling loops, power/feedback paths, RF/clock/pair geometry,
   signal/return paths, thermal and assembly needs.
@@ -202,17 +303,41 @@ No PCB placement or routing before G2/M2 acceptance.
   impedance/length/group constraints justified; plane roles protected.
 - [ ] Exact manufacturer/package layout consulted for critical power blocks;
   relative placement, return and thermal topology recorded. Power source/load
-  scenarios and PDN budgets defined; deliberate shaped power routes planned
-  instead of relying on incidental fill. Reserve useful current-sized trunks,
+  scenarios and PDN budgets defined; deliberate power paths planned using
+  shaped polygons, adequate uniform wide tracks or both, instead of relying
+  on incidental fill. Reserve useful current-sized trunks,
   pad access and signal/return corridors before routing.
+- [ ] Discover physical routing bundles from serialized netlist endpoints and
+  transformed pad geometry, including unrelated signals sharing an MCU/header
+  corridor. Review actual pad order, crossings, permissible orientations and
+  pin reassignment alternatives in SVG. Correct avoidable conflicts via
+  approved schematic changes or poses before freezing placement; preserve
+  fixed contracts/anchors and reapprove affected milestones. Retain ordered
+  terminal map and corridor/escape budgets. Follow the
+  [connectivity groups policy](../../kicad-layout/references/routing/connectivity-groups.md).
+- [ ] Full-board SVG placement plan(s) viewed with every physical component
+  shown at actual relative size and pose, real pad geometry, courtyards,
+  board outline, anchors and keepouts. Reconcile reference inventory against
+  schematic/board intent; show both sides if populated.
+- [ ] Layer-aware routing overlays reviewed at board and cluster scale:
+  connected pad escapes, planned ground/return and signal via drops,
+  critical routes/loops, power trunks and general corridors. Verify actual
+  available space against effective trace widths, clearances, via envelopes
+  and assembly constraints. Record demand/capacity at bottlenecks and
+  correct avoidable blocked escapes or oversubscribed channels.
 - [ ] Actual unrouted top/bottom renders and critical cluster close-ups
   viewed; no arbitrary packing, avoidable escapes/crossings, unacceptable
   clearances, courtyard/keepout collisions or inaccessible connectors.
+  Final poses match the accepted plan; regenerate overlays after pose or
+  constraint changes. Plan overlays are not production copper.
 - [ ] Placement audit, mechanical-anchor comparison and schematic-to-board
   parity passed; remaining ratsnest reviewed before choosing first route.
 
-Exit evidence: approved anchor manifest, placement and cluster views,
-constraint bundle, net policy, audit and parity report. List all critical
+Exit evidence: post-M2 board feasibility assessment and approved outline/
+manufacturing decisions, approved anchor manifest, full-component SVG plan and
+layer/cluster overlays, compact escape and corridor capacity record,
+placement and cluster views, constraint bundle, net policy, audit and
+parity report. List all critical
 paths/groups and their acceptance constraints before the M3 review, so the
 scope of M4 cannot be selected after routing. No routing before human M3
 approval.
@@ -224,6 +349,10 @@ approval.
 - [ ] From the accepted parent, inspect actual ratsnest and select one
   connection/group with engineering rationale, real terminal IDs and
   explicit bounded constraints/protected copper.
+- [ ] Prefer atomic group checkpoints for compatible discovered bundles.
+  For unsupported group geometry use coordinated subgroups or scoped
+  authored geometry/checkpoints with reserved lanes and combined review.
+  Do not greedily route individual group members or add unjustified skew tuning.
 - [ ] Run one checkpoint, retain immutable parent, candidate and report.
   Explicitly authored critical power geometry needs equivalent scoped
   independent verification. Replay is reproduction, not interactive design.
@@ -231,11 +360,19 @@ approval.
   no new non-open findings, no lost connectivity and intended new links.
 - [ ] Open actual new-copper/layer SVG and inspect local escape, widths,
   lengths, vias, return paths, preserved plane roles and remaining ratsnest.
-  Legal geometry alone is insufficient. Apply the [power-polygon policy](../../kicad-layout/references/routing/power-polygons.md): inspect authored and filled necks, expansions, branches and via transitions. Reject avoidable pinches, width oscillations and unnecessary boundary vertices even if electrically legal. Record the engineering rationale and applicable performance evidence or pending analysis for retained significant constrictions.
+  Legal geometry alone is insufficient. Apply the [power-polygon policy](../../kicad-layout/references/routing/power-polygons.md): inspect native wide tracks, authored and filled polygons, necks, expansions, branches and via transitions. Accept adequately sized uniform tracks; do not require polygons solely on the basis of power-net classification. Reject avoidable pinches, width oscillations and unnecessary boundary vertices even if electrically legal. Record the engineering rationale and applicable performance evidence or pending analysis for retained significant constrictions.
 - [ ] Accept or reject explicitly; correct a rejected candidate from its
-  parent. Record concrete observations and reason for promotion before
+  parent. For a repeated failure at the same bottleneck, measure the
+  obstruction and compare with the M3 escape/corridor plan. If the available
+  geometry cannot accommodate the required routes under approved constraints,
+  stop that branch and propose a local placement correction for renewed
+  M3 approval rather than retrying unchanged geometry or weakening rules. Record concrete observations and reason for promotion before
   selecting another branch. Do not precompute an unattended full-board
   route sequence or invent review evidence.
+
+For coordinated bundles requiring multiple supported checkpoints, retain
+the bundle parent, reserved corridor and ordered terminal list; review
+combined geometry and coverage before declaring the bundle complete.
 
 Exit evidence per checkpoint: parent/candidate digest, selected branch/group,
 report/review path, observed copper delta, observations, decision. Rejected
@@ -282,7 +419,7 @@ approved critical paths after final fill and ordinary routing.
   continuity, critical groups, return paths and mechanical anchors rechecked.
   Inspect local ground connections against the actual return loops: prefer nearby
   plane access over unnecessary daisy-chaining, retaining local copper and
-  distributed vias where they improve the loop. Reinspect filled power polygons
+  distributed vias where they improve the loop. Reinspect wide power tracks and filled power polygons
   and any changed constrictions or via paths; remove newly introduced avoidable
   necks and requalify affected power paths before accepting the stage.
 - [ ] Opened final board, both sides, all copper layers and critical
@@ -293,6 +430,9 @@ approved critical paths after final fill and ordinary routing.
   free board space; verify polarity, label association and readability at
   connector scale. No ambiguous juxtaposition with references or other labels.
 - [ ] No unapproved placement/requirement changes or bypassed route checks.
+  Actual route widths, clearance, via geometry/types, layer usage and
+  assembly sides conform to the approved technology baseline, including
+  documented exceptions.
 
 Exit evidence: final board digest, checkpoint records, fill evidence,
 audit/DRC/parity/group reports and final layer renders. Human M5 approval
@@ -303,7 +443,9 @@ required before final delivery.
 - [ ] Regeneration from source reproduces the accepted geometry and netlist,
   rather than silently selecting new routes. Confirm exact reviewed inputs.
 - [ ] Native project, root/child sheets, complete local symbol/footprint
-  libraries, tables, rules and selected stackup are coherent.
+  libraries, tables, rules and selected stackup are coherent and match the
+  approved technology baseline, including serialized net classes, via and
+  layer rules. Record the baseline revision in the delivery record.
 - [ ] Run final standalone and required independent native KiCad checks
   on the exact serialized deliverable; native ERC/DRC/parity mandatory
   for demos. All required coverage and current fills verified.
@@ -329,6 +471,7 @@ Stage / block / branch:
 Source revision and parent digest:
 Candidate artifact paths and digest:
 Applicable skills:
+Approved PCB technology baseline revision / constraint digest:
 
 | Item | PASS / FAIL / PENDING / N/A | Evidence or reason |
 | --- | --- | --- |

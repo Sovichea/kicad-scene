@@ -16,6 +16,32 @@ anchors before placing engineering-critical and flexible components. Establish r
 
 Start with [kicad-scene](../kicad-scene/SKILL.md) and the relevant installed guide. Existing native files are the authority for imported projects; authored intent and exact catalog definitions are authoritative during new design. kicad-scene review commands are read-only by default; explicit netlist, erc, parity, drc, fill and export-native commands provide standalone checks and generated artifacts. Discover installed capabilities and check command help/version. Obtain authorization for system-wide tool changes. For existing projects record baseline, scope edits, preserve unrelated objects and compare new/worsened findings. Run applicable standalone ERC/DRC/parity, including physical connectivity. Native KiCad is optional independent validation; record unavailable or not-run checks separately. For geometry use targeted index, lint, zoom, nearest, distance, space, supported probe/suggest and review rather than loading all scene JSON. Inspect actual native filled copper, connectivity, stackup and rule settings when not represented in scene. Keep observed geometry, calculations, circuit/field simulations and physical measurements distinct.
 
+For new designs and substantial redesigns, execute the mandatory
+[SVG-first routing-aware placement procedure](references/placement/functional-clusters.md)
+before M3. Immediately after M2 approval, follow its board-sizing and
+feasibility policy: propose a comfortably routable outline if unconstrained,
+or evaluate the fixed envelope using real courtyard and routing demand.
+Present recommended, evaluated alternatives for inadequate constraints,
+including assembly-side, stackup and via-process changes where justified;
+obtain approval before committing those changes. Render every actual
+footprint and reserve real escape, via-drop
+and layer-specific corridor space; inspect bottleneck capacity and revise
+placement before routing. A clean placement audit alone is insufficient.
+
+Before placement, verify the approved [PCB technology baseline](../kicad-scene/references/pcb-baseline.md):
+package policy, assembly sides, general and minimum widths/clearances, via
+geometry/types, layer count/roles and physical stackup. Do not substitute
+engine defaults or fabrication minima. Propose and obtain approval for
+material deviations before committing them.
+
+Use the verified native schematic/project net classes from
+[the net class policy](../kicad-schematic/references/schematic/net-classes.md)
+for corridor, fanout, via and track sizing. Class membership alone does
+not identify a physical routing bundle. Verify effective per-net nominal
+properties separately from hard minima, and preserve native/standalone
+rule parity. Explicitly address unsupported class assignments or resolution
+before production routing.
+
 For routed work, resolve constraints first, keep the bundle fingerprint with the authored board, and reject a stale bundle before placement or routing. Verify that candidate track widths, via diameter/drill/ring and clearance match final DRC. Use `fill` with the same manufacturer profile and `--require-current-zones` for the final artifact. Export complete native footprints and symbols; native library mismatch warnings indicate an export defect, not an acceptable placeholder.
 
 For PCB design use agent-reviewed `kicad-scene route --checkpoint` transactions: one explicit branch, two-terminal rebuild or atomic group. Inspect the report and new-copper/ratsnest SVG, evaluate future escape and via access, revise from the same parent or promote a reviewed candidate, and only then choose the next connection. Do not automate this review loop away or default to whole-board autorouting. Bounded routing is available through `kicad-scene route` and the `kicad_scene.routing` Python API. Put engineering policy in explicit routing intent, use `--fill` for final plane geometry, and require authoritative DRC acceptance; `--no-verify` and `--allow-partial` are diagnostic only. The router is not a general autorouter. See [docs/ROUTING.md](../../docs/ROUTING.md).
@@ -89,6 +115,15 @@ Read only topics relevant to the task. More than one specialization can apply; c
 - [via in pad and microvias](references/vias/via-in-pad-and-microvias.md)
 - [via stubs and backdrilling](references/vias/via-stubs-and-backdrilling.md)
 
+## Connectivity-aware group routing
+
+For new design and substantial redesign use the
+[connectivity groups policy](references/routing/connectivity-groups.md).
+Discover physical bundles from actual pad endpoints, resolve avoidable
+crossings through permitted poses or approved flexible schematic pin maps,
+reserve shared corridors before M3, and route each compatible bundle as
+a coordinated unit, including ordinary GPIOs without timing constraints.
+
 ## Bounded routing and optional optimizer intent
 
-For production routing use `kicad-scene guide routing`. When relevant, load [kicad-optimizer](../kicad-optimizer/SKILL.md) for supported operations. Floorplan coherent sheet groups around approved manual anchors; distinguish immutable mechanical, engineer-constrained critical and explicitly flexible parts. Never move connectors or mounting holes during optimization or congestion recovery. Compare every accepted candidate to the approved anchor manifest. Reserve legal pad escapes and via sites before placing flexible passives. Use pad-axis alignment and local trial routing to assess placement. For the established four-layer policy, give F.Cu and B.Cu equal base costs, penalize In2.Cu, and protect In1.Cu; change layer permissions only with explicit project-specific authorization. Evaluate permitted layers jointly rather than exhaust top routing first. Negotiate local rip-up or displacement of authorized blockers, rebuild every affected connection, and compare against the immutable baseline. Prefer [intentional shaped power polygons](references/routing/power-polygons.md) for long or high-current power paths; plan their boundaries from current topology and real routing space. Preserve a useful cross-section along open corridors; use the widest practical pad escape and introduce only purposeful constrictions. Reject avoidable necks and irregular boundaries even when electrically legal. Do not substitute unrestricted power pours for an engineered source-to-load path. Review actual filled copper and qualify electrical/thermal performance separately. Geometry acceptance never establishes electrical or manufacturing acceptance.
+For production routing use `kicad-scene guide routing`. When relevant, load [kicad-optimizer](../kicad-optimizer/SKILL.md) for supported operations. Floorplan coherent sheet groups around approved manual anchors; distinguish immutable mechanical, engineer-constrained critical and explicitly flexible parts. Never move connectors or mounting holes during optimization or congestion recovery. Compare every accepted candidate to the approved anchor manifest. Reserve legal pad escapes and via sites before placing flexible passives. Use pad-axis alignment and non-production geometric feasibility probes to assess placement; do not promote trial copper or begin production routing before M3 approval. For the established four-layer policy, give F.Cu and B.Cu equal base costs, penalize In2.Cu, and protect In1.Cu; change layer permissions only with explicit project-specific authorization. Evaluate permitted layers jointly rather than exhaust top routing first. Negotiate local rip-up or displacement of authorized blockers, rebuild every affected connection, and compare against the immutable baseline. Follow the [power copper policy](references/routing/power-polygons.md): prefer shaped polygons where beneficial, but use sufficiently wide, reasonably uniform native tracks for simple corridors, including long or high-current paths when justified. Combine both where appropriate; choose geometry from current topology and real routing space. Preserve a useful cross-section along open corridors; use the widest practical pad escape and introduce only purposeful constrictions. Reject avoidable necks and irregular boundaries even when electrically legal. Do not substitute unrestricted power pours for an engineered source-to-load path. Review actual filled copper and qualify electrical/thermal performance separately. Geometry acceptance never establishes electrical or manufacturing acceptance.

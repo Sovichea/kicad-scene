@@ -276,8 +276,26 @@ def _graphic_items(node: list, doc: str, uid: str, parent: str | None = None) ->
 
 
 class SchematicLoader:
-    def __init__(self, root: Path):
+    def __init__(self, root: Path, project: Path | None = None):
         self.root = root
+        self.drawing = {
+            "default_wire_thickness": 6.0,
+            "default_bus_thickness": 12.0,
+            "default_junction_size": 40.0,
+        }
+        # Project drawing settings are in mils; native object overrides in mm.
+        # Per-net aggregate class styling is not resolved by this loader yet.
+        settings_path = project or root.with_suffix(".kicad_pro")
+        if settings_path.is_file():
+            try:
+                settings = json.loads(settings_path.read_text(encoding="utf-8"))
+                drawing = settings.get("schematic", {}).get("drawing", {})
+                for key in self.drawing:
+                    value = drawing.get(key)
+                    if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value > 0:
+                        self.drawing[key] = value
+            except (OSError, ValueError, AttributeError):
+                pass
         self.scene = Scene(project=root.stem, root=str(root))
         self.loaded: dict[Path, str] = {}
         self.page = 0
@@ -360,6 +378,8 @@ class SchematicLoader:
             return []
         stroke = sexpr.child(node, "stroke")
         width = float(sexpr.value(stroke, "width", 0.0)) if stroke else 0.0
+        if width == 0:
+            width = self.drawing["default_bus_thickness" if kind == "bus" else "default_wire_thickness"] * 0.0254
         prims = [Seg(points[i], points[i + 1], width) for i in range(len(points) - 1)]
         box = prims[0].box
         for prim in prims[1:]:
@@ -381,7 +401,7 @@ class SchematicLoader:
         at = sexpr.floats(node, "at")
         if len(at) < 2:
             return []
-        diameter = float(sexpr.value(node, "diameter", 0.0)) or 0.762
+        diameter = float(sexpr.value(node, "diameter", 0.0)) or self.drawing["default_junction_size"] * 0.0254
         radius = diameter / 2
         box = Box.around(at[0], at[1], radius)
         return [Item(self._uuid(node), "junction", doc, box, layer="schematic", meta={"at": [at[0], at[1]], "radius": radius})]
@@ -772,13 +792,14 @@ def _symbol_shape(node: list) -> tuple[list, bool, float] | None:
 
 def load(path) -> Scene:
     path = Path(path)
-    if path.suffix == ".kicad_pro":
+    project_path = path if path.suffix == ".kicad_pro" else None
+    if project_path is not None:
         from .project import resolve
 
         resolution = resolve(path)
         if resolution.schematic is None:
             raise FileNotFoundError(f"no root schematic beside {path}")
         path = resolution.schematic
-    loader = SchematicLoader(path)
+    loader = SchematicLoader(path, project_path)
     loader.scene.project = path.stem
     return loader.load()

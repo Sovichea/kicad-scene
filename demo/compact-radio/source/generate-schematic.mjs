@@ -213,7 +213,7 @@ if(!only){
  if(s.id==='clock')pins.push(`(pin "RESET" bidirectional (at ${pt([x,y+12])} 180) ${effect(1.27,'left')} (uuid ${Q(u())}))`);
  nodes.push(`(sheet (at ${pt([x,y])}) (size ${pt([width,height])}) (stroke (width 0.254) (type default)) (fill (color 0 0 0 0)) (uuid ${Q(sheetIds[s.id])}) (property "Sheetname" ${Q(s.title)} (at ${pt([x,y-1])} 0) ${effect(1.27,'left bottom')}) (property "Sheetfile" ${Q(s.id+'.kicad_sch')} (at ${pt([x,y+height+1])} 0) ${effect(1.27,'left top')}) ${pins.join(' ')} (instances (project ${Q(project)} (path ${Q('/'+root)} (page ${Q(String(i+2))})))))`);
  }
- nodes.push(`(wire (pts (xy ${pt([68,80])}) (xy ${pt([90,80])})) (stroke (width 0.254) (type default)) (uuid ${Q(u())}))`);
+ nodes.push(`(wire (pts (xy ${pt([68,80])}) (xy ${pt([90,80])})) (stroke (width 0) (type default)) (uuid ${Q(u())}))`);
  files['radio.kicad_sch']=`(kicad_sch (version 20260306) (generator "kicad_scene_author") (generator_version "0.1") (uuid ${Q(root)}) (paper "A4") (title_block (title "Compact 915 MHz FSK radio") (rev "1")) (lib_symbols) ${nodes.join('\n')} (sheet_instances (path "/" (page "1"))) (embedded_fonts no))\n`;
  Object.assign(files,projectFiles(files,project));
  const libraries=new Set(),footprintPins=new Map();

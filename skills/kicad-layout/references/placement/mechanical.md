@@ -5,7 +5,12 @@
 
 Before automatic component placement or routing, establish the board
 outline, board coordinate datum, enclosure/panel interface and mechanical
-anchor list. All connectors (including terminal blocks, headers, sockets,
+anchor list. Immediately after M2 approval, perform the
+[board sizing and feasibility assessment](functional-clusters.md#board-sizing-and-feasibility)
+before freezing geometry. Use supplied fixed outlines as constraints;
+otherwise propose sufficient area for routing, assembly and access, not
+a minimum-area board. Preliminary SVG floorplans may be developed for
+mechanical review without treating their poses as approved. All connectors (including terminal blocks, headers, sockets,
 USB and RJ45) and all mounting holes must be manually positioned by the
 user or responsible engineer, or taken from an explicitly approved
 mechanical drawing, CAD model or coordinate table. Also treat mechanically
@@ -15,9 +20,13 @@ chassis contacts as anchors where applicable.
 Manual placement means explicit coordinates and orientation, not a
 requirement to use a particular GUI. An agent may propose a dimensioned
 layout for review, but must not approve its own proposal or infer approval
-from silence. If mechanical intent is missing, request the missing anchor
-decisions and mark the placement/routing gate blocked. Other design tasks
-may continue.
+from silence. If mechanical intent is missing, develop a dimensioned
+proposal based on known functional and mating requirements, state assumptions,
+recommend poses and request the specific approval or missing constraint.
+If a fixed outline or anchor arrangement is inadequate, assess alternatives
+and recommend one with tradeoffs before requesting a decision. Keep the
+placement/routing gate blocked until required approvals are obtained;
+diagnostic planning and other authorized design tasks may continue.
 
 ### Mobility classes
 
@@ -40,6 +49,14 @@ not prove alignment. Use actual footprint/datasheet/STEP geometry and
 origin-to-face offsets. Measure perpendicular face offset and orientation
 against the approved datum and tolerance; allow intentional stagger or
 overhang only when specified. Preserve pin numbering and mating direction.
+
+During preliminary planning, compare permitted connector orientations
+against real mating constraints and physical pin-order conflicts using the
+[connectivity groups policy](../routing/connectivity-groups.md). A legal
+180-degree rotation may remove reversed-order crossings on a symmetric
+header. Include the final pin-1 location and mating direction in the
+approved proposal. Once frozen, any orientation change requires renewed
+mechanical approval; a rotation is not an exception to anchor immutability.
 
 ### Mounting-hole pattern
 

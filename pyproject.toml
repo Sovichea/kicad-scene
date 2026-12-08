@@ -47,7 +47,7 @@ package-dir = {"" = "src", "kicad_scene_skills" = "skills"}
 
 [tool.setuptools.package-data]
 kicad_scene = ["data/*.json", "routing/*.cpp"]
-kicad_scene_skills = ["*.md", "*/*.md", "*/references/*.md", "*/references/*/*.md", "*/references/*/*/*.md"]
+kicad_scene_skills = ["*.md", "*/*.md", "*/references/*.md", "*/references/*/*.md", "*/references/*/*.svg", "*/references/*/*/*.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

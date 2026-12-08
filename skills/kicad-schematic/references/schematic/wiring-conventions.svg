@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 300" role="img" aria-label="Preferred schematic wiring: staggered T-junctions, aligned components with 45 degree branches, and unconnected signal crossover">
+  <rect width="780" height="300" fill="#fafbf7"/>
+  <g font-family="sans-serif" font-size="14" fill="#324c50">
+    <text x="20" y="24" font-weight="bold">Staggered T-junctions</text>
+    <text x="280" y="24" font-weight="bold">Aligned 45-degree branches</text>
+    <text x="540" y="24" font-weight="bold">Intentional crossover</text>
+    <text x="148" y="82">R1</text><text x="148" y="99">10k</text>
+    <text x="135" y="210">C25</text><text x="135" y="227">100n</text>
+    <text x="399" y="82">R1</text><text x="399" y="99">10k</text>
+    <text x="399" y="210">C25</text><text x="399" y="227">100n</text>
+    <text x="540" y="113">TX_A</text><text x="540" y="179">RX_A</text>
+    <text x="720" y="113">TX_B</text><text x="720" y="179">RX_B</text>
+    <text x="20" y="280">Separate connected junctions.</text>
+    <text x="280" y="280">Short symmetric diagonal offsets.</text>
+    <text x="540" y="280">No junction at the intersection.</text>
+  </g>
+  <g stroke="#7b291e" fill="none" stroke-width="2.4" stroke-linecap="round">
+    <path d="M135 42V57 M125 57H145V105H125Z M135 105V117 M123 186V201 M106 201H140 M106 211H140 M123 211V240"/>
+    <path d="M388 42V57 M378 57H398V105H378Z M388 105V117 M388 186V201 M371 201H405 M371 211H405 M388 211V240"/>
+  </g>
+  <g stroke="#448a33" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 42H135 M135 117V151 M20 151H245 M123 151V186 M123 240V254"/>
+    <path d="M280 42H388 M388 117V139L376 151 M280 151H505 M400 151L388 163V186 M388 240V254"/>
+    <path d="M588 120H634L688 174H718 M588 174H634L688 120H718"/>
+  </g>
+  <g fill="#448a33"><circle cx="123" cy="151" r="5"/><circle cx="135" cy="151" r="5"/><circle cx="376" cy="151" r="5"/><circle cx="400" cy="151" r="5"/></g>
+  <path d="M260 34V262 M520 34V262" stroke="#d4dbd6" stroke-width="1"/>
+</svg>
