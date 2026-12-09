@@ -257,9 +257,12 @@ request changes; the agent is responsible for resolving any resulting defects.
   poses, generate and view a dimensioned SVG plan of every physical
   component using its actual footprint, pads, orientation and courtyard.
   Overlay pad escapes, via-drop sites, layer-specific routing corridors,
-  critical loops, power trunks and mechanical/return keepouts. Prefer shaped
-  power polygons where beneficial; allow adequately sized, reasonably uniform
-  wide tracks for simple power corridors and hybrid geometry where useful.
+  critical loops, power trunks and mechanical/return keepouts. Prioritize shaped
+  power polygons for distribution and use all beneficial available copper
+  within clearance, return-path, thermal and routing reservations. Treat
+  minimum electrically adequate width as a lower bound, not a target. Use
+  wide tracks only for genuinely uniform or constrained corridors where
+  polygons offer no useful advantage; use orderly 45-degree transitions.
   Size all current paths for their actual load and preserve return paths.
   Follow the [power copper policy](skills/kicad-layout/references/routing/power-polygons.md). Quantify
   congested channels using effective widths, clearances and via sizes.

@@ -341,8 +341,11 @@ Immediately after M2 approval, before freezing the outline or anchors:
 - [ ] Exact manufacturer/package layout consulted for critical power blocks;
   relative placement, return and thermal topology recorded. Power source/load
   scenarios and PDN budgets defined; deliberate power paths planned using
-  shaped polygons, adequate uniform wide tracks or both, instead of relying
-  on incidental fill. Reserve useful current-sized trunks,
+  shaped polygons as the first choice, with wide tracks for genuinely uniform
+  corridors and hybrid geometry as useful. Treat minimum calculated width as
+  a lower bound. Inspect free copper space and expand beneficial current paths
+  without compromising reserved signal/return corridors, clearances or
+  switching-node requirements. Reserve useful current-sized trunks,
   pad access and signal/return corridors before routing.
 - [ ] Discover physical routing bundles from serialized netlist endpoints and
   transformed pad geometry, including unrelated signals sharing an MCU/header

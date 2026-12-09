@@ -150,3 +150,18 @@ def test_roles_prefer_main_controller_over_usb_bridge():
     assert "U1" in roles["Controller"]
     assert "U2" in roles["USB"]
     assert "U3" in roles["Power"]
+
+
+def test_board_views_use_layer_colors_and_neutral_pdn(tmp_path):
+    from kicad_scene import pcb_model
+    project = native_project(tmp_path)
+    board = pcb_model.load(project.with_suffix(".kicad_pcb"))
+    routing = viewer._board_svg(board, mode="routing")
+    placement = viewer._board_svg(board, mode="placement")
+    pdn = viewer._board_svg(board, mode="pdn")
+    assert viewer._layer_color("F.Cu") != viewer._layer_color("B.Cu")
+    assert 'fill="#a74e3d"' in routing
+    assert 'fill="#77818a"' in placement
+    assert 'fill="#a74e3d"' not in placement
+    assert 'data-layers=' not in pdn and 'data-layer=' not in pdn
+    assert 'id="pdn-labels"' in pdn

@@ -2,7 +2,7 @@
 
 ## Engineering practice
 
-Design supply paths as intentional current-carrying copper, following exact manufacturer layout recommendations where applicable. Prefer shaped polygons for distribution, branching, broad or variable-width regions and high-current geometry where they provide a real benefit. A sufficiently wide, reasonably uniform track is an equally valid implementation for a simple power trunk or branch when it satisfies the electrical, thermal, manufacturing and routing-space requirements. Do not convert a good wide track to a polygon merely because the net is a power net. Establish source and load terminals, operating scenarios, shared trunk and branch currents, return paths, copper thickness, voltage-drop budgets and thermal requirements before selecting geometry.
+Design supply paths as intentional current-carrying copper, following exact manufacturer layout recommendations where applicable. Prioritize shaped polygons for distribution, branching, broad or variable-width regions and high-current geometry. Treat the calculated minimum conducting width as a lower bound, not the target width. Exploit beneficial available copper to lower resistance and loop impedance, improve current spreading and thermal conduction, subject to required clearances, controlled-impedance structures, reference planes, switching-node constraints, assembly and reserved signal corridors. A uniform wide track is acceptable for a genuinely uniform or constrained corridor where a polygon offers no meaningful improvement. Do not convert a good wide track to a polygon merely because the net is a power net. Establish source and load terminals, operating scenarios, shared trunk and branch currents, return paths, copper thickness, voltage-drop budgets and thermal requirements before selecting geometry.
 
 ### Select copper representation from the path
 
@@ -19,7 +19,7 @@ Design supply paths as intentional current-carrying copper, following exact manu
 - Prefer simple, coherent boundaries using horizontal, vertical and 45-degree edges for ordinary power routing. Preserve required native pad geometry and justified component-specific geometry.
 - Use the widest practical pad connection consistent with clearance, solderability, thermal balance and electrical requirements. Expand promptly after a genuinely constrained pad escape.
 - Size shared trunks for aggregate downstream current and branches for their applicable loads. Reduce cross-section deliberately when current demand decreases rather than repeatedly narrowing and expanding a continuous trunk.
-- Use available routing space intelligently. Reserve useful signal corridors, ground-return paths, via access and thermal regions. Do not maximize supply copper indiscriminately.
+- Use available routing space intelligently: inspect the actual free envelope around every supply trunk, branch and transition. Widen into unused adjacent space where this improves the current path, rather than stopping at a merely adequate calculated width. Prefer simple tapered polygons and chamfered 45-degree turns over abrupt 90-degree track bends. Reserve useful signal corridors, ground-return paths, via access and thermal regions. Do not maximize supply copper indiscriminately or extend a noisy switching node.
 - Plan polygons directly from current-flow topology and actual routing space. A buffered track or routed centerline may be a starting point but must not dictate the final polygon boundary.
 
 ### Justified constrictions
@@ -46,6 +46,7 @@ Do not substitute unrestricted power pours for intentionally planned source-to-l
 ## Inspection and acceptance
 
 - Inspect actual conducting copper, including native wide tracks and filled polygons after clearance and fill, not zone outlines alone. Trace significant source-to-load paths, including shared trunks, branch junctions, pad connections, thermal spokes and via transitions.
+- Inspect unused adjacent copper space on the current path; explicitly compare a wider shaped-polygon option with the minimum-width track, including via banks and branch transitions. Reject avoidably narrow power paths even if their DC drop passes. Record why remaining unused space is reserved or widening is not beneficial.
 - Identify significant local minima in conducting cross-section relative to adjacent regions. Inspect actual free space on the relevant layer, including intentional reservations and return-path requirements.
 - For each significant constriction, record its location, layer, geometry, reason and applicable load cases. Where no engineering purpose is identifiable, simplify or widen it locally and recheck.
 - Size via banks and branches from applicable electrical requirements, not merely minimum fabrication dimensions.
