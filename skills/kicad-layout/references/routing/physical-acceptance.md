@@ -7,6 +7,16 @@ practices, not authorization to violate project requirements.
 
 ## Before placement and routing
 
+- **Use simple orthogonal and 45-degree routing.** Straight copper segments
+  must follow multiples of 45 degrees in the board routing axes. Prefer
+  straight pad-center escapes normal to the pad row, and aligned via rows
+  with uniform pitch and setback where feasible. Use a minimal 45-degree
+  transition to negotiate obstructions; do not use arbitrary-angle direct
+  segments or arbitrary radial via searches. Preserve explicitly required
+  native arcs/tuning structures and approved nonstandard geometry; do not
+  silently treat freeform repairs as an exception. Check straight segment
+  angles after every route/edit/import and visually review coherent bundles.
+
 - **No via-in-pad on ordinary pins; IC exposed thermal pads are exempt.** Reserve manufacturable off-pad escape/via sites.
   Check actual transformed solderable pad polygons, drill and annulus
   geometry and solder-mask openings, not just via centers or rectangular
@@ -17,13 +27,22 @@ practices, not authorization to violate project requirements.
 - **IC exposed thermal pads: solid copper connection.** Do not use thermal
   relief on an IC exposed thermal pad. Use solid local copper and
   appropriately distributed ground/thermal vias (including intentional thermal-pad via arrays), with no bottleneck
-  between the pad and its plane access. Preserve solder paste and mask
+  between the pad and its plane access. Center a single intentional via on
+  each discrete exposed thermal land, or center a deliberately symmetric
+  multi-via array within the land. Preserve justified manufacturer-defined
+  footprint arrays and solder paste and mask
   requirements. Check actual filled geometry, not the zone default alone.
-- **Every GND pad needs local via access.** Plan at least one local via
-  drop for each physical GND pad, with additional drops based on return
-  current, loop geometry, thermal path and manufacturer requirements.
-  Use short, direct pad-to-via copper outside ordinary solderable lands; intentional thermal-pad vias may be directly in the exposed pad. A shared
-  GND pour or logical pin number alone is not proof of local via access.
+- **Every ordinary SMD GND pad needs its own dedicated via.** Assign at
+  least one distinct local via to every physical GND pad; no via may satisfy
+  two ordinary pads, even adjacent same-net pins or repeated pin numbers.
+  Additional vias depend on return current, loop geometry, thermal path and
+  manufacturer requirements. Use a short, direct pad-to-via connection on
+  the pad's normal escape axis; use a 45-degree transition only for a real
+  obstruction. Do not count a shared via, a connected same-net component,
+  an incidental ground pour or a nearby unconnected via as a dedicated
+  drop. Store the physical pad UUID, allocated via UUID(s) and direct
+  connection evidence; verify distinct ownership and actual copper.
+  Intentional centered thermal-pad vias may be directly in the exposed pad.
   Check physical repeated pad instances individually. For an existing
   plated through-hole terminal document actual layer connection and whether
   it provides the required local drop; do not invent unnecessary drilled
@@ -61,8 +80,10 @@ affected calculations for material geometry changes. Protect accepted
 critical paths while routing ordinary connections. Reroute avoidable
 detours and unintended discontinuities.
 
-Audit every actual via/pad overlap, every IC exposed thermal-pad connection,
-and every physical GND pad's via-drop arrangement against current fill.
+Audit every actual via/pad overlap, centered IC exposed thermal-pad arrays,
+straight segment angles, and every physical GND pad's uniquely allocated
+via-drop arrangement against current fill. Reject shared assignments and
+non-normal, unnecessarily staggered or freeform fanout even if DRC passes.
 Use independent geometric checks, actual layer renders and native DRC.
 A zero-open result cannot establish any of these criteria by itself.
 

@@ -9,3 +9,11 @@ Actual stackup nominal outer dielectric 0.0994 mm, Dk 4.1, copper 35 um. Native 
 Existing DC mesh solver run on stored native filled copper (no production solver changes). Provisional 290 mA 3.3 V rail at 60 C, 25 um barrel plating; 0.18/0.15 mm grids give 10.038/10.457 mV worst drop, convergence delta 0.420 mV within 2 mV, provisional 50 mV budget passes. Coarse modeled loss 1.835 mW. No isolated nodes. Earlier coarser pair did not meet the convergence criterion; final finer pair passed. No hardware, AC impedance, transient, temperature-rise or maximum-load qualification.
 
 Final private package and standard self-contained review generated from exact final board and native reports. Archive verified, PDN board SHA-256 matches packaged PCB. No private geometry, screenshots or coordinate-bearing reports published. This is a corrected layout review candidate rather than manufacturing release.
+
+## Subsequent human review: acceptance reopened
+
+The manager identified arbitrary-angle repairs, shared ordinary GND drops,
+and off-center exposed-pad vias. The existing connectivity audit did not
+verify dedicated pad-to-via ownership and must not be used as evidence of
+that requirement. The physical routing quality gate is not accepted.
+See the [reusable G4 review record](../../../../skills/kicad-engineering/references/knowledge/g4-fanout-review.md). G4's native DRC and provisional DC results remain historical evidence for that exact board, not approval of a repaired revision.

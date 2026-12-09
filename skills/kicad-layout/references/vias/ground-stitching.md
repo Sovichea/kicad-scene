@@ -1,7 +1,7 @@
 # Ground stitching
 
 ## Engineering practice
-Stitch same-reference structures where low impedance connections are needed; account for plane perforation.
+Stitch same-reference structures where low impedance connections are needed; account for plane perforation. Stitching is distinct from mandatory per-pin ground escape. Under the [physical layout policy](../routing/physical-acceptance.md), each ordinary SMD GND pad gets its own distinct off-pad via, preferably straight along the pad normal in a coherent aligned row. Do not count a common ground via for two pins. Center intentional thermal vias on their exposed-pad lands.
 
 ## Inspection and acceptance
 Check net/span, filled connections, pitch and field behavior. For geometric observations use targeted kicad-scene queries and native objects; electrical conclusions require the appropriate independent evidence.

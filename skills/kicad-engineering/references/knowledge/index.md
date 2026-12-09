@@ -15,6 +15,8 @@ for reuse in related designs. It is not a library of approved circuits.
 
 | [G3 human layout review](g3-physical-layout-review.md) | Off-pad vias, solid exposed pads, ground via drops, silkscreen, pre-routing impedance and compact RF feeds | Manager review of a connected four-layer routing candidate; corrective design and automated enforcement pending. |
 
+| [G4 fanout review](g4-fanout-review.md) | Dedicated ground vias, pad-normal escapes, orthogonal/45-degree geometry, centered thermal arrays | Manager review and measured geometric defect counts; board repair and stricter automated acceptance pending. |
+
 ## Reuse and contribution protocol
 
 - Consult this index before electrical design and when selecting analogous
