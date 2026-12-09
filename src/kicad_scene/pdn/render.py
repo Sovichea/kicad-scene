@@ -17,13 +17,13 @@ QUANTITIES = (
     ("j_mag_a_per_mm2", "Current density", "A/mm²"),
     ("power_density_w_per_mm2", "Power density", "W/mm²"),
 )
+# Sequential light-to-dark blue: color conveys magnitude, not net identity.
 PALETTE = (
-    (0.00, (18, 28, 84)),
-    (0.20, (20, 92, 160)),
-    (0.40, (20, 160, 150)),
-    (0.60, (80, 180, 90)),
-    (0.78, (235, 195, 45)),
-    (1.00, (196, 40, 32)),
+    (0.00, (237, 244, 250)),
+    (0.25, (182, 213, 234)),
+    (0.50, (107, 174, 214)),
+    (0.75, (33, 113, 181)),
+    (1.00, (8, 48, 107)),
 )
 
 

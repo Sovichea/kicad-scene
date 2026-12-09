@@ -1,0 +1,50 @@
+{
+  "inner": {
+    "exact_items": false,
+    "initial_counts": {
+      "schematic_parity": 0,
+      "unconnected_items": 5,
+      "violations": 2
+    },
+    "initial_open_nets": {
+      "+3V3": 4,
+      "Net-(J4-Pin_4)": 1
+    },
+    "pcb_sha256_unchanged": true,
+    "repeat_counts": {
+      "schematic_parity": 0,
+      "unconnected_items": 5,
+      "violations": 2
+    },
+    "repeat_open_nets": {
+      "+3V3": 4,
+      "Net-(J4-Pin_4)": 1
+    }
+  },
+  "outer": {
+    "exact_items": false,
+    "initial_counts": {
+      "schematic_parity": 0,
+      "unconnected_items": 14,
+      "violations": 2
+    },
+    "initial_open_nets": {
+      "+3V3": 11,
+      "Net-(J4-Pin_2)": 1,
+      "Net-(J4-Pin_3)": 1,
+      "Net-(J4-Pin_4)": 1
+    },
+    "pcb_sha256_unchanged": true,
+    "repeat_counts": {
+      "schematic_parity": 0,
+      "unconnected_items": 14,
+      "violations": 2
+    },
+    "repeat_open_nets": {
+      "+3V3": 11,
+      "Net-(J4-Pin_2)": 1,
+      "Net-(J4-Pin_3)": 1,
+      "Net-(J4-Pin_4)": 1
+    }
+  }
+}

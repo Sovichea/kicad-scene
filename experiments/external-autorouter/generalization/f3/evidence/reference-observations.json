@@ -1,0 +1,1914 @@
+{
+  "catalog_id": "365aa9c7ee0b57f2ee235469a60654970f07857cd73aa94334048407bf8bfa85",
+  "gpio_routes": [
+    {
+      "header_pad": "4",
+      "layers": {
+        "B.Cu": 10,
+        "F.Cu": 23
+      },
+      "net": "/GPIO0\\UART0_TX",
+      "track_length_mm": 57.9372,
+      "u_pad": "77",
+      "via_count": 2,
+      "vias": [
+        {
+          "at_mm": [
+            5.502,
+            27.067
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "3b37b924-83f8-4b3b-aa92-53ad51f271e5",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO0\\UART0_TX",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        },
+        {
+          "at_mm": [
+            5.121,
+            42.942
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "6596e3b3-bb36-4483-b808-ad345310228b",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO0\\UART0_TX",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "14",
+      "layers": {
+        "B.Cu": 10,
+        "F.Cu": 2
+      },
+      "net": "/GPIO10\\SPI1_SCK\\SD_CLK",
+      "track_length_mm": 28.0577,
+      "u_pad": "8",
+      "via_count": 0,
+      "vias": []
+    },
+    {
+      "header_pad": "15",
+      "layers": {
+        "B.Cu": 13,
+        "F.Cu": 5
+      },
+      "net": "/GPIO11\\SPI1_TX\\SD_CMD",
+      "track_length_mm": 32.15,
+      "u_pad": "9",
+      "via_count": 0,
+      "vias": []
+    },
+    {
+      "header_pad": "16",
+      "layers": {
+        "F.Cu": 6
+      },
+      "net": "/GPIO12",
+      "track_length_mm": 6.9722,
+      "u_pad": "11",
+      "via_count": 0,
+      "vias": []
+    },
+    {
+      "header_pad": "17",
+      "layers": {
+        "F.Cu": 7
+      },
+      "net": "/GPIO13",
+      "track_length_mm": 8.9237,
+      "u_pad": "12",
+      "via_count": 0,
+      "vias": []
+    },
+    {
+      "header_pad": "18",
+      "layers": {
+        "F.Cu": 6
+      },
+      "net": "/GPIO14",
+      "track_length_mm": 10.9769,
+      "u_pad": "13",
+      "via_count": 0,
+      "vias": []
+    },
+    {
+      "header_pad": "19",
+      "layers": {
+        "F.Cu": 6
+      },
+      "net": "/GPIO15",
+      "track_length_mm": 13.1281,
+      "u_pad": "14",
+      "via_count": 0,
+      "vias": []
+    },
+    {
+      "header_pad": "20",
+      "layers": {
+        "F.Cu": 3,
+        "In1.Cu": 4
+      },
+      "net": "/GPIO16",
+      "track_length_mm": 17.819699999999997,
+      "u_pad": "16",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            5.6036,
+            35.4744
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "72ec4140-4008-4ca5-b496-70c8edecf925",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO16",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "21",
+      "layers": {
+        "F.Cu": 3,
+        "In1.Cu": 5
+      },
+      "net": "/GPIO17",
+      "track_length_mm": 19.2794,
+      "u_pad": "17",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            5.4766,
+            36.3126
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "237cb8cf-02c1-4d3e-b560-5ca058916a69",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO17",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "22",
+      "layers": {
+        "F.Cu": 4,
+        "In1.Cu": 5
+      },
+      "net": "/GPIO18",
+      "track_length_mm": 22.7216,
+      "u_pad": "18",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            6.137,
+            37.1
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "181eb5c6-094d-47d3-b42c-4e600dcb5615",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO18",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "23",
+      "layers": {
+        "F.Cu": 2,
+        "In1.Cu": 7
+      },
+      "net": "/GPIO19",
+      "track_length_mm": 22.7376,
+      "u_pad": "19",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            5.248,
+            37.481
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "a2c15c0d-c833-4a0f-b318-5f927a2904ee",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO19",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "5",
+      "layers": {
+        "B.Cu": 10,
+        "F.Cu": 24
+      },
+      "net": "/GPIO1\\UART0_RX",
+      "track_length_mm": 54.3307,
+      "u_pad": "78",
+      "via_count": 2,
+      "vias": [
+        {
+          "at_mm": [
+            5.502,
+            27.924
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "11252518-ad1a-4b04-adca-ebe5204c849a",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO1\\UART0_RX",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        },
+        {
+          "at_mm": [
+            5.121,
+            43.958
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "33597463-f8ab-44a3-8bb1-b9c8cf399f08",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO1\\UART0_RX",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "24",
+      "layers": {
+        "F.Cu": 3,
+        "In1.Cu": 9
+      },
+      "net": "/GPIO20",
+      "track_length_mm": 23.8433,
+      "u_pad": "20",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            4.7908,
+            38.243
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "7b4dd31b-4f51-4349-9094-e451f571e3f7",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO20",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "25",
+      "layers": {
+        "F.Cu": 3,
+        "In1.Cu": 10
+      },
+      "net": "/GPIO21",
+      "track_length_mm": 25.5613,
+      "u_pad": "21",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            4.7908,
+            39.08806
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "79383603-9e8d-48ea-9129-3a18825929e2",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO21",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "26",
+      "layers": {
+        "F.Cu": 2,
+        "In1.Cu": 14
+      },
+      "net": "/GPIO22",
+      "track_length_mm": 30.178600000000003,
+      "u_pad": "22",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            5.9846,
+            37.989
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "bd0a9a30-e553-4e1c-ad78-038a58647896",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO22",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "27",
+      "layers": {
+        "F.Cu": 5,
+        "In1.Cu": 9
+      },
+      "net": "/GPIO23",
+      "track_length_mm": 30.8213,
+      "u_pad": "23",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            4.772,
+            40.18
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "dabd65af-881f-46e8-8ee8-e78f3b48d7bb",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO23",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "4",
+      "layers": {
+        "B.Cu": 21,
+        "F.Cu": 3
+      },
+      "net": "/GPIO24\\SPI1_RX\\SD_DAT0",
+      "track_length_mm": 45.5297,
+      "u_pad": "25",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            9.185,
+            36.433
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "bafd752e-0fe1-4a4c-8317-84ec41a2228c",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO24\\SPI1_RX\\SD_DAT0",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "5",
+      "layers": {
+        "B.Cu": 14,
+        "F.Cu": 8
+      },
+      "net": "/GPIO25\\User_Led",
+      "track_length_mm": 41.3451,
+      "u_pad": "26",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            10.074,
+            36.592
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "48269181-d28b-422d-86ae-ae4fb246ede3",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO25\\User_Led",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "6",
+      "layers": {
+        "B.Cu": 12,
+        "F.Cu": 5
+      },
+      "net": "/GPIO26",
+      "track_length_mm": 29.5907,
+      "u_pad": "27",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            10.963,
+            36.866387
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "cd21d66f-6cde-4112-8004-4f6b430af278",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO26",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "7",
+      "layers": {
+        "B.Cu": 15,
+        "F.Cu": 4
+      },
+      "net": "/GPIO27",
+      "track_length_mm": 27.367,
+      "u_pad": "28",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            10.5312,
+            37.8366
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "32cc9266-a02f-4fa9-a074-b2eb05fb3f7b",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO27",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "8",
+      "layers": {
+        "B.Cu": 14,
+        "F.Cu": 2
+      },
+      "net": "/GPIO28",
+      "track_length_mm": 21.968,
+      "u_pad": "36",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            11.344,
+            38.0398
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "710f94ce-2886-4063-9c95-42f36991119c",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO28",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "9",
+      "layers": {
+        "B.Cu": 12,
+        "F.Cu": 5
+      },
+      "net": "/GPIO29",
+      "track_length_mm": 19.2612,
+      "u_pad": "37",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            12.4682,
+            36.8968
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "51c4208f-3a2f-424a-aff0-093ee00e5547",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO29",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "6",
+      "layers": {
+        "B.Cu": 10,
+        "F.Cu": 33
+      },
+      "net": "/GPIO2\\I2C1_SDA",
+      "track_length_mm": 67.8185,
+      "u_pad": "79",
+      "via_count": 2,
+      "vias": [
+        {
+          "at_mm": [
+            6.1116,
+            30.0134
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "2b63c81d-a552-4656-9a22-60d23af70a5f",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO2\\I2C1_SDA",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        },
+        {
+          "at_mm": [
+            6.391,
+            44.466
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "a7432111-462f-4678-a656-2d30010b8e21",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO2\\I2C1_SDA",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "10",
+      "layers": {
+        "B.Cu": 12,
+        "F.Cu": 4
+      },
+      "net": "/GPIO30",
+      "track_length_mm": 17.9228,
+      "u_pad": "38",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            12.4616,
+            37.8112
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "ac743f0e-a7f8-45f5-b5d3-efc9f9d78e09",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO30",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "11",
+      "layers": {
+        "F.Cu": 5,
+        "In2.Cu": 12
+      },
+      "net": "/GPIO31",
+      "track_length_mm": 16.0542,
+      "u_pad": "39",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            13.63,
+            39.005
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "aadebcd0-d315-4dcb-b4f1-0dee6e2bb3f6",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO31",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "12",
+      "layers": {
+        "B.Cu": 11,
+        "F.Cu": 2
+      },
+      "net": "/GPIO32",
+      "track_length_mm": 11.5866,
+      "u_pad": "40",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            13.249,
+            38.243
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "a3029e2d-d89a-4d6b-adb7-2264bb2d604e",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO32",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "13",
+      "layers": {
+        "F.Cu": 7
+      },
+      "net": "/GPIO33",
+      "track_length_mm": 10.9863,
+      "u_pad": "42",
+      "via_count": 0,
+      "vias": []
+    },
+    {
+      "header_pad": "14",
+      "layers": {
+        "F.Cu": 7
+      },
+      "net": "/GPIO34",
+      "track_length_mm": 5.3213,
+      "u_pad": "43",
+      "via_count": 0,
+      "vias": []
+    },
+    {
+      "header_pad": "15",
+      "layers": {
+        "B.Cu": 2,
+        "F.Cu": 3
+      },
+      "net": "/GPIO35",
+      "track_length_mm": 2.9276,
+      "u_pad": "44",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            15.1728,
+            36.990685
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "2c863143-72af-439f-beb1-41b81f8d784a",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO35",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "16",
+      "layers": {
+        "B.Cu": 4,
+        "F.Cu": 2
+      },
+      "net": "/GPIO36",
+      "track_length_mm": 5.2661,
+      "u_pad": "45",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            14.8746,
+            36.211
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "f02187c1-64b4-4882-ad45-080d858a1fa0",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO36",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "17",
+      "layers": {
+        "B.Cu": 8,
+        "F.Cu": 4
+      },
+      "net": "/GPIO37",
+      "track_length_mm": 10.4819,
+      "u_pad": "46",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            15.6366,
+            35.8046
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "f368cc35-158e-45bc-8bb2-92d8dd49d789",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO37",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "18",
+      "layers": {
+        "B.Cu": 9,
+        "F.Cu": 3
+      },
+      "net": "/GPIO38",
+      "track_length_mm": 12.7103,
+      "u_pad": "47",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            15.137434,
+            35.095924
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "d0d11ed2-f5f4-4d38-8575-dcf0fc78cc0d",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO38",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "19",
+      "layers": {
+        "B.Cu": 7,
+        "F.Cu": 3
+      },
+      "net": "/GPIO39",
+      "track_length_mm": 16.5307,
+      "u_pad": "48",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            15.4334,
+            34.306
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "e96223a6-e2cf-4de8-ae19-4e5f8f421112",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO39",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "7",
+      "layers": {
+        "B.Cu": 15,
+        "F.Cu": 35
+      },
+      "net": "/GPIO3\\I2C1_SCL",
+      "track_length_mm": 68.58670000000001,
+      "u_pad": "80",
+      "via_count": 2,
+      "vias": [
+        {
+          "at_mm": [
+            4.1304,
+            26.9654
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "250c1b56-c241-4641-ae95-d6c63506977a",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO3\\I2C1_SCL",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        },
+        {
+          "at_mm": [
+            6.391,
+            43.45
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "30370bee-99ec-4a3c-aeac-d838b613b517",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO3\\I2C1_SCL",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "20",
+      "layers": {
+        "F.Cu": 7,
+        "In1.Cu": 8
+      },
+      "net": "/GPIO40",
+      "track_length_mm": 23.8288,
+      "u_pad": "49",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            17.3445,
+            33.163
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "6501f407-15bb-4717-a3ce-8add47468142",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO40",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "21",
+      "layers": {
+        "F.Cu": 2,
+        "In1.Cu": 7
+      },
+      "net": "/GPIO41",
+      "track_length_mm": 21.939600000000002,
+      "u_pad": "52",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            15.157227,
+            33.18685
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "ef666cee-9665-4b74-bb3e-283a75f244d9",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO41",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "22",
+      "layers": {
+        "F.Cu": 4,
+        "In1.Cu": 11
+      },
+      "net": "/GPIO42",
+      "track_length_mm": 28.878,
+      "u_pad": "53",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            15.964846,
+            32.969447
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "79886316-c0e6-4ca7-a321-c9348edb9d56",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO42",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "23",
+      "layers": {
+        "F.Cu": 3,
+        "In1.Cu": 11
+      },
+      "net": "/GPIO43",
+      "track_length_mm": 30.8108,
+      "u_pad": "54",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            15.4334,
+            32.0708
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "7796ad72-a72b-488c-956e-e15138f2ec4a",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO43",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "24",
+      "layers": {
+        "F.Cu": 3,
+        "In1.Cu": 11
+      },
+      "net": "/GPIO44",
+      "track_length_mm": 33.3217,
+      "u_pad": "55",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            12.36,
+            31.639
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "8c16f42f-ffc7-4418-abdc-d01d1accbcf2",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO44",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "25",
+      "layers": {
+        "F.Cu": 3,
+        "In2.Cu": 10
+      },
+      "net": "/GPIO45",
+      "track_length_mm": 34.7705,
+      "u_pad": "56",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            15.6112,
+            31.1818
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "c93e342f-a6f3-4a9f-94c0-8d15dfe8256f",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO45",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "26",
+      "layers": {
+        "F.Cu": 4,
+        "In2.Cu": 3
+      },
+      "net": "/GPIO46",
+      "track_length_mm": 38.657599999999995,
+      "u_pad": "57",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            17.44,
+            30.623
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "6352aca8-6d2c-4cc3-b680-def4709fb543",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO46",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "27",
+      "layers": {
+        "F.Cu": 3,
+        "In2.Cu": 9
+      },
+      "net": "/GPIO47",
+      "track_length_mm": 41.206,
+      "u_pad": "58",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            15.535,
+            29.988
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "c08970d5-9019-4459-85e1-e011b513c554",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO47",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "8",
+      "layers": {
+        "B.Cu": 8,
+        "F.Cu": 20
+      },
+      "net": "/GPIO4\\SPI0_RX(MISO)",
+      "track_length_mm": 46.5927,
+      "u_pad": "1",
+      "via_count": 2,
+      "vias": [
+        {
+          "at_mm": [
+            4.137,
+            29.607
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "34eb1645-c439-4775-a51d-adf658e6d09e",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO4\\SPI0_RX(MISO)",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        },
+        {
+          "at_mm": [
+            7.788,
+            45.99
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "60b90b2a-8f05-4eef-99ae-4db7ac7377e1",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO4\\SPI0_RX(MISO)",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "9",
+      "layers": {
+        "B.Cu": 13,
+        "F.Cu": 19
+      },
+      "net": "/GPIO5\\SPI0_CSn(CS#)",
+      "track_length_mm": 56.678,
+      "u_pad": "2",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            8.677,
+            45.99
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "1804248e-6a9f-4fa2-a8c6-5fdc411e4a9c",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO5\\SPI0_CSn(CS#)",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "10",
+      "layers": {
+        "B.Cu": 12,
+        "F.Cu": 16
+      },
+      "net": "/GPIO6\\SPI0_SCK(SCK)",
+      "track_length_mm": 51.2819,
+      "u_pad": "3",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            9.439,
+            46.5488
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "78364ada-652e-447c-a8dc-4250e4a8a687",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO6\\SPI0_SCK(SCK)",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "11",
+      "layers": {
+        "B.Cu": 10,
+        "F.Cu": 10
+      },
+      "net": "/GPIO7\\SPI0_TX(MOSI)",
+      "track_length_mm": 45.5747,
+      "u_pad": "4",
+      "via_count": 1,
+      "vias": [
+        {
+          "at_mm": [
+            9.566,
+            47.514
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "968eb757-ac44-4779-8a09-981fb7748f06",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO7\\SPI0_TX(MOSI)",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "12",
+      "layers": {
+        "B.Cu": 3,
+        "F.Cu": 9,
+        "In2.Cu": 8
+      },
+      "net": "/GPIO8\\QMI_CS1n",
+      "track_length_mm": 28.942899999999998,
+      "u_pad": "6",
+      "via_count": 2,
+      "vias": [
+        {
+          "at_mm": [
+            6.9244,
+            30.2674
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "92c35a6a-7a58-42ff-80f2-29045d95d3ac",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO8\\QMI_CS1n",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        },
+        {
+          "at_mm": [
+            11.217,
+            16.526
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "bae5372b-eac9-4dd7-af6d-f511b292a966",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO8\\QMI_CS1n",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    },
+    {
+      "header_pad": "13",
+      "layers": {
+        "B.Cu": 13,
+        "F.Cu": 4
+      },
+      "net": "/GPIO9\\SPI1_CSn",
+      "track_length_mm": 30.9407,
+      "u_pad": "7",
+      "via_count": 2,
+      "vias": [
+        {
+          "at_mm": [
+            5.121,
+            47.006
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "21e06b1c-b0e1-4dc3-b453-5acb06da469c",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO9\\SPI1_CSn",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        },
+        {
+          "at_mm": [
+            5.375,
+            48.657
+          ],
+          "diameter_mm": 0.7,
+          "drill_mm": 0.3,
+          "id": "ffcaad39-f772-46b3-9d4a-d820e935f4dd",
+          "layers": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "net": "/GPIO9\\SPI1_CSn",
+          "span": 3,
+          "status": "exact",
+          "type": "through"
+        }
+      ]
+    }
+  ],
+  "package_id": "a8148e0a3e4d8df7d8370294bb1a0d0899eb8f4d09f3e0a329a7a052ac0b7264",
+  "reference_revision": "2d8bf94ee2e8ce9b8dffe72c4ff7414b171726e2",
+  "rp2350_source": {
+    "archive_sha256": "fdabaed8dc2027d94100deb2d7dc30c2ff95d1fbefdad8f1790b95cc8c9e2b27",
+    "archive_size_bytes": 2187883,
+    "commit": "74b030363ca03eea5bfa6dac59cbcd9e4277e910",
+    "conversion": null,
+    "family": "RP2350",
+    "format": "kicad",
+    "license": {
+      "attribution": "Olimex RP2350 PICO2 BB48",
+      "name": "MIT License",
+      "publish_derived": true,
+      "redistribution": "allowed",
+      "spdx": "MIT",
+      "url": "https://api.github.com/licenses/mit"
+    },
+    "manufacturer": "Olimex",
+    "member": null,
+    "member_sha256": null,
+    "product": "RP2350 PICO2 BB48",
+    "publication": {
+      "policy": "allowed",
+      "redistributable": true
+    },
+    "revision": "main-74b0303",
+    "source_id": "olimex-rp2350-pico2-bb48",
+    "source_page": "https://github.com/OLIMEX/RP2350-PICO2-BB48",
+    "url": "https://raw.githubusercontent.com/OLIMEX/RP2350-PICO2-BB48/74b030363ca03eea5bfa6dac59cbcd9e4277e910/HARDWARE/RP2350-PICO2-BB48.REV.A/PICO2-BB48_Rev_A.kicad_pcb"
+  },
+  "searches": {
+    "ESP32 C5": [
+      {
+        "components": 134,
+        "family": "ESP32",
+        "id": "olimex-esp32-c5-evb",
+        "interfaces": "USB LCD SDIO Power conversion RF",
+        "layers": 2,
+        "license": "MIT",
+        "manufacturer": "Olimex",
+        "patterns": "connector_edge decoupling power_converter",
+        "product": "ESP32-C5-EVB",
+        "public": "true",
+        "revision": "main-60432de",
+        "via": "through"
+      },
+      {
+        "components": 56,
+        "family": "ESP32",
+        "id": "olimex-esp32-devkit-lipo",
+        "interfaces": "USB Power conversion RF",
+        "layers": 2,
+        "license": "Apache-2.0",
+        "manufacturer": "Olimex",
+        "patterns": "decoupling",
+        "product": "ESP32-DevKit-LiPo",
+        "public": "true",
+        "revision": "master-1ebbbb5",
+        "via": "through"
+      },
+      {
+        "components": 110,
+        "family": "ESP32",
+        "id": "olimex-esp32-gateway",
+        "interfaces": "USB Ethernet Power conversion RF",
+        "layers": 2,
+        "license": "Apache-2.0",
+        "manufacturer": "Olimex",
+        "patterns": "connector_edge decoupling power_converter series_termination",
+        "product": "ESP32-GATEWAY",
+        "public": "true",
+        "revision": "master-d45c9bc",
+        "via": "through"
+      },
+      {
+        "components": 132,
+        "family": "ESP32",
+        "id": "olimex-esp32-poe",
+        "interfaces": "USB Ethernet Analog Power conversion RF",
+        "layers": 2,
+        "license": "Apache-2.0",
+        "manufacturer": "Olimex",
+        "patterns": "crystal_oscillator decoupling power_converter series_termination",
+        "product": "ESP32-PoE",
+        "public": "true",
+        "revision": "master-deb38a3",
+        "via": "through"
+      },
+      {
+        "components": 136,
+        "family": "ESP32",
+        "id": "olimex-esp32-pro",
+        "interfaces": "USB Analog Power conversion RF",
+        "layers": 2,
+        "license": "Apache-2.0",
+        "manufacturer": "Olimex",
+        "patterns": "crystal_oscillator decoupling power_converter series_termination",
+        "product": "ESP32-PRO",
+        "public": "true",
+        "revision": "master-4f0251d",
+        "via": "through"
+      },
+      {
+        "components": 4,
+        "family": "Camera",
+        "id": "antmicro-alvium-flexible-csi-adapter",
+        "interfaces": "Camera",
+        "layers": 2,
+        "license": "Apache-2.0",
+        "manufacturer": "Antmicro",
+        "patterns": "connector_edge",
+        "product": "Alvium flexible CSI adapter",
+        "public": "true",
+        "revision": "main-7c5c0b4",
+        "via": "through"
+      }
+    ],
+    "QFN RF": [
+      {
+        "components": 5,
+        "family": "RF",
+        "id": "antmicro-vna-se-probe",
+        "interfaces": "RF",
+        "layers": 4,
+        "license": "Apache-2.0",
+        "manufacturer": "Antmicro",
+        "patterns": "connector_edge",
+        "product": "VNA single-ended probe",
+        "public": "true",
+        "revision": "main-96d6af3",
+        "via": "through"
+      },
+      {
+        "components": 44,
+        "family": "LED",
+        "id": "antmicro-flickerless-led-driver",
+        "interfaces": "USB RF",
+        "layers": 2,
+        "license": "Apache-2.0",
+        "manufacturer": "Antmicro",
+        "patterns": "connector_edge decoupling power_converter",
+        "product": "Flickerless LED driver",
+        "public": "true",
+        "revision": "main-9c6c76d",
+        "via": "through"
+      },
+      {
+        "components": 277,
+        "family": "ICT baseboard",
+        "id": "antmicro-ict-baseboard",
+        "interfaces": "USB Ethernet Analog Power conversion",
+        "layers": 4,
+        "license": "Apache-2.0",
+        "manufacturer": "Antmicro",
+        "patterns": "connector_edge crystal_oscillator decoupling power_converter series_termination usb_interface",
+        "product": "FT4232H in-circuit-test baseboard",
+        "public": "true",
+        "revision": "main-181d6ed",
+        "via": "through"
+      },
+      {
+        "components": 391,
+        "family": "Jetson Nano baseboard",
+        "id": "antmicro-jetson-nano-baseboard",
+        "interfaces": "USB SDRAM CAN LCD Camera SDIO PCIe HDMI Power conversion RF",
+        "layers": 8,
+        "license": "Apache-2.0",
+        "manufacturer": "Antmicro",
+        "patterns": "connector_edge decoupling power_converter series_termination",
+        "product": "Jetson Nano/TX2 NX/Xavier NX baseboard",
+        "public": "true",
+        "revision": "main-d8d0b2d",
+        "via": "through"
+      },
+      {
+        "components": 212,
+        "family": "M.2",
+        "id": "antmicro-m2-smart-iot-module",
+        "interfaces": "USB Ethernet PCIe Analog RF",
+        "layers": 4,
+        "license": "Apache-2.0",
+        "manufacturer": "Antmicro",
+        "patterns": "bga_backside_decoupling connector_edge crystal_oscillator decoupling series_termination",
+        "product": "M.2 smart IoT module",
+        "public": "true",
+        "revision": "main-c986781",
+        "via": "through"
+      },
+      {
+        "components": 276,
+        "family": "Power",
+        "id": "antmicro-poe-usb-c-pd-converter",
+        "interfaces": "USB Ethernet Analog",
+        "layers": 4,
+        "license": "Apache-2.0",
+        "manufacturer": "Antmicro",
+        "patterns": "connector_edge crystal_oscillator decoupling usb_interface",
+        "product": "PoE to USB-C PD converter",
+        "public": "true",
+        "revision": "main-f9fdd79",
+        "via": "through"
+      },
+      {
+        "components": 146,
+        "family": "CM4",
+        "id": "antmicro-scalenode-cm4-baseboard",
+        "interfaces": "USB Ethernet PCIe HDMI Power conversion RF",
+        "layers": 4,
+        "license": "Apache-2.0",
+        "manufacturer": "Antmicro",
+        "patterns": "connector_edge decoupling power_converter series_termination",
+        "product": "ScaleNode CM4 baseboard",
+        "public": "true",
+        "revision": "main-77f5bf2",
+        "via": "through"
+      },
+      {
+        "components": 28,
+        "family": "Signal integrity",
+        "id": "antmicro-signal-integrity-test-board",
+        "interfaces": "USB RF",
+        "layers": 4,
+        "license": "Apache-2.0",
+        "manufacturer": "Antmicro",
+        "patterns": "connector_edge",
+        "product": "Signal integrity test board",
+        "public": "true",
+        "revision": "main-de0b592",
+        "via": "through"
+      },
+      {
+        "components": 428,
+        "family": "STM32H7",
+        "id": "antmicro-stm32h7-renode-reference-platform",
+        "interfaces": "USB Ethernet SDRAM QSPI CAN Analog",
+        "layers": 6,
+        "license": "Apache-2.0",
+        "manufacturer": "Antmicro",
+        "patterns": "bga_backside_decoupling connector_edge decoupling power_converter series_termination usb_interface",
+        "product": "STM32H7 Renode reference platform",
+        "public": "true",
+        "revision": "main-d310559",
+        "via": "through"
+      },
+      {
+        "components": 237,
+        "family": "Zynq",
+        "id": "antmicro-zynq-video-board",
+        "interfaces": "USB Ethernet LCD Camera SDIO HDMI FPGA Power conversion RF",
+        "layers": 4,
+        "license": "Apache-2.0",
+        "manufacturer": "Antmicro",
+        "patterns": "connector_edge crystal_oscillator decoupling series_termination",
+        "product": "Zynq video board",
+        "public": "true",
+        "revision": "main-fb10d6a",
+        "via": "through"
+      }
+    ],
+    "RP2350": [
+      {
+        "components": 85,
+        "family": "RP2350",
+        "id": "olimex-rp2350-pico2-bb48",
+        "interfaces": "USB QSPI Analog Power conversion RF",
+        "layers": 4,
+        "license": "MIT",
+        "manufacturer": "Olimex",
+        "patterns": "decoupling power_converter series_termination",
+        "product": "RP2350 PICO2 BB48",
+        "public": "true",
+        "revision": "main-74b0303",
+        "via": "through"
+      }
+    ],
+    "environment sensor": [
+      {
+        "components": 109,
+        "family": "Environment sensor",
+        "id": "antmicro-environment-sensor",
+        "interfaces": "USB Analog",
+        "layers": 4,
+        "license": "Apache-2.0",
+        "manufacturer": "Antmicro",
+        "patterns": "connector_edge crystal_oscillator decoupling series_termination",
+        "product": "Environment sensor",
+        "public": "true",
+        "revision": "main-c876124",
+        "via": "through"
+      },
+      {
+        "components": 96,
+        "family": "I3C",
+        "id": "antmicro-pmod-i3c-sensor-board",
+        "interfaces": "",
+        "layers": 4,
+        "license": "Apache-2.0",
+        "manufacturer": "Antmicro",
+        "patterns": "connector_edge decoupling series_termination",
+        "product": "Pmod I3C sensor board",
+        "public": "true",
+        "revision": "main-5ee5d34",
+        "via": "through"
+      },
+      {
+        "components": 11,
+        "family": "Sensor",
+        "id": "olimex-mod-ir-temp",
+        "interfaces": "",
+        "layers": 2,
+        "license": "Apache-2.0",
+        "manufacturer": "Olimex",
+        "patterns": "connector_edge",
+        "product": "MOD-IR-TEMP",
+        "public": "true",
+        "revision": "master-0791313",
+        "via": "through"
+      },
+      {
+        "components": 17,
+        "family": "Sensor",
+        "id": "olimex-mod-mpu9150",
+        "interfaces": "RF",
+        "layers": 2,
+        "license": "Apache-2.0",
+        "manufacturer": "Olimex",
+        "patterns": "connector_edge decoupling",
+        "product": "MOD-MPU9150",
+        "public": "true",
+        "revision": "master-6eb4306",
+        "via": ""
+      }
+    ]
+  },
+  "sensor_zones": [
+    {
+      "area_mm2": 0,
+      "layers": [
+        "F.Cu"
+      ],
+      "net": null
+    },
+    {
+      "area_mm2": 4.2452,
+      "layers": [
+        "F.Cu"
+      ],
+      "net": "/VBUS"
+    },
+    {
+      "area_mm2": 30.1361,
+      "layers": [
+        "F.Cu"
+      ],
+      "net": "+3V3"
+    },
+    {
+      "area_mm2": 2057.2192,
+      "layers": [
+        "F.Cu",
+        "In1.Cu",
+        "B.Cu"
+      ],
+      "net": "GND"
+    },
+    {
+      "area_mm2": 0,
+      "layers": [
+        "F.Cu",
+        "In1.Cu",
+        "In2.Cu",
+        "B.Cu"
+      ],
+      "net": null
+    },
+    {
+      "area_mm2": 0,
+      "layers": [
+        "B.Cu"
+      ],
+      "net": null
+    },
+    {
+      "area_mm2": 0,
+      "layers": [
+        "B.Cu"
+      ],
+      "net": null
+    },
+    {
+      "area_mm2": 661.3695,
+      "layers": [
+        "In2.Cu"
+      ],
+      "net": "+3V3"
+    },
+    {
+      "area_mm2": 157.9224,
+      "layers": [
+        "In2.Cu"
+      ],
+      "net": "/VBUS"
+    }
+  ],
+  "target_decision": "Retain compatible staggered escape vias, preserve target dedicated In1 GND and +3V3 B.Cu spine; allocate four ordered In2 trunks; no transfer of different reference layer policy. B.Cu pinch between J3.4 trace center x140.78 and U1C via x141.25 at y104.75 is 0.47 mm; nominal copper + clearance need 0.675 mm. Not proof every backside alternative infeasible."
+}

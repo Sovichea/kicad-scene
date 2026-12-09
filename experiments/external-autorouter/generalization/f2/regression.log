@@ -1,0 +1,13 @@
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.005s
+
+OK
+test_accepted (__main__.Group.test_accepted) ... ok
+test_open_rejected (__main__.Group.test_open_rejected) ... ok
+test_wrong_guide_rejected (__main__.Group.test_wrong_guide_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 1.755s
+
+OK

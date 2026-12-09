@@ -67,10 +67,13 @@ The Python wheel alone does not supply the JavaScript authoring APIs.
 ## Design-stage acceptance gates
 
 Use the [engineering execution checklist](checklist.md) for the mandatory
-stage-transition protocol and human milestone decisions. Stop after each
-milestone review package; do not begin the next stage until the human
-explicitly approves the identified revision. In particular, complete and
-obtain approval of critical-path routing before general routing.
+stage-transition protocol and designated human approval gates. After
+explicit M3 placement approval, complete the entire routing workflow
+without intermediate human pauses. Complete and internally accept critical
+routing before general routing; internally accept complete routing before
+preparing final delivery. Preserve all checks and checkpoint records. Escalate
+material placement or requirement changes and genuine blockers; present the
+complete routed board and final review package together.
 
 Complete one functional circuit or coherent block at a time. Do not proceed
 to PCB placement until the schematic has been both electrically and visually

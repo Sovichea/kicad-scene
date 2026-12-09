@@ -38,7 +38,14 @@ unknown that cannot be conservatively resolved, or an external blocker that
 cannot be worked around. Required mechanical-anchor and milestone approvals
 remain explicit gates. Do not interrupt the manager with repeated requests to
 approve component swaps, individual circuit blocks, calculations or routine
-corrections. Concise status updates are not approval requests.
+corrections. After explicit M3 placement approval, execute the complete routing
+workflow without pausing for routine routing-stage announcements or approval.
+Keep internal review, correction and commit/push checkpoints. Report a genuine
+blocker or material placement/requirement change promptly; otherwise present
+one integrated, verified routed-board deliverable. Do not alter approved
+anchors, assembly sides, stackup, board outline or requirements without renewed
+approval. Document minor placement refinements within delegated constraints;
+recheck affected geometry and routing feasibility.
 
 ## Proportionate engineering verification
 
@@ -101,11 +108,60 @@ a substitute for that project's requirements.
 For new schematics, use native KiCad drawing defaults: 6 mil wire, 12 mil bus, 40 mil junction diameter. Store the project settings, inherit object styling, and verify actual preview and native geometry. Preserve existing approved styles. These are not PCB copper dimensions.
 
 For PCB design, use `kicad-scene route --audit --audit-review` to inspect the
-initial copper and ratsnest. Route one branch or atomic ordered group with
-`route --checkpoint`, inspect the report and SVG, revise or accept from an
-immutable parent, then decide the next connection. Do not hand the full board
-to an unattended router unless an explicit batch workflow was requested.
-The agent owns the review loop; final strict verification is mandatory.
+initial copper and ratsnest. Before planning placement, escape and routing,
+consult the current [reference catalog](https://github.com/Sovichea/kicad-scene-reference)
+using its [agent retrieval workflow](https://github.com/Sovichea/kicad-scene-reference/blob/main/docs/AGENT-RETRIEVAL.md).
+For each relevant functional routing group, retrieve compatible designs and
+inspect actual pad, track, via, zone and layer geometry, not just pattern
+labels, placement offsets or aggregate metrics. Compare electrical topology,
+packages and pin maps, stackup, assembly, via technology and mechanical
+constraints. Extract applicable observed practices, verify them against
+manufacturer guidance and target requirements where needed, and explicitly
+adapt or reject them. Record the catalog/package identity, source revisions
+and artifact digests, inspected geometry, compatibility assessment and
+resulting target routing decisions. If no suitable reference exists or
+retrieval is unavailable, record the search or blocker and use applicable
+manufacturer guidance and established engineering practices; do not invent a
+catalog match. Reuse a group-level review rather than repeating it for every
+ordinary net.
+
+The agent plans routing topology, pad escapes, shared corridors, layer
+allocation, critical power and return connections, via sites, routing order
+and negotiable versus immutable geometry. Select the appropriate geometric
+execution tool for each task: the existing `route --checkpoint` workflow,
+a bounded external-router job, or a combination. Establish critical copper
+and actionable geometric guidance before delegating ordinary pathfinding.
+After routing the critical paths and their necessary returns, establish and
+inspect intentional power polygons before any general GPIO routing. Reserve
+the accepted polygon area plus applicable clearance against unrelated tracks,
+vias and their antipads, including through-vias from other routing layers.
+Route ordinary signals around this copper. If a real congestion bottleneck
+requires a change, first compare alternative signal escapes, layers and
+corridors, then explicitly negotiate the smallest useful polygon revision
+and recheck its current path from an immutable parent. A fixed zone outline
+alone is not protection: compare actual filled copper after each group.
+Remove redundant same-net tracks fully replaced by the filled polygon unless
+a documented connection or manufacturing purpose requires retention.
+Inspect reports and actual geometry (SVG or equivalent review), verify
+connectivity including refilled power/ground zones, applicable design rules
+and protected intent, then revise or accept from an immutable parent before
+choosing the next group. Batch routing is permissible when appropriate to an
+agent-reviewed plan and the agreed scope; it does not transfer engineering
+ownership to the router. Do not treat every DRC-clean route as immutable.
+Final strict verification is mandatory. Follow the manager's
+[mandatory physical layout policy](skills/kicad-layout/references/routing/physical-acceptance.md):
+no via-in-pad for ordinary pins (IC exposed thermal pads are exempt), solid connections to IC exposed thermal pads, dedicated local via drops
+for every physical ordinary SMD GND pad (never shared), centered intentional
+thermal-pad vias, axis-aligned/45-degree straight routing and orderly fanout,
+individual correction of
+silkscreen warnings, and pre-routing transmission-line/impedance design.
+Compute applicable RF and differential trace geometry from actual stackup,
+reference and interface requirements before routing; reserve adequate space
+and reject avoidable RF feed detours. DRC cleanliness does not waive these
+checks. Reserve targeted post-layout SI/PI, thermal and hardware
+qualification for the appropriate later stage; pre-routing transmission-line
+synthesis is not optional post-layout qualification. Do not expand a routing
+PoC into a solver-development project.
 
 ## Engineering knowledge reuse and capture
 
@@ -212,9 +268,12 @@ request changes; the agent is responsible for resolving any resulting defects.
   poses, generate and view a dimensioned SVG plan of every physical
   component using its actual footprint, pads, orientation and courtyard.
   Overlay pad escapes, via-drop sites, layer-specific routing corridors,
-  critical loops, power trunks and mechanical/return keepouts. Prefer shaped
-  power polygons where beneficial; allow adequately sized, reasonably uniform
-  wide tracks for simple power corridors and hybrid geometry where useful.
+  critical loops, power trunks and mechanical/return keepouts. Prioritize shaped
+  power polygons for distribution and use all beneficial available copper
+  within clearance, return-path, thermal and routing reservations. Treat
+  minimum electrically adequate width as a lower bound, not a target. Use
+  wide tracks only for genuinely uniform or constrained corridors where
+  polygons offer no useful advantage; use orderly 45-degree transitions.
   Size all current paths for their actual load and preserve return paths.
   Follow the [power copper policy](skills/kicad-layout/references/routing/power-polygons.md). Quantify
   congested channels using effective widths, clearances and via sizes.
@@ -244,8 +303,9 @@ request changes; the agent is responsible for resolving any resulting defects.
   do not invent length-matching requirements for ordinary GPIOs.
 - **M4/M5 must not compensate for bad placement.** After a bounded local
   routing failure, identify the physical bottleneck. If placement is the
-  cause, propose a corrected SVG placement and reopen affected approvals
-  instead of repeatedly routing the same obstructed geometry.
+  cause, correct minor local placement issues within delegated constraints and
+  recheck affected geometry. For a material placement change, present a revised
+  SVG and reopen affected approvals. Do not repeatedly route unchanged obstructions.
 
 ### Agent review and correction loop
 
@@ -262,7 +322,9 @@ For each functional block, placement cluster, routing checkpoint and major stage
    Do not defer routine corrections to the human reviewer.
 5. Review the entire completed stage, including interactions between blocks.
 6. Only then freeze the candidate revision and mark it READY_FOR_REVIEW.
-   Present its evidence and stop for human milestone approval.
+   At human approval gates, present evidence and stop. At internal M4/M5
+   routing gates, record the agent acceptance and proceed automatically to the
+   next authorized stage; present the completed board and delivery together.
 
 Every item starts unchecked. PASS requires evidence tied to the exact
 candidate. N/A requires a reason. FAIL or PENDING on a mandatory check due
@@ -292,8 +354,8 @@ requirements.
 | M1 Electrical design | Schematic composition |
 | M2 Completed schematic | PCB placement |
 | M3 Completed component placement | Any routing |
-| M4 Completed critical-path routing | General routing |
-| M5 Completed PCB routing | Final native delivery |
+| M4 Completed critical-path routing | Internal agent acceptance before general routing; no human pause |
+| M5 Completed PCB routing | Internal agent acceptance before preparing final native delivery; no human pause |
 | M6 Final delivery | Publication or marking the design complete |
 
 Obtain mechanical anchor approval before placement, or preserve an already
@@ -308,14 +370,16 @@ project path and candidate revision or digest. The completed checklist,
 renders, engineering rationale, verification reports and unresolved
 limitations support the review in KiCad.
 
-Set AWAITING_HUMAN_APPROVAL and stop. Accept explicit verbal or written
+At human approval gates (not internal M4/M5 checks), set
+AWAITING_HUMAN_APPROVAL and stop. Accept explicit verbal or written
 approval given in the conversation for the presented milestone and
 candidate. Record the approval wording, milestone, candidate revision or
 digest and native artifact path in the project review record before
 advancing.
 General permission to continue, silence, clean reports, or another AI's
-review is not human approval. The agent may accept individual checked
-blocks and routing transactions, but never its own milestones.
+review is not human approval. The agent accepts checked blocks, routing
+transactions and M4/M5 internal gates on its own evidence, never on the
+human's behalf. Present M5 and the M6 delivery package together.
 
 If the human requests changes, return to the internal correction loop and
 resubmit only after all affected checks pass. Material changes invalidate

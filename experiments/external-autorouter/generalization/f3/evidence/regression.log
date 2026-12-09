@@ -1,0 +1,38 @@
+test_accepted (__main__.Group.test_accepted) ... ok
+test_dangling_rejected (__main__.Group.test_dangling_rejected) ... ok
+test_open_rejected (__main__.Group.test_open_rejected) ... ok
+test_wrong_guide_rejected (__main__.Group.test_wrong_guide_rejected) ... ok
+test_wrong_layer_rejected (__main__.Group.test_wrong_layer_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 2.456s
+
+OK
+test_moved_component_is_detected (__main__.ExchangeTests.test_moved_component_is_detected) ... ok
+test_only_fully_permissive_rule_area_removed (__main__.ExchangeTests.test_only_fully_permissive_rule_area_removed) ... ok
+test_strip_preserves_escaped_strings_and_zone_outline (__main__.ExchangeTests.test_strip_preserves_escaped_strings_and_zone_outline) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK
+test_merge_restores_exact_objects_and_rejects_duplicates (__main__.FixedExchangeTest.test_merge_restores_exact_objects_and_rejects_duplicates) ... ok
+test_merged_collinear_path (__main__.FixedExchangeTest.test_merged_collinear_path) ... ok
+test_width_and_gap_rejected (__main__.FixedExchangeTest.test_width_and_gap_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.002s
+
+OK
+test_conventional_second_via_size (__main__.GpioExchangeTest.test_conventional_second_via_size) ... ok
+test_scope_preserves_native_and_filters_repairs (__main__.GpioExchangeTest.test_scope_preserves_native_and_filters_repairs) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.004s
+
+OK
+...
+----------------------------------------------------------------------
+Ran 3 tests in 1.690s
+
+OK

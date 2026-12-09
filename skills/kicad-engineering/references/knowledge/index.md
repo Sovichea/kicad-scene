@@ -11,6 +11,11 @@ for reuse in related designs. It is not a library of approved circuits.
 | [LMR33630ADDA 24 V buck](lmr33630-dda-buck.md) | DDA switching converter, component screening, shaped power copper, thermal vias, feedback, reference layout and HSOP model | Datasheet, calculated estimates, historical netlist and verified native render model coverage. |
 | [Uno linear regulator and USB layout](uno-linear-usb-layout.md) | LP2985, NCP1117, USB QFN, shield mechanical anchors, power polygon necks, footprint 3D models, silkscreen references | Manufacturer references, capacitor correction, mechanical findings, filled-copper measurements, DC PDN comparison, model coverage and populated-board label review. |
 | [MB1381 reference layout and placement](mb1381-reference-layout.md) | Six-layer BGA escape, SDRAM termination topology, reference placement extraction, routing negotiation and quality benchmarks | Reproducible ODB++ placement extraction; historical routing reports; normalization and corpus integration pending. |
+| [Protected external routing](external-routing-protection.md) | Fixed copper exchange, verified cleanup, reference pose adaptation | Native-verified six-layer Freerouting experiment; electrical qualification pending. |
+
+| [G3 human layout review](g3-physical-layout-review.md) | Off-pad vias, solid exposed pads, ground via drops, silkscreen, pre-routing impedance and compact RF feeds | Manager review of a connected four-layer routing candidate; corrective design and automated enforcement pending. |
+
+| [G4 fanout review](g4-fanout-review.md) | Dedicated ground vias, pad-normal escapes, orthogonal/45-degree geometry, centered thermal arrays | Manager review and measured geometric defect counts; board repair and stricter automated acceptance pending. |
 
 ## Reuse and contribution protocol
 

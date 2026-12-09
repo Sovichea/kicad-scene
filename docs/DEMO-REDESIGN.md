@@ -30,13 +30,14 @@ electrical design, schematic, placement, routing and native package first.
 ## Required work for each demo
 
 Follow the mandatory [engineering execution checklist](../skills/kicad-scene/references/checklist.md).
-Stop for explicit human approval of each milestone and exact revision:
-electrical intent, complete schematic, complete placement, critical-path
-routing, complete routing and final delivery. Agent-reviewed individual
-blocks and route checkpoints do not count as human approval. Do not route
-ordinary nets until the declared critical set has been completed, reviewed
-and approved. Prior technical passes or existing candidates are evidence,
-not retroactive human acceptance. Do not publish before final approval.
+Stop for explicit human approval of electrical intent, complete schematic,
+complete placement and final delivery. After placement approval, execute
+critical and general routing autonomously, accepting M4 and M5 internally
+with recorded evidence. Do not pause for routine routing-stage approvals.
+Escalate major placement/requirement changes or genuine blockers. Present
+the complete routed board and final delivery together. Prior technical
+passes are not retroactive human acceptance. Do not publish before final
+approval.
 
 ### 1. Circuit and schematic
 

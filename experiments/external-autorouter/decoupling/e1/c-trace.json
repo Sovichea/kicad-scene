@@ -1,0 +1,50 @@
+{
+  "limitations": [
+    "trace centerlines only; no plane spreading, pad-body connectivity or current distribution",
+    "1.6 mm uniformly spaced layer centers for route ranking only",
+    "not an independent open/short checker or inductance model"
+  ],
+  "paths": {
+    "C16": {
+      "+3V3": {
+        "status": "no explicit centerline path; planes excluded"
+      },
+      "GND": {
+        "status": "no explicit centerline path; planes excluded"
+      }
+    },
+    "C19": {
+      "+3V3": {
+        "status": "no explicit centerline path; planes excluded"
+      },
+      "GND": {
+        "status": "no explicit centerline path; planes excluded"
+      }
+    },
+    "C24": {
+      "+3V3": {
+        "status": "no explicit centerline path; planes excluded"
+      },
+      "GND": {
+        "status": "no explicit centerline path; planes excluded"
+      }
+    },
+    "C25": {
+      "+3V3": {
+        "status": "no explicit centerline path; planes excluded"
+      },
+      "GND": {
+        "status": "no explicit centerline path; planes excluded"
+      }
+    },
+    "C9": {
+      "+3V3": {
+        "status": "no explicit centerline path; planes excluded"
+      },
+      "GND": {
+        "status": "no explicit centerline path; planes excluded"
+      }
+    }
+  },
+  "shared_objects": []
+}

@@ -77,10 +77,14 @@ Use the installed kicad-scene references/checklist.md as the mandatory
 stage-transition protocol. Own the internal design, review and correction loop.
 Complete each authorized milestone independently, then present the integrated
 checked candidate and stop for explicit human approval of the exact electrical
-design, completed schematic,
-placement, critical-path routing, completed routing and final delivery
-milestone revisions. The agent accepts individual checked blocks/branches,
-not its own milestones. Do not proceed with failed or pending checks due
+design, completed schematic, placement and final delivery revisions.
+After explicit placement approval, complete critical and general routing,
+internal M4/M5 checks and native delivery preparation autonomously. Do not
+pause for routine routing-stage reports or human approval; preserve internal
+checkpoint evidence and commit/push where required. Present the complete
+routed board and final review package together. Escalate material placement
+or requirement changes and unresolved blockers. The agent accepts checked
+blocks/branches and M4/M5 internal gates, not human approval gates. Do not proceed with failed or pending checks due
 at the current gate; later qualification is recorded separately. M1 is
 electrical-intent review, not product qualification. Use datasheets,
 reference designs and calculations first; simulation blocks M1 only when
@@ -101,8 +105,10 @@ compare credible solutions (e.g. two-sided assembly, more layers or
 fabricator-supported blind vias) with geometry, tradeoffs and a recommended
 option for approval. Do not present a naked blocker or ask the human to
 design the solution; do not silently change requirements or processes.
-If routing exposes a placement bottleneck, propose a revised plan and
-reopen affected approvals instead of repeatedly retrying unchanged geometry. Follow the design guide's stage gates
+If routing exposes a placement bottleneck, correct minor refinements within
+delegated constraints and recheck affected geometry. For a material change,
+propose a revised plan and reopen affected approvals rather than retrying
+unchanged geometry. Follow the design guide's stage gates
 and record concrete review observations and decisions. Do not substitute
 per-pin labels, grid packing or batch routing for engineering design.
 Consult the engineering knowledge index at kicad-engineering/references/knowledge/index.md before design investigations. Reuse only applicable evidence, recalculate where needed, and record new reusable findings, sources, calculations, failures and limitations even if blocked. Keep the knowledge index current.

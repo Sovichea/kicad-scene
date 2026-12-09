@@ -1,0 +1,307 @@
+{
+  "inner": {
+    "added_segments": 134,
+    "added_vias": 16,
+    "allowed_signal_layers": [
+      "F.Cu",
+      "In2.Cu",
+      "B.Cu"
+    ],
+    "candidate_sha256": "06279ff4e7aa793b4807695e025e1b2a274cd4081d6eddfaf120f1c0e934ad7a",
+    "gate_passed": false,
+    "ignored_checks": [
+      {
+        "description": "Footprint has no courtyard defined",
+        "key": "missing_courtyard"
+      },
+      {
+        "description": "Track endpoint not centered on via",
+        "key": "track_not_centered_on_via"
+      },
+      {
+        "description": "Tuning profile track geometries",
+        "key": "tuning_profile_track_geometries"
+      },
+      {
+        "description": "Footprint doesn't match symbol's footprint filters",
+        "key": "footprint_filters_mismatch"
+      },
+      {
+        "description": "Footprint component type doesn't match footprint pads",
+        "key": "footprint_type_mismatch"
+      }
+    ],
+    "immutable_file_count": 31,
+    "inherited_findings": 2,
+    "metrics": {
+      "arcs": 0,
+      "segments": 369,
+      "segments_and_arcs_by_layer": {
+        "B.Cu": 46,
+        "F.Cu": 269,
+        "In2.Cu": 54
+      },
+      "straight_length_by_net_mm": {
+        "+3V3": 28.378795,
+        "+5V": 3.901396,
+        "/Clock oscillators and reset/RESET": 52.11784,
+        "GND": 39.972213,
+        "Net-(CD1-Pad1)": 3.73833,
+        "Net-(CD1-Pad2)": 2.985746,
+        "Net-(CN2-Pad1)": 1.76,
+        "Net-(CP2-Pad1)": 1.61,
+        "Net-(J1-In)": 10.368326,
+        "Net-(J3-Pin_10)": 34.529595,
+        "Net-(J3-Pin_2)": 16.821836,
+        "Net-(J3-Pin_3)": 19.618859,
+        "Net-(J3-Pin_4)": 20.462142,
+        "Net-(J3-Pin_5)": 20.983215,
+        "Net-(J3-Pin_6)": 24.267483,
+        "Net-(J3-Pin_7)": 30.617692,
+        "Net-(J3-Pin_8)": 27.961042,
+        "Net-(J3-Pin_9)": 29.404952,
+        "Net-(J4-Pin_10)": 33.939394,
+        "Net-(J4-Pin_11)": 37.394901,
+        "Net-(J4-Pin_2)": 9.918924,
+        "Net-(J4-Pin_3)": 20.06757,
+        "Net-(J4-Pin_5)": 21.056488,
+        "Net-(J4-Pin_6)": 23.605645,
+        "Net-(J4-Pin_7)": 27.194961,
+        "Net-(J4-Pin_8)": 23.524415,
+        "Net-(J4-Pin_9)": 26.822866,
+        "Net-(U1B-HFXTAL_I)": 4.01561,
+        "Net-(U1B-HFXTAL_O)": 2.91561,
+        "Net-(U1B-PD00{slash}LFXTAL_O)": 5.954848,
+        "Net-(U1B-PD01{slash}LFXTAL_I)": 4.499214,
+        "Net-(U1C-DECOUPLE)": 11.287971,
+        "Net-(U1C-PAVDD)": 6.843064,
+        "Net-(U1C-RFVDD)": 4.917864,
+        "Net-(U1D-SUBG_I)": 5.934949,
+        "Net-(U1D-SUBG_ON)": 1.503883,
+        "Net-(U1D-SUBG_OP)": 1.503883,
+        "Net-(U1E-PC00{slash}SPI_MOSI)": 15.988157,
+        "Net-(U1E-PC01{slash}SPI_MISO)": 15.834012,
+        "Net-(U1E-PC02{slash}SPI_SCLK)": 20.57718,
+        "Net-(U1E-PC03{slash}SPI_CS#)": 18.895534,
+        "Net-(U2-~{RESET}{slash}SIO3)": 3.061604,
+        "Net-(U2-~{WP}{slash}SIO2)": 1.681066,
+        "Net-(U4-BAL_A)": 1.58,
+        "Net-(U4-BAL_B)": 1.58,
+        "Net-(U4-UBAL)": 3.968183
+      },
+      "straight_track_length_mm": 725.567257,
+      "via_count": 93,
+      "via_geometries": [
+        {
+          "count": 93,
+          "diameter_mm": "0.5",
+          "drill_mm": "0.2",
+          "layers": [
+            "F.Cu",
+            "B.Cu"
+          ],
+          "type": "through"
+        }
+      ],
+      "width_counts": {
+        "0.15": 274,
+        "0.18": 16,
+        "0.2": 45,
+        "0.25": 25,
+        "0.27": 2,
+        "0.3": 7
+      }
+    },
+    "min_via_spacing_mm": 0.6076514214580486,
+    "native_counts": {
+      "schematic_parity": 0,
+      "unconnected_items": 5,
+      "violations": 2
+    },
+    "nonrouting_diff": {
+      "added": {},
+      "removed": {}
+    },
+    "novel_native_findings": [],
+    "project_files_unchanged": true,
+    "protected_exact": true,
+    "retained_native_objects": 312,
+    "routing_policy_ok": false,
+    "scope_ok": true,
+    "seed_sha256": "1d920d073b199d07306b1130344bc594b04d1557047c276573f533994670b512",
+    "source_sha256": "53c1988cdd40a8eba08c7fe39d97a9a6407853a5a364b5a9bc7f402c0c507c71",
+    "via_spacing_violations": [
+      {
+        "a": "3216183f-4fcc-4f55-bbc2-4dd1bd8cfef9",
+        "b": "ffa75e10-e256-4278-8c35-24a7f95b33ac",
+        "distance_mm": 0.6098049524233233
+      },
+      {
+        "a": "cc137b0d-4e9f-4061-8d5b-d40815e48e73",
+        "b": "3e08b5da-b62f-4a77-9246-84f3ae6e1933",
+        "distance_mm": 0.6134734305575127
+      },
+      {
+        "a": "3e08b5da-b62f-4a77-9246-84f3ae6e1933",
+        "b": "e829d7be-05f6-4bd0-bc30-4f899bb0331d",
+        "distance_mm": 0.6076514214580486
+      }
+    ]
+  },
+  "outer": {
+    "added_segments": 189,
+    "added_vias": 18,
+    "allowed_signal_layers": [
+      "F.Cu",
+      "B.Cu"
+    ],
+    "candidate_sha256": "2d34339dba36f141d87c10143b26db6e1c85dfd8982cb85cb09916bfb34e4caa",
+    "gate_passed": false,
+    "ignored_checks": [
+      {
+        "description": "Footprint has no courtyard defined",
+        "key": "missing_courtyard"
+      },
+      {
+        "description": "Track endpoint not centered on via",
+        "key": "track_not_centered_on_via"
+      },
+      {
+        "description": "Tuning profile track geometries",
+        "key": "tuning_profile_track_geometries"
+      },
+      {
+        "description": "Footprint doesn't match symbol's footprint filters",
+        "key": "footprint_filters_mismatch"
+      },
+      {
+        "description": "Footprint component type doesn't match footprint pads",
+        "key": "footprint_type_mismatch"
+      }
+    ],
+    "immutable_file_count": 31,
+    "inherited_findings": 2,
+    "metrics": {
+      "arcs": 0,
+      "segments": 424,
+      "segments_and_arcs_by_layer": {
+        "B.Cu": 110,
+        "F.Cu": 306,
+        "In2.Cu": 8
+      },
+      "straight_length_by_net_mm": {
+        "+3V3": 28.378795,
+        "+5V": 3.901396,
+        "/Clock oscillators and reset/RESET": 52.11784,
+        "GND": 39.972213,
+        "Net-(CD1-Pad1)": 3.73833,
+        "Net-(CD1-Pad2)": 2.985746,
+        "Net-(CN2-Pad1)": 1.76,
+        "Net-(CP2-Pad1)": 1.61,
+        "Net-(J1-In)": 10.368326,
+        "Net-(J3-Pin_10)": 33.066155,
+        "Net-(J3-Pin_2)": 17.57265,
+        "Net-(J3-Pin_3)": 19.589973,
+        "Net-(J3-Pin_4)": 21.978505,
+        "Net-(J3-Pin_5)": 22.505326,
+        "Net-(J3-Pin_6)": 22.818239,
+        "Net-(J3-Pin_7)": 25.649127,
+        "Net-(J3-Pin_8)": 30.97061,
+        "Net-(J3-Pin_9)": 30.761064,
+        "Net-(J4-Pin_10)": 33.568205,
+        "Net-(J4-Pin_11)": 54.506332,
+        "Net-(J4-Pin_5)": 21.217429,
+        "Net-(J4-Pin_6)": 32.52605,
+        "Net-(J4-Pin_7)": 25.486644,
+        "Net-(J4-Pin_8)": 24.44492,
+        "Net-(J4-Pin_9)": 35.563112,
+        "Net-(U1B-HFXTAL_I)": 4.01561,
+        "Net-(U1B-HFXTAL_O)": 2.91561,
+        "Net-(U1B-PD00{slash}LFXTAL_O)": 5.954848,
+        "Net-(U1B-PD01{slash}LFXTAL_I)": 4.499214,
+        "Net-(U1C-DECOUPLE)": 11.287971,
+        "Net-(U1C-PAVDD)": 6.843064,
+        "Net-(U1C-RFVDD)": 4.917864,
+        "Net-(U1D-SUBG_I)": 5.934949,
+        "Net-(U1D-SUBG_ON)": 1.503883,
+        "Net-(U1D-SUBG_OP)": 1.503883,
+        "Net-(U1E-PC00{slash}SPI_MOSI)": 15.988157,
+        "Net-(U1E-PC01{slash}SPI_MISO)": 15.834012,
+        "Net-(U1E-PC02{slash}SPI_SCLK)": 20.57718,
+        "Net-(U1E-PC03{slash}SPI_CS#)": 18.895534,
+        "Net-(U2-~{RESET}{slash}SIO3)": 3.061604,
+        "Net-(U2-~{WP}{slash}SIO2)": 1.681066,
+        "Net-(U4-BAL_A)": 1.58,
+        "Net-(U4-BAL_B)": 1.58,
+        "Net-(U4-UBAL)": 3.968183
+      },
+      "straight_track_length_mm": 729.599619,
+      "via_count": 95,
+      "via_geometries": [
+        {
+          "count": 95,
+          "diameter_mm": "0.5",
+          "drill_mm": "0.2",
+          "layers": [
+            "F.Cu",
+            "B.Cu"
+          ],
+          "type": "through"
+        }
+      ],
+      "width_counts": {
+        "0.15": 329,
+        "0.18": 16,
+        "0.2": 45,
+        "0.25": 25,
+        "0.27": 2,
+        "0.3": 7
+      }
+    },
+    "min_via_spacing_mm": 0.6045547287053646,
+    "native_counts": {
+      "schematic_parity": 0,
+      "unconnected_items": 14,
+      "violations": 2
+    },
+    "nonrouting_diff": {
+      "added": {},
+      "removed": {}
+    },
+    "novel_native_findings": [],
+    "project_files_unchanged": true,
+    "protected_exact": true,
+    "retained_native_objects": 312,
+    "routing_policy_ok": false,
+    "scope_ok": true,
+    "seed_sha256": "1d920d073b199d07306b1130344bc594b04d1557047c276573f533994670b512",
+    "source_sha256": "53c1988cdd40a8eba08c7fe39d97a9a6407853a5a364b5a9bc7f402c0c507c71",
+    "via_spacing_violations": [
+      {
+        "a": "5309f2ce-dc31-f0d5-24de-0332a7b0b4cc",
+        "b": "374faf5c-b7d2-45d2-8158-5e0cc4601768",
+        "distance_mm": 0.60648068394633
+      },
+      {
+        "a": "c84642ad-21c6-0d61-d6d4-9ea84bfc6465",
+        "b": "dca02ecd-c229-43c7-8ec3-920d23d6df9b",
+        "distance_mm": 0.6071870387285818
+      },
+      {
+        "a": "390a40c6-cec4-4b90-9b89-064aa7341108",
+        "b": "5d4e2569-e590-42ae-a3a7-28c38b9263a7",
+        "distance_mm": 0.6453033782648333
+      },
+      {
+        "a": "bc313ec7-e111-454f-9237-f4b904aefa5c",
+        "b": "374faf5c-b7d2-45d2-8158-5e0cc4601768",
+        "distance_mm": 0.6045547287053646
+      },
+      {
+        "a": "4e6252cb-b9a5-444e-9503-0cdf7e22706d",
+        "b": "9d0e7037-cf65-42b5-8276-0736cf5ad89a",
+        "distance_mm": 0.6241017385010106
+      }
+    ]
+  }
+}

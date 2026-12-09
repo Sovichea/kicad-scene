@@ -1,0 +1,2 @@
+D3, full-board, cell_mm=0.5: existing solver raised PdnError: PDN network is disconnected at: C16. Native DRC/connectivity for the same PCB previously passed; the finer full-board 0.25 mm solve reaches both terminals. Do not interpret this mesh finding as a native PCB open.
+Full-board 0.125 mm C and D3 runs terminated after more than five minutes without a completed two-port matrix. No partial resistance result retained, no background solver left running.

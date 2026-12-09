@@ -1,0 +1,448 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-09T08:15:13",
+    "ignored_checks": [
+        {
+            "description": "Footprint has no courtyard defined",
+            "key": "missing_courtyard"
+        },
+        {
+            "description": "Track endpoint not centered on via",
+            "key": "track_not_centered_on_via"
+        },
+        {
+            "description": "Tuning profile track geometries",
+            "key": "tuning_profile_track_geometries"
+        },
+        {
+            "description": "Footprint doesn't match symbol's footprint filters",
+            "key": "footprint_filters_mismatch"
+        },
+        {
+            "description": "Footprint component type doesn't match footprint pads",
+            "key": "footprint_type_mismatch"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.8",
+    "schematic_parity": [],
+    "source": "radio.kicad_pcb",
+    "unconnected_items": [
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [Net-(J3-Pin_5)] on In2.Cu, length 1.4708 mm",
+                    "pos": {
+                        "x": 139.61,
+                        "y": 109.66
+                    },
+                    "uuid": "6f88eb2a-ee45-539d-a291-4a3a4132c179"
+                },
+                {
+                    "description": "Track [Net-(J3-Pin_5)] on In2.Cu, length 3.7000 mm",
+                    "pos": {
+                        "x": 142.1,
+                        "y": 103.2
+                    },
+                    "uuid": "88a7ca86-f0b8-57d4-91a0-e627283d49f3"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [Net-(J3-Pin_5)] on In2.Cu, length 3.7000 mm",
+                    "pos": {
+                        "x": 142.1,
+                        "y": 103.2
+                    },
+                    "uuid": "88a7ca86-f0b8-57d4-91a0-e627283d49f3"
+                },
+                {
+                    "description": "Track [Net-(J3-Pin_5)] on In2.Cu, length 1.8000 mm",
+                    "pos": {
+                        "x": 141.5,
+                        "y": 93.3
+                    },
+                    "uuid": "c1e6b576-e899-5b59-aa60-de2053aaee1b"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [Net-(J3-Pin_7)] on In2.Cu, length 1.4001 mm",
+                    "pos": {
+                        "x": 139.61,
+                        "y": 114.74
+                    },
+                    "uuid": "13221178-13e6-54c3-9755-7625c7551f42"
+                },
+                {
+                    "description": "Track [Net-(J3-Pin_7)] on In2.Cu, length 7.7500 mm",
+                    "pos": {
+                        "x": 142.8,
+                        "y": 103.2
+                    },
+                    "uuid": "ec9936e1-bada-5f60-8365-e4d139df881e"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [Net-(J3-Pin_7)] on In2.Cu, length 7.7500 mm",
+                    "pos": {
+                        "x": 142.8,
+                        "y": 103.2
+                    },
+                    "uuid": "ec9936e1-bada-5f60-8365-e4d139df881e"
+                },
+                {
+                    "description": "Track [Net-(J3-Pin_7)] on In2.Cu, length 0.6500 mm",
+                    "pos": {
+                        "x": 144.615,
+                        "y": 92.75
+                    },
+                    "uuid": "3c1f9234-9a35-5d6e-bd4f-0783508198c3"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [Net-(J3-Pin_8)] on In2.Cu, length 7.5500 mm",
+                    "pos": {
+                        "x": 142.4,
+                        "y": 103.2
+                    },
+                    "uuid": "e74d1f1f-c193-5ec7-9b57-37124171687e"
+                },
+                {
+                    "description": "Track [Net-(J3-Pin_8)] on In2.Cu, length 2.5456 mm",
+                    "pos": {
+                        "x": 143.865,
+                        "y": 92.7
+                    },
+                    "uuid": "de92bda5-fcc1-59c9-817f-9e21de75ddee"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [Net-(J3-Pin_8)] on In2.Cu, length 7.5500 mm",
+                    "pos": {
+                        "x": 142.4,
+                        "y": 103.2
+                    },
+                    "uuid": "e74d1f1f-c193-5ec7-9b57-37124171687e"
+                },
+                {
+                    "description": "Track [Net-(J3-Pin_8)] on In2.Cu, length 1.1500 mm",
+                    "pos": {
+                        "x": 138.58,
+                        "y": 116.25
+                    },
+                    "uuid": "b5b6469c-90b8-58c3-9f6e-aa0dadc65319"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [Net-(J3-Pin_9)] on In2.Cu, length 1.4001 mm",
+                    "pos": {
+                        "x": 139.61,
+                        "y": 119.82
+                    },
+                    "uuid": "dc06b034-427b-5274-be8b-000c1446cf7c"
+                },
+                {
+                    "description": "Track [Net-(J3-Pin_9)] on In2.Cu, length 12.7000 mm",
+                    "pos": {
+                        "x": 143.2,
+                        "y": 103.2
+                    },
+                    "uuid": "b948e7e5-ec0c-5c65-b520-0a1a4c4544e1"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [Net-(J3-Pin_9)] on In2.Cu, length 12.7000 mm",
+                    "pos": {
+                        "x": 143.2,
+                        "y": 103.2
+                    },
+                    "uuid": "b948e7e5-ec0c-5c65-b520-0a1a4c4544e1"
+                },
+                {
+                    "description": "Track [Net-(J3-Pin_9)] on In2.Cu, length 0.5500 mm",
+                    "pos": {
+                        "x": 145.065,
+                        "y": 93.1
+                    },
+                    "uuid": "9194a12a-8190-5af8-af97-08eea4101015"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        }
+    ],
+    "violations": [
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [Net-(U1E-PC01/SPI_MISO)] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 154.25,
+                        "y": 109.47
+                    },
+                    "uuid": "10448432-5038-19e4-fd0e-d393f8836cd7"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [Net-(U1E-PC01/SPI_MISO)] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 151.935,
+                        "y": 96.7
+                    },
+                    "uuid": "b1c43be8-b64a-db48-7766-073fdbd28604"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [Net-(J4-Pin_6)] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 151.935,
+                        "y": 93.5
+                    },
+                    "uuid": "9d302614-88a7-d0d9-ea4a-5458be91ce61"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [Net-(J3-Pin_5)] on In2.Cu, length 1.8000 mm",
+                    "pos": {
+                        "x": 141.5,
+                        "y": 93.3
+                    },
+                    "uuid": "c1e6b576-e899-5b59-aa60-de2053aaee1b"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [Net-(J3-Pin_5)] on In2.Cu, length 3.7000 mm",
+                    "pos": {
+                        "x": 142.1,
+                        "y": 103.2
+                    },
+                    "uuid": "88a7ca86-f0b8-57d4-91a0-e627283d49f3"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [Net-(J3-Pin_5)] on In2.Cu, length 1.4708 mm",
+                    "pos": {
+                        "x": 139.61,
+                        "y": 109.66
+                    },
+                    "uuid": "6f88eb2a-ee45-539d-a291-4a3a4132c179"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [Net-(J3-Pin_8)] on In2.Cu, length 2.5456 mm",
+                    "pos": {
+                        "x": 143.865,
+                        "y": 92.7
+                    },
+                    "uuid": "de92bda5-fcc1-59c9-817f-9e21de75ddee"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [Net-(J3-Pin_8)] on In2.Cu, length 7.5500 mm",
+                    "pos": {
+                        "x": 142.4,
+                        "y": 103.2
+                    },
+                    "uuid": "e74d1f1f-c193-5ec7-9b57-37124171687e"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [Net-(J3-Pin_8)] on In2.Cu, length 1.1500 mm",
+                    "pos": {
+                        "x": 138.58,
+                        "y": 116.25
+                    },
+                    "uuid": "b5b6469c-90b8-58c3-9f6e-aa0dadc65319"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [Net-(J3-Pin_7)] on In2.Cu, length 0.6500 mm",
+                    "pos": {
+                        "x": 144.615,
+                        "y": 92.75
+                    },
+                    "uuid": "3c1f9234-9a35-5d6e-bd4f-0783508198c3"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [Net-(J3-Pin_7)] on In2.Cu, length 7.7500 mm",
+                    "pos": {
+                        "x": 142.8,
+                        "y": 103.2
+                    },
+                    "uuid": "ec9936e1-bada-5f60-8365-e4d139df881e"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [Net-(J3-Pin_7)] on In2.Cu, length 1.4001 mm",
+                    "pos": {
+                        "x": 139.61,
+                        "y": 114.74
+                    },
+                    "uuid": "13221178-13e6-54c3-9755-7625c7551f42"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [Net-(J3-Pin_9)] on In2.Cu, length 0.5500 mm",
+                    "pos": {
+                        "x": 145.065,
+                        "y": 93.1
+                    },
+                    "uuid": "9194a12a-8190-5af8-af97-08eea4101015"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [Net-(J3-Pin_9)] on In2.Cu, length 12.7000 mm",
+                    "pos": {
+                        "x": 143.2,
+                        "y": 103.2
+                    },
+                    "uuid": "b948e7e5-ec0c-5c65-b520-0a1a4c4544e1"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [Net-(J3-Pin_9)] on In2.Cu, length 1.4001 mm",
+                    "pos": {
+                        "x": 139.61,
+                        "y": 119.82
+                    },
+                    "uuid": "dc06b034-427b-5274-be8b-000c1446cf7c"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        }
+    ]
+}

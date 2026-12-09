@@ -58,7 +58,7 @@ Load relevant electrical specialists only when the task needs them: [power](../k
 [simulation](../kicad-simulation/SKILL.md). The engineering coordinator links
 mechanical specialties. Do not load every reference or all catalog geometry.
 
-For new design or substantial redesign, use the [engineering execution checklist](references/checklist.md) as the mandatory stage-transition protocol, together with the [design-stage acceptance gates](references/design.md). Record evidence and stop for explicit human approval of the exact milestone revision: electrical design, schematic, placement, critical-path routing, complete routing and delivery. The agent owns individual block and route reviews, not milestone approval. Do not proceed with failed or pending mandatory checks due at the current gate.
+For new design or substantial redesign, use the [engineering execution checklist](references/checklist.md) as the mandatory stage-transition protocol, together with the [design-stage acceptance gates](references/design.md). Record evidence and stop for explicit human approval of the exact electrical design, schematic, placement and final delivery revisions. After placement approval, the agent owns the entire routing execution and internal M4/M5 acceptance, with no intermediate human pauses. Escalate material placement or requirement changes and genuine blockers; present the completed board and final delivery together. Do not proceed with failed or pending mandatory checks due at the current gate.
 M1 approves electrical intent; do not make optional simulations or
 later qualification prerequisites. M2 requires compact block-by-block
 schematic composition and viewed SVGs. M3 requires a full-component,

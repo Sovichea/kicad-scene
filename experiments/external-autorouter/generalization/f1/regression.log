@@ -1,0 +1,13 @@
+test_moved_component_is_detected (test_benchmark.ExchangeTests.test_moved_component_is_detected) ... ok
+test_only_fully_permissive_rule_area_removed (test_benchmark.ExchangeTests.test_only_fully_permissive_rule_area_removed) ... ok
+test_strip_preserves_escaped_strings_and_zone_outline (test_benchmark.ExchangeTests.test_strip_preserves_escaped_strings_and_zone_outline) ... ok
+test_conventional_second_via_size (test_gpio.GpioExchangeTest.test_conventional_second_via_size) ... ok
+test_scope_preserves_native_and_filters_repairs (test_gpio.GpioExchangeTest.test_scope_preserves_native_and_filters_repairs) ... ok
+test_merge_restores_exact_objects_and_rejects_duplicates (test_protected_exchange.FixedExchangeTest.test_merge_restores_exact_objects_and_rejects_duplicates) ... ok
+test_merged_collinear_path (test_protected_exchange.FixedExchangeTest.test_merged_collinear_path) ... ok
+test_width_and_gap_rejected (test_protected_exchange.FixedExchangeTest.test_width_and_gap_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.005s
+
+OK

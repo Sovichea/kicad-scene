@@ -164,6 +164,18 @@ available for inspection but are never rendered as valid heatmaps.
 
 ## Viewer
 
+The PDN view uses neutral board geometry, no per-net rainbow pad colors, and
+one sequential heatmap scale for the selected quantity. The routing view uses
+consistent copper-layer colors rather than unrelated colors per net. The
+heatmap is clipped to actual selected-net copper, with unsolved copper gray.
+Mesh pixels represent actual solved cells, not interpolated field detail.
+The stored result currently contains the base mesh; the finer convergence
+solve does not automatically replace it. Select mesh sizes based on actual
+trace, neck, pad and via dimensions as well as run time. Converged terminal
+voltage drop does not establish convergence of local current density; refine
+and check local quantities separately where they are needed. Do not imply
+higher numerical resolution by smoothing or resampling the image.
+
 The project viewer PDN stage contains a large interactive board viewport and
 four controls: scenario, quantity, copper layer and supply net. The supported
 quantities are voltage drop, current density and resistive power density.

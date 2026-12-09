@@ -31,13 +31,15 @@ It applies equally to every agent and model.
   Never infer readability from ERC, quality from DRC, or hardware
   qualification from either. Do not lower engineering requirements just
   to pass a checker. If a bounded repair fails, report the exact blocker.
-- Human milestone approval is mandatory for new designs and substantial
-  redesigns, not just the demo trial. The agent may accept individual
-  functional blocks and bounded route transactions after checks, but may
-  never approve its own milestone. General authorization to do the design,
+- Human approval at the designated gates is mandatory for new designs and
+  substantial redesigns. M4 and M5 are internal agent acceptance gates.
+  After M3 approval, complete the entire routing workflow and prepare the
+  final delivery package without intermediate human approval or routine
+  stage announcements. Retain all checks, corrections and required commits.
+  General authorization to do the design,
   "continue", silence, a clean report or an agent's recommendation is not
   approval of an identified milestone revision.
-- At a milestone, stop after preparing the review package, set
+- At a human approval gate, stop after preparing the review package, set
   AWAITING_HUMAN_APPROVAL and request an explicit decision on that milestone
   and candidate revision/digest. Do not initiate the next stage in the same
   run before a human responds. A human may approve, request changes or reject.
@@ -93,19 +95,17 @@ incremental routine quality control.
 | M1 Electrical design | G1 | Schematic composition |
 | M2 Completed schematic | G2b | PCB placement |
 | M3 Completed component placement | G3 | Any PCB routing |
-| M4 Completed critical-path routing | G4b | General/noncritical routing |
-| M5 Completed PCB routing | G4c | Final native delivery |
+| M4 Completed critical-path routing | G4b | Internal agent acceptance before general routing |
+| M5 Completed PCB routing | G4c | Internal agent acceptance before delivery preparation |
 | M6 Final delivery | G5 | Publication or acceptance as complete |
 
 Before G3, obtain explicit human approval of mechanical anchors, or preserve
 a reference whose applicable geometry has already been explicitly approved.
-For a small board on which all routes are critical, M4 and M5 may be
-presented together only after both gates are satisfied; the human must
-explicitly approve both. A design with no special critical structures must
-still present its critical-path classification and reference/return plan
-at M4, with justified N/A items, before general routing. Major milestones
-are not optional based on board size. The human can review a milestone
-without authorizing hardware manufacture.
+M4 and M5 remain mandatory internal technical gates, not human approval
+stops. A design with no special critical structures must still document
+critical-path classification and reference/return planning with justified
+N/A items at M4. Include both internal gate results in the consolidated
+final review. Human review does not authorize hardware manufacture.
 
 ### Milestone review package
 
@@ -113,9 +113,10 @@ Present the stage name, candidate revision/digest, completed checklist with
 actual evidence, unresolved limitations, concise engineering rationale,
 actual native/scene renders at a useful scale, and the next action that
 approval authorizes. Include relevant detailed close-ups and report links.
-For M4 present each declared critical path/group, its geometry and local
-return/reference structure, measurements and applicable group checks,
-remaining opens and protected copper. Give a precise decision request:
+For internal M4 record each declared critical path/group, its geometry and
+local return/reference structure, measurements and applicable group checks,
+remaining opens and protected copper. Include the record at final review.
+At human approval gates give a precise decision request:
 approve milestone and revision, request changes, or reject.
 Do not ask the human to perform the agent's routine checks in lieu of
 completing them.
@@ -310,6 +311,18 @@ Immediately after M2 approval, before freezing the outline or anchors:
   signal/return paths, thermal and assembly needs.
 - [ ] Per-net width, layers, via policy, reference planes and relevant
   impedance/length/group constraints justified; plane roles protected.
+- [ ] Apply the [mandatory physical layout policy](../../kicad-layout/references/routing/physical-acceptance.md).
+  Before M3 approval, plan distinct off-pad via sites for every physical ordinary GND pad, centered intentional exposed-pad thermal via sites, distributed
+  return/thermal vias and solid IC exposed-pad connections. Inspect actual
+  pad and mask geometry; no ordinary-pin via-in-pad. IC exposed thermal pads are exempt.
+- [ ] Before routing any controlled-impedance group, record interface target
+  impedance/tolerance, actual physical stackup and copper/mask parameters,
+  chosen transmission-line type, solver/calculator inputs and results for
+  layer-specific width/gap and nearby ground geometry. Use coupled-line
+  synthesis for differential interfaces, not two independent 50-ohm traces.
+  Reserve short, direct RF feed/matching geometry and feasible pair corridors.
+  Missing required inputs block the affected group; do not guess or defer
+  impedance synthesis to final qualification.
 - [ ] Identify actual timing-critical nets and pairs from interface/package
   requirements, accounting for layer delay, package and via contributions.
   Distinguish intra-pair skew correction from pair-to-pair or bus delay
@@ -328,8 +341,11 @@ Immediately after M2 approval, before freezing the outline or anchors:
 - [ ] Exact manufacturer/package layout consulted for critical power blocks;
   relative placement, return and thermal topology recorded. Power source/load
   scenarios and PDN budgets defined; deliberate power paths planned using
-  shaped polygons, adequate uniform wide tracks or both, instead of relying
-  on incidental fill. Reserve useful current-sized trunks,
+  shaped polygons as the first choice, with wide tracks for genuinely uniform
+  corridors and hybrid geometry as useful. Treat minimum calculated width as
+  a lower bound. Inspect free copper space and expand beneficial current paths
+  without compromising reserved signal/return corridors, clearances or
+  switching-node requirements. Reserve useful current-sized trunks,
   pad access and signal/return corridors before routing.
 - [ ] Discover physical routing bundles from serialized netlist endpoints and
   transformed pad geometry, including unrelated signals sharing an MCU/header
@@ -392,8 +408,10 @@ approval.
   parent. For a repeated failure at the same bottleneck, measure the
   obstruction and compare with the M3 escape/corridor plan. If the available
   geometry cannot accommodate the required routes under approved constraints,
-  stop that branch and propose a local placement correction for renewed
-  M3 approval rather than retrying unchanged geometry or weakening rules. Record concrete observations and reason for promotion before
+  correct minor placement refinements within delegated constraints and recheck
+  affected geometry. For material placement changes, stop that branch and
+  propose a revised M3 placement for human approval. Never weaken rules.
+  Record concrete observations and reason for promotion before
   selecting another branch. Do not precompute an unattended full-board
   route sequence or invent review evidence.
 
@@ -412,10 +430,14 @@ topology: power and switching loops, supply/return connections, RF matching
 and feeds, clocks, differential groups, sensitive analog and any other
 design-specific constrained connections. Only directly necessary supporting
 escapes, vias and return copper belong in this phase; document them. Do not
-route ordinary nets to fill time while the critical milestone is unapproved.
+route ordinary nets before the critical set has passed the internal M4 gate.
 
 - [ ] Every declared critical path/group is closed and checked against
   its electrical/geometry constraints; no unreviewed omissions.
+- [ ] Check actual routed critical transmission-line geometry against the
+  pre-routing synthesis, including layer reference, widths, pair gaps,
+  transitions, local neckdowns, ground clearances and shortest practicable RF
+  feed/matching path. Reject avoidable detours or uncontrolled geometry.
 - [ ] Actual critical copper, vias, escape transitions, lengths/spacing,
   loop geometry and reference/return structures inspected in close-ups
   and layer views. Check group measurements and plane continuity as
@@ -429,19 +451,38 @@ route ordinary nets to fill time while the critical milestone is unapproved.
 - [ ] Intermediate audit and checkpoint DRC have no non-open findings or
   unsupported coverage; remaining opens belong only to explicitly deferred
   connections. Verify any provisional copper with the available checks.
+- [ ] Establish intentional source-to-load power polygons after necessary
+  critical routing and before general GPIO. Inspect true filled shapes;
+  remove fully redundant same-net track skeletons and verify connection
+  after refill. Record accepted native copper and clearances.
 - [ ] Preserve accepted critical geometry and reference/return regions in
-  subsequent routing policy; changes that affect them reopen this milestone.
-- [ ] Present critical path inventory, measurements, actual renders,
-  checkpoint reports, remaining ratsnest and limitations to the human.
+  subsequent routing policy, including the power polygon plus clearance
+  against unrelated signal copper and vias across their layer spans.
+  Use actual supported router constraints and independent filled-geometry
+  comparison, not only fixed outlines. Route general signals around the
+  reservation. If congestion persists, compare alternate escapes/corridors
+  and explicitly negotiate a local polygon change; recheck the affected
+  M4 current path before accepting it. Changes that affect accepted critical
+  geometry reopen this internal milestone.
+- [ ] Record critical path inventory, measurements, actual renders,
+  checkpoint reports, remaining ratsnest and limitations for internal review
+  and inclusion in the final package.
 
-Exit evidence: M4 review package and explicit human approval of the exact
-critical-path revision. No general routing before approval. Recheck the
-approved critical paths after final fill and ordinary routing.
+Exit evidence: M4 review package and recorded internal agent acceptance of
+the exact critical-path revision. Proceed directly to general routing when
+mandatory checks pass. Recheck the accepted critical paths after final fill
+and ordinary routing.
 
 ### G4c. Complete routing gate
 
 - [ ] All required physical links closed; final audit, parity and strict
   standalone DRC passed with authoritative coverage.
+- [ ] Compare final actual power fill against accepted M4 fill by net/layer.
+  Inspect all new via antipads, notches, necks and removed copper; require
+  evidence of the rationale and reacceptance for every negotiated change.
+  Review an isolated true-scale filled-copper drawing for each power net,
+  including pad/via contacts, before inspecting PDN overlays. No redundant
+  track shading or unrelated net colors obscuring power shape.
 - [ ] Actual final zone fill is current; final filled copper/reference
   continuity, critical groups, return paths and mechanical anchors rechecked.
   Inspect local ground connections against the actual return loops: prefer nearby
@@ -449,6 +490,20 @@ approved critical paths after final fill and ordinary routing.
   distributed vias where they improve the loop. Reinspect wide power tracks and filled power polygons
   and any changed constrictions or via paths; remove newly introduced avoidable
   necks and requalify affected power paths before accepting the stage.
+- [ ] Audit every via against actual solderable pad geometry, including
+  footprint-integrated drills. No ordinary-pin via-in-pad; intentional IC exposed thermal-pad vias are exempt. Inspect IC exposed thermal
+  pads and filled copper: solid connections, no thermal-relief spokes.
+  Verify a distinct dedicated off-pad via for each ordinary physical SMD GND
+  pad, with pad-to-via UUID allocation, direct copper evidence and no shared
+  assignments. Check centered thermal-pad arrays, simple pad-normal escapes,
+  aligned fanout and 0/45/90-degree straight geometry (or a documented
+  intentional approved exception). Verify sufficient
+  distributed vias for actual current/return needs. Inspect physical pad
+  instances, not merely one logical pin or the connected GND net.
+- [ ] Inspect and resolve every clipped or overlapping silkscreen warning
+  individually; review actual top/bottom legend and pad/mask clearance.
+  Move or reorient references and modify permitted legend geometry without
+  losing identification. Rerun native checks; do not blanket-ignore warnings.
 - [ ] Opened final board, both sides, all copper layers and critical
   close-ups. Check electrical routing geometry, reference continuity,
   assembly readability and unjustified detours/vias.
@@ -462,8 +517,9 @@ approved critical paths after final fill and ordinary routing.
   documented exceptions.
 
 Exit evidence: final board digest, checkpoint records, fill evidence,
-audit/DRC/parity/group reports and final layer renders. Human M5 approval
-required before final delivery.
+audit/DRC/parity/group reports and final layer renders. Internal M5 acceptance
+is required before preparing the final delivery; present the completed routed
+board and M6 package together.
 
 ## G5. Reproducible native delivery
 
@@ -520,9 +576,11 @@ Keep the record concise. No need to duplicate raw reports. Do not mark
 every item PASS by default, invent findings or infer acceptance from silence.
 Use the [revision-bound milestone record](../../../docs/MILESTONE-RECORD.md)
 for deterministic verification of check families, artifact hashes and recorded
-human decisions before each authorized stage. For production route checkpoints
-use `--milestone-ledger` with `--routing-phase critical` or `general`; preserve
-approved placement, constraint and critical-copper identities. The guard
-verifies recorded evidence, not human identity or engineering judgment.
-Lower-level commands remain available for diagnostics; do not use them to
-bypass the approved workflow.
+human decisions. The existing optional milestone-ledger implementation is a
+legacy human-only gate and has not yet been migrated to internal M4/M5
+acceptance or delegated placement refinements. Never fabricate a human
+approval or bypass a required guard. For the isolated external-autorouter
+experiment retain revision-bound native checkpoint evidence and apply this
+updated review policy. Migrate the production ledger explicitly before using
+it with internal M4/M5 acceptance. Preserve approved anchor, constraint and
+critical-copper identities.

@@ -1,0 +1,161 @@
+{
+  "arms": {
+    "c": {
+      "board_sha256": "9eb9be4f3d3350fbbec298d028abb2e126677f2ac9fac4804a7c917803575d03",
+      "fill_sha256": "1dce988ba91a4ffc3fe2ef3805f85672e65ff4b48eff42ea0aa8365f643a56db",
+      "full_board_0.25_mm": {
+        "C16": {
+          "C16": 185.45889755948062,
+          "C19": 6.437590017855932
+        },
+        "C19": {
+          "C16": 6.437589822598788,
+          "C19": 56.17668943954879
+        }
+      },
+      "local_convergence": {
+        "absolute_tolerance_mohm": 1.0,
+        "converged": false,
+        "delta_mohm": {
+          "C16": {
+            "C16": 14.049849654580441,
+            "C19": 0.813951067168972
+          },
+          "C19": {
+            "C16": 0.8139460881162464,
+            "C19": 14.67199631312699
+          }
+        }
+      },
+      "local_window_results": [
+        {
+          "cell_mm": 0.125,
+          "edges": 115475,
+          "matrix_mohm_by_excitation": {
+            "C16": {
+              "C16": 65.08274091702847,
+              "C19": 6.713397136635102
+            },
+            "C19": {
+              "C16": 6.713392951582797,
+              "C19": 49.94499112906059
+            }
+          },
+          "nodes": 60550
+        },
+        {
+          "cell_mm": 0.08,
+          "edges": 280500,
+          "matrix_mohm_by_excitation": {
+            "C16": {
+              "C16": 51.03289126244803,
+              "C19": 5.89944606946613
+            },
+            "C19": {
+              "C16": 5.899446863466551,
+              "C19": 35.2729948159336
+            }
+          },
+          "nodes": 144626
+        }
+      ]
+    },
+    "d3": {
+      "board_sha256": "9ca4fd47d13679ecd03fe2909fb4e80b71221467d0e3596e2c93975cda542779",
+      "fill_sha256": "c0a11b2f97d183aa1286d58ca9d796286446c923d2b29fc67dc1b2327fe625e0",
+      "full_board_0.25_mm": {
+        "C16": {
+          "C16": 50.383086922334286,
+          "C19": 6.400957287984177
+        },
+        "C19": {
+          "C16": 6.4009539082787725,
+          "C19": 56.51488865290322
+        }
+      },
+      "local_convergence": {
+        "absolute_tolerance_mohm": 1.0,
+        "converged": false,
+        "delta_mohm": {
+          "C16": {
+            "C16": 7.102878120384126,
+            "C19": 0.8121125588056444
+          },
+          "C19": {
+            "C16": 0.8121291688745202,
+            "C19": 4.543254655540174
+          }
+        }
+      },
+      "local_window_results": [
+        {
+          "cell_mm": 0.125,
+          "edges": 115903,
+          "matrix_mohm_by_excitation": {
+            "C16": {
+              "C16": 34.965331116234566,
+              "C19": 6.507773525257221
+            },
+            "C19": {
+              "C16": 6.50777638592448,
+              "C19": 27.78413261874224
+            }
+          },
+          "nodes": 60742
+        },
+        {
+          "cell_mm": 0.08,
+          "edges": 281563,
+          "matrix_mohm_by_excitation": {
+            "C16": {
+              "C16": 27.86245299585044,
+              "C19": 5.695660966451577
+            },
+            "C19": {
+              "C16": 5.6956472170499595,
+              "C19": 23.240877963202067
+            }
+          },
+          "nodes": 145131
+        }
+      ]
+    }
+  },
+  "decision": "retain D3 unchanged; no electrical optimization accepted",
+  "expected_terminals": 10,
+  "explicit_d3_terminal_paths": 9,
+  "full_board_fine_status": "terminated without completed result; no convergence claim",
+  "gates": {
+    "ac_pi_qualified": false,
+    "existing_pdn_tests_passed": 12,
+    "focused_tests_passed": 5,
+    "manufacturing_stackup_verified": false,
+    "native_input_unchanged": true,
+    "numerical_convergence": false,
+    "trace_audit_repeat": true
+  },
+  "limitations": [
+    "synthetic 0.1 A excitations at capacitor terminals; ideal MCU ball voltage boundaries",
+    "DC resistance only; cannot infer loop inductance or transient behavior",
+    "0.25 mm full-board cells exceed trace width; local insulating boundary excludes distant current paths",
+    "both local convergence tests fail 1 mOhm criterion",
+    "no component models or verified physical stackup"
+  ],
+  "schema": "experiment-e1-electrical-screening/1",
+  "shared_objects": [
+    {
+      "net": "GND",
+      "refs": [
+        "C16",
+        "C19"
+      ],
+      "track_ids": [
+        "f0b56645-2cce-41d4-8d4c-fb65d9e38268"
+      ],
+      "via_ids": [
+        "8fcad19d-40e5-47c3-89eb-6ab091c69dc8"
+      ]
+    }
+  ],
+  "status": "unqualified"
+}

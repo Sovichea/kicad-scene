@@ -1,7 +1,13 @@
 # Controlled impedance
 
 ## Engineering practice
-Determine layer-dependent width/gap from cross-section, mask, copper and reference geometry.
+Before routing, determine layer-dependent width/gap from actual cross-section,
+mask, copper and reference geometry. Record target impedance and tolerance,
+line type (microstrip, grounded coplanar, stripline or coupled structure as
+applicable), actual stackup inputs and calculation/synthesis result. For
+differential signals solve the coupled structure. Use the result to reserve
+placement corridors and set per-net/group constraints. Recheck actual
+routed geometry after fill. See [mandatory physical layout policy](../routing/physical-acceptance.md).
 
 ## Inspection and acceptance
 Compare field solver/fab results and native constraints; validate as-built coupon if needed. For geometric observations use targeted kicad-scene queries and native objects; electrical conclusions require the appropriate independent evidence.

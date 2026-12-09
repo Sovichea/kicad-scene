@@ -23,15 +23,14 @@ from pathlib import Path
 from shapely.geometry import GeometryCollection, LineString, MultiPolygon, Point, Polygon
 
 from . import pcb_model, pdn, project_config, sch, sexpr
+from .power_view import build_power_view
 from .geom import Poly as GeomPoly, Seg as GeomSeg
 
 REVIEW_SCHEMA = "kicad-scene-review/1"
 MAX_IMAGE_BYTES = 6_000_000
 MAX_SVG_BYTES = 3_000_000
-PALETTE = (
-    "#2f6f9f", "#c0504d", "#2f8f5b", "#8e5aa8", "#c47f2a",
-    "#2a8f8f", "#7a6f9f", "#a34d6f", "#4f7f3f", "#8f6b2a",
-)
+COPPER_LAYER_COLORS = {"F.Cu": "#a74e3d", "B.Cu": "#315f86"}
+NEUTRAL_COPPER = "#77818a"
 
 
 def resolve_viewer(project: str | Path = ".", html: str | Path | None = None):
@@ -413,15 +412,8 @@ def _component_rows(board):
 GROUND_NETS = frozenset(("GND", "AGND", "PGND", "DGND", "GROUND"))
 
 
-def _net_color(net: str, index: int) -> str:
-    upper = net.upper()
-    if upper in GROUND_NETS:
-        return "#6b8f71"
-    if upper in ("+5V", "5V", "VCC", "VDD", "+3V3", "3V3", "+3.3V", "3.3V"):
-        return "#c0504d"
-    if "VIN" in upper or "VBUS" in upper or "PWR" in upper:
-        return "#c47f2a"
-    return PALETTE[index % len(PALETTE)]
+def _layer_color(layer: str) -> str:
+    return COPPER_LAYER_COLORS.get(layer, NEUTRAL_COPPER)
 
 
 def _ring(coords) -> str:
@@ -473,8 +465,6 @@ def _board_svg(board, *, mode="placement", quick=False):
     width, height = max(maxx - minx, 1.0), max(maxy - miny, 1.0)
     margin = max(1.0, min(width, height) * 0.035)
     view = f"{minx - margin:.3f} {miny - margin:.3f} {width + 2 * margin:.3f} {height + 2 * margin:.3f}"
-    nets = sorted(board.nets)
-    colors = {net: _net_color(net, index) for index, net in enumerate(nets)}
     copper_layers = list(board.copper_layers)
     components = _component_rows(board)
     parts = []
@@ -482,17 +472,17 @@ def _board_svg(board, *, mode="placement", quick=False):
     parts.append(f'<rect x="{minx - margin:.3f}" y="{miny - margin:.3f}" width="{width + 2 * margin:.3f}" height="{height + 2 * margin:.3f}" fill="#ffffff"/>')
     if board.outline is not None and not board.outline.is_empty:
         path = _geom_path(board.outline)
-        parts.append(f'<path d="{path}" fill="#eef5ee" fill-rule="evenodd" stroke="#2f4f3f" stroke-width="0.28"/>')
+        parts.append(f'<path d="{path}" fill="#f3f4f5" fill-rule="evenodd" stroke="#58636c" stroke-width="0.28"/>')
     if mode == "routing":
         # Draw ground first so a plane on another visible layer cannot wash out power copper.
         for zone in sorted(board.zones, key=lambda zone: (zone.net or "").upper() not in GROUND_NETS):
             if zone.keepout or zone.outline is None:
                 continue
-            color = colors.get(zone.net or "", "#7a8a99")
             ground = (zone.net or "").upper() in GROUND_NETS
             for layer in zone.layers:
                 if layer not in copper_layers:
                     continue
+                color = _layer_color(layer)
                 if quick:
                     opacity = "0.08" if ground else "0.55"
                     parts.append(f'<path d="{_geom_path(zone.outline)}" fill="{color}" fill-rule="evenodd" opacity="{opacity}" data-layer="{layer}"/>')
@@ -508,19 +498,20 @@ def _board_svg(board, *, mode="placement", quick=False):
         for track in board.tracks:
             if track.geometry is None or track.layer not in copper_layers:
                 continue
-            color = colors.get(track.net or "", "#7a8a99")
+            color = _layer_color(track.layer)
             parts.append(f'<path d="{_geom_path(track.geometry)}" fill="{color}" fill-rule="evenodd" opacity="0.92" data-layer="{track.layer}"/>')
         for via in board.vias:
             if via.geometry is None:
                 continue
             layers = " ".join(layer for layer in via.layers if layer in copper_layers)
-            parts.append(f'<path d="{_geom_path(via.geometry)}" fill="#8a6a4a" fill-rule="evenodd" data-layers="{layers}"/>')
+            parts.append(f'<path d="{_geom_path(via.geometry)}" fill="{NEUTRAL_COPPER}" fill-rule="evenodd" data-layers="{layers}"/>')
     if mode not in ("plan", "pdn"):
         for pad in board.pads:
             if pad.geometry is None or pad.geometry.is_empty:
                 continue
-            color = colors.get(pad.net or "", "#b8b8b8") if pad.net else "#b8b8b8"
-            layers = " ".join(layer for layer in pad.layers if layer in copper_layers)
+            pad_layers = [layer for layer in pad.layers if layer in copper_layers]
+            color = _layer_color(pad_layers[0]) if mode == "routing" and len(pad_layers) == 1 else NEUTRAL_COPPER
+            layers = " ".join(pad_layers)
             parts.append(f'<path d="{_geom_path(pad.geometry)}" fill="{color}" fill-rule="evenodd" opacity="0.78" stroke="{color}" stroke-width="0.04" data-layers="{layers}"/>')
     for hole in board.holes:
         if hole.geometry is None:
@@ -539,7 +530,8 @@ def _board_svg(board, *, mode="placement", quick=False):
             y = row["bbox"][1] - 0.45
         else:
             x, y = row["x"], row["y"] - 0.45
-        parts.append(_svg_text(x, y, row["ref"], size=max(0.75, min(1.2, width / 60.0))))
+        parts.append(_svg_text(x, y, row["ref"], size=max(0.75, min(1.2, width / 60.0)),
+                               color="#77818a" if mode == "pdn" else "#243349"))
     if mode == "pdn":
         parts.append("</g>")
     parts.append("</svg>")
@@ -855,6 +847,7 @@ def _collect(project_path: Path, board_path: Path, *, quick=False):
         "review_spec": review_spec,
         "board_svg": board_svg,
         "pdn_svg": pdn_svg,
+        "power_html": build_power_view(board, geom_path=_geom_path, board_panel=_board_panel, svg_text=_svg_text),
         "plan_svg": plan_svg,
         "routing_svg": routing_svg,
         "pdn": pdn_data,
@@ -1155,7 +1148,7 @@ def _pdn_details(result):
     assumptions = summary.get("assumptions") or []
     limitations = summary.get("limitations") or []
     diagnostics = (
-        f"<p class=\"muted\">Mesh {result['mesh'].get('cell_mm')} mm, {result['mesh'].get('node_count')} nodes, "
+        f"<p class=\"muted\">Displayed mesh cell {result['mesh'].get('cell_mm')} mm, {result['mesh'].get('node_count')} nodes, "
         f"{result['mesh'].get('edge_count')} edges. "
         f"Convergence: {convergence.get('converged')} "
         f"(coarse {convergence.get('coarse_worst_drop_mv')} mV, fine {convergence.get('fine_worst_drop_mv')} mV, "
@@ -1237,7 +1230,7 @@ def _pdn_section(pdn_data, base_svg):
     data_json = json.dumps(pdn_data, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
     status = str(summary.get("status", "unknown"))
     return (
-        '<div class="section-head"><h2>PDN</h2><span class="muted">DC mesh samples clipped to copper · gray = unsolved · green = source · blue = load · outlined = return</span></div>'
+        '<div class="section-head"><h2>PDN</h2><span class="muted">DC mesh samples clipped to copper · gray = unsolved · green = source · blue = load · outlined = return · local detail limited by mesh</span></div>'
         '<div class="pdn-controls">'
         f'<label>Scenario <select id="pdn-scenario">{scenario_options}</select></label>'
         f'<label>Quantity <select id="pdn-quantity">{quantity_options}</select></label>'
@@ -1283,9 +1276,10 @@ def _render_html(data):
         ("placement", "04", "Placement plan"),
         ("pcb", "05", "PCB placement"),
         ("routing", "06", "Routing"),
-        ("pdn", "07", "PDN"),
-        ("enclosure", "08", "3D & enclosure"),
-        ("verification", "09", "Verification"),
+        ("power", "07", "Power copper"),
+        ("pdn", "08", "PDN"),
+        ("enclosure", "09", "3D & enclosure"),
+        ("verification", "10", "Verification"),
     ]
     nav = "".join(
         f'<button data-section="{key}"><span class="num">{number}</span>{label}</button>'
@@ -1348,6 +1342,7 @@ def _render_html(data):
             + _board_panel(routing_svg, layer_toolbar=True, layers=data["board"]["copper_layers"])
             + '<p class="note">Layer toggles and the board view are geometry only. The routing record does not establish electrical or manufacturing acceptance.</p>'
         ),
+        "power": data["power_html"],
         "pdn": _pdn_section(data["pdn"], data["pdn_svg"] or data["plan_svg"]),
         "enclosure": (
             f'<div class="section-head"><h2>3D &amp; enclosure</h2><span class="muted">Board thickness and available 3D previews</span></div>'

@@ -1,0 +1,11 @@
+test_anchor_changed (test_audit_inventory.InventoryAuditTests.test_anchor_changed) ... ok
+test_changed_schematic (test_audit_inventory.InventoryAuditTests.test_changed_schematic) ... ok
+test_changed_settings (test_audit_inventory.InventoryAuditTests.test_changed_settings) ... ok
+test_missing_component (test_audit_inventory.InventoryAuditTests.test_missing_component) ... ok
+test_pass (test_audit_inventory.InventoryAuditTests.test_pass) ... ok
+test_wrong_net (test_audit_inventory.InventoryAuditTests.test_wrong_net) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.007s
+
+OK

@@ -1,0 +1,328 @@
+{
+  "authored_guides": [
+    {
+      "a": [
+        141.5,
+        93.3
+      ],
+      "b": [
+        141.5,
+        95.1
+      ],
+      "id": "c1e6b576-e899-5b59-aa60-de2053aaee1b",
+      "layer": "In2.Cu",
+      "net": "Net-(J3-Pin_5)",
+      "width_mm": 0.15
+    },
+    {
+      "a": [
+        142.1,
+        103.2
+      ],
+      "b": [
+        142.1,
+        106.9
+      ],
+      "id": "88a7ca86-f0b8-57d4-91a0-e627283d49f3",
+      "layer": "In2.Cu",
+      "net": "Net-(J3-Pin_5)",
+      "width_mm": 0.15
+    },
+    {
+      "a": [
+        139.61,
+        109.66
+      ],
+      "b": [
+        140.65,
+        108.62
+      ],
+      "id": "6f88eb2a-ee45-539d-a291-4a3a4132c179",
+      "layer": "In2.Cu",
+      "net": "Net-(J3-Pin_5)",
+      "width_mm": 0.15
+    },
+    {
+      "a": [
+        143.865,
+        92.7
+      ],
+      "b": [
+        142.065,
+        94.5
+      ],
+      "id": "de92bda5-fcc1-59c9-817f-9e21de75ddee",
+      "layer": "In2.Cu",
+      "net": "Net-(J3-Pin_8)",
+      "width_mm": 0.15
+    },
+    {
+      "a": [
+        142.4,
+        103.2
+      ],
+      "b": [
+        142.4,
+        110.75
+      ],
+      "id": "e74d1f1f-c193-5ec7-9b57-37124171687e",
+      "layer": "In2.Cu",
+      "net": "Net-(J3-Pin_8)",
+      "width_mm": 0.15
+    },
+    {
+      "a": [
+        139.61,
+        117.28
+      ],
+      "b": [
+        138.58,
+        116.25
+      ],
+      "id": "4c184efd-3fa4-591f-ad40-1afc6327e9f4",
+      "layer": "In2.Cu",
+      "net": "Net-(J3-Pin_8)",
+      "width_mm": 0.15
+    },
+    {
+      "a": [
+        138.58,
+        116.25
+      ],
+      "b": [
+        138.58,
+        115.1
+      ],
+      "id": "b5b6469c-90b8-58c3-9f6e-aa0dadc65319",
+      "layer": "In2.Cu",
+      "net": "Net-(J3-Pin_8)",
+      "width_mm": 0.15
+    },
+    {
+      "a": [
+        145.065,
+        92.3
+      ],
+      "b": [
+        144.615,
+        92.75
+      ],
+      "id": "dbac2346-59f2-57a3-8d60-c4218e3e1a14",
+      "layer": "In2.Cu",
+      "net": "Net-(J3-Pin_7)",
+      "width_mm": 0.15
+    },
+    {
+      "a": [
+        144.615,
+        92.75
+      ],
+      "b": [
+        144.615,
+        93.4
+      ],
+      "id": "3c1f9234-9a35-5d6e-bd4f-0783508198c3",
+      "layer": "In2.Cu",
+      "net": "Net-(J3-Pin_7)",
+      "width_mm": 0.15
+    },
+    {
+      "a": [
+        142.8,
+        103.2
+      ],
+      "b": [
+        142.8,
+        110.95
+      ],
+      "id": "ec9936e1-bada-5f60-8365-e4d139df881e",
+      "layer": "In2.Cu",
+      "net": "Net-(J3-Pin_7)",
+      "width_mm": 0.15
+    },
+    {
+      "a": [
+        139.61,
+        114.74
+      ],
+      "b": [
+        140.6,
+        113.75
+      ],
+      "id": "13221178-13e6-54c3-9755-7625c7551f42",
+      "layer": "In2.Cu",
+      "net": "Net-(J3-Pin_7)",
+      "width_mm": 0.15
+    },
+    {
+      "a": [
+        145.065,
+        93.1
+      ],
+      "b": [
+        145.065,
+        93.65
+      ],
+      "id": "9194a12a-8190-5af8-af97-08eea4101015",
+      "layer": "In2.Cu",
+      "net": "Net-(J3-Pin_9)",
+      "width_mm": 0.15
+    },
+    {
+      "a": [
+        143.2,
+        103.2
+      ],
+      "b": [
+        143.2,
+        115.9
+      ],
+      "id": "b948e7e5-ec0c-5c65-b520-0a1a4c4544e1",
+      "layer": "In2.Cu",
+      "net": "Net-(J3-Pin_9)",
+      "width_mm": 0.15
+    },
+    {
+      "a": [
+        139.61,
+        119.82
+      ],
+      "b": [
+        140.6,
+        118.83
+      ],
+      "id": "dc06b034-427b-5274-be8b-000c1446cf7c",
+      "layer": "In2.Cu",
+      "net": "Net-(J3-Pin_9)",
+      "width_mm": 0.15
+    }
+  ],
+  "metrics": {
+    "arcs": 0,
+    "segments": 397,
+    "segments_and_arcs_by_layer": {
+      "B.Cu": 78,
+      "F.Cu": 279,
+      "In2.Cu": 40
+    },
+    "straight_length_by_net_mm": {
+      "+3V3": 28.378795,
+      "+5V": 3.901396,
+      "/Clock oscillators and reset/RESET": 52.11784,
+      "GND": 39.972213,
+      "Net-(CD1-Pad1)": 3.73833,
+      "Net-(CD1-Pad2)": 2.985746,
+      "Net-(CN2-Pad1)": 1.76,
+      "Net-(CP2-Pad1)": 1.61,
+      "Net-(J1-In)": 10.368326,
+      "Net-(J3-Pin_10)": 33.796829,
+      "Net-(J3-Pin_2)": 19.14153,
+      "Net-(J3-Pin_3)": 20.740109,
+      "Net-(J3-Pin_4)": 21.435702,
+      "Net-(J3-Pin_5)": 12.67492,
+      "Net-(J3-Pin_6)": 24.719596,
+      "Net-(J3-Pin_7)": 11.036468,
+      "Net-(J3-Pin_8)": 13.302224,
+      "Net-(J3-Pin_9)": 15.250071,
+      "Net-(J4-Pin_10)": 32.965182,
+      "Net-(J4-Pin_11)": 35.616883,
+      "Net-(J4-Pin_2)": 12.984797,
+      "Net-(J4-Pin_3)": 13.406938,
+      "Net-(J4-Pin_4)": 22.665145,
+      "Net-(J4-Pin_5)": 22.749584,
+      "Net-(J4-Pin_6)": 24.566448,
+      "Net-(J4-Pin_7)": 25.460244,
+      "Net-(J4-Pin_8)": 25.572554,
+      "Net-(J4-Pin_9)": 26.713807,
+      "Net-(U1B-HFXTAL_I)": 4.01561,
+      "Net-(U1B-HFXTAL_O)": 2.91561,
+      "Net-(U1B-PD00{slash}LFXTAL_O)": 5.954848,
+      "Net-(U1B-PD01{slash}LFXTAL_I)": 4.499214,
+      "Net-(U1C-DECOUPLE)": 11.287971,
+      "Net-(U1C-PAVDD)": 6.843064,
+      "Net-(U1C-RFVDD)": 4.917864,
+      "Net-(U1D-SUBG_I)": 5.934949,
+      "Net-(U1D-SUBG_ON)": 1.503883,
+      "Net-(U1D-SUBG_OP)": 1.503883,
+      "Net-(U1E-PC00{slash}SPI_MOSI)": 15.988157,
+      "Net-(U1E-PC01{slash}SPI_MISO)": 15.834012,
+      "Net-(U1E-PC02{slash}SPI_SCLK)": 20.57718,
+      "Net-(U1E-PC03{slash}SPI_CS#)": 18.895534,
+      "Net-(U2-~{RESET}{slash}SIO3)": 3.061604,
+      "Net-(U2-~{WP}{slash}SIO2)": 1.681066,
+      "Net-(U4-BAL_A)": 1.58,
+      "Net-(U4-BAL_B)": 1.58,
+      "Net-(U4-UBAL)": 3.968183
+    },
+    "straight_track_length_mm": 692.17431,
+    "via_count": 104,
+    "via_geometries": [
+      {
+        "count": 104,
+        "diameter_mm": "0.5",
+        "drill_mm": "0.2",
+        "layers": [
+          "F.Cu",
+          "B.Cu"
+        ],
+        "type": "through"
+      }
+    ],
+    "width_counts": {
+      "0.15": 302,
+      "0.18": 16,
+      "0.2": 45,
+      "0.25": 25,
+      "0.27": 2,
+      "0.3": 7
+    }
+  },
+  "policy": "In2.Cu only, existing F.Cu escapes and all vias fixed. Four ordered trunks between power/ground vias; J3.8 approaches around west of J3.7. B.Cu transfer rejected due bottleneck and protected +3V3 spine. No new vias.",
+  "removed_ids": [
+    "045f191b-ed36-1c5e-de6e-448d63f23c98",
+    "1b31ab60-2f13-fb04-3ca1-d1dd1662c3af",
+    "1da849ec-8bbd-9ccd-d8f5-3c53bbe050eb",
+    "218e5c59-d49b-a47c-9716-182029f32f3e",
+    "384344f8-6544-2877-a8f2-939ab1610b23",
+    "5a2a348c-1e3d-63ba-b61e-19a503350020",
+    "642bc060-b3fe-913e-8f0b-6f108e81f61e",
+    "663cbbae-fbd5-ea27-4e1e-c6ee9a1d5fb8",
+    "6c3e6357-9974-3b7c-15e3-12f23cee6f26",
+    "6e621190-1b22-4ba0-d377-40776d2c34ad",
+    "71ad6015-9456-02d1-974c-398d527cd3c6",
+    "77a5fe38-73a1-7d86-736f-4df4381cccd3",
+    "7a707b90-4be5-2375-dd1f-34511cce922f",
+    "7b372973-af5d-3601-b2d0-f325f97ce658",
+    "7bc6ac7c-bb50-d416-b4d6-bff58aaa680c",
+    "7eeb7c4f-a910-cb42-ca78-20e38b47e9a1",
+    "86e79d78-08f3-e03f-2718-196d1a9fe25b",
+    "8a0d86c0-9ad2-d5ac-4099-c7e93cdfc66a",
+    "8dc968f1-3fdd-e503-ff84-e15ec264bc47",
+    "921f97db-7880-0b00-f166-1ad481536b4e",
+    "96b319f3-4c5a-cbef-2e46-7e33549068ef",
+    "b23da440-1622-1572-960c-e88f4df3d435",
+    "b458f101-20c2-5b53-977b-88fc26a70301",
+    "ba10b27b-e41f-f730-8993-4bebb34f7486",
+    "bdad6a13-5a38-a8e7-cd96-c28664e89e5a",
+    "c98df455-957a-1aa7-9a8c-5f1f3affb2cc",
+    "cdefa46b-10d3-544e-0d59-d2a235b866f3",
+    "cefe0c9d-5c37-7ae1-09a5-9badc14c582b",
+    "d0091392-98b2-ee36-f84d-5e806fd5221b",
+    "d79c7d40-914c-5218-e588-c6a345dd3ee1",
+    "dd8956da-ea41-cab8-837a-eb6438323cd3",
+    "e0577b49-e4bd-362f-2b4c-5910b083aec3",
+    "e2933ada-2d64-94b2-547e-1816d3cc7f0f",
+    "ed3969b0-92e0-a844-5be6-f28288a7531c",
+    "efcf99aa-afaa-ea82-7211-1322b9e5f48e",
+    "f6a7d814-4d82-30f7-83fd-568eea2da926",
+    "f891a7b5-4c35-c3e5-7cf9-f407b749763f"
+  ],
+  "seed_sha256": "34453397609bfe4b38ac51593957b1c03dfd9caa287c2edc90f2905fc98b4471",
+  "selected_nets": [
+    "Net-(J3-Pin_5)",
+    "Net-(J3-Pin_8)",
+    "Net-(J3-Pin_7)",
+    "Net-(J3-Pin_9)"
+  ],
+  "source_sha256": "b345ff32c9b789a088c79486ba97f12c81c60e6224837598de4882d1aa8b469d"
+}

@@ -397,3 +397,16 @@ def test_viewer_default_material_freshness_and_exact_samples(tmp_path):
     assert values.size == math.prod(readout["shape"])
     assert np.isnan(values).any()
     assert np.isfinite(values).any()
+
+
+def test_pdn_palette_is_sequential_and_missing_samples_transparent():
+    from kicad_scene.pdn.render import PALETTE, _heatmap
+    layer = {"net_ids": np.array([[1, 1, 1, 2]]),
+             "coverage": np.ones((1, 4)),
+             "voltage_drop_mv": np.array([[0., .5, 1., .5]])}
+    rgba, low, high = _heatmap(layer, 1, "voltage_drop_mv", 0., 1.)
+    assert (low, high) == (0., 1.)
+    assert tuple(rgba[0, 0, :3]) == PALETTE[0][1]
+    assert tuple(rgba[0, 2, :3]) == PALETTE[-1][1]
+    assert np.all(np.diff(rgba[0, :3, :3].astype(int), axis=0) <= 0)
+    assert list(rgba[0, :, 3]) == [255, 255, 255, 0]
