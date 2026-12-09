@@ -17,7 +17,7 @@ screenshot supplies example inputs and a target, not a verified impedance
 result for this design.
 
 Manager acceptance rules:
-1. Never use via-in-pad.
+1. Never use ordinary-pin via-in-pad. Subsequent manager clarification: intentional IC exposed thermal-pad vias are exempt.
 2. Never use thermal relief on IC exposed thermal pads.
 3. Every GND pad must have one or more local via drops, depending on its
    current path requirement.

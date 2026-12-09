@@ -312,9 +312,9 @@ Immediately after M2 approval, before freezing the outline or anchors:
 - [ ] Per-net width, layers, via policy, reference planes and relevant
   impedance/length/group constraints justified; plane roles protected.
 - [ ] Apply the [mandatory physical layout policy](../../kicad-layout/references/routing/physical-acceptance.md).
-  Before M3 approval, plan off-pad via sites for every GND pad, distributed
+  Before M3 approval, plan off-pad via sites for ordinary GND pads and intentional exposed-pad thermal via sites, distributed
   return/thermal vias and solid IC exposed-pad connections. Inspect actual
-  pad and mask geometry; no via-in-pad.
+  pad and mask geometry; no ordinary-pin via-in-pad. IC exposed thermal pads are exempt.
 - [ ] Before routing any controlled-impedance group, record interface target
   impedance/tolerance, actual physical stackup and copper/mask parameters,
   chosen transmission-line type, solver/calculator inputs and results for
@@ -471,9 +471,9 @@ and ordinary routing.
   and any changed constrictions or via paths; remove newly introduced avoidable
   necks and requalify affected power paths before accepting the stage.
 - [ ] Audit every via against actual solderable pad geometry, including
-  footprint-integrated drills. No via-in-pad. Inspect IC exposed thermal
+  footprint-integrated drills. No ordinary-pin via-in-pad; intentional IC exposed thermal-pad vias are exempt. Inspect IC exposed thermal
   pads and filled copper: solid connections, no thermal-relief spokes.
-  Verify a local off-pad via-drop path for every GND pad and sufficient
+  Verify a local via-drop path for every GND pad (off-pad for ordinary SMD pins) and sufficient
   distributed vias for actual current/return needs. Inspect physical pad
   instances, not merely one logical pin or the connected GND net.
 - [ ] Inspect and resolve every clipped or overlapping silkscreen warning

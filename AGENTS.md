@@ -139,7 +139,7 @@ agent-reviewed plan and the agreed scope; it does not transfer engineering
 ownership to the router. Do not treat every DRC-clean route as immutable.
 Final strict verification is mandatory. Follow the manager's
 [mandatory physical layout policy](skills/kicad-layout/references/routing/physical-acceptance.md):
-no via-in-pad, solid connections to IC exposed thermal pads, local via drops
+no via-in-pad for ordinary pins (IC exposed thermal pads are exempt), solid connections to IC exposed thermal pads, local via drops
 for every GND pad sized for its return current, individual correction of
 silkscreen warnings, and pre-routing transmission-line/impedance design.
 Compute applicable RF and differential trace geometry from actual stackup,

@@ -27,7 +27,7 @@ baseline revision in the project review record.
 | Fabrication | Intended fabricator/process/profile and dataset revision, or explicitly approved provisional process envelope; material and board thickness |
 | Board geometry | Fixed outline, adjustable envelope or unconstrained; mechanical inputs and any actual size objective |
 | Tracks | Preferred general signal width; minimum permitted local neckdown width and scope; nominal/minimum clearance; special net-class requirements |
-| Vias | Preferred standard via finished drill and copper diameter, permitted smaller alternatives, minimum annular ring and hole/copper clearances; allowed via types and layer spans; no via-in-pad; off-pad via geometry and process |
+| Vias | Preferred standard via finished drill and copper diameter, permitted smaller alternatives, minimum annular ring and hole/copper clearances; allowed via types and layer spans; no ordinary-pin via-in-pad; IC exposed thermal-pad via exception; via geometry and process |
 | Copper layers | Number of layers and intended role of each layer, reference planes, routing permissions and protected layers |
 | Physical stackup | Fabricator stackup ID/revision where available, ordered copper and dielectric thicknesses/materials, outer/inner copper weights and finished thickness; applicable impedance assumptions |
 
@@ -40,7 +40,7 @@ approved exceptions and record local neckdown rationale. Define passive
 limits separately from electrically required larger packages; check voltage,
 power, bias, tolerance, thermal behavior, availability and assembly.
 Apply the [mandatory physical layout policy](../../kicad-layout/references/routing/physical-acceptance.md).
-No via-in-pad, including under exposed thermal pads. Reserve solid exposed-pad
+No ordinary-pin via-in-pad. IC exposed thermal pads may use intentional thermal-via arrays. Reserve solid exposed-pad
 connections and local ground via drops in placement. Resolve actual
 transmission-line cross-section and synthesize controlled-impedance widths
 and gaps before routing the affected group.

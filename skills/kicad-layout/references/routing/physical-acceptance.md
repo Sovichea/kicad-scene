@@ -7,23 +7,22 @@ practices, not authorization to violate project requirements.
 
 ## Before placement and routing
 
-- **No via-in-pad.** Reserve manufacturable off-pad escape/via sites.
+- **No via-in-pad on ordinary pins; IC exposed thermal pads are exempt.** Reserve manufacturable off-pad escape/via sites.
   Check actual transformed solderable pad polygons, drill and annulus
   geometry and solder-mask openings, not just via centers or rectangular
-  pad bounds. Do not place via drills within solderable lands, including
-  exposed thermal pads. Keep via annuli outside solderable pad lands and
+  pad bounds. Do not place via drills or annuli within ordinary solderable lands. IC exposed thermal pads may contain intentional thermal-via arrays; preserve their approved assembly process. Keep ordinary-pin via annuli outside solderable pad lands and
   join by deliberate short copper. Audit footprint-integrated drills as well
   as board vias. If a supplied footprint conflicts, resolve the library/
   assembly issue explicitly; never silently change an approved footprint.
 - **IC exposed thermal pads: solid copper connection.** Do not use thermal
   relief on an IC exposed thermal pad. Use solid local copper and
-  appropriately distributed off-pad ground/thermal vias, with no bottleneck
+  appropriately distributed ground/thermal vias (including intentional thermal-pad via arrays), with no bottleneck
   between the pad and its plane access. Preserve solder paste and mask
   requirements. Check actual filled geometry, not the zone default alone.
 - **Every GND pad needs local via access.** Plan at least one local via
   drop for each physical GND pad, with additional drops based on return
   current, loop geometry, thermal path and manufacturer requirements.
-  Use short, direct pad-to-via copper outside the solderable land. A shared
+  Use short, direct pad-to-via copper outside ordinary solderable lands; intentional thermal-pad vias may be directly in the exposed pad. A shared
   GND pour or logical pin number alone is not proof of local via access.
   Check physical repeated pad instances individually. For an existing
   plated through-hole terminal document actual layer connection and whether
