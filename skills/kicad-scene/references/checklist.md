@@ -240,6 +240,8 @@ at the end.
 - [ ] Rendered this exact block; opened and inspected it at readable scale;
   fixed visible defects and re-rendered any changed block.
 
+When using the native authoring API, use `connectPins()` for aligned matching pin endpoints and `note()` for engineering annotations. Run `compositionReport()` on the completed sheet and reconcile its long simple paths and missing block notes with G2a evidence. Review branched and labelled paths visually; the report does not establish acceptance.
+
 Exit evidence per block: exact final render path, concrete observations,
 longest simple local paths or detours reviewed (net/component references,
 correction or retained reason), title and note content/location, any

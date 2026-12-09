@@ -109,3 +109,48 @@ test('diagonal geometry supports staggered connected branches and rejects arbitr
  assert.equal(verifyNative({[fixture.root]:native},fixture.root,fixture.intended,fixture.nc).netPartitions,3);
  assert.ok(s.junctions.some(p=>p[0]===pin[0]+2&&p[1]===20));
 });
+
+
+// CT200h-style local composition: electrical geometry stays explicit.
+async function compactPair(distance=8){
+ const o=await catalog.symbol('Device:R'),u=api.uuidFactory(),id=u();
+ const parts=[{ref:'R1',k:'r',unit:1,value:'1k',footprint:'',pins:{1:null,2:'N'}},{ref:'R2',k:'r',unit:1,value:'2k',footprint:'',pins:{1:'N',2:null}}];
+ const s=new api.Sheet({id:'compact',title:'Compact',parts,objects:{r:o.object},definitions:{[o.object.id]:o.definition},rootId:id,fileId:id,project:'compact',uuid:u,powerReference:()=>''});
+ s.placeSymbol('R1',30,30,270).fieldPair('R1',30,25).noConnect('R1',1);
+ s.placeSymbol('R2',30+distance,30,270).fieldPair('R2',30+distance,25).noConnect('R2',2);
+ return s;
+}
+test('direct pin wiring is net-checked and reports full local spans',async()=>{
+ const s=await compactPair();
+ assert.throws(()=>s.connectPins(['R1',1],['R2',1]),/matching connected nets/);
+ assert.equal(s.segments.length,0);
+ s.connectPins(['R1',2],['R2',1]);
+ assert.equal(s.segments.length,1);
+ const r=s.compositionReport();
+ assert.equal(r.simplePaths.length,1);assert.equal(r.simplePaths[0].lengthGrid,2);assert.equal(r.totalWireLengthMm,2.54);assert.equal(r.longLocalPaths.length,0);
+ assert.equal(verifyNative({'compact.kicad_sch':s.native()},'compact.kicad_sch',{N:['R1.2','R2.1']},['R1.1','R2.2']).netPartitions,1);
+ const long=await compactPair(14),a=long.pin('R1',2),b=long.pin('R2',1);
+ long.connect('N',a,[a[0]+3,a[1]],b);
+ const report=long.compositionReport();assert.equal(report.longLocalPaths.length,1);assert.equal(report.longLocalPaths[0].lengthGrid,8);assert.equal(report.longLocalPaths[0].segments,2);
+ const offset=await compactPair();offset.symbols.get('R2:1').pins.get('1').at[1]++;
+ assert.throws(()=>offset.connectPins(['R1',2],['R2',1]),/aligned endpoints/);assert.equal(offset.segments.length,0);
+});
+test('native notes preserve connectivity, support text grid, and appear in the SVG',async()=>{
+ const s=await compactPair();s.connectPins(['R1',2],['R2',1]);s.block('Series pair',20,20,55,45);
+ const intent={N:['R1.2','R2.1']},nc=['R1.1','R2.2'],root='compact.kicad_sch',before=verifyNative({[root]:s.native()},root,intent,nc);
+ assert.deepEqual(s.compositionReport().missingBlockNotes,['Series pair']);
+ s.note('R1 < R2 & "test"\nVerify after assembly.',[23.25,37],{block:'Series pair'});
+ const native=s.native(),texts=nodes(native,'text').map(parse);
+ assert.ok(texts.some(n=>n[1]==='R1 < R2 & "test"'));assert.ok(texts.some(n=>n[1]==='Verify after assembly.'));
+ assert.deepEqual(verifyNative({[root]:native},root,intent,nc),{...before,uniqueUuids:before.uniqueUuids+2});
+ const svg=s.svg(renderLibraryObject);assert.match(svg,/R1 &lt; R2 &amp; &quot;test&quot;/);assert.match(svg,/Verify after assembly\./);
+ assert.deepEqual(s.compositionReport().missingBlockNotes,[]);
+ s.note('Standalone note',[65,40]);assert.deepEqual(s.compositionReport().unassignedNotes,[1]);
+ assert.throws(()=>s.note('  ',[30,40]),/nonempty/);assert.throws(()=>s.note('bad',[30.1,40]),/text grid/);assert.throws(()=>s.note('bad',[30,40],{size:0}),/size/);
+});
+test('note bounds reserve page and title block; missing block association is rejected',()=>{
+ const a=blankSheet(api.pageLayout('A4'));a.note('outside',[223,25]);assert.throws(()=>a.validate(),/note outside page frame/);
+ const b=blankSheet(api.pageLayout('A4'));b.note('overlaps title',[135,135]);assert.throws(()=>b.validate(),/note overlaps title block/);
+ const c=blankSheet(api.pageLayout('A4'));c.note('wrong group',[30,30],{block:'missing'});assert.throws(()=>c.validate(),/unknown or ambiguous note block/);
+ const d=blankSheet(api.pageLayout('A4'));d.block('Local',20,20,60,50);d.note('Inside',[23,30]);assert.deepEqual(d.compositionReport().missingBlockNotes,[]);
+});

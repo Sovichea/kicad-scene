@@ -88,17 +88,7 @@ See [preferred wiring examples](wiring-conventions.svg) for the three
 canonical visual forms. Inspect the actual rendered block against these
 examples and independently verify its native netlist.
 
-**Authoring capability:** the current `packages/authoring/schematic.mjs`
-`Sheet.connect()` rejects diagonal segments; its point-on-segment and
-crossing logic is also orthogonal-only. Do not bypass that validator or
-pretend that diagonal authoring is supported. Use a verified native
-authoring/editing path if available, with actual rendering, ERC and
-netlist parity; otherwise use compact orthogonal equivalents (staggered
-T-junctions and an unjoined orthogonal crossover) and disclose the style
-fallback. This visual preference alone is not a milestone blocker.
-Diagonal support requires explicit geometry/serialization/connectivity
-tests, including a crossing without a junction and a diagonal branch
-with a junction.
+**Authoring capability:** current `Sheet.connect()` supports horizontal, vertical and 45-degree segments with native serialization and independent connectivity regression tests for diagonal crossovers and branches. Use `Sheet.connectPins([ref, pin], [ref, pin])` for an aligned direct connection on a matching intended net; use explicit `connect()` for branches, bends and diagonals. Do not introduce diagonal segments merely to shorten a straight connection. Older checkouts without diagonal support should use verified compact orthogonal equivalents and disclose that style fallback.
 
 ### Mandatory block composition sequence
 
@@ -147,7 +137,7 @@ Choose A4 for small sheets and A3 when circuitry, labels or notes genuinely need
 - Include at least one useful, concise note per functional block: explain its behavior or purpose, an important design choice, default state, calculation/assumption, PCB implementation constraint, test method or pending verification, as applicable. Prefer one to three short lines near the circuit, not repetitive component lists or generic filler. For a larger IC group, a nearby integration-notes panel is appropriate. Do not invent facts to satisfy the note requirement; identify unresolved facts as pending.
 - Place notes within the block or immediately alongside it, with a clear association, readable consistent text, and no intersections with symbols, fields, wires, borders or labels. Keep titles visually distinct from notes and symbol fields. Reserve space for notes rather than elongating the electrical paths to fill it.
 - Record verified values and sources when a note asserts a non-obvious requirement. Preserve qualifiers such as provisional, tune, calibrate or verify. Notes do not substitute for design intent, datasheet review, ERC or validation. Schematic wire length is a drawing property; PCB trace length, impedance, loop area and placement requirements must be stated separately where relevant.
-- Use the discovered authoring API for block titles and boundaries. If the installed API has no free-text note primitive, use a supported native schematic text operation or a scoped non-electrical native-file edit, preserve the authoring source/reproduction steps and recheck serialized connectivity and the actual final native render. Do not silently omit notes or pretend a title is a note. If no safe path is available, mark G2a pending.
+- Use `Sheet.block()` and `Sheet.note()` for reproducible block titles, boundaries and native annotations. Use `compositionReport()` to inspect block note coverage and simple local path lengths after completing the sheet. Report metrics are advisory; they exclude branched or terminal-bearing paths and do not replace visual review. For older checkouts without `note()`, use a supported native text operation or scoped non-electrical edit, preserving reproducibility and connectivity. Do not silently omit notes or pretend a title is a note. If no safe path is available, mark G2a pending.
 
 ### Reference pattern: CT200h dongle (G7)
 

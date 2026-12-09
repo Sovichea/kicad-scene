@@ -6,7 +6,8 @@ A dependency-light authoring layer outside the read-only scene engine. An agent 
 |---|---|
 | placeSymbol | Place and rotate a real library symbol at an explicit grid coordinate; options support mirror x/y and body style. |
 | pin | Resolve a numbered pin endpoint after rotation. |
-| connect | Specify an orthogonal wire path belonging to an intended net. |
+| connect | Specify an orthogonal or 45-degree wire path belonging to an intended net. |
+| connectPins | Draw one straight horizontal or vertical wire between two aligned pins of the same intended net. |
 | junction | Explicit branch node. |
 | powerSymbol | Place a stock power terminal. |
 | powerFlag | Place a stock `PWR_FLAG` power-output marker on a named net. |
@@ -14,6 +15,8 @@ A dependency-light authoring layer outside the read-only scene engine. An agent 
 | noConnect | Mark an intentional open pin. |
 | placeField / fieldPair | Explicit readable reference and value positions; placeField accepts 12.5 mil coordinates. |
 | block | Name a functional circuit region. |
+| note | Add editable non-electrical engineering text, optionally associated with a named block. |
+| compositionReport | Report drawn wire lengths, simple pin-to-pin paths and block note coverage; advisory review evidence. |
 | svg / native | Render and serialize the authored geometry. |
 | pageLayout | Return the stored A4/A3/A2 frame, content area and title-block reservation. |
 | projectFiles | Emit `.kicad_pro`, `sym-lib-table` and exact `libraries/symbols/` files from the serialized embedded definitions. |
@@ -21,7 +24,15 @@ A dependency-light authoring layer outside the read-only scene engine. An agent 
 
 ## Composition contract
 
-Electrical coordinates are integer 50 mil grid units. Explicit field coordinates may be multiples of 0.25 grid unit (12.5 mil). Reference and value fields should sit close to the transformed visible body, with a compact aligned pair. Use explicit `placeField` calls when the default pair spacing or anchor is unsuitable. Keep local routes short and recognizable without reducing symbol size or replacing connections with labels. Resolve actual pin endpoints with `pin` and choose `placeSymbol` coordinates/orientations before `connect`; move components rather than accepting avoidable long paths. Prefer direct `connect` for local topology over `pinLabel` for each component. Use `block` for descriptive titles and dashed frames. This version of the API has no general free-text note primitive: add the required notes through a supported native non-electrical text operation or scoped edit, record reproducible steps, and inspect the final native render and reverify connectivity. Do not substitute a title or external README for block notes. Functional block frames and hierarchical sheets are validated against the stored page layout: the 12 mm content frame and the bottom-right title block are reserved before serialization. Electrical endpoints, orthogonal wires and field anchors are also rejected inside the title block. The A4/A3/A2 data comes from the versioned `src/kicad_scene/data/page_layouts.json` contract used by both Python and JavaScript. See the schematic skill's readability reference for visual acceptance criteria.
+Electrical coordinates are integer 50 mil grid units. Explicit field coordinates may be multiples of 0.25 grid unit (12.5 mil). Reference and value fields should sit close to the transformed visible body, with a compact aligned pair. Use explicit `placeField` calls when the default pair spacing or anchor is unsuitable. Keep local routes short and recognizable without reducing symbol size or replacing connections with labels. Resolve actual pin endpoints with `pin` and choose `placeSymbol` coordinates/orientations before `connect`; move components rather than accepting avoidable long paths. Prefer direct `connect` for local topology over `pinLabel` for each component. Use `block` for descriptive titles and dashed frames. Use `note` for reproducible native engineering annotations and `compositionReport()` to inspect local spans and block note coverage. Inspect the final native render and reverify connectivity. Do not substitute a title or external README for block notes. Functional block frames and hierarchical sheets are validated against the stored page layout: the 12 mm content frame and the bottom-right title block are reserved before serialization. Electrical endpoints, orthogonal wires and field anchors are also rejected inside the title block. The A4/A3/A2 data comes from the versioned `src/kicad_scene/data/page_layouts.json` contract used by both Python and JavaScript. See the schematic skill's readability reference for visual acceptance criteria.
+
+### Compact local circuits and notes
+
+Use `sheet.connectPins(['R1', 2], ['R2', 1])` after placing the two symbols so their intended endpoints align. The tuples are `[reference, pin, unit?]`; unit defaults to 1. The helper rejects different nets, no-connects, coincident endpoints and unaligned endpoints without inserting a wire. Use explicit `connect` for bends, branches and intentional diagonals. Neither helper moves symbols or optimizes placement.
+
+Use `sheet.block('Reset', 20, 20, 65, 45)` and `sheet.note('SW2 pulls EN low.\nVerify the reset timing.', [23, 38], {block: 'Reset'})` (coordinates are in 50 mil units; note anchors may be quarter-grid). Options: `size` in mm (default 1.27), `anchor` = start/middle/end (default start), optional unique `block` title. The anchor is the center of the first text row. Multiline notes serialize as separate editable KiCad text rows spaced 1.5 times the text size, with the same row positions in the SVG. Without an explicit block title, coverage is inferred only when the estimated note bounds are fully inside a unique frame. Page/title-block bounds are approximate; actual text extents, collisions and useful note content still require visual review.
+
+Call `sheet.compositionReport()` after completing the sheet and validating intended connections. It returns total physical drawn wire length in mm (unique edges), sorted simple unbranched pin-to-pin paths, `longLocalPaths` (paths between two-pin symbol units exceeding four grid intervals / 5.08 mm), `blocks`, `missingBlockNotes` and zero-based `unassignedNotes`. Length follows the entire path, not just its longest segment. Paths with a branch, intermediate pin or label/power terminal are not simple paths; review those visually. Missing notes and long paths require G2a review but remain advisory to the API to preserve existing projects and allow justified exceptions. Do not use the report as an electrical or visual acceptance substitute.
 
 ## Catalog and native edits
 

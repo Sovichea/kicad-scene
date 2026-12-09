@@ -8,6 +8,10 @@ export const {Sheet,uuidFactory,topNodes,tag,mm,pt,effect,Q,esc,paperSize,pageLa
 const DRAWING={default_wire_thickness:6,default_bus_thickness:12,default_junction_size:40};
 const G=1.27,Q=JSON.stringify,mm=n=>String(Number((n*G).toFixed(6))),pt=p=>p.map(mm).join(" "),key=p=>p.join(","),eq=(a,b)=>key(a)===key(b),add=(a,b)=>[a[0]+b[0],a[1]+b[1]],rotate=(p,a)=>({0:p,90:[-p[1],p[0]],180:[-p[0],-p[1]],270:[p[1],-p[0]]})[a],esc=x=>String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const point=p=>{if(!Array.isArray(p)||p.length!==2||p.some(x=>!Number.isInteger(x)))throw Error("expected integer 50 mil grid point: "+p);return p.slice()};
+// Notes share the fine text grid, but never enter the electrical graph.
+const noteRows=n=>n.text.split("\n").map((text,i)=>({text,at:[n.at[0],n.at[1]+i*n.size/G*1.5]})).filter(r=>r.text.trim());
+// Approximate text extent for page reservation and preview, not font-metric collision detection.
+const noteBounds=n=>{const boxes=noteRows(n).map(r=>{const w=Array.from(r.text).length*n.size/G*.8,h=n.size/G;return [[r.at[0]-(n.anchor==="end"?w:n.anchor==="middle"?w/2:0),r.at[1]-h],[r.at[0]+(n.anchor==="start"?w:n.anchor==="middle"?w/2:0),r.at[1]+h]]});return [boxes.reduce((a,b)=>a.map((v,i)=>Math.min(v,b[0][i])),[Infinity,Infinity]),boxes.reduce((a,b)=>a.map((v,i)=>Math.max(v,b[1][i])),[-Infinity,-Infinity])]};
 const effect=(size=1.27,justify="")=>`(effects (font (size ${size} ${size})) ${justify?`(justify ${justify})`:""})`;
 const uuidFactory=()=>{let i=0;return()=>`c1310000-1234-4a00-9000-${(++i).toString(16).padStart(12,"0")}`};
 const layouts=layoutContract.layouts,paperSize=Object.fromEntries(Object.entries(layouts).map(([name,layout])=>[name,layout.page.map(mm=>mm/G)]));
@@ -16,13 +20,22 @@ function topNodes(s){let d=0,start=0,quoted=false,escape=false,out=[];for(let i=
 const tag=n=>n.match(/^\(\s*([^\s()]+)/)?.[1];
 const stockPower=n=>{if(n==="PWR_FLAG")return `(symbol ${Q("power:PWR_FLAG")} (power global) (pin_names (offset 0) (hide yes)) (pin_numbers (hide yes)) (in_bom no) (on_board yes) (property "Reference" "#FLG" (at 0 1.905 0) (hide yes) ${effect()}) (property "Value" "PWR_FLAG" (at 0 3.81 0) ${effect()}) (property "Footprint" "" (at 0 0 0) (hide yes) ${effect()}) (property "Datasheet" "" (at 0 0 0) (hide yes) ${effect()}) (symbol ${Q("PWR_FLAG_0_0")} (pin power_out line (at 0 0 90) (length 0) (name "" ${effect()}) (number "1" ${effect()}))) (symbol ${Q("PWR_FLAG_0_1")} (polyline (pts (xy 0 0) (xy 0 1.27) (xy -1.016 1.905) (xy 0 2.54) (xy 1.016 1.905) (xy 0 1.27)) (stroke (width 0) (type default)) (fill (type none)))))`;if(!["GND","+5V","+3V3"].includes(n))throw Error("unsupported stock power rail "+n);let shape=n==="GND"?[[0,0],[0,-1],[1,-1],[0,-2],[-1,-1],[0,-1]]:[[-.6,1],[0,2],[.6,1]];const poly=ps=>`(polyline (pts ${ps.map(p=>`(xy ${pt(p)})`).join(" ")}) (stroke (width 0) (type default)) (fill (type none)))`;return `(symbol ${Q("power:"+n)} (power) (pin_names (offset 0) (hide yes)) (pin_numbers (hide yes)) (in_bom no) (on_board yes) (property "Reference" "#PWR" (at 0 0 0) (hide yes) ${effect()}) (property "Value" ${Q(n)} (at 0 ${n==="GND"?-3.81:3.556} 0) ${effect()}) (symbol ${Q(n+"_0_1")} ${poly(shape)} ${n==="GND"?"":poly([[0,0],[0,2]])}) (symbol ${Q(n+"_1_1")} (pin power_in line (at 0 0 ${n==="GND"?270:90}) (length 0) (hide yes) (name ${Q(n)} ${effect()}) (number "1" ${effect()}))))`};
 class Sheet{
- constructor({id,title,paper="A4",parts,objects,definitions,rootId,sheetId,fileId,project,ports=[],uuid,powerReference,layout=null}){Object.assign(this,{id,title,paper,parts,objects,definitions,rootId,sheetId,fileId,project,uuid,powerReference,layout});this.ports=new Set(ports);this.symbols=new Map();this.segments=[];this.terminals=[];this.markers=[];this.blocks=[];this.explicitJunctions=[];this.pins=[];this.ruleAreas=[];this.directives=[];}
+ constructor({id,title,paper="A4",parts,objects,definitions,rootId,sheetId,fileId,project,ports=[],uuid,powerReference,layout=null}){Object.assign(this,{id,title,paper,parts,objects,definitions,rootId,sheetId,fileId,project,uuid,powerReference,layout});this.ports=new Set(ports);this.symbols=new Map();this.segments=[];this.terminals=[];this.markers=[];this.blocks=[];this.notes=[];this.explicitJunctions=[];this.pins=[];this.ruleAreas=[];this.directives=[];}
  placeSymbol(ref,x,y,angle=0,unit=1,{mirror=null,style=1}={}){if(![null,'x','y'].includes(mirror)||!Number.isInteger(style)||style<1)throw Error('unsupported mirror/style');const reflect=p=>mirror==='x'?[p[0],-p[1]]:mirror==='y'?[-p[0],p[1]]:p;let id=ref+":"+unit;if(this.symbols.has(id))throw Error("duplicate "+id);if(![0,90,180,270].includes(angle))throw Error("rotation must be cardinal");let c=this.parts.find(p=>p.ref===ref&&p.unit===unit);if(!c)throw Error("unknown "+id);const pos=point([x,y]),obj=this.objects[c.k],groups=obj.geometry.groups.filter(g=>[0,unit].includes(g.unit)&&[0,style].includes(g.style)),pins=new Map();for(const p of groups.flatMap(g=>g.pins)){let local=[p.at[0]/G,-p.at[1]/G].map(n=>{if(Math.abs(n-Math.round(n))>1e-6)throw Error("off-grid library pin");return Math.round(n)});let at=add(pos,rotate(reflect(local),angle)),out=rotate(reflect(({0:[-1,0],90:[0,1],180:[1,0],270:[0,-1]})[p.at[2]]),angle);if(!(p.number in c.pins)||pins.has(p.number))throw Error("pin coverage "+id);let item={id,number:p.number,at,out,net:c.pins[p.number]};pins.set(p.number,item);this.pins.push(item)}if(pins.size!==Object.keys(c.pins).length)throw Error("pin count "+id);this.symbols.set(id,{id,c,obj,pos,angle,mirror,style,pins,fields:{}});return this}
  pin(ref,n,unit=1){let p=this.symbols.get(ref+":"+unit)?.pins.get(String(n));if(!p)throw Error("unknown pin "+ref+"."+n);return p.at.slice()}
  pinRecord(ref,n,unit=1){let p=this.symbols.get(ref+":"+unit)?.pins.get(String(n));if(!p)throw Error("unknown pin");return p}
  placeField(ref,name,p,anchor="middle",unit=1){if(!["Reference","Value"].includes(name)||!["start","middle","end"].includes(anchor))throw Error("unsupported field");let s=this.symbols.get(ref+":"+unit);if(!s)throw Error("unknown symbol");if(!Array.isArray(p)||p.length!==2||p.some(x=>!Number.isFinite(x)||!Number.isInteger(x*4)))throw Error("field coordinates must be on the 12.5 mil text grid");s.fields[name]={at:p.slice(),anchor};return this}
  fieldPair(ref,x,y,anchor="middle",unit=1){return this.placeField(ref,"Reference",[x,y],anchor,unit).placeField(ref,"Value",[x,y+2],anchor,unit)}
  connect(net,...points){if(typeof net!=="string"||!net||points.length<2)throw Error("invalid route");for(let i=1;i<points.length;i++){let a=point(points[i-1]),b=point(points[i]);if(eq(a,b))continue;if(!isOctilinear(a,b))throw Error(`${this.id} wire must be orthogonal or 45 degrees ${net}: ${a} -> ${b}`);this.segments.push({net,a,b})}return this}
+ // One direct, aligned connection; explicit connect() remains available for bends/branches.
+ connectPins(from,to){
+  const resolve=p=>{if(!Array.isArray(p)||p.length<2||p.length>3)throw Error("expected [reference,pin,unit?]");return this.pinRecord(...p)};
+  const a=resolve(from),b=resolve(to);
+  if(a.net===null||typeof a.net!=="string"||!a.net||a.net!==b.net)throw Error("connectPins requires matching connected nets");
+  if(eq(a.at,b.at))throw Error("connectPins requires distinct endpoints");
+  if(a.at[0]!==b.at[0]&&a.at[1]!==b.at[1])throw Error("connectPins requires aligned endpoints; reposition symbols or use explicit connect");
+  return this.connect(a.net,a.at,b.at);
+ }
  label(net,p,side="R",kind="local"){if(!["L","R"].includes(side)||!["local","port","global"].includes(kind))throw Error("invalid label");if(kind==="port"&&!this.ports.has(net))throw Error("undeclared port "+net);this.terminals.push({net,at:point(p),side,kind});return this}
  powerSymbol(net,p){if(!["GND","+5V","+3V3"].includes(net))throw Error("unsupported power");this.terminals.push({net,at:point(p),kind:"power"});return this}
  powerFlag(net,p){if(typeof net!=="string"||!net)throw Error("invalid flag net");this.terminals.push({net,at:point(p),kind:"flag"});return this}
@@ -67,6 +80,39 @@ class Sheet{
  }
  pinLabel(ref,n,kind="local",length=3,unit=1){let p=this.pinRecord(ref,n,unit);if(p.net===null)throw Error("label on NC");if(p.out[1])throw Error("pinLabel requires horizontal pin");let end=add(p.at,[p.out[0]*length,0]);return this.connect(p.net,p.at,end).label(p.net,end,p.out[0]<0?"L":"R",kind)}
  block(title,x1,y1,x2,y2,titleOffset=2){if(x2<=x1||y2<=y1)throw Error("invalid block");if(!Number.isInteger(titleOffset)||titleOffset<1)throw Error("invalid block title offset");this.blocks.push({title,a:point([x1,y1]),b:point([x2,y2]),titleOffset});return this}
+ // First-line center on the 12.5 mil text grid; size is in millimetres.
+ // Multiline notes become editable native text rows at matching preview positions.
+ note(text,at,{size=1.27,anchor="start",block=null}={}){
+  if(typeof text!=="string"||!text.trim())throw Error("nonempty note text required");
+  text=text.replace(/\r\n?/g,"\n");
+  if(/[\x00-\x09\x0b-\x1f\x7f]/.test(text))throw Error("unsupported control character in note");
+  if(!Array.isArray(at)||at.length!==2||at.some(x=>!Number.isFinite(x)||!Number.isInteger(x*4)))throw Error("note coordinates must be on the 12.5 mil text grid");
+  if(!Number.isFinite(size)||size<=0||!["start","middle","end"].includes(anchor))throw Error("invalid note size or anchor");
+  if(block!==null&&(typeof block!=="string"||!block.trim()))throw Error("invalid note block title");
+  this.notes.push({text,at:at.slice(),size,anchor,block});return this;
+ }
+ // Advisory geometry evidence: do not auto-move symbols or fail ERC for length.
+ compositionReport(){
+  this.validate();
+  const graph=new Map(),pins=new Map(),terminals=new Set();
+  const node=(net,p)=>JSON.stringify([net,p]),append=(map,k,v)=>{if(!map.has(k))map.set(k,[]);map.get(k).push(v)};
+  for(const e of this.edges){const a=node(e.net,e.a),b=node(e.net,e.b),length=Math.hypot(e.b[0]-e.a[0],e.b[1]-e.a[1]);append(graph,a,{to:b,length});append(graph,b,{to:a,length})}
+  for(const p of this.pins)if(p.net!==null)append(pins,node(p.net,p.at),p);
+  for(const t of this.terminals)terminals.add(node(t.net,t.at));
+  const paths=[],seen=new Set(),ref=p=>p.id+"."+p.number;
+  for(const [start,ps] of pins){if(ps.length!==1||terminals.has(start)||graph.get(start)?.length!==1)continue;
+   let prev=start,edge=graph.get(start)[0],end=edge.to,length=edge.length,steps=[start,end],visited=new Set(steps);
+   while(!pins.has(end)&&!terminals.has(end)&&graph.get(end)?.length===2){const next=graph.get(end).find(e=>e.to!==prev);if(!next||visited.has(next.to))break;prev=end;end=next.to;length+=next.length;steps.push(end);visited.add(end)}
+   const targets=pins.get(end);if(targets?.length!==1||terminals.has(end)||graph.get(end)?.length!==1||end===start||ps[0].id===targets[0].id)continue;
+   const a=ps[0],b=targets[0],ids=[ref(a),ref(b)].sort(),k=JSON.stringify(ids);if(seen.has(k))continue;seen.add(k);
+   const twoTerminal=this.symbols.get(a.id).pins.size===2&&this.symbols.get(b.id).pins.size===2;
+   paths.push({net:a.net,pins:ids,lengthMm:Number((length*G).toFixed(6)),lengthGrid:length,segments:steps.length-1,twoTerminal,review:twoTerminal&&length>4});
+  }
+  paths.sort((a,b)=>b.lengthGrid-a.lengthGrid||a.pins.join().localeCompare(b.pins.join()));
+  const assigned=this.notes.map(n=>{if(n.block!==null)return this.blocks.findIndex(b=>b.title===n.block);const [a,z]=noteBounds(n),matches=this.blocks.map((b,i)=>a.every((v,j)=>v>=b.a[j]&&z[j]<=b.b[j])?i:-1).filter(i=>i>=0);return matches.length===1?matches[0]:-1});
+  const blocks=this.blocks.map((b,i)=>({title:b.title,noteCount:assigned.filter(j=>j===i).length}));
+  return {totalWireLengthMm:Number((this.edges.reduce((sum,e)=>sum+Math.hypot(e.b[0]-e.a[0],e.b[1]-e.a[1]),0)*G).toFixed(6)),simplePaths:paths,longLocalPaths:paths.filter(p=>p.review),blocks,missingBlockNotes:blocks.filter(b=>!b.noteCount).map(b=>b.title),unassignedNotes:assigned.flatMap((i,j)=>i<0?[j]:[])};
+ }
  validate(){
   const fail=m=>{throw Error(this.id+": "+m)};if(this.symbols.size!==this.parts.length)fail("unplaced symbols");
   for(const s of this.symbols.values())if(!s.fields.Reference||!s.fields.Value)fail("missing fields "+s.id);
@@ -88,7 +134,7 @@ class Sheet{
    const scopes=new Set(terminals.filter(t=>t.kind!=="flag").map(t=>["global","power"].includes(t.kind)?"global":"sheet"));if(scopes.size>1)fail("mixed label scope "+n)}
   for(const t of this.terminals)if(t.kind==="port"&&!this.ports.has(t.net))fail("unexpected port");
   let crossings=0;for(let i=0;i<this.edges.length;i++)for(let j=0;j<i;j++){let a=this.edges[i],b=this.edges[j];if(a.net!==b.net&&interiorCrossing(a.a,a.b,b.a,b.b))crossings++}
-  const L=this.layout||pageLayout(this.paper),inTitle=p=>p[0]>L.titleBlock.a[0]&&p[0]<L.titleBlock.b[0]&&p[1]>L.titleBlock.a[1]&&p[1]<L.titleBlock.b[1],wireTitle=(a,b)=>segmentInRect(a,b,L.titleBlock.a,L.titleBlock.b,{open:true});for(const b of this.blocks){if(!L.contains(b.a,b.b))fail("block outside page frame "+b.title);if(L.overlaps(b.a,b.b,L.titleBlock.a,L.titleBlock.b))fail("block overlaps title block "+b.title)}for(const p of sites.values()){if(!L.contains(p.at,p.at))fail("site outside page frame "+p.at);if(inTitle(p.at))fail("site overlaps title block "+p.at)}for(const s of this.segments){if(!L.contains(s.a,s.b))fail("wire outside page frame");if(wireTitle(s.a,s.b))fail("wire crosses title block")}for(const s of this.symbols.values())for(const [name,f] of Object.entries(s.fields)){if(!L.contains(f.at,f.at))fail("field outside page frame "+s.id+"."+name);if(inTitle(f.at))fail("field overlaps title block "+s.id+"."+name)}
+  const L=this.layout||pageLayout(this.paper),inTitle=p=>p[0]>L.titleBlock.a[0]&&p[0]<L.titleBlock.b[0]&&p[1]>L.titleBlock.a[1]&&p[1]<L.titleBlock.b[1],wireTitle=(a,b)=>segmentInRect(a,b,L.titleBlock.a,L.titleBlock.b,{open:true});for(const b of this.blocks){if(!L.contains(b.a,b.b))fail("block outside page frame "+b.title);if(L.overlaps(b.a,b.b,L.titleBlock.a,L.titleBlock.b))fail("block overlaps title block "+b.title)}for(const n of this.notes){const [a,b]=noteBounds(n);if(!L.contains(a,b))fail("note outside page frame: "+n.text);if(L.overlaps(a,b,L.titleBlock.a,L.titleBlock.b))fail("note overlaps title block: "+n.text);if(n.block!==null&&this.blocks.filter(b=>b.title===n.block).length!==1)fail("unknown or ambiguous note block: "+n.block)}for(const p of sites.values()){if(!L.contains(p.at,p.at))fail("site outside page frame "+p.at);if(inTitle(p.at))fail("site overlaps title block "+p.at)}for(const s of this.segments){if(!L.contains(s.a,s.b))fail("wire outside page frame");if(wireTitle(s.a,s.b))fail("wire crosses title block")}for(const s of this.symbols.values())for(const [name,f] of Object.entries(s.fields)){if(!L.contains(f.at,f.at))fail("field outside page frame "+s.id+"."+name);if(inTitle(f.at))fail("field overlaps title block "+s.id+"."+name)}
   this.netClasses=this.classMembership();
   return {instances:this.symbols.size,physicalPins:this.pins.length,connected:this.pins.filter(p=>p.net!==null).length,nc:this.markers.length,wires:this.edges.length,junctions:this.junctions.length,powerSymbols:this.terminals.filter(t=>t.kind==="power").length,powerFlags:this.terminals.filter(t=>t.kind==="flag").length,localLabels:this.terminals.filter(t=>t.kind==="local").length,globalLabels:this.terminals.filter(t=>t.kind==="global").length,ports:this.terminals.filter(t=>t.kind==="port").length,crossings};
  }
@@ -116,6 +162,7 @@ class Sheet{
   }
   for(const d of this.directives)out.push(directive(d));
   for(const b of this.blocks){out.push(`(rectangle (start ${pt(b.a)}) (end ${pt(b.b)}) (stroke (width 0.15) (type dash)) (fill (type none)) (uuid ${Q(u())}))`);out.push(`(text ${Q(b.title)} (at ${pt([b.a[0]+2,b.a[1]+b.titleOffset])} 0) ${effect(1.5,"left")} (uuid ${Q(u())}))`)}
+  for(const n of this.notes)for(const r of noteRows(n))out.push(`(text ${Q(r.text)} (exclude_from_sim no) (at ${pt(r.at)} 0) ${effect(n.size,n.anchor==="start"?"left":n.anchor==="end"?"right":"")} (uuid ${Q(u())}))`);
   out.push("(embedded_fonts no))");return out.join("\n")+"\n"
  }
  svg(render){this.validate();
@@ -128,6 +175,8 @@ class Sheet{
    if(d.a)points.push(d.a,d.b);
    d.classes.forEach((name,i)=>textBounds([d.anchor[0]+.5,d.anchor[1]-2-i],name,1.27,"start"));
   }
+  for(const n of this.notes)points.push(...noteBounds(n));
+  for(const b of this.blocks)textBounds([b.a[0]+2,b.a[1]+b.titleOffset],b.title,1.5,"start");
   const minX=Math.min(0,Math.floor(Math.min(...points.map(p=>p[0])))-2),minY=Math.min(0,Math.floor(Math.min(...points.map(p=>p[1])))-2),w=Math.ceil(Math.max(...points.map(p=>p[0])))+4-minX,h=Math.ceil(Math.max(...points.map(p=>p[1])))+4-minY;
   const txt=(p,s,size=1.27,anchor="middle",color="#243349",weight="400")=>`<text x="${mm(p[0])}" y="${mm(p[1])}" font-family="Arial,sans-serif" font-size="${size}" text-anchor="${anchor}" dominant-baseline="central" fill="${color}" font-weight="${weight}">${esc(s)}</text>`;
   const line=(a,b,width=DRAWING.default_wire_thickness*.0254,color="#087955")=>`<line x1="${mm(a[0])}" y1="${mm(a[1])}" x2="${mm(b[0])}" y2="${mm(b[1])}" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>`;
@@ -148,6 +197,7 @@ class Sheet{
   for(const t of this.terminals){let [x,y]=t.at;if(t.kind==="power"){if(t.net==="GND"){o.push(line([x,y],[x,y+1]),`<path d="M ${mm(x-1)} ${mm(y+1)} L ${mm(x+1)} ${mm(y+1)} L ${mm(x)} ${mm(y+2)} Z" stroke="#873c25" stroke-width=".2" fill="none"/>`,txt([x,y+3],t.net,1.0,"middle","#873c25"))}else o.push(line([x,y],[x,y-2]),line([x-.6,y-1],[x,y-2]),line([x+.6,y-1],[x,y-2]),txt([x,y-3],t.net,1.1,"middle","#873c25"))}
    else if(t.kind==="flag")o.push(line([x,y],[x,y-1.5]),`<path d="M ${mm(x)} ${mm(y-1.5)} L ${mm(x-1)} ${mm(y-2.25)} L ${mm(x)} ${mm(y-3)} L ${mm(x+1)} ${mm(y-2.25)} Z" stroke="#873c25" stroke-width=".2" fill="none"/>`,txt([x,y-3.8],"PWR_FLAG",0.9,"middle","#873c25"));
    else if(t.kind==="local")o.push(txt([x+(t.side==="L"?-.2:.2),y-.8],t.net,1.12,t.side==="L"?"end":"start","#16584b"));else {const d=t.side==="L"?-1:1,w=Math.max(3.2,t.net.length*.59+2.2),h=.78,c=t.kind==="port"?"#7b425c":"#873c25",poly=[[x,y],[x+d*.8,y-h],[x+d*(w-.65),y-h],[x+d*w,y],[x+d*(w-.65),y+h],[x+d*.8,y+h]];o.push(`<polygon points="${poly.map(p=>p.map(mm).join(",")).join(" ")}" fill="white" stroke="${c}" stroke-width=".15"/>`,txt([x+d*w/2,y],t.net,1.0,"middle",c))}}
+  for(const n of this.notes)for(const r of noteRows(n))o.push(txt(r.at,r.text,n.size,n.anchor,"#465969"));
   return o.join("\n")+"\n</svg>\n"
  }
 }
