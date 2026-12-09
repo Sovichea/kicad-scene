@@ -13,6 +13,8 @@ for reuse in related designs. It is not a library of approved circuits.
 | [MB1381 reference layout and placement](mb1381-reference-layout.md) | Six-layer BGA escape, SDRAM termination topology, reference placement extraction, routing negotiation and quality benchmarks | Reproducible ODB++ placement extraction; historical routing reports; normalization and corpus integration pending. |
 | [Protected external routing](external-routing-protection.md) | Fixed copper exchange, verified cleanup, reference pose adaptation | Native-verified six-layer Freerouting experiment; electrical qualification pending. |
 
+| [G3 human layout review](g3-physical-layout-review.md) | Off-pad vias, solid exposed pads, ground via drops, silkscreen, pre-routing impedance and compact RF feeds | Manager review of a connected four-layer routing candidate; corrective design and automated enforcement pending. |
+
 ## Reuse and contribution protocol
 
 - Consult this index before electrical design and when selecting analogous

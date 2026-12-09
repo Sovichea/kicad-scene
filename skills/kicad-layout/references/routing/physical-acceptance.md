@@ -1,0 +1,82 @@
+# Mandatory physical layout acceptance
+
+Manager policy from human review of the completed G3 routing candidate,
+2026-12-09. Applies to subsequent kicad-scene designs unless explicitly
+superseded by the manager. Catalog examples are evidence of transferable
+practices, not authorization to violate project requirements.
+
+## Before placement and routing
+
+- **No via-in-pad.** Reserve manufacturable off-pad escape/via sites.
+  Check actual transformed solderable pad polygons, drill and annulus
+  geometry and solder-mask openings, not just via centers or rectangular
+  pad bounds. Do not place via drills within solderable lands, including
+  exposed thermal pads. Keep via annuli outside solderable pad lands and
+  join by deliberate short copper. Audit footprint-integrated drills as well
+  as board vias. If a supplied footprint conflicts, resolve the library/
+  assembly issue explicitly; never silently change an approved footprint.
+- **IC exposed thermal pads: solid copper connection.** Do not use thermal
+  relief on an IC exposed thermal pad. Use solid local copper and
+  appropriately distributed off-pad ground/thermal vias, with no bottleneck
+  between the pad and its plane access. Preserve solder paste and mask
+  requirements. Check actual filled geometry, not the zone default alone.
+- **Every GND pad needs local via access.** Plan at least one local via
+  drop for each physical GND pad, with additional drops based on return
+  current, loop geometry, thermal path and manufacturer requirements.
+  Use short, direct pad-to-via copper outside the solderable land. A shared
+  GND pour or logical pin number alone is not proof of local via access.
+  Check physical repeated pad instances individually. For an existing
+  plated through-hole terminal document actual layer connection and whether
+  it provides the required local drop; do not invent unnecessary drilled
+  structures or assume equivalence without review. Avoid unnecessary plane
+  perforation while satisfying the per-pad requirement.
+- **Controlled impedance is a pre-routing design input.** For each
+  applicable interface establish target impedance/tolerance from the exact
+  device/interface and approved requirements. Use the actual fabricator
+  stackup, layer/reference arrangement, dielectric thickness and Dk at
+  relevant frequency, copper thickness and solder mask where applicable.
+  Select the physically applicable transmission-line type (microstrip,
+  stripline, grounded coplanar or coupled structure), then synthesize the
+  width and, where applicable, spacing/gap and reference geometry using an
+  appropriate validated calculator, field solver or fabricator data. Save
+  inputs, units, tool/method and results. Differential impedance must use
+  a coupled-line calculation, not independent single-ended synthesis.
+  Do not treat a default trace class or calculator target entry as evidence
+  of the result. Missing stackup or interface data must be resolved or
+  escalated before routing the affected controlled-impedance group.
+  Use these dimensions in placement, reserved corridors and routing rules.
+- **Short RF paths.** Inspect reference matching and launch geometry.
+  Orient and place matching elements to minimize avoidable pad-to-pad
+  distance and detours, preserve the topology, provide short shunt return
+  drops and maintain the intended reference and transmission-line geometry.
+  Use actual pin locations and total routed lengths, not merely component
+  center distances. Do not blindly match reference widths to a different
+  stackup.
+
+## During routing and final verification
+
+For critical groups inspect the actual routed widths, pair separation,
+transitions, reference continuity, coplanar ground spacing (if applicable),
+local necks, and matching topology against the synthesis. Re-evaluate
+affected calculations for material geometry changes. Protect accepted
+critical paths while routing ordinary connections. Reroute avoidable
+detours and unintended discontinuities.
+
+Audit every actual via/pad overlap, every IC exposed thermal-pad connection,
+and every physical GND pad's via-drop arrangement against current fill.
+Use independent geometric checks, actual layer renders and native DRC.
+A zero-open result cannot establish any of these criteria by itself.
+
+Inspect each clipped or overlapping silkscreen item and native warning
+individually. Adjust position, orientation, size within legibility limits,
+or permitted footprint legend geometry; preserve reference identification.
+Rerender and rerun DRC. No unresolved clipping or overlap warning is accepted
+by blanket waiver. Inspect readable designators and connector legends in the
+assembled-board view, not only the DRC report.
+
+All applicable items are mandatory internal acceptance checks. Distinguish
+pre-routing engineering synthesis and post-routing geometric verification
+from later measured impedance, RF tuning, SI/PI, EMC, thermal and hardware
+qualification. No requirement to simulate every ordinary component.
+After placement approval complete routine corrections autonomously; escalate
+only material placement/technology changes or genuine blockers.

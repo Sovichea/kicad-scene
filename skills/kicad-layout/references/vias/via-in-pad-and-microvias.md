@@ -1,7 +1,12 @@
 # Via in pad and microvias
 
 ## Engineering practice
-Agree filled/capped construction and microvia depth/stack/stagger with fab and assembly.
+The manager's [mandatory physical layout policy](../routing/physical-acceptance.md)
+prohibits via-in-pad. Use off-pad fanout and short, adequately sized connections
+to via drops; do not put drilled vias in solderable lands, including exposed
+thermal pads. Generic filled/capped via-in-pad technology is not permission
+to use it on these designs. A conflicting manufacturer footprint or process
+requirement is an escalation, not an implicit exception.
 
 ## Inspection and acceptance
 Review fanout, paste, pad/via process and production capability. For geometric observations use targeted kicad-scene queries and native objects; electrical conclusions require the appropriate independent evidence.

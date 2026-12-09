@@ -311,6 +311,18 @@ Immediately after M2 approval, before freezing the outline or anchors:
   signal/return paths, thermal and assembly needs.
 - [ ] Per-net width, layers, via policy, reference planes and relevant
   impedance/length/group constraints justified; plane roles protected.
+- [ ] Apply the [mandatory physical layout policy](../../kicad-layout/references/routing/physical-acceptance.md).
+  Before M3 approval, plan off-pad via sites for every GND pad, distributed
+  return/thermal vias and solid IC exposed-pad connections. Inspect actual
+  pad and mask geometry; no via-in-pad.
+- [ ] Before routing any controlled-impedance group, record interface target
+  impedance/tolerance, actual physical stackup and copper/mask parameters,
+  chosen transmission-line type, solver/calculator inputs and results for
+  layer-specific width/gap and nearby ground geometry. Use coupled-line
+  synthesis for differential interfaces, not two independent 50-ohm traces.
+  Reserve short, direct RF feed/matching geometry and feasible pair corridors.
+  Missing required inputs block the affected group; do not guess or defer
+  impedance synthesis to final qualification.
 - [ ] Identify actual timing-critical nets and pairs from interface/package
   requirements, accounting for layer delay, package and via contributions.
   Distinguish intra-pair skew correction from pair-to-pair or bus delay
@@ -419,6 +431,10 @@ route ordinary nets before the critical set has passed the internal M4 gate.
 
 - [ ] Every declared critical path/group is closed and checked against
   its electrical/geometry constraints; no unreviewed omissions.
+- [ ] Check actual routed critical transmission-line geometry against the
+  pre-routing synthesis, including layer reference, widths, pair gaps,
+  transitions, local neckdowns, ground clearances and shortest practicable RF
+  feed/matching path. Reject avoidable detours or uncontrolled geometry.
 - [ ] Actual critical copper, vias, escape transitions, lengths/spacing,
   loop geometry and reference/return structures inspected in close-ups
   and layer views. Check group measurements and plane continuity as
@@ -454,6 +470,16 @@ and ordinary routing.
   distributed vias where they improve the loop. Reinspect wide power tracks and filled power polygons
   and any changed constrictions or via paths; remove newly introduced avoidable
   necks and requalify affected power paths before accepting the stage.
+- [ ] Audit every via against actual solderable pad geometry, including
+  footprint-integrated drills. No via-in-pad. Inspect IC exposed thermal
+  pads and filled copper: solid connections, no thermal-relief spokes.
+  Verify a local off-pad via-drop path for every GND pad and sufficient
+  distributed vias for actual current/return needs. Inspect physical pad
+  instances, not merely one logical pin or the connected GND net.
+- [ ] Inspect and resolve every clipped or overlapping silkscreen warning
+  individually; review actual top/bottom legend and pad/mask clearance.
+  Move or reorient references and modify permitted legend geometry without
+  losing identification. Rerun native checks; do not blanket-ignore warnings.
 - [ ] Opened final board, both sides, all copper layers and critical
   close-ups. Check electrical routing geometry, reference continuity,
   assembly readability and unjustified detours/vias.

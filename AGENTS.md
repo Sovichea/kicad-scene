@@ -137,10 +137,18 @@ and protected intent, then revise or accept from an immutable parent before
 choosing the next group. Batch routing is permissible when appropriate to an
 agent-reviewed plan and the agreed scope; it does not transfer engineering
 ownership to the router. Do not treat every DRC-clean route as immutable.
-Final strict verification is mandatory. Reserve targeted SI/PI, thermal and
-other electrical analyses for post-layout verification unless a specific
-design uncertainty or requirement justifies an earlier check. Do not expand
-a routing PoC into a solver-development project.
+Final strict verification is mandatory. Follow the manager's
+[mandatory physical layout policy](skills/kicad-layout/references/routing/physical-acceptance.md):
+no via-in-pad, solid connections to IC exposed thermal pads, local via drops
+for every GND pad sized for its return current, individual correction of
+silkscreen warnings, and pre-routing transmission-line/impedance design.
+Compute applicable RF and differential trace geometry from actual stackup,
+reference and interface requirements before routing; reserve adequate space
+and reject avoidable RF feed detours. DRC cleanliness does not waive these
+checks. Reserve targeted post-layout SI/PI, thermal and hardware
+qualification for the appropriate later stage; pre-routing transmission-line
+synthesis is not optional post-layout qualification. Do not expand a routing
+PoC into a solver-development project.
 
 ## Engineering knowledge reuse and capture
 
