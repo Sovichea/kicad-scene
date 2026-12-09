@@ -28,7 +28,7 @@ approve components, topology, dimensions or fabrication for this project.
 | Find real parts | `catalog library search`, `symbol`, `footprint`, `pair`; JS `openLibraryCatalog` | [Catalogs](CATALOGS.md), [Components](skills/kicad-scene/references/components.md) |
 | Find real engineering examples | `catalog reference search`, `board`, `patterns`, `placement`, `routing`, `metrics` | [Catalogs](CATALOGS.md#2-engineering-reference-catalog-real-pcb-evidence) |
 | Circuit analysis | ngspice, calculations, datasheets | [Simulation](skills/kicad-simulation/SKILL.md) |
-| Compose schematic | `Sheet`, `projectFiles`, `verifyNative` | [Authoring](AUTHORING.md), [schematic](skills/kicad-schematic/SKILL.md) |
+| Compose schematic | `Sheet.placeFacing`, `autoFields`, `readabilityReport`, `fitBlock`, `composeHierarchy`, `verifyNative` | [Authoring](AUTHORING.md), [schematic](skills/kicad-schematic/SKILL.md) |
 | Check schematic | `erc`, `netlist`, `build`, `lint`, `zoom` | [ERC](docs/STANDALONE-ERC.md) |
 | Plan PCB | `Board`, `boardToScene`, `renderScene`, `constraints`, `placement-optimize` | [Placement](skills/kicad-layout/SKILL.md), [authoring](AUTHORING.md) |
 | Route | `route --audit --audit-review`, `route --intent ...`, `fill` | [Routing](docs/ROUTING.md), [routing guide](skills/kicad-scene/references/routing.md) |
@@ -43,6 +43,12 @@ reports in files, inspect the small summaries and relevant geometry. An exit
 code or visually attractive preview alone is not evidence of electrical function.
 
 ## Worked references (local)
+
+- [Multi-sheet composition](examples/schematic-composition/multi-sheet.mjs):
+  compact hierarchical authoring, deterministic pin orientation and fields,
+  fitted blocks, directional sheet ports, wired root interconnects, implicit
+  global power and full-project verification. Start here
+  for new multi-function boards, rather than drawing all functions on one page.
 
 - [Sensor filter](demo/sensor-filter/README.md): simple complete programmatic
   schematic, real catalog, placement, reviewed route replay and native export.

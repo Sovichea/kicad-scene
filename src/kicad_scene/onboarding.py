@@ -100,7 +100,9 @@ def export_skills(destination, root=None):
 def _authoring(repo):
     candidate = Path(repo).expanduser().resolve() if repo else (find_context() or Path(__file__).resolve().parents[2])
     required = ("packages/authoring/schematic.mjs", "packages/authoring/pcb.mjs",
-                "packages/authoring/catalog-node.mjs", "packages/renderer/dist/index.js")
+                "packages/authoring/catalog-node.mjs", "packages/authoring/composition.mjs",
+                "packages/authoring/hierarchy.mjs", "packages/authoring/text-metrics.mjs",
+                "packages/renderer/dist/index.js", "src/kicad_scene/data/font_metrics.json")
     missing = [name for name in required if not (candidate / name).is_file()]
     node = shutil.which("node")
     return {"status": "discoverable" if node and not missing else "unavailable",

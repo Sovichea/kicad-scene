@@ -80,8 +80,12 @@ jobs:
         env:
           KICAD_SCENE_TEST_CATALOG: outputs/authoring-catalog/api/v1
         run: |
-          node --test packages/authoring/authoring.test.mjs packages/authoring/pcb.test.mjs packages/authoring/compressed-catalog.test.mjs
+          node --test packages/authoring/authoring.test.mjs packages/authoring/composition.test.mjs packages/authoring/pcb.test.mjs packages/authoring/compressed-catalog.test.mjs
           node demo/uno-compatible/source/generate-schematic.mjs
+          KICAD_SCENE_LIBRARY_CATALOG=outputs/authoring-catalog/api/v1 node examples/schematic-composition/multi-sheet.mjs outputs/multi-sheet
+          kicad-scene erc outputs/multi-sheet/multi-sheet.kicad_pro --strict
+          kicad-scene lint outputs/multi-sheet/multi-sheet.kicad_pro --strict --format json > outputs/multi-sheet/lint.json
+          python -c "import json; assert not json.load(open('outputs/multi-sheet/lint.json'))"
 
   wheel:
     if: github.event_name == 'workflow_dispatch' && inputs.full_matrix

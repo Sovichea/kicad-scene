@@ -31,21 +31,32 @@ const matchesLayer = (pattern, l) => pattern === l || (pattern === '*.Cu' && l.e
 const wrappedAngle = (a) => ((a + 180) % 360 + 360) % 360 - 180;
 class Drawing {
     palette;
+    measuring;
     parts = [];
     warnings = new Set();
     minX = Infinity;
     minY = Infinity;
     maxX = -Infinity;
     maxY = -Infinity;
-    constructor(palette) {
+    measures = [];
+    measurePin;
+    constructor(palette, measuring = false) {
         this.palette = palette;
+        this.measuring = measuring;
     }
-    bound(points, margin = 0) { for (const [x, y] of points) {
+    measure(points, margin, kind, text) {
+        if (!this.measuring)
+            return;
+        const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
+        this.measures.push({ kind, pin: this.measurePin, bounds: [Math.min(...xs) - margin, Math.min(...ys) - margin, Math.max(...xs) + margin, Math.max(...ys) + margin], ...(text === undefined ? {} : { text }) });
+    }
+    bound(points, margin = 0, record = true) { for (const [x, y] of points) {
         this.minX = Math.min(this.minX, x - margin);
-        this.maxX = Math.max(this.maxX, x + margin);
         this.minY = Math.min(this.minY, y - margin);
+        this.maxX = Math.max(this.maxX, x + margin);
         this.maxY = Math.max(this.maxY, y + margin);
-    } }
+    } if (record)
+        this.measure(points, margin, this.measurePin === undefined ? 'body' : 'pin'); }
     warn(s) { this.warnings.add(s); }
     guard(label, fn) { try {
         fn();
@@ -101,8 +112,12 @@ class Drawing {
         const x = anchor === 'start' ? 0 : anchor === 'end' ? -width : -width / 2;
         const y = vertical === 'top' ? 0 : vertical === 'bottom' ? -height : -height / 2;
         const t = transform(p, a);
-        this.bound([[x, y], [x + width, y], [x + width, y + height], [x, y + height]].map(v => t(v)), size * .25);
+        this.bound([[x, y], [x + width, y], [x + width, y + height], [x, y + height]].map(v => t(v)), size * .25, false);
+        // Approximate ink extents, separate from conservative SVG viewport bounds.
+        // Use the actual SVG baselines/anchor; never claim exact font metrics.
         const first = y + size * .85;
+        lines.forEach((line, i) => { if (!line)
+            return; const w = Math.max(size * .35, Array.from(line).length * size * .65), xx = anchor === 'start' ? 0 : anchor === 'end' ? -w : -w / 2, yy = first + i * size * 1.25; this.measure([[xx, yy - size * .8], [xx + w, yy - size * .8], [xx + w, yy + size * .2], [xx, yy + size * .2]].map(v => t(v)), 0, 'text', line); });
         this.parts.push(`<text transform="translate(${fmt(p)}) rotate(${f(a)})" text-anchor="${anchor}" font-family="Arial, sans-serif" font-size="${f(size)}" fill="${color}"${bold ? ' font-weight="bold"' : ''}${italic ? ' font-style="italic"' : ''}>${lines.map((l, i) => `<tspan x="0" y="${f(first + i * size * 1.25)}">${esc(l)}</tspan>`).join('')}</text>`);
     }
     finish(id, padding) { const b = this.minX === Infinity ? [-1, -1, 1, 1] : [this.minX, this.minY, this.maxX, this.maxY]; const pad = Math.max(0.05, padding); const bounds = [b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad]; const vb = [bounds[0], bounds[1], bounds[2] - bounds[0], bounds[3] - bounds[1]].map(f).join(' '); return { svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" role="img" aria-label="${esc(id)}" preserveAspectRatio="xMidYMid meet"><title>${esc(id)}</title><rect x="${f(bounds[0])}" y="${f(bounds[1])}" width="${f(bounds[2] - bounds[0])}" height="${f(bounds[3] - bounds[1])}" fill="${this.palette.bg}"/><g stroke-linecap="round" stroke-linejoin="round">${this.parts.join('')}</g></svg>`, warnings: [...this.warnings], bounds }; }
@@ -229,36 +244,42 @@ function drawSymbol(d, o, opts) {
                 const at = (x, y) => add(b, add(mul(u, x), mul(v, y)));
                 const r = Math.min(.27, len / 2);
                 const inverted = ['inverted', 'inverted_clock'].includes(pin.style);
-                d.group(`data-pin="${esc(pin.number)}"`, () => {
-                    d.line(p, inverted ? at(-2 * r, 0) : b, c, .1524);
-                    if (inverted && r > 0)
-                        d.circle(at(-r, 0), r, c, .12, d.palette.bg);
-                    if (['clock', 'inverted_clock', 'clock_low', 'edge_clock_high'].includes(pin.style))
-                        d.poly([at(0, -.38), at(.45, 0), at(0, .38)], c, .12);
-                    if (['input_low', 'clock_low'].includes(pin.style))
-                        d.poly([at(-.55, 0), at(0, .4), at(0, 0)], c, .12);
-                    if (pin.style === 'output_low')
-                        d.poly([at(-.55, -.4), at(0, 0), at(-.55, 0)], c, .12);
-                    if (pin.style === 'non_logic') {
-                        d.line(at(-.22, -.22), at(.22, .22), c, .12);
-                        d.line(at(-.22, .22), at(.22, -.22), c, .12);
-                    }
-                    if (!['line', 'inverted', 'clock', 'inverted_clock', 'input_low', 'clock_low', 'output_low', 'edge_clock_high', 'non_logic'].includes(pin.style))
-                        d.warn(`unsupported pin decoration: ${pin.style}`);
-                    const textSize = (k) => num(get(get(get(get(pin.attributes, k), 'effects'), 'font'), 'size')?.[1] ?? .8);
-                    const ang = wrappedAngle(a) > 90 || wrappedAngle(a) < -90 ? a + 180 : a;
-                    const right = Math.cos(rad(a - ang)) > 0;
-                    if (opts.showPinNames !== false && !flag(names, 'hide') && pin.name && pin.name !== '~' && textSize('name') > 0) {
-                        if (offset > 0)
-                            d.text(pin.name, at(offset, 0), textSize('name'), ang, d.palette.text, right ? 'start' : 'end');
-                        else
-                            d.text(pin.name, add(mul(add(p, b), .5), mul(v, .6)), textSize('name'), ang, d.palette.text);
-                    }
-                    if (opts.showPinNumbers !== false && !flag(numbers, 'hide') && pin.number && textSize('number') > 0)
-                        d.text(pin.number, add(mul(add(p, b), .5), mul(v, -.5)), textSize('number'), ang, c);
-                    if (pin.hidden)
-                        d.warn('hidden pin displayed');
-                });
+                d.measurePin = pin.number;
+                try {
+                    d.group(`data-pin="${esc(pin.number)}"`, () => {
+                        d.line(p, inverted ? at(-2 * r, 0) : b, c, .1524);
+                        if (inverted && r > 0)
+                            d.circle(at(-r, 0), r, c, .12, d.palette.bg);
+                        if (['clock', 'inverted_clock', 'clock_low', 'edge_clock_high'].includes(pin.style))
+                            d.poly([at(0, -.38), at(.45, 0), at(0, .38)], c, .12);
+                        if (['input_low', 'clock_low'].includes(pin.style))
+                            d.poly([at(-.55, 0), at(0, .4), at(0, 0)], c, .12);
+                        if (pin.style === 'output_low')
+                            d.poly([at(-.55, -.4), at(0, 0), at(-.55, 0)], c, .12);
+                        if (pin.style === 'non_logic') {
+                            d.line(at(-.22, -.22), at(.22, .22), c, .12);
+                            d.line(at(-.22, .22), at(.22, -.22), c, .12);
+                        }
+                        if (!['line', 'inverted', 'clock', 'inverted_clock', 'input_low', 'clock_low', 'output_low', 'edge_clock_high', 'non_logic'].includes(pin.style))
+                            d.warn(`unsupported pin decoration: ${pin.style}`);
+                        const textSize = (k) => num(get(get(get(get(pin.attributes, k), 'effects'), 'font'), 'size')?.[1] ?? .8);
+                        const ang = wrappedAngle(a) > 90 || wrappedAngle(a) < -90 ? a + 180 : a;
+                        const right = Math.cos(rad(a - ang)) > 0;
+                        if (opts.showPinNames !== false && !flag(names, 'hide') && pin.name && pin.name !== '~' && textSize('name') > 0) {
+                            if (offset > 0)
+                                d.text(pin.name, at(offset, 0), textSize('name'), ang, d.palette.text, right ? 'start' : 'end');
+                            else
+                                d.text(pin.name, add(mul(add(p, b), .5), mul(v, .6)), textSize('name'), ang, d.palette.text);
+                        }
+                        if (opts.showPinNumbers !== false && !flag(numbers, 'hide') && pin.number && textSize('number') > 0)
+                            d.text(pin.number, add(mul(add(p, b), .5), mul(v, -.5)), textSize('number'), ang, c);
+                        if (pin.hidden)
+                            d.warn('hidden pin displayed');
+                    });
+                }
+                finally {
+                    d.measurePin = undefined;
+                }
             });
     if (opts.showFields !== false)
         for (const n of g.properties ?? [])
@@ -394,6 +415,14 @@ function drawFootprint(d, o, opts) {
     for (const n of nodes)
         if (!get(n, 'layer') && !get(n, 'layers'))
             d.warn(`graphic without layer not rendered: ${n[0]}`);
+}
+/** Conservative geometry for authoring diagnostics, not exact KiCad font metrics. */
+export function measureSymbolGeometry(object, options = {}) {
+    if (!object || object.schema !== SCHEMA || object.kind !== 'symbol' || !object.geometry)
+        throw new Error('unsupported symbol object');
+    const d = new Drawing(PALETTES.light, true);
+    drawSymbol(d, object, { ...options, showFields: false });
+    return { items: d.measures, warnings: [...d.warnings] };
 }
 /** No DOM, network, external fonts, native parsing or dependencies. */
 export function renderLibraryObject(object, options = {}) {

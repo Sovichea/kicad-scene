@@ -94,7 +94,7 @@ are required for new design and substantial redesign.
 2. **Schematic:** use recognizable circuit topology, short local wires
    following the preferred junction and crossover conventions,
    aligned pins, readable references/values, power symbols and
-   hierarchy where useful. Labels are for meaningful interfaces, not a
+   functional child sheets for multi-function boards (single-sheet only for a small coherent circuit). Use deterministic local pin/field/frame helpers and `composeHierarchy` (wired root subsystem interconnects, directional ports and optional implicit verified global power); review `readabilityReport()` and native-file `lint` on all sheets. Labels are for meaningful interfaces, not a
    substitute for drawing each local circuit. Use placement-first compaction,
    block titles and local engineering notes. Render the actual sheet after
    each block; inspect the whole sheet and readable close-ups. Reject

@@ -24,7 +24,10 @@ def test_new_provisions_runtime_and_linked_public_assets(tmp_path, monkeypatch):
                  "skills/kicad-scene/references/checklist.md", "docs/ROUTING.md",
                  "demo/sensor-filter/source/compose.mjs", "demo/custom-obd2-dongle/source/custom-obd2-dongle.kicad_pcb",
                  "packages/authoring/schematic.mjs", "packages/renderer/dist/index.js",
-                 "src/kicad_scene/data/page_layouts.json"):
+                 "src/kicad_scene/data/page_layouts.json", "src/kicad_scene/data/font_metrics.json",
+                 "packages/authoring/composition.mjs", "packages/authoring/hierarchy.mjs",
+                 "packages/authoring/hierarchy-routing.mjs",
+                 "examples/schematic-composition/multi-sheet.mjs"):
         assert (kit / path).is_file(), path
     for private in (".git", "tools", "experiments", "tests", "src/kicad_scene/cli.py"):
         assert not (kit / private).exists()
@@ -80,9 +83,11 @@ import {renderScene,renderLibraryObject} from '../.kicad-scene/packages/renderer
 import {verifyNative} from '../.kicad-scene/packages/authoring/verify.mjs';
 import {openCatalogSource} from '../.kicad-scene/packages/authoring/catalog-node.mjs';
 import {sensor} from '../.kicad-scene/demo/sensor-filter/source/compose.mjs';
+import {composeHierarchy} from '../.kicad-scene/packages/authoring/hierarchy.mjs';
+import {buildFixture} from '../.kicad-scene/examples/schematic-composition/multi-sheet.mjs';
 const b=new Board({title:'probe',outline:[0,0,10,10],nets:['GND'],rules:{},catalogId:'probe',packageId:'probe'});
 const result=renderScene(boardToScene(b.model,b.objects,'probe'),{layers:['Edge.Cuts']});
-if (!result.svg.includes('<svg') || [Sheet,uuidFactory,renderLibraryObject,verifyNative,openCatalogSource,sensor].some(f=>typeof f!=='function')) process.exit(1);
+if (!result.svg.includes('<svg') || [Sheet,uuidFactory,renderLibraryObject,verifyNative,openCatalogSource,sensor,composeHierarchy,buildFixture].some(f=>typeof f!=='function')) process.exit(1);
 """)
     result = subprocess.run(["node", str(source)], cwd=project, capture_output=True, text=True, timeout=30)
     assert result.returncode == 0, result.stderr

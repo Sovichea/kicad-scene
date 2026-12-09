@@ -62,7 +62,16 @@ reference designs and calculations first; simulation blocks M1 only when
 needed to resolve a material design uncertainty or explicitly required
 at M1. Present blocked reviews promptly after bounded correction attempts;
 general permission to continue is not milestone approval.
-Compose compact schematic blocks from real pin geometry: align pins,
+Plan functional child sheets and a root system interconnection diagram for
+multi-function boards. Each child is a subsystem with directional ports; show
+actual signal wires and branches between subsystem blocks on the root, not
+matching disconnected labels. Common global power and ground may remain
+implicit only when actual child global connectivity and power drivers pass
+independent verification. Keep meaningful non-global power paths visible;
+use a single sheet only for a small coherent circuit. Use the project-local
+public hierarchy example and deterministic facing-pin, field-placement,
+readability and frame-fitting helpers. Independently lint the serialized root
+project and review every child. Compose compact schematic blocks from real pin geometry: align pins,
 prefer direct local wiring and move parts instead of adding avoidable long
 wires. Use descriptive block titles and useful native engineering notes;
 follow the schematic readability reference and Custom OBD2 dongle examples. Render,

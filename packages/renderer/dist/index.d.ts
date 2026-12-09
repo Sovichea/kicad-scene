@@ -60,11 +60,22 @@ export interface RenderOptions {
     highlight?: string[];
     padding?: number;
 }
+export interface SymbolMeasure {
+    kind: "body" | "pin" | "text";
+    pin?: string;
+    bounds: [number, number, number, number];
+    text?: string;
+}
 export interface RenderResult {
     svg: string;
     warnings: string[];
     bounds: [number, number, number, number];
 }
+/** Conservative geometry for authoring diagnostics, not exact KiCad font metrics. */
+export declare function measureSymbolGeometry(object: LibraryObject, options?: RenderOptions): {
+    items: SymbolMeasure[];
+    warnings: string[];
+};
 /** No DOM, network, external fonts, native parsing or dependencies. */
 export declare function renderLibraryObject(object: LibraryObject, options?: RenderOptions): RenderResult;
 export interface ScenePrimitive {

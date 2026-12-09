@@ -16,6 +16,7 @@ export interface RenderOptions {
   showFields?: boolean; showHidden?: boolean; showPinNames?: boolean; showPinNumbers?: boolean;
   showPadNumbers?: boolean; showDrills?: boolean; highlight?: string[]; padding?: number;
 }
+export interface SymbolMeasure { kind: "body" | "pin" | "text"; pin?: string; bounds: [number, number, number, number]; text?: string; }
 export interface RenderResult { svg: string; warnings: string[]; bounds: [number, number, number, number]; }
 const SCHEMA = 'kicad-scene-library-object/1';
 const DEFAULT_LAYERS = ['F.Cu', 'F.SilkS', 'F.Fab', 'F.CrtYd', 'Edge.Cuts'];
@@ -50,8 +51,15 @@ class Drawing {
   parts:string[]=[];
   warnings=new Set<string>();
   minX=Infinity;minY=Infinity;maxX=-Infinity;maxY=-Infinity;
-  constructor(public palette:Palette){}
-  bound(points:Point[],margin=0){for(const [x,y] of points){this.minX=Math.min(this.minX,x-margin);this.maxX=Math.max(this.maxX,x+margin);this.minY=Math.min(this.minY,y-margin);this.maxY=Math.max(this.maxY,y+margin);}}
+  measures:SymbolMeasure[]=[];
+  measurePin:string|undefined;
+  constructor(public palette:Palette,public measuring=false){}
+  measure(points:Point[],margin:number,kind:SymbolMeasure['kind'],text?:string){
+    if(!this.measuring)return;
+    const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+    this.measures.push({kind,pin:this.measurePin,bounds:[Math.min(...xs)-margin,Math.min(...ys)-margin,Math.max(...xs)+margin,Math.max(...ys)+margin],...(text===undefined?{}:{text})});
+  }
+  bound(points:Point[],margin=0,record=true){for(const [x,y] of points){this.minX=Math.min(this.minX,x-margin);this.minY=Math.min(this.minY,y-margin);this.maxX=Math.max(this.maxX,x+margin);this.maxY=Math.max(this.maxY,y+margin);}if(record)this.measure(points,margin,this.measurePin===undefined?'body':'pin');}
   warn(s:string){this.warnings.add(s);}
   guard(label:string,fn:()=>void){try{fn();}catch(e){this.warn(`${label}: ${e instanceof Error?e.message:'invalid geometry'}`);}}
   group(attrs:string,fn:()=>void){this.parts.push(`<g ${attrs}>`);try{fn();}finally{this.parts.push('</g>');}}
@@ -73,8 +81,11 @@ class Drawing {
   bezier(ps:Point[],color:string,w:number,fill='none'){if(ps.length<4||(ps.length-1)%3)throw new Error('invalid cubic curve');this.bound(ps,w/2);let d=`M ${fmt(ps[0])}`;for(let i=1;i<ps.length;i+=3)d+=` C ${ps.slice(i,i+3).map(fmt).join(' ')}`;this.parts.push(`<path d="${d}${fill==='none'?'':' Z'}" fill="${fill}" stroke="${color}" stroke-width="${f(w)}"/>`);}
   text(value:unknown,p:Point,size:number,a:number,color:string,anchor:'start'|'middle'|'end'='middle',vertical='middle',bold=false,italic=false){
     const s=String(value??'');if(!s)return;size=positive(size);const lines=s.split(/\r?\n/);const longest=Math.max(...lines.map(l=>Array.from(l).length));const width=Math.max(size*.65,longest*size*1.05),height=lines.length*size*1.25;
-    const x=anchor==='start'?0:anchor==='end'?-width:-width/2;const y=vertical==='top'?0:vertical==='bottom'?-height:-height/2;const t=transform(p,a);this.bound([[x,y],[x+width,y],[x+width,y+height],[x,y+height]].map(v=>t(v as Point)),size*.25);
+    const x=anchor==='start'?0:anchor==='end'?-width:-width/2;const y=vertical==='top'?0:vertical==='bottom'?-height:-height/2;const t=transform(p,a);this.bound([[x,y],[x+width,y],[x+width,y+height],[x,y+height]].map(v=>t(v as Point)),size*.25,false);
+    // Approximate ink extents, separate from conservative SVG viewport bounds.
+    // Use the actual SVG baselines/anchor; never claim exact font metrics.
     const first=y+size*.85;
+    lines.forEach((line,i)=>{if(!line)return;const w=Math.max(size*.35,Array.from(line).length*size*.65),xx=anchor==='start'?0:anchor==='end'?-w:-w/2,yy=first+i*size*1.25;this.measure([[xx,yy-size*.8],[xx+w,yy-size*.8],[xx+w,yy+size*.2],[xx,yy+size*.2]].map(v=>t(v as Point)),0,'text',line)});
     this.parts.push(`<text transform="translate(${fmt(p)}) rotate(${f(a)})" text-anchor="${anchor}" font-family="Arial, sans-serif" font-size="${f(size)}" fill="${color}"${bold?' font-weight="bold"':''}${italic?' font-style="italic"':''}>${lines.map((l,i)=>`<tspan x="0" y="${f(first+i*size*1.25)}">${esc(l)}</tspan>`).join('')}</text>`);
   }
   finish(id:string,padding:number):RenderResult {const b=this.minX===Infinity?[-1,-1,1,1]:[this.minX,this.minY,this.maxX,this.maxY];const pad=Math.max(0.05,padding);const bounds:[number,number,number,number]=[b[0]-pad,b[1]-pad,b[2]+pad,b[3]+pad];const vb=[bounds[0],bounds[1],bounds[2]-bounds[0],bounds[3]-bounds[1]].map(f).join(' ');return {svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" role="img" aria-label="${esc(id)}" preserveAspectRatio="xMidYMid meet"><title>${esc(id)}</title><rect x="${f(bounds[0])}" y="${f(bounds[1])}" width="${f(bounds[2]-bounds[0])}" height="${f(bounds[3]-bounds[1])}" fill="${this.palette.bg}"/><g stroke-linecap="round" stroke-linejoin="round">${this.parts.join('')}</g></svg>`,warnings:[...this.warnings],bounds};}
@@ -120,7 +131,8 @@ function drawSymbol(d:Drawing,o:LibraryObject,opts:RenderOptions){
     if(pin.hidden&&!opts.showHidden)return;
     const p=symbolPoint(point(pin.at)),a=-num(pin.at[2]??0),u=rotate([1,0],a),v=rotate([0,1],a),len=Math.max(0,num(pin.length_mm));const b=add(p,mul(u,len));const c=opts.highlight?.includes(pin.number)?d.palette.highlight:d.palette.pin;
     const at=(x:number,y:number):Point=>add(b,add(mul(u,x),mul(v,y)));const r=Math.min(.27,len/2);const inverted=['inverted','inverted_clock'].includes(pin.style);
-    d.group(`data-pin="${esc(pin.number)}"`,()=>{
+    d.measurePin=pin.number;
+    try { d.group(`data-pin="${esc(pin.number)}"`,()=>{
       d.line(p,inverted?at(-2*r,0):b,c,.1524);
       if(inverted&&r>0)d.circle(at(-r,0),r,c,.12,d.palette.bg);
       if(['clock','inverted_clock','clock_low','edge_clock_high'].includes(pin.style))d.poly([at(0,-.38),at(.45,0),at(0,.38)],c,.12);
@@ -136,7 +148,7 @@ function drawSymbol(d:Drawing,o:LibraryObject,opts:RenderOptions){
       }
       if(opts.showPinNumbers!==false&&!flag(numbers,'hide')&&pin.number&&textSize('number')>0)d.text(pin.number,add(mul(add(p,b),.5),mul(v,-.5)),textSize('number'),ang,c);
       if(pin.hidden)d.warn('hidden pin displayed');
-    });
+    }); } finally { d.measurePin=undefined; }
   });
   if(opts.showFields!==false)for(const n of g.properties??[])if(['Reference','Value'].includes(String(n[1])))d.guard('symbol field',()=>drawField(d,n,symbolPoint,d.palette.text,0,!!opts.showHidden));
 }
@@ -189,6 +201,12 @@ function drawFootprint(d:Drawing,o:LibraryObject,opts:RenderOptions){
   for(const n of nodes)if(!get(n,'layer')&&!get(n,'layers'))d.warn(`graphic without layer not rendered: ${n[0]}`);
 }
 
+/** Conservative geometry for authoring diagnostics, not exact KiCad font metrics. */
+export function measureSymbolGeometry(object:LibraryObject,options:RenderOptions={}):{items:SymbolMeasure[];warnings:string[]} {
+  if(!object||object.schema!==SCHEMA||object.kind!=='symbol'||!object.geometry)throw new Error('unsupported symbol object');
+  const d=new Drawing(PALETTES.light,true);drawSymbol(d,object,{...options,showFields:false});
+  return {items:d.measures,warnings:[...d.warnings]};
+}
 /** No DOM, network, external fonts, native parsing or dependencies. */
 export function renderLibraryObject(object:LibraryObject,options:RenderOptions={}):RenderResult {
   if(!object||object.schema!==SCHEMA||!['symbol','footprint'].includes(object.kind)||!object.geometry)throw new Error('unsupported library object schema');

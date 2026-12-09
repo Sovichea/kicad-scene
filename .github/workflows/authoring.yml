@@ -27,7 +27,15 @@ jobs:
       - name: Authoring regression suite
         env:
           KICAD_SCENE_TEST_CATALOG: outputs/authoring-catalog/api/v1
-        run: node --test packages/authoring/authoring.test.mjs
+        run: node --test packages/authoring/authoring.test.mjs packages/authoring/composition.test.mjs
+      - name: Multi-sheet native composition acceptance
+        env:
+          KICAD_SCENE_LIBRARY_CATALOG: outputs/authoring-catalog/api/v1
+        run: |
+          node examples/schematic-composition/multi-sheet.mjs outputs/multi-sheet
+          kicad-scene erc outputs/multi-sheet/multi-sheet.kicad_pro --strict
+          kicad-scene lint outputs/multi-sheet/multi-sheet.kicad_pro --strict --format json > outputs/multi-sheet/lint.json
+          python -c "import json; assert not json.load(open('outputs/multi-sheet/lint.json'))"
       - name: Compressed catalog reader tests
         run: node --test packages/authoring/compressed-catalog.test.mjs
       - run: node demo/uno-compatible/source/generate-schematic.mjs --output outputs/uno-schematic
@@ -55,4 +63,5 @@ jobs:
             outputs/uno-review
             outputs/uno-compatible
             outputs/uno-schematic
+            outputs/multi-sheet
           if-no-files-found: warn

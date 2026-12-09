@@ -4,6 +4,8 @@
 
 ### Added
 
+- Deterministic schematic facing-pin placement, measured-font field placement, structured readability diagnostics, fitted block frames and content-cropped previews. Multi-function project guidance now defaults to functional child sheets and a native root via the public hierarchy composer; a catalog-backed four-sheet fixture runs in CI.
+
 - Catalog-first agent workflow: `catalog library` searches and retrieves exact symbols/footprints; `catalog reference` retrieves real-board evidence from a pinned reference package. Shared on-demand reader, project cache, public authoring API, and explicit managed-context refresh.
 
 - Project-local agent reference kit provisioned by `new`, with skills, API contracts, examples and executable authoring modules; `context` provisions existing workspaces without overwriting their design files.

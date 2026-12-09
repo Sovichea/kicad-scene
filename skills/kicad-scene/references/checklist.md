@@ -252,6 +252,7 @@ regardless of ERC. Do not rely on segment counts or metrics alone.
 
 ### G2b. Complete schematic gate
 
+- [ ] Multi-function designs have a root with functional child sheets and explicit interface mapping; a single sheet is justified by a small coherent circuit. Deterministic composition reports and independent native-file lint reviewed.
 - [ ] Appropriate paper size/hierarchy; coherent block arrangement, compact
   circuitry and intentional inter-block whitespace; all block titles and
   notes, sheet interfaces and instance paths correct. No oversized sheet

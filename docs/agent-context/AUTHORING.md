@@ -58,6 +58,9 @@ structures to the public API:
 | --- | --- |
 | `sheet.placeSymbol(ref,x,y,angle=0,unit=1,{mirror,style})` | place exact symbol; optional reflection `x`/`y` |
 | `sheet.pin(ref,number,unit=1)` | actual transformed `[x,y]` endpoint |
+| `sheet.pinGeometry(ref,number,unit=1)` | copy of endpoint, outward unit vector, net, visibility and pin length |
+| `sheet.placeFacing([ref,pin,unit?],[newRef,pin,unit?],{gap:2})` | place an unplaced symbol facing an existing pin; checks matching net, cardinal pose and occupied geometry |
+| `sheet.connectFacing(from,to)` | connect aligned, oppositely directed pins of the same net |
 | `sheet.connect(net,...points)` | explicit orthogonal/45-degree polyline |
 | `sheet.connectPins([ref,pin,unit?],[ref,pin,unit?])` | straight aligned same-net endpoints |
 | `sheet.label(net,point,side='R',kind='local')` | `local`, `port`, `global`; ports must be declared |
@@ -66,8 +69,39 @@ structures to the public API:
 | `sheet.junction(net,point)` | explicit branch junction |
 | `sheet.placeField(ref,'Reference' or 'Value',point,anchor,unit)` | fine-grid text placement |
 | `sheet.block(title,x1,y1,x2,y2)` / `sheet.note(text,point,{block})` | named region and editable engineering notes |
-| `sheet.validate()` / `sheet.compositionReport()` | structural and readability evidence |
-| `sheet.native()` / `sheet.svg(renderLibraryObject)` | KiCad text and SVG |
+| `sheet.autoFields({refs?,overwrite:false,maxOffset:8})` | place missing Reference/Value pairs near actual body geometry; return `placed`, `preserved`, `unresolved` |
+| `sheet.fitBlock(title,{padding:2})` | resize existing frame around contained geometry and assigned notes; reject crossing geometry |
+| `sheet.readabilityReport()` | structured pin escape, body/wire, text and block collision findings, even before connectivity is complete |
+| `sheet.finalizeComposition({fitBlocks:[],fields:{}})` | fill missing field pairs, fit listed blocks, validate and report readability |
+| `sheet.validate()` / `sheet.compositionReport()` | structural and wire-span/note-coverage evidence |
+| `sheet.native()` / `sheet.svg(renderLibraryObject,{crop:"content"})` | KiCad text and SVG |
+
+For a local series connection, place the anchor first and use the helpers:
+
+```js
+sheet.placeSymbol('U1', 40, 40);
+sheet.placeFacing(['U1',5], ['R1',1], {gap:2}); // 2 grid units = 2.54 mm
+sheet.connectFacing(['U1',5], ['R1',1]);
+// Complete wires, labels and notes before placing fields.
+const fieldResult = sheet.autoFields();
+if (fieldResult.unresolved.length) throw Error(JSON.stringify(fieldResult.unresolved));
+// After adding a named frame and notes, fit it without changing circuitry.
+sheet.fitBlock('Signal input');
+const review = sheet.readabilityReport();
+console.log(JSON.stringify(review, null, 2));
+```
+
+These are local helpers, not a topology solver. `placeFacing` requires a
+placed visible anchor, an unplaced target, the same intended net and distinct
+endpoints. It tries the supplied cardinal angles (default all four); mirror
+is explicit. Use actual `pinGeometry().outward` for branches and exits.
+`autoFields` preserves explicit fields unless `overwrite:true`; resolve all
+unplaced pairs and review any remaining findings. It uses the measured KiCad
+stroke font, physical graphics envelopes and the currently authored wires.
+`fitBlock` selects the content inside the existing frame; it rejects crossing
+geometry and never moves symbols, notes or wires. A clear estimated report
+is not native lint or visual acceptance. Use content-cropped SVGs for
+readable review; the native page and coordinates remain unchanged.
 
 Compose blocks from actual pin endpoints, not invented coordinates. Keep direct
 wires local, add notes and inspect every SVG. Serialize a `files` object mapping
@@ -79,11 +113,85 @@ as in the sensor example. Write the files to disk, preserving relative paths.
 
 ```sh
 kicad-scene erc source/board.kicad_sch --strict
+kicad-scene lint source/board.kicad_sch --strict
 kicad-scene netlist source/board.kicad_sch --strict -o outputs/netlist.json
 ```
 
 See [full schematic API](packages/authoring/README.md) and
 [readability](skills/kicad-schematic/references/schematic/readability.md).
+
+### Multi-sheet design is the normal path for multi-function boards
+
+At M1, decide the functional partition and interface names: e.g. root system
+architecture, power, controller, communications and connectors. Each distinct
+child file gets its own `Sheet` with exact parts and declared `ports`, a common
+`rootId` and `project`, and a unique `sheetId` (root sheet symbol UUID) and
+`fileId` (child schematic UUID). Compose recognizable circuits inside children;
+use a single sheet only when the board genuinely has one small coherent
+functional circuit. Do not concatenate unrelated blocks into one oversized sheet.
+The root is an electrical system block diagram, not a list of sheets or a
+collection of matching labels. Show inter-subsystem signal paths as actual
+wires. Put inputs on the left and outputs on the right by default; retain
+bidirectional interfaces and document feedback paths. Globally shared power
+and ground may be omitted from the root only when they are actually global
+within the child schematics. Keep distinct, switched or isolated rails explicit
+where they explain the system. Never globalize signals just to hide wires.
+
+```js
+import {composeHierarchy} from '../.kicad-scene/packages/authoring/hierarchy.mjs';
+// input and output are independently composed and checked Sheet instances.
+// Each mapping covers every declared child port; identical parent net names
+// connect across children by physical wires. Inputs default to L, outputs to R.
+// GND is an actual global power symbol in both children, not a declared port.
+const result = composeHierarchy({project, rootId, uuid,
+  children: [
+    {sheet: input, ports: {SIGNAL:{net:'SIG',direction:'output'}}},
+    {sheet: output, ports: {IN:{net:'SIG',direction:'input'}}}
+  ],
+  intended: {SIG:['R1.2','J2.1'], GND:['J1.2','J2.2'], /* all other nets */},
+  expectedNC: [] // populate all intentional no-connect pin IDs
+});
+// Write result.files under source/ or a build directory, keeping relative paths.
+// Inspect result.report.sheets, rootLayout, rootInterconnect and singletonRootNets.
+```
+
+The helper finalizes missing fields, packs root subsystems in supplied order,
+and connects each shared parent signal by orthogonal native wires with explicit
+junctions at branches. It retains one naming label per connected net (not
+matching labels as a replacement for wires). A singleton is drawn as a named
+stub and reported for review. Specify port `direction` as `input`, `output`,
+`bidirectional`, `tri_state` or `passive`; root sheet pins and child hierarchical
+labels use the same native direction. `side: 'L' | 'R'` overrides the default
+edge. Legacy string mappings are bidirectional, not inferred inputs/outputs.
+If a topology needs a different arrangement, pass `at:[x,y]` in integer 50 mil
+grid units for **every** child to select subsystem positions. The composer
+checks page, title block, labels and reserved sheet extents. On routing failure
+change root placement, port ordering/sides or paper; it never silently replaces
+failed wires with matching labels. Shared global symbols or global labels are
+reported in `rootInterconnect.globalNets`; do not declare those nets as root
+ports simultaneously in this helper. The intended net partitions must still
+include all their physical pins. Preserve real sources and ERC power drivers;
+a missing driver is not excused by omitting a root power port.
+
+The result includes all native child files, SVGs, project metadata and a
+composition report. It independently verifies serialized net partitions.
+Review every child and the root, including port names, directions, label scope,
+and instance identities. It currently supports one level of distinct child
+files only; repeated/nested native hierarchies are not generated by this API.
+Use strict independent native-file ERC/netlist and lint over the root project.
+
+Run the complete public example from the project root (with a configured catalog):
+
+```sh
+node .kicad-scene/examples/schematic-composition/multi-sheet.mjs outputs/hierarchy-example
+kicad-scene erc outputs/hierarchy-example/multi-sheet.kicad_pro --strict
+kicad-scene lint outputs/hierarchy-example/multi-sheet.kicad_pro --strict
+```
+
+The example demonstrates one root and three child sheets, wired directional
+ports, implicit global GND, explicit port remapping, pin orientation, automatic
+fields, fitted frames, rendered
+review and independent native verification. Its topology is illustrative only.
 
 ## 3. PCB geometry and rendering
 

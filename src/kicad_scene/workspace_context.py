@@ -24,6 +24,13 @@ and `patterns` to find relevant real-board evidence before planning nontrivial
 placement and critical routing. Both have pinned public defaults; no repository
 access is needed. `catalog status` shows the configured sources.
 Read `{DIRECTORY}/AUTHORING.md` before writing schematic or PCB composition code.
+For multi-function boards plan a wired root system overview and directional
+functional child sheets; common verified global power rails may remain implicit. Use
+`{DIRECTORY}/examples/schematic-composition/multi-sheet.mjs` and the public
+`composeHierarchy` API rather than reconstructing native hierarchy manually.
+Use `pinGeometry`, `placeFacing`, `connectFacing`, `autoFields`, `fitBlock`
+and `readabilityReport` for schematic drawing geometry. Resolve findings and
+run independent native-file lint and strict ERC on the entire root project.
 Load only the relevant skills from `{DIRECTORY}/skills/`, beginning with
 `{DIRECTORY}/skills/kicad-scene/SKILL.md` and its linked checklist.
 The local `docs/`, `demo/`, `schemas/` and JavaScript runtime are under the
@@ -54,7 +61,7 @@ def find_context(path=None):
 def _copy_public(repo, target):
     # Maintain the checkout's relative link and module layout without Git,
     # Python implementation, tests, experiments, installers or binary tools.
-    for name in ("skills", "docs", "demo", "schemas"):
+    for name in ("skills", "docs", "demo", "schemas", "examples"):
         shutil.copytree(repo / name, target / name, ignore=shutil.ignore_patterns(
             "__pycache__", "*.pyc", "node_modules", "build", ".git", "outputs", ".venv"))
     authoring = target / "packages/authoring"
@@ -71,7 +78,8 @@ def _copy_public(repo, target):
     # JS imports this shared public layout contract by relative path.
     data = target / "src/kicad_scene/data"
     data.mkdir(parents=True)
-    shutil.copy2(repo / "src/kicad_scene/data/page_layouts.json", data)
+    for name in ("page_layouts.json", "font_metrics.json"):
+        shutil.copy2(repo / "src/kicad_scene/data" / name, data)
     for name in ("START-HERE.md", "AUTHORING.md", "CATALOGS.md"):
         shutil.copy2(repo / "docs/agent-context" / name, target / name)
     for name in ("LICENSE", "README.md"):
