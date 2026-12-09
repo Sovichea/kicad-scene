@@ -101,11 +101,39 @@ a substitute for that project's requirements.
 For new schematics, use native KiCad drawing defaults: 6 mil wire, 12 mil bus, 40 mil junction diameter. Store the project settings, inherit object styling, and verify actual preview and native geometry. Preserve existing approved styles. These are not PCB copper dimensions.
 
 For PCB design, use `kicad-scene route --audit --audit-review` to inspect the
-initial copper and ratsnest. Route one branch or atomic ordered group with
-`route --checkpoint`, inspect the report and SVG, revise or accept from an
-immutable parent, then decide the next connection. Do not hand the full board
-to an unattended router unless an explicit batch workflow was requested.
-The agent owns the review loop; final strict verification is mandatory.
+initial copper and ratsnest. Before planning placement, escape and routing,
+consult the current [reference catalog](https://github.com/Sovichea/kicad-scene-reference)
+using its [agent retrieval workflow](https://github.com/Sovichea/kicad-scene-reference/blob/main/docs/AGENT-RETRIEVAL.md).
+For each relevant functional routing group, retrieve compatible designs and
+inspect actual pad, track, via, zone and layer geometry, not just pattern
+labels, placement offsets or aggregate metrics. Compare electrical topology,
+packages and pin maps, stackup, assembly, via technology and mechanical
+constraints. Extract applicable observed practices, verify them against
+manufacturer guidance and target requirements where needed, and explicitly
+adapt or reject them. Record the catalog/package identity, source revisions
+and artifact digests, inspected geometry, compatibility assessment and
+resulting target routing decisions. If no suitable reference exists or
+retrieval is unavailable, record the search or blocker and use applicable
+manufacturer guidance and established engineering practices; do not invent a
+catalog match. Reuse a group-level review rather than repeating it for every
+ordinary net.
+
+The agent plans routing topology, pad escapes, shared corridors, layer
+allocation, critical power and return connections, via sites, routing order
+and negotiable versus immutable geometry. Select the appropriate geometric
+execution tool for each task: the existing `route --checkpoint` workflow,
+a bounded external-router job, or a combination. Establish critical copper
+and actionable geometric guidance before delegating ordinary pathfinding.
+Inspect reports and actual geometry (SVG or equivalent review), verify
+connectivity including refilled power/ground zones, applicable design rules
+and protected intent, then revise or accept from an immutable parent before
+choosing the next group. Batch routing is permissible when appropriate to an
+agent-reviewed plan and the agreed scope; it does not transfer engineering
+ownership to the router. Do not treat every DRC-clean route as immutable.
+Final strict verification is mandatory. Reserve targeted SI/PI, thermal and
+other electrical analyses for post-layout verification unless a specific
+design uncertainty or requirement justifies an earlier check. Do not expand
+a routing PoC into a solver-development project.
 
 ## Engineering knowledge reuse and capture
 

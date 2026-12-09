@@ -7,4 +7,4 @@ Commit and push each completed checkpoint, including rejected or inconclusive ex
 3. Commit only intended changes with a concise lowercase conventional commit message. Use a non-force push and verify the remote branch head.
 4. Report the commit, branch, test status, and any remaining blockers. A failed acceptance gate must not be described as a passed checkpoint.
 
-D1: double-sided local optimization. D2-local: front-side comparison; rejected by the full single-sided assembly gate. D3: double-sided paired ablation; no added benefit from catalog placement prior. The next milestone should use electrical objectives rather than further geometric-prior iterations.
+D1: double-sided local optimization. D2-local: front-side comparison; rejected by the full single-sided assembly gate. D3: double-sided paired ablation; no added benefit from catalog placement prior. E1–E3 are frozen exploratory electrical screening, with no full-board qualification. F1 is a rejected compact-radio transfer trial. Continue with catalog-informed agent-guided routing using [the routing plan](../generalization/ROUTE-PLANNING.md). Post-layout electrical verification remains separate.

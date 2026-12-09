@@ -6,6 +6,22 @@ execution and comparative layout quality are **not yet measured**. Neither
 backend was installed in the test environment and its network could not fetch
 release binaries. No production code or main-branch files were changed.
 
+## Current direction: catalog-informed agent-guided routing
+
+A–D3 established protected exchange and localized placement/routing
+feasibility. E1–E3 are frozen exploratory electrical-analysis work. F1's
+compact-radio batch experiment failed native closure because of fragmented
+power fills, unresolved GPIO connections and via-spacing failures. The
+original radio and D3 remain unchanged. The initial screening record below
+is historical, not the current experiment status.
+
+For F2 follow [the reference-informed routing plan](generalization/ROUTE-PLANNING.md).
+Consult actual reference routing geometry before choosing topology, escapes,
+layers, corridors, via sites and execution order. The agent owns the
+engineering choices and may use existing checkpoint routing or external
+engines for planned tasks. Agent instructions may evolve with experimental
+findings; do not repeat an unsuccessful method merely to follow old guidance.
+
 ## Goal and stop criteria
 
 Decide whether to delegate general-purpose geometric routing to established
