@@ -13,3 +13,5 @@ Select only relevant topics. Each entry is a focused checklist, not a universal 
 - [copper pours](copper-pours.md)
 - [power polygons](power-polygons.md)
 - [autorouting](autorouting.md)
+
+- [mandatory physical acceptance](physical-acceptance.md)

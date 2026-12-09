@@ -5,7 +5,9 @@ Manager policy from human review of the completed G3 routing candidate,
 superseded by the manager. Catalog examples are evidence of transferable
 practices, not authorization to violate project requirements.
 
-## Before placement and routing
+## Engineering practice
+
+### Before placement and routing
 
 - **Use simple orthogonal and 45-degree routing.** Straight copper segments
   must follow multiples of 45 degrees in the board routing axes. Prefer
@@ -71,7 +73,9 @@ practices, not authorization to violate project requirements.
   center distances. Do not blindly match reference widths to a different
   stackup.
 
-## During routing and final verification
+## Inspection and acceptance
+
+### During routing and final verification
 
 For critical groups inspect the actual routed widths, pair separation,
 transitions, reference continuity, coplanar ground spacing (if applicable),
@@ -94,9 +98,18 @@ Rerender and rerun DRC. No unresolved clipping or overlap warning is accepted
 by blanket waiver. Inspect readable designators and connector legends in the
 assembled-board view, not only the DRC report.
 
+## Limits
+
 All applicable items are mandatory internal acceptance checks. Distinguish
 pre-routing engineering synthesis and post-routing geometric verification
 from later measured impedance, RF tuning, SI/PI, EMC, thermal and hardware
 qualification. No requirement to simulate every ordinary component.
 After placement approval complete routine corrections autonomously; escalate
 only material placement/technology changes or genuine blockers.
+
+## References
+
+- [Controlled impedance](../stackup/controlled-impedance.md)
+- [Via in pad and microvias](../vias/via-in-pad-and-microvias.md)
+- [RF placement](../placement/rf-placement.md)
+- [KiCad PCB editor documentation](https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html)

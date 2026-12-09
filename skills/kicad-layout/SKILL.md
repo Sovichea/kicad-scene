@@ -92,6 +92,8 @@ Read only topics relevant to the task. More than one specialization can apply; c
 
 ### routing
 
+- [mandatory physical acceptance](references/routing/physical-acceptance.md)
+
 - [autorouting](references/routing/autorouting.md)
 - [bends](references/routing/bends.md)
 - [copper pours](references/routing/copper-pours.md)
