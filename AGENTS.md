@@ -38,7 +38,14 @@ unknown that cannot be conservatively resolved, or an external blocker that
 cannot be worked around. Required mechanical-anchor and milestone approvals
 remain explicit gates. Do not interrupt the manager with repeated requests to
 approve component swaps, individual circuit blocks, calculations or routine
-corrections. Concise status updates are not approval requests.
+corrections. After explicit M3 placement approval, execute the complete routing
+workflow without pausing for routine routing-stage announcements or approval.
+Keep internal review, correction and commit/push checkpoints. Report a genuine
+blocker or material placement/requirement change promptly; otherwise present
+one integrated, verified routed-board deliverable. Do not alter approved
+anchors, assembly sides, stackup, board outline or requirements without renewed
+approval. Document minor placement refinements within delegated constraints;
+recheck affected geometry and routing feasibility.
 
 ## Proportionate engineering verification
 
@@ -272,8 +279,9 @@ request changes; the agent is responsible for resolving any resulting defects.
   do not invent length-matching requirements for ordinary GPIOs.
 - **M4/M5 must not compensate for bad placement.** After a bounded local
   routing failure, identify the physical bottleneck. If placement is the
-  cause, propose a corrected SVG placement and reopen affected approvals
-  instead of repeatedly routing the same obstructed geometry.
+  cause, correct minor local placement issues within delegated constraints and
+  recheck affected geometry. For a material placement change, present a revised
+  SVG and reopen affected approvals. Do not repeatedly route unchanged obstructions.
 
 ### Agent review and correction loop
 
@@ -290,7 +298,9 @@ For each functional block, placement cluster, routing checkpoint and major stage
    Do not defer routine corrections to the human reviewer.
 5. Review the entire completed stage, including interactions between blocks.
 6. Only then freeze the candidate revision and mark it READY_FOR_REVIEW.
-   Present its evidence and stop for human milestone approval.
+   At human approval gates, present evidence and stop. At internal M4/M5
+   routing gates, record the agent acceptance and proceed automatically to the
+   next authorized stage; present the completed board and delivery together.
 
 Every item starts unchecked. PASS requires evidence tied to the exact
 candidate. N/A requires a reason. FAIL or PENDING on a mandatory check due
@@ -320,8 +330,8 @@ requirements.
 | M1 Electrical design | Schematic composition |
 | M2 Completed schematic | PCB placement |
 | M3 Completed component placement | Any routing |
-| M4 Completed critical-path routing | General routing |
-| M5 Completed PCB routing | Final native delivery |
+| M4 Completed critical-path routing | Internal agent acceptance before general routing; no human pause |
+| M5 Completed PCB routing | Internal agent acceptance before preparing final native delivery; no human pause |
 | M6 Final delivery | Publication or marking the design complete |
 
 Obtain mechanical anchor approval before placement, or preserve an already
@@ -336,14 +346,16 @@ project path and candidate revision or digest. The completed checklist,
 renders, engineering rationale, verification reports and unresolved
 limitations support the review in KiCad.
 
-Set AWAITING_HUMAN_APPROVAL and stop. Accept explicit verbal or written
+At human approval gates (not internal M4/M5 checks), set
+AWAITING_HUMAN_APPROVAL and stop. Accept explicit verbal or written
 approval given in the conversation for the presented milestone and
 candidate. Record the approval wording, milestone, candidate revision or
 digest and native artifact path in the project review record before
 advancing.
 General permission to continue, silence, clean reports, or another AI's
-review is not human approval. The agent may accept individual checked
-blocks and routing transactions, but never its own milestones.
+review is not human approval. The agent accepts checked blocks, routing
+transactions and M4/M5 internal gates on its own evidence, never on the
+human's behalf. Present M5 and the M6 delivery package together.
 
 If the human requests changes, return to the internal correction loop and
 resubmit only after all affected checks pass. Material changes invalidate

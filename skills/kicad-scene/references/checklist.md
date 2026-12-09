@@ -31,13 +31,15 @@ It applies equally to every agent and model.
   Never infer readability from ERC, quality from DRC, or hardware
   qualification from either. Do not lower engineering requirements just
   to pass a checker. If a bounded repair fails, report the exact blocker.
-- Human milestone approval is mandatory for new designs and substantial
-  redesigns, not just the demo trial. The agent may accept individual
-  functional blocks and bounded route transactions after checks, but may
-  never approve its own milestone. General authorization to do the design,
+- Human approval at the designated gates is mandatory for new designs and
+  substantial redesigns. M4 and M5 are internal agent acceptance gates.
+  After M3 approval, complete the entire routing workflow and prepare the
+  final delivery package without intermediate human approval or routine
+  stage announcements. Retain all checks, corrections and required commits.
+  General authorization to do the design,
   "continue", silence, a clean report or an agent's recommendation is not
   approval of an identified milestone revision.
-- At a milestone, stop after preparing the review package, set
+- At a human approval gate, stop after preparing the review package, set
   AWAITING_HUMAN_APPROVAL and request an explicit decision on that milestone
   and candidate revision/digest. Do not initiate the next stage in the same
   run before a human responds. A human may approve, request changes or reject.
@@ -93,19 +95,17 @@ incremental routine quality control.
 | M1 Electrical design | G1 | Schematic composition |
 | M2 Completed schematic | G2b | PCB placement |
 | M3 Completed component placement | G3 | Any PCB routing |
-| M4 Completed critical-path routing | G4b | General/noncritical routing |
-| M5 Completed PCB routing | G4c | Final native delivery |
+| M4 Completed critical-path routing | G4b | Internal agent acceptance before general routing |
+| M5 Completed PCB routing | G4c | Internal agent acceptance before delivery preparation |
 | M6 Final delivery | G5 | Publication or acceptance as complete |
 
 Before G3, obtain explicit human approval of mechanical anchors, or preserve
 a reference whose applicable geometry has already been explicitly approved.
-For a small board on which all routes are critical, M4 and M5 may be
-presented together only after both gates are satisfied; the human must
-explicitly approve both. A design with no special critical structures must
-still present its critical-path classification and reference/return plan
-at M4, with justified N/A items, before general routing. Major milestones
-are not optional based on board size. The human can review a milestone
-without authorizing hardware manufacture.
+M4 and M5 remain mandatory internal technical gates, not human approval
+stops. A design with no special critical structures must still document
+critical-path classification and reference/return planning with justified
+N/A items at M4. Include both internal gate results in the consolidated
+final review. Human review does not authorize hardware manufacture.
 
 ### Milestone review package
 
@@ -113,9 +113,10 @@ Present the stage name, candidate revision/digest, completed checklist with
 actual evidence, unresolved limitations, concise engineering rationale,
 actual native/scene renders at a useful scale, and the next action that
 approval authorizes. Include relevant detailed close-ups and report links.
-For M4 present each declared critical path/group, its geometry and local
-return/reference structure, measurements and applicable group checks,
-remaining opens and protected copper. Give a precise decision request:
+For internal M4 record each declared critical path/group, its geometry and
+local return/reference structure, measurements and applicable group checks,
+remaining opens and protected copper. Include the record at final review.
+At human approval gates give a precise decision request:
 approve milestone and revision, request changes, or reject.
 Do not ask the human to perform the agent's routine checks in lieu of
 completing them.
@@ -392,8 +393,10 @@ approval.
   parent. For a repeated failure at the same bottleneck, measure the
   obstruction and compare with the M3 escape/corridor plan. If the available
   geometry cannot accommodate the required routes under approved constraints,
-  stop that branch and propose a local placement correction for renewed
-  M3 approval rather than retrying unchanged geometry or weakening rules. Record concrete observations and reason for promotion before
+  correct minor placement refinements within delegated constraints and recheck
+  affected geometry. For material placement changes, stop that branch and
+  propose a revised M3 placement for human approval. Never weaken rules.
+  Record concrete observations and reason for promotion before
   selecting another branch. Do not precompute an unattended full-board
   route sequence or invent review evidence.
 
@@ -412,7 +415,7 @@ topology: power and switching loops, supply/return connections, RF matching
 and feeds, clocks, differential groups, sensitive analog and any other
 design-specific constrained connections. Only directly necessary supporting
 escapes, vias and return copper belong in this phase; document them. Do not
-route ordinary nets to fill time while the critical milestone is unapproved.
+route ordinary nets before the critical set has passed the internal M4 gate.
 
 - [ ] Every declared critical path/group is closed and checked against
   its electrical/geometry constraints; no unreviewed omissions.
@@ -431,12 +434,14 @@ route ordinary nets to fill time while the critical milestone is unapproved.
   connections. Verify any provisional copper with the available checks.
 - [ ] Preserve accepted critical geometry and reference/return regions in
   subsequent routing policy; changes that affect them reopen this milestone.
-- [ ] Present critical path inventory, measurements, actual renders,
-  checkpoint reports, remaining ratsnest and limitations to the human.
+- [ ] Record critical path inventory, measurements, actual renders,
+  checkpoint reports, remaining ratsnest and limitations for internal review
+  and inclusion in the final package.
 
-Exit evidence: M4 review package and explicit human approval of the exact
-critical-path revision. No general routing before approval. Recheck the
-approved critical paths after final fill and ordinary routing.
+Exit evidence: M4 review package and recorded internal agent acceptance of
+the exact critical-path revision. Proceed directly to general routing when
+mandatory checks pass. Recheck the accepted critical paths after final fill
+and ordinary routing.
 
 ### G4c. Complete routing gate
 
@@ -462,8 +467,9 @@ approved critical paths after final fill and ordinary routing.
   documented exceptions.
 
 Exit evidence: final board digest, checkpoint records, fill evidence,
-audit/DRC/parity/group reports and final layer renders. Human M5 approval
-required before final delivery.
+audit/DRC/parity/group reports and final layer renders. Internal M5 acceptance
+is required before preparing the final delivery; present the completed routed
+board and M6 package together.
 
 ## G5. Reproducible native delivery
 
@@ -520,9 +526,11 @@ Keep the record concise. No need to duplicate raw reports. Do not mark
 every item PASS by default, invent findings or infer acceptance from silence.
 Use the [revision-bound milestone record](../../../docs/MILESTONE-RECORD.md)
 for deterministic verification of check families, artifact hashes and recorded
-human decisions before each authorized stage. For production route checkpoints
-use `--milestone-ledger` with `--routing-phase critical` or `general`; preserve
-approved placement, constraint and critical-copper identities. The guard
-verifies recorded evidence, not human identity or engineering judgment.
-Lower-level commands remain available for diagnostics; do not use them to
-bypass the approved workflow.
+human decisions. The existing optional milestone-ledger implementation is a
+legacy human-only gate and has not yet been migrated to internal M4/M5
+acceptance or delegated placement refinements. Never fabricate a human
+approval or bypass a required guard. For the isolated external-autorouter
+experiment retain revision-bound native checkpoint evidence and apply this
+updated review policy. Migrate the production ledger explicitly before using
+it with internal M4/M5 acceptance. Preserve approved anchor, constraint and
+critical-copper identities.

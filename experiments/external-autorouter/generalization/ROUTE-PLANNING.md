@@ -79,7 +79,7 @@ Review before expanding scope. No new opens or rule violations, no new
 via-spacing failures, no loss of protected connectivity; disclose inherited
 findings. Report inability to retrieve current catalog data if encountered.
 
-Stop after a bounded accepted group or an explained rejected checkpoint.
+For this historical F2 trial, stop after a bounded accepted group or an explained rejected checkpoint. For a new board with approved placement, internal groups are not human stopping points: continue through the complete routing workflow, committing and pushing each checkpoint. Escalate material placement/requirement changes or genuine blockers, then deliver one consolidated completed-board review.
 Electrical simulation is not an acceptance prerequisite; targeted
 post-layout analysis belongs after routing when justified. Keep production
 code and main isolated pending explicit promotion.
