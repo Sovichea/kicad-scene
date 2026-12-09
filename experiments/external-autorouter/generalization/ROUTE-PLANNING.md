@@ -53,6 +53,15 @@ constraint, declare the limitation and use an independent gate or a
 different execution path. Never assume unsupported waypoints, keepouts or
 custom-rule translation work. A group may contain several ordinary nets
 when the agent has planned their shared routing resource.
+After the critical paths, establish power polygons and review their actual
+filled shapes before delegating GPIO. Encode accepted polygon plus clearance
+reservations, including via spans/antipads, in the bounded router task.
+Check post-refill copper against the accepted geometry and reject unplanned
+intrusions. Try alternate ordinary signal escapes first; negotiate local
+polygon changes only for a demonstrated bottleneck and reaccept the affected
+power path. Delete tracks fully replaced by the polygon after verifying
+connectivity. Show separate actual power-fill views for visual bottleneck
+review. See the [power copper policy](../../../../skills/kicad-layout/references/routing/power-polygons.md).
 
 Inspect actual output, refill copper zones, check full-board connectivity,
 schematic parity, native rules, target via spacing and protected intent.

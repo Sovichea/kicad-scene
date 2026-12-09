@@ -131,6 +131,17 @@ and negotiable versus immutable geometry. Select the appropriate geometric
 execution tool for each task: the existing `route --checkpoint` workflow,
 a bounded external-router job, or a combination. Establish critical copper
 and actionable geometric guidance before delegating ordinary pathfinding.
+After routing the critical paths and their necessary returns, establish and
+inspect intentional power polygons before any general GPIO routing. Reserve
+the accepted polygon area plus applicable clearance against unrelated tracks,
+vias and their antipads, including through-vias from other routing layers.
+Route ordinary signals around this copper. If a real congestion bottleneck
+requires a change, first compare alternative signal escapes, layers and
+corridors, then explicitly negotiate the smallest useful polygon revision
+and recheck its current path from an immutable parent. A fixed zone outline
+alone is not protection: compare actual filled copper after each group.
+Remove redundant same-net tracks fully replaced by the filled polygon unless
+a documented connection or manufacturing purpose requires retention.
 Inspect reports and actual geometry (SVG or equivalent review), verify
 connectivity including refilled power/ground zones, applicable design rules
 and protected intent, then revise or accept from an immutable parent before

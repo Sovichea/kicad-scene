@@ -451,8 +451,19 @@ route ordinary nets before the critical set has passed the internal M4 gate.
 - [ ] Intermediate audit and checkpoint DRC have no non-open findings or
   unsupported coverage; remaining opens belong only to explicitly deferred
   connections. Verify any provisional copper with the available checks.
+- [ ] Establish intentional source-to-load power polygons after necessary
+  critical routing and before general GPIO. Inspect true filled shapes;
+  remove fully redundant same-net track skeletons and verify connection
+  after refill. Record accepted native copper and clearances.
 - [ ] Preserve accepted critical geometry and reference/return regions in
-  subsequent routing policy; changes that affect them reopen this milestone.
+  subsequent routing policy, including the power polygon plus clearance
+  against unrelated signal copper and vias across their layer spans.
+  Use actual supported router constraints and independent filled-geometry
+  comparison, not only fixed outlines. Route general signals around the
+  reservation. If congestion persists, compare alternate escapes/corridors
+  and explicitly negotiate a local polygon change; recheck the affected
+  M4 current path before accepting it. Changes that affect accepted critical
+  geometry reopen this internal milestone.
 - [ ] Record critical path inventory, measurements, actual renders,
   checkpoint reports, remaining ratsnest and limitations for internal review
   and inclusion in the final package.
@@ -466,6 +477,12 @@ and ordinary routing.
 
 - [ ] All required physical links closed; final audit, parity and strict
   standalone DRC passed with authoritative coverage.
+- [ ] Compare final actual power fill against accepted M4 fill by net/layer.
+  Inspect all new via antipads, notches, necks and removed copper; require
+  evidence of the rationale and reacceptance for every negotiated change.
+  Review an isolated true-scale filled-copper drawing for each power net,
+  including pad/via contacts, before inspecting PDN overlays. No redundant
+  track shading or unrelated net colors obscuring power shape.
 - [ ] Actual final zone fill is current; final filled copper/reference
   continuity, critical groups, return paths and mechanical anchors rechecked.
   Inspect local ground connections against the actual return loops: prefer nearby
