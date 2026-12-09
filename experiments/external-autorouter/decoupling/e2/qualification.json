@@ -1,0 +1,929 @@
+{
+  "annulus": {
+    "analytical_mohm": 0.12618226569625027,
+    "results": [
+      {
+        "area_mm2": 3.0147179106765627,
+        "current_a": 9.568070953174953,
+        "free_residual_a": 0.0,
+        "negative_nodes": 128,
+        "nodes": 256,
+        "positive_nodes": 128,
+        "power_balance_w": 0.0,
+        "refinement": 0,
+        "relative_error": 0.17171977736590616,
+        "resistance_mohm": 0.10451427512336456,
+        "solver_info": 0.0,
+        "status": "connected",
+        "terminal_imbalance_a": 1.7053025658242404e-13,
+        "triangles": 256
+      },
+      {
+        "area_mm2": 3.0147179106765627,
+        "current_a": 8.504551929774253,
+        "free_residual_a": 1.5813066134295894e-11,
+        "negative_nodes": 256,
+        "nodes": 768,
+        "positive_nodes": 256,
+        "power_balance_w": 1.734723475976807e-17,
+        "refinement": 1,
+        "relative_error": 0.06814091974332603,
+        "resistance_mohm": 0.11758409005641103,
+        "solver_info": 0.0,
+        "status": "connected",
+        "terminal_imbalance_a": 1.77280412572145e-12,
+        "triangles": 1024
+      },
+      {
+        "area_mm2": 3.0147179106765627,
+        "current_a": 8.101001750150008,
+        "free_residual_a": 1.506486602131929e-11,
+        "negative_nodes": 512,
+        "nodes": 2560,
+        "positive_nodes": 512,
+        "power_balance_w": 5.0306980803327406e-17,
+        "refinement": 2,
+        "relative_error": 0.021720500291484646,
+        "resistance_mohm": 0.12344152375741467,
+        "solver_info": 0.0,
+        "status": "connected",
+        "terminal_imbalance_a": 4.32365254710021e-12,
+        "triangles": 4096
+      },
+      {
+        "area_mm2": 3.0147179106765627,
+        "current_a": 7.972869602072457,
+        "free_residual_a": 8.844092125315228e-12,
+        "negative_nodes": 1024,
+        "nodes": 9216,
+        "positive_nodes": 1024,
+        "power_balance_w": 9.8879238130678e-17,
+        "refinement": 3,
+        "relative_error": 0.005998550733285368,
+        "resistance_mohm": 0.12542535497383042,
+        "solver_info": 0.0,
+        "status": "connected",
+        "terminal_imbalance_a": 1.6912693467929785e-11,
+        "triangles": 16384
+      },
+      {
+        "area_mm2": 3.0147179106765627,
+        "current_a": 7.937386412202878,
+        "free_residual_a": 6.701583732393601e-12,
+        "negative_nodes": 2048,
+        "nodes": 34816,
+        "positive_nodes": 2048,
+        "power_balance_w": 5.377642775528102e-16,
+        "refinement": 4,
+        "relative_error": 0.0015549794714978526,
+        "resistance_mohm": 0.1259860548634255,
+        "solver_info": 0.0,
+        "status": "connected",
+        "terminal_imbalance_a": 2.6414426201881724e-12,
+        "triangles": 65536
+      }
+    ]
+  },
+  "barrel_formula": {
+    "analytical_mohm": 1.539169566605414,
+    "core_mohm": 1.539169566605414,
+    "drill_mm": 0.2032,
+    "length_mm": 1.6,
+    "plating_mm": 0.025
+  },
+  "environment": {
+    "geos": "3.13.1",
+    "numpy": "2.3.5",
+    "python": "3.13.5",
+    "scipy": "1.17.0",
+    "shapely": "2.1.2"
+  },
+  "gap": {
+    "conformal": {
+      "area_mm2": 0.20399999999999996,
+      "negative_nodes": 5,
+      "nodes": 50,
+      "positive_nodes": 5,
+      "status": "disconnected",
+      "triangles": 64
+    },
+    "gap_mm": 0.03,
+    "raster": [
+      {
+        "cell_mm": 0.25,
+        "current_a": 0.044779411764705956,
+        "free_residual_a": 5.551115123125783e-17,
+        "nodes": 9,
+        "phase_mm": 0,
+        "power_balance_w": 8.131516293641283e-20,
+        "resistance_mohm": 22.3316912972085,
+        "solver_info": 0.0,
+        "status": "connected",
+        "terminal_imbalance_a": 9.71445146547012e-17,
+        "warnings": [
+          "minimum track width 0.102 mm is below half the 0.250 mm mesh cell; sub-cell coverage is approximate"
+        ]
+      },
+      {
+        "cell_mm": 0.125,
+        "current_a": 0.08458333333333334,
+        "free_residual_a": 8.326672684688674e-16,
+        "nodes": 34,
+        "phase_mm": 0,
+        "power_balance_w": 5.963111948670274e-19,
+        "resistance_mohm": 11.822660098522165,
+        "solver_info": 0.0,
+        "status": "connected",
+        "terminal_imbalance_a": 0.0,
+        "warnings": []
+      },
+      {
+        "cell_mm": 0.08,
+        "nodes": 52,
+        "phase_mm": 0,
+        "reason": "invalid or overlapping electrode nodes",
+        "status": "unresolved",
+        "warnings": []
+      },
+      {
+        "cell_mm": 0.04,
+        "current_a": 0.088517441860465,
+        "free_residual_a": 1.3403611553997052e-11,
+        "nodes": 208,
+        "phase_mm": 0,
+        "power_balance_w": 4.87890977618477e-19,
+        "resistance_mohm": 11.297208538587865,
+        "solver_info": 0.0,
+        "status": "connected",
+        "terminal_imbalance_a": 1.475333744060947e-12,
+        "warnings": []
+      },
+      {
+        "cell_mm": 0.02,
+        "nodes": 606,
+        "phase_mm": 0,
+        "status": "disconnected",
+        "warnings": []
+      },
+      {
+        "cell_mm": 0.01,
+        "nodes": 2200,
+        "phase_mm": 0,
+        "status": "disconnected",
+        "warnings": []
+      }
+    ]
+  },
+  "gates": {
+    "annulus_last_delta_within_1_percent": true,
+    "annulus_last_within_1_percent": true,
+    "barrel_formula_relative_error_lt_1e-12": true,
+    "full_board_qualified": false,
+    "gap_rejected": true,
+    "ideal_barrel_coupon_last_delta_within_0.2_percent": true,
+    "ideal_barrel_coupon_last_within_0.2_percent": true,
+    "missing_contact_rejected": true,
+    "strip_all_refinements_within_0.1_percent": true
+  },
+  "ideal_barrel_coupon": {
+    "analytical_mohm": 1.7915340979979144,
+    "results": [
+      {
+        "current_a": 0.559893920310943,
+        "free_residual_a": 2.290789780090563e-11,
+        "nodes": 4098,
+        "power_balance_w": 2.6259376617598917e-16,
+        "refinement": 2,
+        "relative_error": 0.003059659253084268,
+        "resistance_mohm": 1.786052614117759,
+        "solver_info": 0.0,
+        "status": "connected",
+        "terminal_imbalance_a": 1.230238133587136e-12,
+        "triangles": 8192
+      },
+      {
+        "current_a": 0.5586528896360583,
+        "free_residual_a": 3.325340003357269e-11,
+        "nodes": 16386,
+        "power_balance_w": 1.2124632894905396e-15,
+        "refinement": 3,
+        "relative_error": 0.0008449861226850208,
+        "resistance_mohm": 1.7900202765467892,
+        "solver_info": 0.0,
+        "status": "connected",
+        "terminal_imbalance_a": 1.3660206299448419e-10,
+        "triangles": 32768
+      },
+      {
+        "current_a": 0.5583031276616334,
+        "free_residual_a": 3.209450066821162e-11,
+        "nodes": 65538,
+        "power_balance_w": 5.819888841684939e-15,
+        "refinement": 4,
+        "relative_error": 0.00021904223468638406,
+        "resistance_mohm": 1.791141676365572,
+        "solver_info": 0.0,
+        "status": "connected",
+        "terminal_imbalance_a": 3.204473353335402e-10,
+        "triangles": 131072
+      }
+    ],
+    "scope": "two radial sheets and ideal equipotential inner ring contacts, lumped barrel, not native via extraction"
+  },
+  "material": {
+    "sigma_s_per_m": 58000000.0,
+    "temperature_c": 20,
+    "thickness_mm": 0.035
+  },
+  "schema": "experimental-conformal-sheet-qualification/1",
+  "scope": "synthetic two-terminal DC sheet only; no PCB via-contact extraction, pad contacts, adaptive refinement, arbitrary native board, AC or PI qualification",
+  "strip_length_mm": 4.0,
+  "strip_width_mm": 0.102,
+  "strips": [
+    {
+      "analytical_mohm": 19.31807205640877,
+      "angle_deg": 0,
+      "conformal": [
+        {
+          "area_mm2": 0.40800000000000036,
+          "current_a": 0.05176500000000317,
+          "free_residual_a": 0.0,
+          "negative_nodes": 2,
+          "nodes": 4,
+          "positive_nodes": 2,
+          "power_balance_w": 0.0,
+          "refinement": 0,
+          "relative_error": 6.128431095930864e-14,
+          "resistance_mohm": 19.318072056407587,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 3.1155633628543455e-15,
+          "triangles": 2
+        },
+        {
+          "area_mm2": 0.40800000000000036,
+          "current_a": 0.05176500000004719,
+          "free_residual_a": 4.263256414560601e-14,
+          "negative_nodes": 5,
+          "nodes": 25,
+          "positive_nodes": 5,
+          "power_balance_w": 8.673617379884035e-19,
+          "refinement": 2,
+          "relative_error": 9.11604125519716e-13,
+          "resistance_mohm": 19.31807205639116,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 4.115457974407377e-14,
+          "triangles": 32
+        },
+        {
+          "area_mm2": 0.40800000000000036,
+          "current_a": 0.0517649999998716,
+          "free_residual_a": 7.962578513209806e-12,
+          "negative_nodes": 17,
+          "nodes": 289,
+          "positive_nodes": 17,
+          "power_balance_w": 1.2604527881501792e-16,
+          "refinement": 4,
+          "relative_error": 2.4804602816175247e-12,
+          "resistance_mohm": 19.31807205645669,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 1.5088624794046268e-13,
+          "triangles": 512
+        }
+      ],
+      "raster": [
+        {
+          "cell_mm": 0.25,
+          "current_a": 0.02625000000000005,
+          "free_residual_a": 1.6653345369377348e-16,
+          "nodes": 17,
+          "phase_mm": 0,
+          "power_balance_w": 0.0,
+          "relative_error": 0.9719999999999964,
+          "resistance_mohm": 38.095238095238024,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 6.591949208711867e-17,
+          "warnings": [
+            "minimum track width 0.102 mm is below half the 0.250 mm mesh cell; sub-cell coverage is approximate"
+          ]
+        },
+        {
+          "cell_mm": 0.25,
+          "current_a": 0.0525000000000001,
+          "free_residual_a": 3.3306690738754696e-16,
+          "nodes": 17,
+          "phase_mm": 0.027,
+          "power_balance_w": 0.0,
+          "relative_error": 0.014000000000001789,
+          "resistance_mohm": 19.047619047619012,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 1.3183898417423734e-16,
+          "warnings": [
+            "minimum track width 0.102 mm is below half the 0.250 mm mesh cell; sub-cell coverage is approximate"
+          ]
+        },
+        {
+          "cell_mm": 0.125,
+          "current_a": 0.04477941176470576,
+          "free_residual_a": 1.1449396986051852e-11,
+          "nodes": 66,
+          "phase_mm": 0,
+          "power_balance_w": 2.710505431213761e-19,
+          "relative_error": 0.15600000000000325,
+          "resistance_mohm": 22.3316912972086,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 2.5915380952312717e-13,
+          "warnings": []
+        },
+        {
+          "cell_mm": 0.125,
+          "current_a": 0.05970588235294072,
+          "free_residual_a": 2.337574578348267e-12,
+          "nodes": 66,
+          "phase_mm": 0.027,
+          "power_balance_w": 2.778268066994105e-19,
+          "relative_error": 0.13299999999999323,
+          "resistance_mohm": 16.748768472906534,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 7.494005416219807e-16,
+          "warnings": []
+        },
+        {
+          "cell_mm": 0.08,
+          "nodes": 100,
+          "phase_mm": 0,
+          "reason": "invalid or overlapping electrode nodes",
+          "status": "unresolved",
+          "warnings": []
+        },
+        {
+          "cell_mm": 0.08,
+          "current_a": 0.047578124999999805,
+          "free_residual_a": 2.8304497634579207e-11,
+          "nodes": 102,
+          "phase_mm": 0.027,
+          "power_balance_w": 1.9786689647860456e-18,
+          "relative_error": 0.08800000000000452,
+          "resistance_mohm": 21.01806239737283,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 8.098174908433009e-13,
+          "warnings": []
+        },
+        {
+          "cell_mm": 0.04,
+          "current_a": 0.04911290322580644,
+          "free_residual_a": 8.268566387137355e-12,
+          "nodes": 404,
+          "phase_mm": 0,
+          "power_balance_w": 3.63207727782644e-18,
+          "relative_error": 0.05400000000000027,
+          "resistance_mohm": 20.36124794745485,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 2.4466817460933044e-12,
+          "warnings": []
+        },
+        {
+          "cell_mm": 0.04,
+          "current_a": 0.04975490196078436,
+          "free_residual_a": 2.664521381312568e-11,
+          "nodes": 303,
+          "phase_mm": 0.027,
+          "power_balance_w": 2.290377089375628e-18,
+          "relative_error": 0.0403999999999991,
+          "resistance_mohm": 20.098522167487666,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 6.452990919392221e-12,
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "analytical_mohm": 19.31807205640877,
+      "angle_deg": 30,
+      "conformal": [
+        {
+          "area_mm2": 0.4080000000000008,
+          "current_a": 0.051764999999996064,
+          "free_residual_a": 0.0,
+          "negative_nodes": 2,
+          "nodes": 4,
+          "positive_nodes": 2,
+          "power_balance_w": 0.0,
+          "refinement": 0,
+          "relative_error": 7.616129948928574e-14,
+          "resistance_mohm": 19.31807205641024,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 3.885780586188048e-15,
+          "triangles": 2
+        },
+        {
+          "area_mm2": 0.40800000000000125,
+          "current_a": 0.051765000000073946,
+          "free_residual_a": 4.867217739956686e-13,
+          "negative_nodes": 5,
+          "nodes": 25,
+          "positive_nodes": 5,
+          "power_balance_w": 7.298035873543052e-18,
+          "refinement": 2,
+          "relative_error": 1.4284129434827264e-12,
+          "resistance_mohm": 19.318072056381176,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 1.0122458427019865e-13,
+          "triangles": 32
+        },
+        {
+          "area_mm2": 0.40800000000000164,
+          "current_a": 0.05176499999966769,
+          "free_residual_a": 6.571913152564335e-12,
+          "negative_nodes": 17,
+          "nodes": 289,
+          "positive_nodes": 17,
+          "power_balance_w": 2.1161593527843636e-16,
+          "refinement": 4,
+          "relative_error": 6.41953157298758e-12,
+          "resistance_mohm": 19.318072056532785,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 5.444950046396002e-13,
+          "triangles": 512
+        }
+      ],
+      "raster": [
+        {
+          "cell_mm": 0.25,
+          "current_a": 0.012298061389337589,
+          "free_residual_a": 1.1102230246251565e-16,
+          "nodes": 24,
+          "phase_mm": 0,
+          "power_balance_w": 3.5575383784680614e-20,
+          "relative_error": 3.209200000000018,
+          "resistance_mohm": 81.31362889983615,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 5.724587470723463e-17,
+          "warnings": [
+            "minimum track width 0.102 mm is below half the 0.250 mm mesh cell; sub-cell coverage is approximate"
+          ]
+        },
+        {
+          "cell_mm": 0.25,
+          "current_a": 0.014667630057803499,
+          "free_residual_a": 1.1102230246251565e-16,
+          "nodes": 25,
+          "phase_mm": 0.027,
+          "power_balance_w": 7.792703114739563e-20,
+          "relative_error": 2.529199999999993,
+          "resistance_mohm": 68.1773399014777,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 3.469446951953614e-17,
+          "warnings": [
+            "minimum track width 0.102 mm is below half the 0.250 mm mesh cell; sub-cell coverage is approximate"
+          ]
+        },
+        {
+          "cell_mm": 0.125,
+          "current_a": 0.020673252136701847,
+          "free_residual_a": 4.440892098500626e-16,
+          "nodes": 60,
+          "phase_mm": 0,
+          "power_balance_w": 2.744386749103933e-19,
+          "relative_error": 1.5039601731601793,
+          "resistance_mohm": 48.37168305148612,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 4.163336342344337e-17,
+          "warnings": []
+        },
+        {
+          "cell_mm": 0.125,
+          "current_a": 0.020525334407171247,
+          "free_residual_a": 9.71445146547012e-16,
+          "nodes": 62,
+          "phase_mm": 0.027,
+          "power_balance_w": 6.098637220230962e-20,
+          "relative_error": 1.5220051948052098,
+          "resistance_mohm": 48.72027807988428,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 1.4224732503009818e-16,
+          "warnings": []
+        },
+        {
+          "cell_mm": 0.08,
+          "current_a": 0.028018938282286632,
+          "free_residual_a": 1.2467804566540508e-12,
+          "nodes": 116,
+          "phase_mm": 0,
+          "power_balance_w": 7.081195439045951e-19,
+          "relative_error": 0.8475004112745221,
+          "resistance_mohm": 35.690146069246055,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 2.433470092100265e-14,
+          "warnings": []
+        },
+        {
+          "cell_mm": 0.08,
+          "current_a": 0.028067287432669952,
+          "free_residual_a": 8.695710818074076e-12,
+          "nodes": 116,
+          "phase_mm": 0.027,
+          "power_balance_w": 1.0808140406964872e-18,
+          "relative_error": 0.8443178780342779,
+          "resistance_mohm": 35.6286656627891,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 3.8132691448922174e-14,
+          "warnings": []
+        },
+        {
+          "cell_mm": 0.04,
+          "current_a": 0.039363175460143895,
+          "free_residual_a": 2.165578827373338e-11,
+          "nodes": 360,
+          "phase_mm": 0,
+          "power_balance_w": 4.953448675543148e-18,
+          "relative_error": 0.31506158725464717,
+          "resistance_mohm": 25.40445450120056,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 8.523744210453543e-12,
+          "warnings": []
+        },
+        {
+          "cell_mm": 0.04,
+          "current_a": 0.03931924510615037,
+          "free_residual_a": 9.46564771009406e-11,
+          "nodes": 362,
+          "phase_mm": 0.027,
+          "power_balance_w": 2.0125502826762176e-18,
+          "relative_error": 0.3165308708305503,
+          "resistance_mohm": 25.43283822719116,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 1.2806061766568178e-11,
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "analytical_mohm": 19.31807205640877,
+      "angle_deg": 45,
+      "conformal": [
+        {
+          "area_mm2": 0.4079999999999977,
+          "current_a": 0.05176499999998896,
+          "free_residual_a": 0.0,
+          "negative_nodes": 2,
+          "nodes": 4,
+          "positive_nodes": 2,
+          "power_balance_w": 0.0,
+          "refinement": 0,
+          "relative_error": 2.1338486533295509e-13,
+          "resistance_mohm": 19.31807205641289,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 1.083855227790309e-14,
+          "triangles": 2
+        },
+        {
+          "area_mm2": 0.40799999999999814,
+          "current_a": 0.05176499999999072,
+          "free_residual_a": 6.643574579356937e-13,
+          "negative_nodes": 5,
+          "nodes": 25,
+          "positive_nodes": 5,
+          "power_balance_w": 1.106563842293018e-17,
+          "refinement": 2,
+          "relative_error": 1.794120407794253e-13,
+          "resistance_mohm": 19.318072056412234,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 1.915134717478395e-14,
+          "triangles": 32
+        },
+        {
+          "area_mm2": 0.4079999999999984,
+          "current_a": 0.0517650000004297,
+          "free_residual_a": 5.036990492117727e-12,
+          "negative_nodes": 17,
+          "nodes": 289,
+          "positive_nodes": 17,
+          "power_balance_w": 8.224351104660355e-17,
+          "refinement": 4,
+          "relative_error": 8.301026532819833e-12,
+          "resistance_mohm": 19.31807205624841,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 8.189837696903624e-13,
+          "triangles": 512
+        }
+      ],
+      "raster": [
+        {
+          "cell_mm": 0.25,
+          "current_a": 0.011534090909090855,
+          "free_residual_a": 6.938893903907228e-17,
+          "nodes": 34,
+          "phase_mm": 0,
+          "power_balance_w": 5.590417451878382e-20,
+          "relative_error": 3.4880000000000217,
+          "resistance_mohm": 86.69950738916297,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 6.071532165918825e-17,
+          "warnings": [
+            "minimum track width 0.102 mm is below half the 0.250 mm mesh cell; sub-cell coverage is approximate"
+          ]
+        },
+        {
+          "cell_mm": 0.25,
+          "current_a": 0.011534090909090855,
+          "free_residual_a": 6.938893903907228e-17,
+          "nodes": 34,
+          "phase_mm": 0.027,
+          "power_balance_w": 5.590417451878382e-20,
+          "relative_error": 3.4880000000000217,
+          "resistance_mohm": 86.69950738916297,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 6.071532165918825e-17,
+          "warnings": [
+            "minimum track width 0.102 mm is below half the 0.250 mm mesh cell; sub-cell coverage is approximate"
+          ]
+        },
+        {
+          "cell_mm": 0.125,
+          "current_a": 0.016548913043478164,
+          "free_residual_a": 4.440892098500626e-16,
+          "nodes": 70,
+          "phase_mm": 0,
+          "power_balance_w": 9.486769009248164e-20,
+          "relative_error": 2.1280000000000183,
+          "resistance_mohm": 60.426929392446986,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 1.0408340855860843e-16,
+          "warnings": []
+        },
+        {
+          "cell_mm": 0.125,
+          "current_a": 0.016730769230769216,
+          "free_residual_a": 4.440892098500626e-16,
+          "nodes": 69,
+          "phase_mm": 0.027,
+          "power_balance_w": 1.2197274440461925e-19,
+          "relative_error": 2.094000000000003,
+          "resistance_mohm": 59.77011494252879,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 7.28583859910259e-17,
+          "warnings": []
+        },
+        {
+          "cell_mm": 0.08,
+          "current_a": 0.02174999999999927,
+          "free_residual_a": 1.1102230246251565e-15,
+          "nodes": 106,
+          "phase_mm": 0,
+          "power_balance_w": 7.284483346386983e-19,
+          "relative_error": 1.3800000000000803,
+          "resistance_mohm": 45.97701149425442,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 7.4593109467002705e-16,
+          "warnings": []
+        },
+        {
+          "cell_mm": 0.08,
+          "current_a": 0.021595744680851015,
+          "free_residual_a": 1.3322676295501878e-15,
+          "nodes": 108,
+          "phase_mm": 0.027,
+          "power_balance_w": 5.421010862427522e-20,
+          "relative_error": 1.3970000000000056,
+          "resistance_mohm": 46.30541871921193,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 5.204170427930421e-17,
+          "warnings": []
+        },
+        {
+          "cell_mm": 0.04,
+          "current_a": 0.03984764854668166,
+          "free_residual_a": 7.327471962526033e-15,
+          "nodes": 358,
+          "phase_mm": 0,
+          "power_balance_w": 3.903127820947816e-18,
+          "relative_error": 0.29907289107303603,
+          "resistance_mohm": 25.09558371627617,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 4.718447854656915e-15,
+          "warnings": []
+        },
+        {
+          "cell_mm": 0.04,
+          "current_a": 0.03941731330885123,
+          "free_residual_a": 7.105427357601002e-15,
+          "nodes": 357,
+          "phase_mm": 0.027,
+          "power_balance_w": 3.1238575094738597e-18,
+          "relative_error": 0.3132554112554411,
+          "resistance_mohm": 25.369562663101345,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 1.0269562977782698e-15,
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "analytical_mohm": 19.31807205640877,
+      "angle_deg": 90,
+      "conformal": [
+        {
+          "area_mm2": 0.4079999999999999,
+          "current_a": 0.05176499999998896,
+          "free_residual_a": 0.0,
+          "negative_nodes": 2,
+          "nodes": 4,
+          "positive_nodes": 2,
+          "power_balance_w": 0.0,
+          "refinement": 0,
+          "relative_error": 2.1338486533295509e-13,
+          "resistance_mohm": 19.31807205641289,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 1.10397802011164e-14,
+          "triangles": 2
+        },
+        {
+          "area_mm2": 0.4079999999999999,
+          "current_a": 0.05176500000002487,
+          "free_residual_a": 5.1611492857261965e-14,
+          "negative_nodes": 5,
+          "nodes": 25,
+          "positive_nodes": 5,
+          "power_balance_w": 1.2163393122571753e-17,
+          "refinement": 2,
+          "relative_error": 4.803935027553052e-13,
+          "resistance_mohm": 19.31807205639949,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 2.0310142456736457e-14,
+          "triangles": 32
+        },
+        {
+          "area_mm2": 0.4079999999999999,
+          "current_a": 0.051764999999871934,
+          "free_residual_a": 5.270396966072788e-12,
+          "negative_nodes": 17,
+          "nodes": 289,
+          "positive_nodes": 17,
+          "power_balance_w": 1.5953357341766394e-16,
+          "refinement": 4,
+          "relative_error": 2.474020988074699e-12,
+          "resistance_mohm": 19.318072056456565,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 1.541614058631069e-13,
+          "triangles": 512
+        }
+      ],
+      "raster": [
+        {
+          "cell_mm": 0.25,
+          "current_a": 0.02625000000000005,
+          "free_residual_a": 1.6653345369377348e-16,
+          "nodes": 17,
+          "phase_mm": 0,
+          "power_balance_w": 0.0,
+          "relative_error": 0.9719999999999964,
+          "resistance_mohm": 38.095238095238024,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 6.591949208711867e-17,
+          "warnings": [
+            "minimum track width 0.102 mm is below half the 0.250 mm mesh cell; sub-cell coverage is approximate"
+          ]
+        },
+        {
+          "cell_mm": 0.25,
+          "current_a": 0.0525000000000001,
+          "free_residual_a": 3.3306690738754696e-16,
+          "nodes": 17,
+          "phase_mm": 0.027,
+          "power_balance_w": 0.0,
+          "relative_error": 0.014000000000001789,
+          "resistance_mohm": 19.047619047619012,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 1.3183898417423734e-16,
+          "warnings": [
+            "minimum track width 0.102 mm is below half the 0.250 mm mesh cell; sub-cell coverage is approximate"
+          ]
+        },
+        {
+          "cell_mm": 0.125,
+          "current_a": 0.0447794117647054,
+          "free_residual_a": 1.1449508008354314e-11,
+          "nodes": 66,
+          "phase_mm": 0,
+          "power_balance_w": 9.351243737687476e-19,
+          "relative_error": 0.15600000000001235,
+          "resistance_mohm": 22.331691297208778,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 2.587305369949888e-13,
+          "warnings": []
+        },
+        {
+          "cell_mm": 0.125,
+          "current_a": 0.059705882352940776,
+          "free_residual_a": 3.5457192737453624e-12,
+          "nodes": 66,
+          "phase_mm": 0.027,
+          "power_balance_w": 1.0909784360635388e-18,
+          "relative_error": 0.13299999999999423,
+          "resistance_mohm": 16.748768472906516,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 7.979727989493313e-16,
+          "warnings": []
+        },
+        {
+          "cell_mm": 0.08,
+          "nodes": 100,
+          "phase_mm": 0,
+          "reason": "invalid or overlapping electrode nodes",
+          "status": "unresolved",
+          "warnings": []
+        },
+        {
+          "cell_mm": 0.08,
+          "current_a": 0.04757812500000025,
+          "free_residual_a": 2.8304192323247435e-11,
+          "nodes": 102,
+          "phase_mm": 0.027,
+          "power_balance_w": 7.657177843178875e-19,
+          "relative_error": 0.0879999999999943,
+          "resistance_mohm": 21.01806239737263,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 8.103240300982861e-13,
+          "warnings": []
+        },
+        {
+          "cell_mm": 0.04,
+          "current_a": 0.04911290322580665,
+          "free_residual_a": 8.109735105676918e-12,
+          "nodes": 404,
+          "phase_mm": 0,
+          "power_balance_w": 4.1335207826009857e-19,
+          "relative_error": 0.05399999999999561,
+          "resistance_mohm": 20.36124794745476,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 2.436544022099696e-12,
+          "warnings": []
+        },
+        {
+          "cell_mm": 0.04,
+          "current_a": 0.049754901960783804,
+          "free_residual_a": 2.664576892463799e-11,
+          "nodes": 303,
+          "phase_mm": 0.027,
+          "power_balance_w": 4.716279450311944e-18,
+          "relative_error": 0.04040000000001065,
+          "resistance_mohm": 20.09852216748789,
+          "solver_info": 0.0,
+          "status": "connected",
+          "terminal_imbalance_a": 6.4524913190311395e-12,
+          "warnings": []
+        }
+      ]
+    }
+  ],
+  "terminal": {
+    "conformal_rejects_missing_boundary_electrode": true,
+    "point_outside_copper": true,
+    "query_mm": [
+      0.9,
+      0.8
+    ],
+    "raster_snaps": true
+  }
+}
