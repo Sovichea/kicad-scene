@@ -1,0 +1,1332 @@
+{
+  "limitations": [
+    "trace centerlines only; no plane spreading, pad-body connectivity or current distribution",
+    "1.6 mm uniformly spaced layer centers for route ranking only",
+    "not an independent open/short checker or inductance model"
+  ],
+  "paths": {
+    "C16": {
+      "+3V3": {
+        "edges": [
+          {
+            "from": [
+              "B.Cu",
+              149.775,
+              87.75
+            ],
+            "id": "b144ffc0-ed51-4c95-b6ee-37af954a9fc8",
+            "kind": "track",
+            "length_mm": 0.9749999999999943,
+            "to": [
+              "B.Cu",
+              150.75,
+              87.75
+            ],
+            "width_mm": 0.102
+          },
+          {
+            "from": [
+              "B.Cu",
+              150.75,
+              87.75
+            ],
+            "id": "a4c358b5-5504-4186-9ada-e0cc79c8d699",
+            "kind": "track",
+            "length_mm": 1.4849242404917558,
+            "to": [
+              "B.Cu",
+              151.8,
+              88.8
+            ],
+            "width_mm": 0.102
+          },
+          {
+            "from": [
+              "B.Cu",
+              151.8,
+              88.8
+            ],
+            "id": "f5b6799f-b42f-4021-8562-35900b3ee09c",
+            "kind": "via",
+            "length_mm": 0.32000000000000006,
+            "to": [
+              "In4.Cu",
+              151.8,
+              88.8
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In4.Cu",
+              151.8,
+              88.8
+            ],
+            "id": "f5b6799f-b42f-4021-8562-35900b3ee09c",
+            "kind": "via",
+            "length_mm": 0.31999999999999984,
+            "to": [
+              "In3.Cu",
+              151.8,
+              88.8
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In3.Cu",
+              151.8,
+              88.8
+            ],
+            "id": "f5b6799f-b42f-4021-8562-35900b3ee09c",
+            "kind": "via",
+            "length_mm": 0.3200000000000002,
+            "to": [
+              "In2.Cu",
+              151.8,
+              88.8
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In2.Cu",
+              151.8,
+              88.8
+            ],
+            "id": "f5b6799f-b42f-4021-8562-35900b3ee09c",
+            "kind": "via",
+            "length_mm": 0.32,
+            "to": [
+              "In1.Cu",
+              151.8,
+              88.8
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In1.Cu",
+              151.8,
+              88.8
+            ],
+            "id": "f5b6799f-b42f-4021-8562-35900b3ee09c",
+            "kind": "via",
+            "length_mm": 0.32,
+            "to": [
+              "F.Cu",
+              151.8,
+              88.8
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "F.Cu",
+              151.8,
+              88.8
+            ],
+            "id": "f421d62c-fa42-45c3-987a-e39c0b33e673",
+            "kind": "track",
+            "length_mm": 0.5656854249492461,
+            "to": [
+              "F.Cu",
+              151.4,
+              89.2
+            ],
+            "width_mm": 0.102
+          }
+        ],
+        "track_ids": [
+          "a4c358b5-5504-4186-9ada-e0cc79c8d699",
+          "b144ffc0-ed51-4c95-b6ee-37af954a9fc8",
+          "f421d62c-fa42-45c3-987a-e39c0b33e673"
+        ],
+        "track_length_mm": 3.0256096654409963,
+        "u1_ball": "C17",
+        "via_ids": [
+          "f5b6799f-b42f-4021-8562-35900b3ee09c"
+        ]
+      },
+      "GND": {
+        "edges": [
+          {
+            "from": [
+              "B.Cu",
+              148.225,
+              87.75
+            ],
+            "id": "ad96bf44-9a07-43a0-aca7-db8b2254429e",
+            "kind": "track",
+            "length_mm": 0.6749999999999972,
+            "to": [
+              "B.Cu",
+              148.225,
+              88.425
+            ],
+            "width_mm": 0.102
+          },
+          {
+            "from": [
+              "B.Cu",
+              148.225,
+              88.425
+            ],
+            "id": "ca833d11-c448-47dd-a005-4ad6d0cae535",
+            "kind": "track",
+            "length_mm": 0.5303300858899106,
+            "to": [
+              "B.Cu",
+              148.6,
+              88.8
+            ],
+            "width_mm": 0.102
+          },
+          {
+            "from": [
+              "B.Cu",
+              148.6,
+              88.8
+            ],
+            "id": "8fcad19d-40e5-47c3-89eb-6ab091c69dc8",
+            "kind": "via",
+            "length_mm": 0.32000000000000006,
+            "to": [
+              "In4.Cu",
+              148.6,
+              88.8
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In4.Cu",
+              148.6,
+              88.8
+            ],
+            "id": "8fcad19d-40e5-47c3-89eb-6ab091c69dc8",
+            "kind": "via",
+            "length_mm": 0.31999999999999984,
+            "to": [
+              "In3.Cu",
+              148.6,
+              88.8
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In3.Cu",
+              148.6,
+              88.8
+            ],
+            "id": "8fcad19d-40e5-47c3-89eb-6ab091c69dc8",
+            "kind": "via",
+            "length_mm": 0.3200000000000002,
+            "to": [
+              "In2.Cu",
+              148.6,
+              88.8
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In2.Cu",
+              148.6,
+              88.8
+            ],
+            "id": "8fcad19d-40e5-47c3-89eb-6ab091c69dc8",
+            "kind": "via",
+            "length_mm": 0.32,
+            "to": [
+              "In1.Cu",
+              148.6,
+              88.8
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In1.Cu",
+              148.6,
+              88.8
+            ],
+            "id": "8fcad19d-40e5-47c3-89eb-6ab091c69dc8",
+            "kind": "via",
+            "length_mm": 0.32,
+            "to": [
+              "F.Cu",
+              148.6,
+              88.8
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "F.Cu",
+              148.6,
+              88.8
+            ],
+            "id": "f0b56645-2cce-41d4-8d4c-fb65d9e38268",
+            "kind": "track",
+            "length_mm": 0.5656854249492461,
+            "to": [
+              "F.Cu",
+              148.2,
+              89.2
+            ],
+            "width_mm": 0.102
+          }
+        ],
+        "track_ids": [
+          "ad96bf44-9a07-43a0-aca7-db8b2254429e",
+          "ca833d11-c448-47dd-a005-4ad6d0cae535",
+          "f0b56645-2cce-41d4-8d4c-fb65d9e38268"
+        ],
+        "track_length_mm": 1.7710155108391539,
+        "u1_ball": "C13",
+        "via_ids": [
+          "8fcad19d-40e5-47c3-89eb-6ab091c69dc8"
+        ]
+      }
+    },
+    "C19": {
+      "+3V3": {
+        "edges": [
+          {
+            "from": [
+              "B.Cu",
+              147.725,
+              91.0
+            ],
+            "id": "3741cec4-4f2a-4382-a64d-a068c0d3c661",
+            "kind": "track",
+            "length_mm": 0.8485281374238489,
+            "to": [
+              "B.Cu",
+              147.125,
+              90.4
+            ],
+            "width_mm": 0.102
+          },
+          {
+            "from": [
+              "B.Cu",
+              147.125,
+              90.4
+            ],
+            "id": "717a6ab5-6931-4569-ab7b-b99fc835af6c",
+            "kind": "track",
+            "length_mm": 0.125,
+            "to": [
+              "B.Cu",
+              147.0,
+              90.4
+            ],
+            "width_mm": 0.102
+          },
+          {
+            "from": [
+              "B.Cu",
+              147.0,
+              90.4
+            ],
+            "id": "78d10bcd-03fb-472d-885a-e647bbd35638",
+            "kind": "via",
+            "length_mm": 0.32000000000000006,
+            "to": [
+              "In4.Cu",
+              147.0,
+              90.4
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In4.Cu",
+              147.0,
+              90.4
+            ],
+            "id": "78d10bcd-03fb-472d-885a-e647bbd35638",
+            "kind": "via",
+            "length_mm": 0.31999999999999984,
+            "to": [
+              "In3.Cu",
+              147.0,
+              90.4
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In3.Cu",
+              147.0,
+              90.4
+            ],
+            "id": "78d10bcd-03fb-472d-885a-e647bbd35638",
+            "kind": "via",
+            "length_mm": 0.3200000000000002,
+            "to": [
+              "In2.Cu",
+              147.0,
+              90.4
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In2.Cu",
+              147.0,
+              90.4
+            ],
+            "id": "78d10bcd-03fb-472d-885a-e647bbd35638",
+            "kind": "via",
+            "length_mm": 0.32,
+            "to": [
+              "In1.Cu",
+              147.0,
+              90.4
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In1.Cu",
+              147.0,
+              90.4
+            ],
+            "id": "78d10bcd-03fb-472d-885a-e647bbd35638",
+            "kind": "via",
+            "length_mm": 0.32,
+            "to": [
+              "F.Cu",
+              147.0,
+              90.4
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "F.Cu",
+              147.0,
+              90.4
+            ],
+            "id": "7bc50122-3251-44b0-8206-a4704937e695",
+            "kind": "track",
+            "length_mm": 0.565685424949236,
+            "to": [
+              "F.Cu",
+              146.6,
+              90.8
+            ],
+            "width_mm": 0.102
+          }
+        ],
+        "track_ids": [
+          "3741cec4-4f2a-4382-a64d-a068c0d3c661",
+          "717a6ab5-6931-4569-ab7b-b99fc835af6c",
+          "7bc50122-3251-44b0-8206-a4704937e695"
+        ],
+        "track_length_mm": 1.539213562373085,
+        "u1_ball": "E11",
+        "via_ids": [
+          "78d10bcd-03fb-472d-885a-e647bbd35638"
+        ]
+      },
+      "GND": {
+        "edges": [
+          {
+            "from": [
+              "B.Cu",
+              149.275,
+              91.0
+            ],
+            "id": "85c5ff84-3a42-4db5-8b9b-263f95df74cf",
+            "kind": "track",
+            "length_mm": 1.5250000000000057,
+            "to": [
+              "B.Cu",
+              149.275,
+              89.475
+            ],
+            "width_mm": 0.102
+          },
+          {
+            "from": [
+              "B.Cu",
+              149.275,
+              89.475
+            ],
+            "id": "de2c0fe9-5050-4bc5-914b-cd353cf12e2d",
+            "kind": "track",
+            "length_mm": 0.9545941546018452,
+            "to": [
+              "B.Cu",
+              148.6,
+              88.8
+            ],
+            "width_mm": 0.102
+          },
+          {
+            "from": [
+              "B.Cu",
+              148.6,
+              88.8
+            ],
+            "id": "8fcad19d-40e5-47c3-89eb-6ab091c69dc8",
+            "kind": "via",
+            "length_mm": 0.32000000000000006,
+            "to": [
+              "In4.Cu",
+              148.6,
+              88.8
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In4.Cu",
+              148.6,
+              88.8
+            ],
+            "id": "8fcad19d-40e5-47c3-89eb-6ab091c69dc8",
+            "kind": "via",
+            "length_mm": 0.31999999999999984,
+            "to": [
+              "In3.Cu",
+              148.6,
+              88.8
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In3.Cu",
+              148.6,
+              88.8
+            ],
+            "id": "8fcad19d-40e5-47c3-89eb-6ab091c69dc8",
+            "kind": "via",
+            "length_mm": 0.3200000000000002,
+            "to": [
+              "In2.Cu",
+              148.6,
+              88.8
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In2.Cu",
+              148.6,
+              88.8
+            ],
+            "id": "8fcad19d-40e5-47c3-89eb-6ab091c69dc8",
+            "kind": "via",
+            "length_mm": 0.32,
+            "to": [
+              "In1.Cu",
+              148.6,
+              88.8
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In1.Cu",
+              148.6,
+              88.8
+            ],
+            "id": "8fcad19d-40e5-47c3-89eb-6ab091c69dc8",
+            "kind": "via",
+            "length_mm": 0.32,
+            "to": [
+              "F.Cu",
+              148.6,
+              88.8
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "F.Cu",
+              148.6,
+              88.8
+            ],
+            "id": "f0b56645-2cce-41d4-8d4c-fb65d9e38268",
+            "kind": "track",
+            "length_mm": 0.5656854249492461,
+            "to": [
+              "F.Cu",
+              148.2,
+              89.2
+            ],
+            "width_mm": 0.102
+          }
+        ],
+        "track_ids": [
+          "85c5ff84-3a42-4db5-8b9b-263f95df74cf",
+          "de2c0fe9-5050-4bc5-914b-cd353cf12e2d",
+          "f0b56645-2cce-41d4-8d4c-fb65d9e38268"
+        ],
+        "track_length_mm": 3.0452795795510967,
+        "u1_ball": "C13",
+        "via_ids": [
+          "8fcad19d-40e5-47c3-89eb-6ab091c69dc8"
+        ]
+      }
+    },
+    "C24": {
+      "+3V3": {
+        "edges": [
+          {
+            "from": [
+              "B.Cu",
+              147.025,
+              101.0
+            ],
+            "id": "5730305d-6c50-4701-937c-9f493248cd38",
+            "kind": "track",
+            "length_mm": 0.282842712474613,
+            "to": [
+              "B.Cu",
+              147.225,
+              101.2
+            ],
+            "width_mm": 0.102
+          },
+          {
+            "from": [
+              "B.Cu",
+              147.225,
+              101.2
+            ],
+            "id": "3c8827e4-d308-4b0d-b03f-7f8de45816c9",
+            "kind": "track",
+            "length_mm": 0.575000000000017,
+            "to": [
+              "B.Cu",
+              147.8,
+              101.2
+            ],
+            "width_mm": 0.102
+          },
+          {
+            "from": [
+              "B.Cu",
+              147.8,
+              101.2
+            ],
+            "id": "7d83a3c3-3cc6-478b-952f-8a7e34468bf2",
+            "kind": "track",
+            "length_mm": 0.4000000000000057,
+            "to": [
+              "B.Cu",
+              147.8,
+              100.8
+            ],
+            "width_mm": 0.102
+          },
+          {
+            "from": [
+              "B.Cu",
+              147.8,
+              100.8
+            ],
+            "id": "30fecf6a-33c9-4df3-a059-99ca8e053a84",
+            "kind": "via",
+            "length_mm": 0.32000000000000006,
+            "to": [
+              "In4.Cu",
+              147.8,
+              100.8
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In4.Cu",
+              147.8,
+              100.8
+            ],
+            "id": "30fecf6a-33c9-4df3-a059-99ca8e053a84",
+            "kind": "via",
+            "length_mm": 0.31999999999999984,
+            "to": [
+              "In3.Cu",
+              147.8,
+              100.8
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In3.Cu",
+              147.8,
+              100.8
+            ],
+            "id": "30fecf6a-33c9-4df3-a059-99ca8e053a84",
+            "kind": "via",
+            "length_mm": 0.3200000000000002,
+            "to": [
+              "In2.Cu",
+              147.8,
+              100.8
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In2.Cu",
+              147.8,
+              100.8
+            ],
+            "id": "30fecf6a-33c9-4df3-a059-99ca8e053a84",
+            "kind": "via",
+            "length_mm": 0.32,
+            "to": [
+              "In1.Cu",
+              147.8,
+              100.8
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In1.Cu",
+              147.8,
+              100.8
+            ],
+            "id": "30fecf6a-33c9-4df3-a059-99ca8e053a84",
+            "kind": "via",
+            "length_mm": 0.32,
+            "to": [
+              "F.Cu",
+              147.8,
+              100.8
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "F.Cu",
+              147.8,
+              100.8
+            ],
+            "id": "91aa60e1-d01a-4cdd-8f3b-999bee789e71",
+            "kind": "track",
+            "length_mm": 0.565685424949236,
+            "to": [
+              "F.Cu",
+              147.4,
+              100.4
+            ],
+            "width_mm": 0.102
+          }
+        ],
+        "track_ids": [
+          "3c8827e4-d308-4b0d-b03f-7f8de45816c9",
+          "5730305d-6c50-4701-937c-9f493248cd38",
+          "7d83a3c3-3cc6-478b-952f-8a7e34468bf2",
+          "91aa60e1-d01a-4cdd-8f3b-999bee789e71"
+        ],
+        "track_length_mm": 1.8235281374238719,
+        "u1_ball": "U12",
+        "via_ids": [
+          "30fecf6a-33c9-4df3-a059-99ca8e053a84"
+        ]
+      },
+      "GND": {
+        "status": "no explicit centerline path; planes excluded"
+      }
+    },
+    "C25": {
+      "+3V3": {
+        "edges": [
+          {
+            "from": [
+              "B.Cu",
+              139.0,
+              95.725
+            ],
+            "id": "ed681f7a-85fe-4097-8b8c-8a8713f9f55c",
+            "kind": "track",
+            "length_mm": 0.1767766952966369,
+            "to": [
+              "B.Cu",
+              139.125,
+              95.6
+            ],
+            "width_mm": 0.102
+          },
+          {
+            "from": [
+              "B.Cu",
+              139.125,
+              95.6
+            ],
+            "id": "2914b67f-670b-4d19-a2be-2bf7d05d4b07",
+            "kind": "track",
+            "length_mm": 1.875,
+            "to": [
+              "B.Cu",
+              141.0,
+              95.6
+            ],
+            "width_mm": 0.102
+          },
+          {
+            "from": [
+              "B.Cu",
+              141.0,
+              95.6
+            ],
+            "id": "576148ce-f7dc-49e3-a994-e4f565acca93",
+            "kind": "track",
+            "length_mm": 0.5656854249492461,
+            "to": [
+              "B.Cu",
+              141.4,
+              96.0
+            ],
+            "width_mm": 0.102
+          },
+          {
+            "from": [
+              "B.Cu",
+              141.4,
+              96.0
+            ],
+            "id": "805f57b7-f6c9-4f50-b2fe-43a0484bd1bc",
+            "kind": "via",
+            "length_mm": 0.32000000000000006,
+            "to": [
+              "In4.Cu",
+              141.4,
+              96.0
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In4.Cu",
+              141.4,
+              96.0
+            ],
+            "id": "805f57b7-f6c9-4f50-b2fe-43a0484bd1bc",
+            "kind": "via",
+            "length_mm": 0.31999999999999984,
+            "to": [
+              "In3.Cu",
+              141.4,
+              96.0
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In3.Cu",
+              141.4,
+              96.0
+            ],
+            "id": "805f57b7-f6c9-4f50-b2fe-43a0484bd1bc",
+            "kind": "via",
+            "length_mm": 0.3200000000000002,
+            "to": [
+              "In2.Cu",
+              141.4,
+              96.0
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In2.Cu",
+              141.4,
+              96.0
+            ],
+            "id": "805f57b7-f6c9-4f50-b2fe-43a0484bd1bc",
+            "kind": "via",
+            "length_mm": 0.32,
+            "to": [
+              "In1.Cu",
+              141.4,
+              96.0
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In1.Cu",
+              141.4,
+              96.0
+            ],
+            "id": "805f57b7-f6c9-4f50-b2fe-43a0484bd1bc",
+            "kind": "via",
+            "length_mm": 0.32,
+            "to": [
+              "F.Cu",
+              141.4,
+              96.0
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "F.Cu",
+              141.4,
+              96.0
+            ],
+            "id": "53504426-ce9a-49bf-bd43-b8f77d29d0e0",
+            "kind": "track",
+            "length_mm": 0.5656854249492461,
+            "to": [
+              "F.Cu",
+              141.8,
+              95.6
+            ],
+            "width_mm": 0.102
+          }
+        ],
+        "track_ids": [
+          "2914b67f-670b-4d19-a2be-2bf7d05d4b07",
+          "53504426-ce9a-49bf-bd43-b8f77d29d0e0",
+          "576148ce-f7dc-49e3-a994-e4f565acca93",
+          "ed681f7a-85fe-4097-8b8c-8a8713f9f55c"
+        ],
+        "track_length_mm": 3.183147545195129,
+        "u1_ball": "L5",
+        "via_ids": [
+          "805f57b7-f6c9-4f50-b2fe-43a0484bd1bc"
+        ]
+      },
+      "GND": {
+        "edges": [
+          {
+            "from": [
+              "B.Cu",
+              139.0,
+              97.275
+            ],
+            "id": "d83cb816-8bd3-41c3-8689-ee8ab0a2528b",
+            "kind": "track",
+            "length_mm": 0.45961940777123983,
+            "to": [
+              "B.Cu",
+              138.675,
+              97.6
+            ],
+            "width_mm": 0.102
+          },
+          {
+            "from": [
+              "B.Cu",
+              138.675,
+              97.6
+            ],
+            "id": "d8c3be65-c207-4ec6-8bf2-8913520d5759",
+            "kind": "track",
+            "length_mm": 0.47500000000002274,
+            "to": [
+              "B.Cu",
+              138.2,
+              97.6
+            ],
+            "width_mm": 0.102
+          },
+          {
+            "from": [
+              "B.Cu",
+              138.2,
+              97.6
+            ],
+            "id": "0e499e94-e509-4a81-b8d2-c233d2487d14",
+            "kind": "via",
+            "length_mm": 0.32000000000000006,
+            "to": [
+              "In4.Cu",
+              138.2,
+              97.6
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In4.Cu",
+              138.2,
+              97.6
+            ],
+            "id": "0e499e94-e509-4a81-b8d2-c233d2487d14",
+            "kind": "via",
+            "length_mm": 0.31999999999999984,
+            "to": [
+              "In3.Cu",
+              138.2,
+              97.6
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In3.Cu",
+              138.2,
+              97.6
+            ],
+            "id": "0e499e94-e509-4a81-b8d2-c233d2487d14",
+            "kind": "via",
+            "length_mm": 0.3200000000000002,
+            "to": [
+              "In2.Cu",
+              138.2,
+              97.6
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In2.Cu",
+              138.2,
+              97.6
+            ],
+            "id": "0e499e94-e509-4a81-b8d2-c233d2487d14",
+            "kind": "via",
+            "length_mm": 0.32,
+            "to": [
+              "In1.Cu",
+              138.2,
+              97.6
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In1.Cu",
+              138.2,
+              97.6
+            ],
+            "id": "0e499e94-e509-4a81-b8d2-c233d2487d14",
+            "kind": "via",
+            "length_mm": 0.32,
+            "to": [
+              "F.Cu",
+              138.2,
+              97.6
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "F.Cu",
+              138.2,
+              97.6
+            ],
+            "id": "cf340976-025d-42a6-9c83-4a83933307f1",
+            "kind": "track",
+            "length_mm": 0.565685424949236,
+            "to": [
+              "F.Cu",
+              138.6,
+              97.2
+            ],
+            "width_mm": 0.102
+          }
+        ],
+        "track_ids": [
+          "cf340976-025d-42a6-9c83-4a83933307f1",
+          "d83cb816-8bd3-41c3-8689-ee8ab0a2528b",
+          "d8c3be65-c207-4ec6-8bf2-8913520d5759"
+        ],
+        "track_length_mm": 1.5003048327204986,
+        "u1_ball": "N1",
+        "via_ids": [
+          "0e499e94-e509-4a81-b8d2-c233d2487d14"
+        ]
+      }
+    },
+    "C9": {
+      "+3V3": {
+        "edges": [
+          {
+            "from": [
+              "B.Cu",
+              151.0,
+              91.225
+            ],
+            "id": "64882cbf-5ca5-4822-8701-8cef6eaa87fb",
+            "kind": "track",
+            "length_mm": 0.03535533905932537,
+            "to": [
+              "B.Cu",
+              151.025,
+              91.2
+            ],
+            "width_mm": 0.102
+          },
+          {
+            "from": [
+              "B.Cu",
+              151.025,
+              91.2
+            ],
+            "id": "9b6d38b0-78a8-421e-adec-2cb175d66cc7",
+            "kind": "track",
+            "length_mm": 0.7750000000000057,
+            "to": [
+              "B.Cu",
+              151.8,
+              91.2
+            ],
+            "width_mm": 0.102
+          },
+          {
+            "from": [
+              "B.Cu",
+              151.8,
+              91.2
+            ],
+            "id": "ea19488f-9451-4bed-ab8f-4807956c293d",
+            "kind": "via",
+            "length_mm": 0.32000000000000006,
+            "to": [
+              "In4.Cu",
+              151.8,
+              91.2
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In4.Cu",
+              151.8,
+              91.2
+            ],
+            "id": "ea19488f-9451-4bed-ab8f-4807956c293d",
+            "kind": "via",
+            "length_mm": 0.31999999999999984,
+            "to": [
+              "In3.Cu",
+              151.8,
+              91.2
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In3.Cu",
+              151.8,
+              91.2
+            ],
+            "id": "ea19488f-9451-4bed-ab8f-4807956c293d",
+            "kind": "via",
+            "length_mm": 0.3200000000000002,
+            "to": [
+              "In2.Cu",
+              151.8,
+              91.2
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In2.Cu",
+              151.8,
+              91.2
+            ],
+            "id": "ea19488f-9451-4bed-ab8f-4807956c293d",
+            "kind": "via",
+            "length_mm": 0.32,
+            "to": [
+              "In1.Cu",
+              151.8,
+              91.2
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In1.Cu",
+              151.8,
+              91.2
+            ],
+            "id": "ea19488f-9451-4bed-ab8f-4807956c293d",
+            "kind": "via",
+            "length_mm": 0.32,
+            "to": [
+              "F.Cu",
+              151.8,
+              91.2
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "F.Cu",
+              151.8,
+              91.2
+            ],
+            "id": "5793fc93-639d-4981-bcf7-3a033905dda7",
+            "kind": "track",
+            "length_mm": 0.565685424949236,
+            "to": [
+              "F.Cu",
+              151.4,
+              91.6
+            ],
+            "width_mm": 0.102
+          }
+        ],
+        "track_ids": [
+          "5793fc93-639d-4981-bcf7-3a033905dda7",
+          "64882cbf-5ca5-4822-8701-8cef6eaa87fb",
+          "9b6d38b0-78a8-421e-adec-2cb175d66cc7"
+        ],
+        "track_length_mm": 1.376040764008567,
+        "u1_ball": "F17",
+        "via_ids": [
+          "ea19488f-9451-4bed-ab8f-4807956c293d"
+        ]
+      },
+      "GND": {
+        "edges": [
+          {
+            "from": [
+              "B.Cu",
+              151.0,
+              92.775
+            ],
+            "id": "158c717a-3c50-4404-a89b-302483e10dfe",
+            "kind": "track",
+            "length_mm": 0.7750000000000057,
+            "to": [
+              "B.Cu",
+              151.0,
+              92.0
+            ],
+            "width_mm": 0.102
+          },
+          {
+            "from": [
+              "B.Cu",
+              151.0,
+              92.0
+            ],
+            "id": "e2c356ec-4cde-4195-87be-b43a5fd02b27",
+            "kind": "via",
+            "length_mm": 0.32000000000000006,
+            "to": [
+              "In4.Cu",
+              151.0,
+              92.0
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In4.Cu",
+              151.0,
+              92.0
+            ],
+            "id": "e2c356ec-4cde-4195-87be-b43a5fd02b27",
+            "kind": "via",
+            "length_mm": 0.31999999999999984,
+            "to": [
+              "In3.Cu",
+              151.0,
+              92.0
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In3.Cu",
+              151.0,
+              92.0
+            ],
+            "id": "e2c356ec-4cde-4195-87be-b43a5fd02b27",
+            "kind": "via",
+            "length_mm": 0.3200000000000002,
+            "to": [
+              "In2.Cu",
+              151.0,
+              92.0
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In2.Cu",
+              151.0,
+              92.0
+            ],
+            "id": "e2c356ec-4cde-4195-87be-b43a5fd02b27",
+            "kind": "via",
+            "length_mm": 0.32,
+            "to": [
+              "In1.Cu",
+              151.0,
+              92.0
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "In1.Cu",
+              151.0,
+              92.0
+            ],
+            "id": "e2c356ec-4cde-4195-87be-b43a5fd02b27",
+            "kind": "via",
+            "length_mm": 0.32,
+            "to": [
+              "F.Cu",
+              151.0,
+              92.0
+            ],
+            "width_mm": null
+          },
+          {
+            "from": [
+              "F.Cu",
+              151.0,
+              92.0
+            ],
+            "id": "06499ed0-8796-456d-a920-69ea003b45ea",
+            "kind": "track",
+            "length_mm": 0.5656854249492461,
+            "to": [
+              "F.Cu",
+              150.6,
+              92.4
+            ],
+            "width_mm": 0.102
+          }
+        ],
+        "track_ids": [
+          "06499ed0-8796-456d-a920-69ea003b45ea",
+          "158c717a-3c50-4404-a89b-302483e10dfe"
+        ],
+        "track_length_mm": 1.340685424949252,
+        "u1_ball": "G16",
+        "via_ids": [
+          "e2c356ec-4cde-4195-87be-b43a5fd02b27"
+        ]
+      }
+    }
+  },
+  "shared_objects": [
+    {
+      "net": "GND",
+      "refs": [
+        "C16",
+        "C19"
+      ],
+      "track_ids": [
+        "f0b56645-2cce-41d4-8d4c-fb65d9e38268"
+      ],
+      "via_ids": [
+        "8fcad19d-40e5-47c3-89eb-6ab091c69dc8"
+      ]
+    }
+  ]
+}

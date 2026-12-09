@@ -1,0 +1,128 @@
+{
+  "assumptions": {
+    "boundary": "both designated MCU power balls ideal 3.3 V and shared C13 ideal 0 V; capacitor terminals tested as synthetic loads; actual planes and native copper included",
+    "copper_mm": 0.035,
+    "core_solver": "kicad-scene-dc-mesh/1",
+    "layer_z_mm": {
+      "B.Cu": 1.6,
+      "F.Cu": 0.0,
+      "In1.Cu": 0.32,
+      "In2.Cu": 0.64,
+      "In3.Cu": 0.9600000000000002,
+      "In4.Cu": 1.28
+    },
+    "plating_mm": 0.025,
+    "ports": {
+      "C16": [
+        "C17",
+        "C13"
+      ],
+      "C19": [
+        "E11",
+        "C13"
+      ]
+    },
+    "temperature_c": 20.0,
+    "test_current_a": 0.1
+  },
+  "board_sha256": "9ca4fd47d13679ecd03fe2909fb4e80b71221467d0e3596e2c93975cda542779",
+  "convergence": {
+    "absolute_tolerance_mohm": 1.0,
+    "converged": false,
+    "delta_mohm": {
+      "C16": {
+        "C16": 7.102878120384126,
+        "C19": 0.8121125588056444
+      },
+      "C19": {
+        "C16": 0.8121291688745202,
+        "C19": 4.543254655540174
+      }
+    }
+  },
+  "fill_sha256": "c0a11b2f97d183aa1286d58ca9d796286446c923d2b29fc67dc1b2327fe625e0",
+  "limitations": [
+    "DC transfer resistance only, not loop inductance or capacitor performance",
+    "stackup and plating are assumed, not manufacturing data",
+    "fixed voltage boundaries are artificial; not operating PDN",
+    "no board edits or acceptance of PI",
+    "local window has insulating crop boundary; pads/vias with centers outside excluded; not a full board result"
+  ],
+  "native_stackup": [],
+  "results": [
+    {
+      "cell_mm": 0.125,
+      "diagnostics": {
+        "C16": {
+          "isolated_nodes": 72,
+          "power_balance_error_w": 6.1980420795748614e-12,
+          "residual_a": 5.2842551667708904e-08,
+          "warnings": [
+            "72 mesh nodes of isolated copper are excluded from voltage maps"
+          ]
+        },
+        "C19": {
+          "isolated_nodes": 72,
+          "power_balance_error_w": 6.667705276797165e-11,
+          "residual_a": 5.3392795962281525e-08,
+          "warnings": [
+            "72 mesh nodes of isolated copper are excluded from voltage maps"
+          ]
+        }
+      },
+      "edges": 115903,
+      "matrix_mohm_by_excitation": {
+        "C16": {
+          "C16": 34.965331116234566,
+          "C19": 6.507773525257221
+        },
+        "C19": {
+          "C16": 6.50777638592448,
+          "C19": 27.78413261874224
+        }
+      },
+      "nodes": 60742
+    },
+    {
+      "cell_mm": 0.08,
+      "diagnostics": {
+        "C16": {
+          "isolated_nodes": 163,
+          "power_balance_error_w": 1.2110007441279436e-10,
+          "residual_a": 3.7263816921040416e-08,
+          "warnings": [
+            "163 mesh nodes of isolated copper are excluded from voltage maps"
+          ]
+        },
+        "C19": {
+          "isolated_nodes": 163,
+          "power_balance_error_w": 5.857780926987743e-11,
+          "residual_a": 3.713103069458157e-08,
+          "warnings": [
+            "163 mesh nodes of isolated copper are excluded from voltage maps"
+          ]
+        }
+      },
+      "edges": 281563,
+      "matrix_mohm_by_excitation": {
+        "C16": {
+          "C16": 27.86245299585044,
+          "C19": 5.695660966451577
+        },
+        "C19": {
+          "C16": 5.6956472170499595,
+          "C19": 23.240877963202067
+        }
+      },
+      "nodes": 145131
+    }
+  ],
+  "roi_mm": [
+    143.0,
+    85.0,
+    161.0,
+    102.0
+  ],
+  "schema": "experimental-dc-access-probe/1",
+  "warnings": []
+}

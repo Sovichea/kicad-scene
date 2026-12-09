@@ -1,0 +1,120 @@
+{
+  "assumptions": {
+    "boundary": "both designated MCU power balls ideal 3.3 V and shared C13 ideal 0 V; capacitor terminals tested as synthetic loads; actual planes and native copper included",
+    "copper_mm": 0.035,
+    "core_solver": "kicad-scene-dc-mesh/1",
+    "layer_z_mm": {
+      "B.Cu": 1.6,
+      "F.Cu": 0.0,
+      "In1.Cu": 0.32,
+      "In2.Cu": 0.64,
+      "In3.Cu": 0.9600000000000002,
+      "In4.Cu": 1.28
+    },
+    "plating_mm": 0.025,
+    "ports": {
+      "C16": [
+        "C17",
+        "C13"
+      ],
+      "C19": [
+        "E11",
+        "C13"
+      ]
+    },
+    "temperature_c": 20.0,
+    "test_current_a": 0.1
+  },
+  "board_sha256": "9eb9be4f3d3350fbbec298d028abb2e126677f2ac9fac4804a7c917803575d03",
+  "convergence": {
+    "absolute_tolerance_mohm": 1.0,
+    "converged": false,
+    "delta_mohm": {
+      "C16": {
+        "C16": 14.049849654580441,
+        "C19": 0.813951067168972
+      },
+      "C19": {
+        "C16": 0.8139460881162464,
+        "C19": 14.67199631312699
+      }
+    }
+  },
+  "fill_sha256": "1dce988ba91a4ffc3fe2ef3805f85672e65ff4b48eff42ea0aa8365f643a56db",
+  "limitations": [
+    "DC transfer resistance only, not loop inductance or capacitor performance",
+    "stackup and plating are assumed, not manufacturing data",
+    "fixed voltage boundaries are artificial; not operating PDN",
+    "no board edits or acceptance of PI",
+    "local window has insulating crop boundary; pads/vias with centers outside excluded; not a full board result"
+  ],
+  "native_stackup": [],
+  "results": [
+    {
+      "cell_mm": 0.125,
+      "diagnostics": {
+        "C16": {
+          "isolated_nodes": 0,
+          "power_balance_error_w": 5.5758231365388156e-11,
+          "residual_a": 5.872425390407443e-08,
+          "warnings": []
+        },
+        "C19": {
+          "isolated_nodes": 0,
+          "power_balance_error_w": 1.061800092294618e-10,
+          "residual_a": 5.8687874116003513e-08,
+          "warnings": []
+        }
+      },
+      "edges": 115475,
+      "matrix_mohm_by_excitation": {
+        "C16": {
+          "C16": 65.08274091702847,
+          "C19": 6.713397136635102
+        },
+        "C19": {
+          "C16": 6.713392951582797,
+          "C19": 49.94499112906059
+        }
+      },
+      "nodes": 60550
+    },
+    {
+      "cell_mm": 0.08,
+      "diagnostics": {
+        "C16": {
+          "isolated_nodes": 0,
+          "power_balance_error_w": -4.9867832085936925e-11,
+          "residual_a": 3.679087967611849e-08,
+          "warnings": []
+        },
+        "C19": {
+          "isolated_nodes": 0,
+          "power_balance_error_w": -3.4634517476206383e-11,
+          "residual_a": 3.686182026285678e-08,
+          "warnings": []
+        }
+      },
+      "edges": 280500,
+      "matrix_mohm_by_excitation": {
+        "C16": {
+          "C16": 51.03289126244803,
+          "C19": 5.89944606946613
+        },
+        "C19": {
+          "C16": 5.899446863466551,
+          "C19": 35.2729948159336
+        }
+      },
+      "nodes": 144626
+    }
+  ],
+  "roi_mm": [
+    143.0,
+    85.0,
+    161.0,
+    102.0
+  ],
+  "schema": "experimental-dc-access-probe/1",
+  "warnings": []
+}

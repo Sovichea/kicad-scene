@@ -1,0 +1,78 @@
+{
+  "assumptions": {
+    "boundary": "both designated MCU power balls ideal 3.3 V and shared C13 ideal 0 V; capacitor terminals tested as synthetic loads; actual planes and native copper included",
+    "copper_mm": 0.035,
+    "core_solver": "kicad-scene-dc-mesh/1",
+    "layer_z_mm": {
+      "B.Cu": 1.6,
+      "F.Cu": 0.0,
+      "In1.Cu": 0.32,
+      "In2.Cu": 0.64,
+      "In3.Cu": 0.9600000000000002,
+      "In4.Cu": 1.28
+    },
+    "plating_mm": 0.025,
+    "ports": {
+      "C16": [
+        "C17",
+        "C13"
+      ],
+      "C19": [
+        "E11",
+        "C13"
+      ]
+    },
+    "temperature_c": 20.0,
+    "test_current_a": 0.1
+  },
+  "board_sha256": "9eb9be4f3d3350fbbec298d028abb2e126677f2ac9fac4804a7c917803575d03",
+  "fill_sha256": "1dce988ba91a4ffc3fe2ef3805f85672e65ff4b48eff42ea0aa8365f643a56db",
+  "limitations": [
+    "DC transfer resistance only, not loop inductance or capacitor performance",
+    "stackup and plating are assumed, not manufacturing data",
+    "fixed voltage boundaries are artificial; not operating PDN",
+    "no board edits or acceptance of PI"
+  ],
+  "native_stackup": [],
+  "results": [
+    {
+      "cell_mm": 0.25,
+      "diagnostics": {
+        "C16": {
+          "isolated_nodes": 16,
+          "power_balance_error_w": 1.9081564106571136e-10,
+          "residual_a": 7.487869879696518e-09,
+          "warnings": [
+            "717 grid cells contain more than one net above 10% coverage",
+            "minimum track width 0.102 mm is below half the 0.250 mm mesh cell; sub-cell coverage is approximate",
+            "16 mesh nodes of isolated copper are excluded from voltage maps"
+          ]
+        },
+        "C19": {
+          "isolated_nodes": 16,
+          "power_balance_error_w": 6.581055700394245e-10,
+          "residual_a": 7.399648893624544e-09,
+          "warnings": [
+            "717 grid cells contain more than one net above 10% coverage",
+            "minimum track width 0.102 mm is below half the 0.250 mm mesh cell; sub-cell coverage is approximate",
+            "16 mesh nodes of isolated copper are excluded from voltage maps"
+          ]
+        }
+      },
+      "edges": 1032537,
+      "matrix_mohm_by_excitation": {
+        "C16": {
+          "C16": 185.45889755948062,
+          "C19": 6.437590017855932
+        },
+        "C19": {
+          "C16": 6.437589822598788,
+          "C19": 56.17668943954879
+        }
+      },
+      "nodes": 522790
+    }
+  ],
+  "schema": "experimental-dc-access-probe/1",
+  "warnings": []
+}
