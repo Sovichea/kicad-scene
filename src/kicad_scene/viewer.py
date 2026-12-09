@@ -23,6 +23,7 @@ from pathlib import Path
 from shapely.geometry import GeometryCollection, LineString, MultiPolygon, Point, Polygon
 
 from . import pcb_model, pdn, project_config, sch, sexpr
+from .power_view import build_power_view
 from .geom import Poly as GeomPoly, Seg as GeomSeg
 
 REVIEW_SCHEMA = "kicad-scene-review/1"
@@ -846,6 +847,7 @@ def _collect(project_path: Path, board_path: Path, *, quick=False):
         "review_spec": review_spec,
         "board_svg": board_svg,
         "pdn_svg": pdn_svg,
+        "power_html": build_power_view(board, geom_path=_geom_path, board_panel=_board_panel, svg_text=_svg_text),
         "plan_svg": plan_svg,
         "routing_svg": routing_svg,
         "pdn": pdn_data,
@@ -1274,9 +1276,10 @@ def _render_html(data):
         ("placement", "04", "Placement plan"),
         ("pcb", "05", "PCB placement"),
         ("routing", "06", "Routing"),
-        ("pdn", "07", "PDN"),
-        ("enclosure", "08", "3D & enclosure"),
-        ("verification", "09", "Verification"),
+        ("power", "07", "Power copper"),
+        ("pdn", "08", "PDN"),
+        ("enclosure", "09", "3D & enclosure"),
+        ("verification", "10", "Verification"),
     ]
     nav = "".join(
         f'<button data-section="{key}"><span class="num">{number}</span>{label}</button>'
@@ -1339,6 +1342,7 @@ def _render_html(data):
             + _board_panel(routing_svg, layer_toolbar=True, layers=data["board"]["copper_layers"])
             + '<p class="note">Layer toggles and the board view are geometry only. The routing record does not establish electrical or manufacturing acceptance.</p>'
         ),
+        "power": data["power_html"],
         "pdn": _pdn_section(data["pdn"], data["pdn_svg"] or data["plan_svg"]),
         "enclosure": (
             f'<div class="section-head"><h2>3D &amp; enclosure</h2><span class="muted">Board thickness and available 3D previews</span></div>'
