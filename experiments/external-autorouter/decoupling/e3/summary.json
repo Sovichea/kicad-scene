@@ -1,0 +1,976 @@
+{
+  "analytical_strip_mohm": 19.31807205640877,
+  "assumptions": {
+    "barrel_length_mm": 1.6,
+    "conductivity_s_per_m": 58000000.0,
+    "copper_thickness_mm": 0.035,
+    "excluded": "planes, other same-net branches, inner layer current paths, actual stackup and AC effects",
+    "pad_contacts": "equipotential whole SMD pad areas",
+    "plating_mm": 0.025,
+    "via_contacts": "equipotential circular drill ring; full span lumped barrel"
+  },
+  "audit": {
+    "max_hausdorff_mm": 0.00027108188868471474,
+    "max_relative_area_difference": 0.0007533727108351805,
+    "noncopper_native_pads": 4,
+    "pads": 708,
+    "partial_flashes": [
+      "4cd4a9f4-a294-4991-af66-eb127eb24d64",
+      "e48b52e8-3abd-44c5-b9c5-eb77721d307b"
+    ],
+    "polygons_compared": 80,
+    "tracks": 2105,
+    "vias": 487
+  },
+  "estimated_triangles_no_drill_cuts": {
+    "base_triangles_no_drill_cuts": 255178,
+    "uniform_refinement_2_triangles": 4082848,
+    "uniform_refinement_3_triangles": 16331392
+  },
+  "full_board_complexity_screen": [
+    {
+      "area_mm2": 69.17369563609311,
+      "base_triangles_no_drill_cuts": 18203,
+      "layer": "F.Cu",
+      "net": "+3V3",
+      "polygons": 85,
+      "uniform_refinement_2_triangles": 291248,
+      "uniform_refinement_3_triangles": 1164992
+    },
+    {
+      "area_mm2": 20.30490497419474,
+      "base_triangles_no_drill_cuts": 15588,
+      "layer": "In1.Cu",
+      "net": "+3V3",
+      "polygons": 86,
+      "uniform_refinement_2_triangles": 249408,
+      "uniform_refinement_3_triangles": 997632
+    },
+    {
+      "area_mm2": 10477.201161321222,
+      "base_triangles_no_drill_cuts": 20033,
+      "layer": "In2.Cu",
+      "net": "+3V3",
+      "polygons": 1,
+      "uniform_refinement_2_triangles": 320528,
+      "uniform_refinement_3_triangles": 1282112
+    },
+    {
+      "area_mm2": 20.30490497419474,
+      "base_triangles_no_drill_cuts": 15588,
+      "layer": "In3.Cu",
+      "net": "+3V3",
+      "polygons": 86,
+      "uniform_refinement_2_triangles": 249408,
+      "uniform_refinement_3_triangles": 997632
+    },
+    {
+      "area_mm2": 20.30490497419474,
+      "base_triangles_no_drill_cuts": 15588,
+      "layer": "In4.Cu",
+      "net": "+3V3",
+      "polygons": 86,
+      "uniform_refinement_2_triangles": 249408,
+      "uniform_refinement_3_triangles": 997632
+    },
+    {
+      "area_mm2": 47.94840323565852,
+      "base_triangles_no_drill_cuts": 14860,
+      "layer": "B.Cu",
+      "net": "+3V3",
+      "polygons": 86,
+      "uniform_refinement_2_triangles": 237760,
+      "uniform_refinement_3_triangles": 951040
+    },
+    {
+      "area_mm2": 128.47419032947192,
+      "base_triangles_no_drill_cuts": 38215,
+      "layer": "F.Cu",
+      "net": "GND",
+      "polygons": 127,
+      "uniform_refinement_2_triangles": 611440,
+      "uniform_refinement_3_triangles": 2445760
+    },
+    {
+      "area_mm2": 10503.395252436525,
+      "base_triangles_no_drill_cuts": 17604,
+      "layer": "In1.Cu",
+      "net": "GND",
+      "polygons": 1,
+      "uniform_refinement_2_triangles": 281664,
+      "uniform_refinement_3_triangles": 1126656
+    },
+    {
+      "area_mm2": 34.550173583107664,
+      "base_triangles_no_drill_cuts": 27374,
+      "layer": "In2.Cu",
+      "net": "GND",
+      "polygons": 139,
+      "uniform_refinement_2_triangles": 437984,
+      "uniform_refinement_3_triangles": 1751936
+    },
+    {
+      "area_mm2": 34.550173583107664,
+      "base_triangles_no_drill_cuts": 27374,
+      "layer": "In3.Cu",
+      "net": "GND",
+      "polygons": 139,
+      "uniform_refinement_2_triangles": 437984,
+      "uniform_refinement_3_triangles": 1751936
+    },
+    {
+      "area_mm2": 10503.395252436525,
+      "base_triangles_no_drill_cuts": 17604,
+      "layer": "In4.Cu",
+      "net": "GND",
+      "polygons": 1,
+      "uniform_refinement_2_triangles": 281664,
+      "uniform_refinement_3_triangles": 1126656
+    },
+    {
+      "area_mm2": 79.02420377651708,
+      "base_triangles_no_drill_cuts": 27147,
+      "layer": "B.Cu",
+      "net": "GND",
+      "polygons": 130,
+      "uniform_refinement_2_triangles": 434352,
+      "uniform_refinement_3_triangles": 1737408
+    }
+  ],
+  "gates": {
+    "ac_qualified": false,
+    "d3_selected_paths_refinement3_failed": [
+      "C16:GND",
+      "C19:+3V3",
+      "C9:GND"
+    ],
+    "d3_selected_paths_refinement3_passed": [
+      "C16:+3V3",
+      "C19:GND",
+      "C25:+3V3",
+      "C25:GND",
+      "C9:+3V3"
+    ],
+    "full_board_qualified": false,
+    "native_barrel_convergence_all_modes": true,
+    "native_gap_disconnected_all_modes": true,
+    "native_metadata_parity": true,
+    "native_path_model_qualified": false,
+    "sampled_polygon_agreement": true,
+    "strip_analytical_all_modes": true
+  },
+  "inputs": {
+    "core_geometry_blob": "cd71ae44af5c40ab5e340a6c7b3d4b43aa4328f1",
+    "core_revision": "d49dcb03017ef2a95532efd80c68cb91e3b41e25",
+    "core_solver_blob": "4ce5e194be5cd2e3887dfa2a1bcfee65099cfd30",
+    "coupon_sha256": "b5ac2870f7d864f81acf9cc56ccf7eebea862f943023cc3029b2da3826ade934",
+    "d3_sha256": "9ca4fd47d13679ecd03fe2909fb4e80b71221467d0e3596e2c93975cda542779",
+    "e1_trace_sha256": "d4c98de47b98c5349feb0e1ab07cc966ed5babd55423560254792fdbfe800ec3",
+    "e2_mesh_blob": "b498b5484287f24058f2e06ea2b19594f649464b",
+    "native_inventory_sha256": "8972d8338b3a1c9003e2ad2c5b1711733b69b95470536a58b606f2ac84ebe22c"
+  },
+  "regressions": {
+    "core_pdn": 12,
+    "e2": 10,
+    "e3": 12,
+    "total_passed": 34
+  },
+  "reproducibility": {
+    "grid": true,
+    "local": true,
+    "raw": true
+  },
+  "runs": {
+    "grid": {
+      "coupon": {
+        "BARREL": {
+          "finest_delta_mohm": 0.013899326106383114,
+          "refinement3_gate": true,
+          "results": [
+            {
+              "refinement": 0,
+              "resistance_mohm": 19.444938255593986,
+              "status": "connected",
+              "triangles": 584
+            },
+            {
+              "refinement": 1,
+              "resistance_mohm": 19.498455427098794,
+              "status": "connected",
+              "triangles": 2336
+            },
+            {
+              "refinement": 2,
+              "resistance_mohm": 19.525561637498587,
+              "status": "connected",
+              "triangles": 9344
+            },
+            {
+              "refinement": 3,
+              "resistance_mohm": 19.53946096360497,
+              "status": "connected",
+              "triangles": 37376
+            }
+          ]
+        },
+        "GAP": {
+          "finest_delta_mohm": null,
+          "refinement3_gate": false,
+          "results": [
+            {
+              "refinement": 0,
+              "status": "disconnected",
+              "triangles": 60
+            },
+            {
+              "refinement": 1,
+              "status": "disconnected",
+              "triangles": 240
+            },
+            {
+              "refinement": 2,
+              "status": "disconnected",
+              "triangles": 960
+            },
+            {
+              "refinement": 3,
+              "status": "disconnected",
+              "triangles": 3840
+            }
+          ]
+        },
+        "STRIP": {
+          "finest_delta_mohm": 7.330669404836954e-11,
+          "refinement3_gate": true,
+          "results": [
+            {
+              "refinement": 0,
+              "resistance_mohm": 19.318072056408987,
+              "status": "connected",
+              "triangles": 2
+            },
+            {
+              "refinement": 1,
+              "resistance_mohm": 19.31807205640086,
+              "status": "connected",
+              "triangles": 8
+            },
+            {
+              "refinement": 2,
+              "resistance_mohm": 19.318072056371992,
+              "status": "connected",
+              "triangles": 32
+            },
+            {
+              "refinement": 3,
+              "resistance_mohm": 19.318072056298686,
+              "status": "connected",
+              "triangles": 128
+            }
+          ]
+        }
+      },
+      "d3": {
+        "C16:+3V3": {
+          "finest_delta_mohm": 0.048292553524071025,
+          "refinement3_gate": true,
+          "results": [
+            {
+              "refinement": 0,
+              "resistance_mohm": 11.591110480282792,
+              "status": "connected",
+              "triangles": 607
+            },
+            {
+              "refinement": 1,
+              "resistance_mohm": 11.743984787861788,
+              "status": "connected",
+              "triangles": 2428
+            },
+            {
+              "refinement": 2,
+              "resistance_mohm": 11.832934510473903,
+              "status": "connected",
+              "triangles": 9712
+            },
+            {
+              "refinement": 3,
+              "resistance_mohm": 11.881227063997974,
+              "status": "connected",
+              "triangles": 38848
+            }
+          ]
+        },
+        "C16:GND": {
+          "finest_delta_mohm": null,
+          "refinement3_gate": false,
+          "results": [
+            {
+              "reason": "grid correction changes domain: {'grid_mm': 1e-06, 'hausdorff_mm': 0.006833635708740811, 'relative_area_difference': 1.8494022067531654e-06, 'topology_before': [1], 'topology_after': [1]}",
+              "refinement": 0,
+              "status": "unqualified"
+            }
+          ]
+        },
+        "C19:+3V3": {
+          "finest_delta_mohm": null,
+          "refinement3_gate": false,
+          "results": [
+            {
+              "reason": "grid correction changes domain: {'grid_mm': 1e-06, 'hausdorff_mm': 0.006833635708763929, 'relative_area_difference': 1.8494022680400498e-06, 'topology_before': [1], 'topology_after': [1]}",
+              "refinement": 0,
+              "status": "unqualified"
+            }
+          ]
+        },
+        "C19:GND": {
+          "finest_delta_mohm": 0.05380585844588914,
+          "refinement3_gate": true,
+          "results": [
+            {
+              "refinement": 0,
+              "resistance_mohm": 11.549124591089345,
+              "status": "connected",
+              "triangles": 606
+            },
+            {
+              "refinement": 1,
+              "resistance_mohm": 11.704822200417473,
+              "status": "connected",
+              "triangles": 2424
+            },
+            {
+              "refinement": 2,
+              "resistance_mohm": 11.799470734872873,
+              "status": "connected",
+              "triangles": 9696
+            },
+            {
+              "refinement": 3,
+              "resistance_mohm": 11.853276593318762,
+              "status": "connected",
+              "triangles": 38784
+            }
+          ]
+        },
+        "C25:+3V3": {
+          "finest_delta_mohm": 0.04181595465794352,
+          "refinement3_gate": true,
+          "results": [
+            {
+              "refinement": 0,
+              "resistance_mohm": 12.003288507459388,
+              "status": "connected",
+              "triangles": 607
+            },
+            {
+              "refinement": 1,
+              "resistance_mohm": 12.15393147262132,
+              "status": "connected",
+              "triangles": 2428
+            },
+            {
+              "refinement": 2,
+              "resistance_mohm": 12.235883361830025,
+              "status": "connected",
+              "triangles": 9712
+            },
+            {
+              "refinement": 3,
+              "resistance_mohm": 12.277699316487968,
+              "status": "connected",
+              "triangles": 38848
+            }
+          ]
+        },
+        "C25:GND": {
+          "finest_delta_mohm": null,
+          "refinement3_gate": false,
+          "results": [
+            {
+              "reason": "grid correction changes domain: {'grid_mm': 1e-06, 'hausdorff_mm': 0.006833635708761726, 'relative_area_difference': 2.1151129593535926e-06, 'topology_before': [1], 'topology_after': [1]}",
+              "refinement": 0,
+              "status": "unqualified"
+            }
+          ]
+        },
+        "C9:+3V3": {
+          "finest_delta_mohm": null,
+          "refinement3_gate": false,
+          "results": [
+            {
+              "reason": "grid correction changes domain: {'grid_mm': 1e-06, 'hausdorff_mm': 0.006833635708759124, 'relative_area_difference': 1.8494022567569234e-06, 'topology_before': [1], 'topology_after': [1]}",
+              "refinement": 0,
+              "status": "unqualified"
+            }
+          ]
+        },
+        "C9:GND": {
+          "finest_delta_mohm": null,
+          "refinement3_gate": false,
+          "results": [
+            {
+              "reason": "grid correction changes domain: {'grid_mm': 1e-06, 'hausdorff_mm': 0.006833635708767876, 'relative_area_difference': 1.8494022699603157e-06, 'topology_before': [1], 'topology_after': [1]}",
+              "refinement": 0,
+              "status": "unqualified"
+            }
+          ]
+        }
+      }
+    },
+    "local": {
+      "coupon": {
+        "BARREL": {
+          "finest_delta_mohm": 0.013899261101510518,
+          "refinement3_gate": true,
+          "results": [
+            {
+              "refinement": 0,
+              "resistance_mohm": 19.44493879695515,
+              "status": "connected",
+              "triangles": 584
+            },
+            {
+              "refinement": 1,
+              "resistance_mohm": 19.49845580799929,
+              "status": "connected",
+              "triangles": 2336
+            },
+            {
+              "refinement": 2,
+              "resistance_mohm": 19.525561880596804,
+              "status": "connected",
+              "triangles": 9344
+            },
+            {
+              "refinement": 3,
+              "resistance_mohm": 19.539461141698315,
+              "status": "connected",
+              "triangles": 37376
+            }
+          ]
+        },
+        "GAP": {
+          "finest_delta_mohm": null,
+          "refinement3_gate": false,
+          "results": [
+            {
+              "refinement": 0,
+              "status": "disconnected",
+              "triangles": 60
+            },
+            {
+              "refinement": 1,
+              "status": "disconnected",
+              "triangles": 240
+            },
+            {
+              "refinement": 2,
+              "status": "disconnected",
+              "triangles": 960
+            },
+            {
+              "refinement": 3,
+              "status": "disconnected",
+              "triangles": 3840
+            }
+          ]
+        },
+        "STRIP": {
+          "finest_delta_mohm": 1.3724132941206335e-11,
+          "refinement3_gate": true,
+          "results": [
+            {
+              "refinement": 0,
+              "resistance_mohm": 19.318072056408987,
+              "status": "connected",
+              "triangles": 2
+            },
+            {
+              "refinement": 1,
+              "resistance_mohm": 19.31807205640838,
+              "status": "connected",
+              "triangles": 8
+            },
+            {
+              "refinement": 2,
+              "resistance_mohm": 19.318072056406717,
+              "status": "connected",
+              "triangles": 32
+            },
+            {
+              "refinement": 3,
+              "resistance_mohm": 19.31807205642044,
+              "status": "connected",
+              "triangles": 128
+            }
+          ]
+        }
+      },
+      "d3": {
+        "C16:+3V3": {
+          "finest_delta_mohm": 0.04829222900132635,
+          "refinement3_gate": true,
+          "results": [
+            {
+              "refinement": 0,
+              "resistance_mohm": 11.591110662387964,
+              "status": "connected",
+              "triangles": 606
+            },
+            {
+              "refinement": 1,
+              "resistance_mohm": 11.743983793127358,
+              "status": "connected",
+              "triangles": 2424
+            },
+            {
+              "refinement": 2,
+              "resistance_mohm": 11.832932934837043,
+              "status": "connected",
+              "triangles": 9696
+            },
+            {
+              "refinement": 3,
+              "resistance_mohm": 11.88122516383837,
+              "status": "connected",
+              "triangles": 38784
+            }
+          ]
+        },
+        "C16:GND": {
+          "finest_delta_mohm": null,
+          "refinement3_gate": false,
+          "results": [
+            {
+              "reason": "degenerate triangle",
+              "refinement": 0,
+              "status": "unqualified"
+            }
+          ]
+        },
+        "C19:+3V3": {
+          "finest_delta_mohm": null,
+          "refinement3_gate": false,
+          "results": [
+            {
+              "reason": "degenerate triangle",
+              "refinement": 0,
+              "status": "unqualified"
+            }
+          ]
+        },
+        "C19:GND": {
+          "finest_delta_mohm": 0.053805430626477246,
+          "refinement3_gate": true,
+          "results": [
+            {
+              "refinement": 0,
+              "resistance_mohm": 11.54911519522068,
+              "status": "connected",
+              "triangles": 605
+            },
+            {
+              "refinement": 1,
+              "resistance_mohm": 11.7048110751207,
+              "status": "connected",
+              "triangles": 2420
+            },
+            {
+              "refinement": 2,
+              "resistance_mohm": 11.799458736562721,
+              "status": "connected",
+              "triangles": 9680
+            },
+            {
+              "refinement": 3,
+              "resistance_mohm": 11.853264167189199,
+              "status": "connected",
+              "triangles": 38720
+            }
+          ]
+        },
+        "C25:+3V3": {
+          "finest_delta_mohm": 0.04181558830734211,
+          "refinement3_gate": true,
+          "results": [
+            {
+              "refinement": 0,
+              "resistance_mohm": 12.003274159907933,
+              "status": "connected",
+              "triangles": 606
+            },
+            {
+              "refinement": 1,
+              "resistance_mohm": 12.153915514731091,
+              "status": "connected",
+              "triangles": 2424
+            },
+            {
+              "refinement": 2,
+              "resistance_mohm": 12.235866631736597,
+              "status": "connected",
+              "triangles": 9696
+            },
+            {
+              "refinement": 3,
+              "resistance_mohm": 12.277682220043939,
+              "status": "connected",
+              "triangles": 38784
+            }
+          ]
+        },
+        "C25:GND": {
+          "finest_delta_mohm": null,
+          "refinement3_gate": false,
+          "results": [
+            {
+              "reason": "degenerate triangle",
+              "refinement": 0,
+              "status": "unqualified"
+            }
+          ]
+        },
+        "C9:+3V3": {
+          "finest_delta_mohm": null,
+          "refinement3_gate": false,
+          "results": [
+            {
+              "reason": "degenerate triangle",
+              "refinement": 0,
+              "status": "unqualified"
+            }
+          ]
+        },
+        "C9:GND": {
+          "finest_delta_mohm": null,
+          "refinement3_gate": false,
+          "results": [
+            {
+              "reason": "degenerate triangle",
+              "refinement": 0,
+              "status": "unqualified"
+            }
+          ]
+        }
+      }
+    },
+    "raw": {
+      "coupon": {
+        "BARREL": {
+          "finest_delta_mohm": 0.013899260784235423,
+          "refinement3_gate": true,
+          "results": [
+            {
+              "refinement": 0,
+              "resistance_mohm": 19.44493879695515,
+              "status": "connected",
+              "triangles": 584
+            },
+            {
+              "refinement": 1,
+              "resistance_mohm": 19.49845580773789,
+              "status": "connected",
+              "triangles": 2336
+            },
+            {
+              "refinement": 2,
+              "resistance_mohm": 19.525561880805558,
+              "status": "connected",
+              "triangles": 9344
+            },
+            {
+              "refinement": 3,
+              "resistance_mohm": 19.539461141589793,
+              "status": "connected",
+              "triangles": 37376
+            }
+          ]
+        },
+        "GAP": {
+          "finest_delta_mohm": null,
+          "refinement3_gate": false,
+          "results": [
+            {
+              "refinement": 0,
+              "status": "disconnected",
+              "triangles": 60
+            },
+            {
+              "refinement": 1,
+              "status": "disconnected",
+              "triangles": 240
+            },
+            {
+              "refinement": 2,
+              "status": "disconnected",
+              "triangles": 960
+            },
+            {
+              "refinement": 3,
+              "status": "disconnected",
+              "triangles": 3840
+            }
+          ]
+        },
+        "STRIP": {
+          "finest_delta_mohm": 2.0602186623364105e-11,
+          "refinement3_gate": true,
+          "results": [
+            {
+              "refinement": 0,
+              "resistance_mohm": 19.318072056408987,
+              "status": "connected",
+              "triangles": 2
+            },
+            {
+              "refinement": 1,
+              "resistance_mohm": 19.318072056409374,
+              "status": "connected",
+              "triangles": 8
+            },
+            {
+              "refinement": 2,
+              "resistance_mohm": 19.318072056414298,
+              "status": "connected",
+              "triangles": 32
+            },
+            {
+              "refinement": 3,
+              "resistance_mohm": 19.3180720564349,
+              "status": "connected",
+              "triangles": 128
+            }
+          ]
+        }
+      },
+      "d3": {
+        "C16:+3V3": {
+          "finest_delta_mohm": null,
+          "refinement3_gate": false,
+          "results": [
+            {
+              "refinement": 0,
+              "resistance_mohm": 11.591110662387642,
+              "status": "connected",
+              "triangles": 608
+            },
+            {
+              "refinement": 1,
+              "resistance_mohm": 11.743983793116437,
+              "status": "connected",
+              "triangles": 2432
+            },
+            {
+              "refinement": 2,
+              "resistance_mohm": 11.832932934803651,
+              "status": "connected",
+              "triangles": 9728
+            },
+            {
+              "reason": "degenerate triangle",
+              "refinement": 3,
+              "status": "unqualified"
+            }
+          ]
+        },
+        "C16:GND": {
+          "finest_delta_mohm": null,
+          "refinement3_gate": false,
+          "results": [
+            {
+              "refinement": 0,
+              "resistance_mohm": 5.515536803572171,
+              "status": "connected",
+              "triangles": 608
+            },
+            {
+              "refinement": 1,
+              "resistance_mohm": 5.641034203253134,
+              "status": "connected",
+              "triangles": 2432
+            },
+            {
+              "refinement": 2,
+              "resistance_mohm": 5.700906534567356,
+              "status": "connected",
+              "triangles": 9728
+            },
+            {
+              "reason": "degenerate triangle",
+              "refinement": 3,
+              "status": "unqualified"
+            }
+          ]
+        },
+        "C19:+3V3": {
+          "finest_delta_mohm": null,
+          "refinement3_gate": false,
+          "results": [
+            {
+              "refinement": 0,
+              "resistance_mohm": 3.990061017457956,
+              "status": "connected",
+              "triangles": 601
+            },
+            {
+              "refinement": 1,
+              "resistance_mohm": 4.083243553843911,
+              "status": "connected",
+              "triangles": 2404
+            },
+            {
+              "reason": "degenerate triangle",
+              "refinement": 2,
+              "status": "unqualified"
+            }
+          ]
+        },
+        "C19:GND": {
+          "finest_delta_mohm": null,
+          "refinement3_gate": false,
+          "results": [
+            {
+              "refinement": 0,
+              "resistance_mohm": 11.54911519521991,
+              "status": "connected",
+              "triangles": 607
+            },
+            {
+              "refinement": 1,
+              "resistance_mohm": 11.704811075116922,
+              "status": "connected",
+              "triangles": 2428
+            },
+            {
+              "refinement": 2,
+              "resistance_mohm": 11.799458736546365,
+              "status": "connected",
+              "triangles": 9712
+            },
+            {
+              "reason": "degenerate triangle",
+              "refinement": 3,
+              "status": "unqualified"
+            }
+          ]
+        },
+        "C25:+3V3": {
+          "finest_delta_mohm": 0.04181558821364639,
+          "refinement3_gate": true,
+          "results": [
+            {
+              "refinement": 0,
+              "resistance_mohm": 12.003274159907077,
+              "status": "connected",
+              "triangles": 607
+            },
+            {
+              "refinement": 1,
+              "resistance_mohm": 12.153915514719518,
+              "status": "connected",
+              "triangles": 2428
+            },
+            {
+              "refinement": 2,
+              "resistance_mohm": 12.235866631745255,
+              "status": "connected",
+              "triangles": 9712
+            },
+            {
+              "refinement": 3,
+              "resistance_mohm": 12.277682219958901,
+              "status": "connected",
+              "triangles": 38848
+            }
+          ]
+        },
+        "C25:GND": {
+          "finest_delta_mohm": 0.02060968538685115,
+          "refinement3_gate": true,
+          "results": [
+            {
+              "refinement": 0,
+              "resistance_mohm": 3.726625934886822,
+              "status": "connected",
+              "triangles": 603
+            },
+            {
+              "refinement": 1,
+              "resistance_mohm": 3.844311425506203,
+              "status": "connected",
+              "triangles": 2412
+            },
+            {
+              "refinement": 2,
+              "resistance_mohm": 3.8961381717046346,
+              "status": "connected",
+              "triangles": 9648
+            },
+            {
+              "refinement": 3,
+              "resistance_mohm": 3.9167478570914858,
+              "status": "connected",
+              "triangles": 38592
+            }
+          ]
+        },
+        "C9:+3V3": {
+          "finest_delta_mohm": 0.015259612493934593,
+          "refinement3_gate": true,
+          "results": [
+            {
+              "refinement": 0,
+              "resistance_mohm": 3.696548148904174,
+              "status": "connected",
+              "triangles": 595
+            },
+            {
+              "refinement": 1,
+              "resistance_mohm": 3.7708515653756245,
+              "status": "connected",
+              "triangles": 2380
+            },
+            {
+              "refinement": 2,
+              "resistance_mohm": 3.8056814891573874,
+              "status": "connected",
+              "triangles": 9520
+            },
+            {
+              "refinement": 3,
+              "resistance_mohm": 3.820941101651322,
+              "status": "connected",
+              "triangles": 38080
+            }
+          ]
+        },
+        "C9:GND": {
+          "finest_delta_mohm": null,
+          "refinement3_gate": false,
+          "results": [
+            {
+              "refinement": 0,
+              "resistance_mohm": 3.6965481489038097,
+              "status": "connected",
+              "triangles": 596
+            },
+            {
+              "refinement": 1,
+              "resistance_mohm": 3.7708515653709234,
+              "status": "connected",
+              "triangles": 2384
+            },
+            {
+              "reason": "degenerate triangle",
+              "refinement": 2,
+              "status": "unqualified"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "schema": "experimental-native-contact-screening/1",
+  "status": "bounded_feasibility_full_board_unqualified"
+}
