@@ -1,0 +1,24 @@
+{
+  "dsn_to_native": {
+    "expected_segments": 415,
+    "expected_vias": 104,
+    "missing_segments": [],
+    "missing_vias": [],
+    "passed": true,
+    "tolerance_mm": 0.0011
+  },
+  "input_sha256": "f0a68e9c10fb2309389146493d15d5fdf7dbba49fd0584161b1a5778ef52fcb8",
+  "native_to_dsn": {
+    "expected_segments": 415,
+    "expected_vias": 104,
+    "missing_segments": [],
+    "missing_vias": [],
+    "passed": true,
+    "tolerance_mm": 0.0011
+  },
+  "output_sha256": "1891c5f5dc91d999ace7584568b87dccfbafb7cea8aad6b9386b260dd7ec3ae9",
+  "prefix_unchanged": true,
+  "seed_sha256": "ac3d6def83de1ae67073bbeae3dfacbcae5aa9bc2f9803f0f1a461fc94d01199",
+  "vias": 104,
+  "wires": 373
+}

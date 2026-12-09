@@ -1,0 +1,31 @@
+# F2: catalog-informed agent-guided two-net routing
+
+**Accepted bounded checkpoint.** Full-board routing is already present in the original compact-radio baseline. This is a scoped rerouting transfer experiment, not a fresh-board completion or a layout-quality improvement claim. E1–E3 remain frozen. Follow `../ROUTE-PLANNING.md`.
+
+## Evidence and reasoning
+
+Original native compact-radio F1 baseline SHA-256 `53c1988cdd40a8eba08c7fe39d97a9a6407853a5a364b5a9bc7f402c0c507c71`. EFR32FG25 QFN, four copper layers, 56 footprints, nominal 0.15 mm signal width, 0.50/0.20 mm through via, minimum via spacing 0.65 mm, existing assembly and mechanical constraints unchanged. Preserve all existing critical RF, oscillator, SPI, power/ground and other signal geometry. In1 is dedicated ground; no new inner routing.
+
+Reference revision `2d8bf94ee2e8ce9b8dffe72c4ff7414b171726e2`, catalog `365aa9c7ee0b57f2ee235469a60654970f07857cd73aa94334048407bf8bfa85`, package `a8148e0a3e4d8df7d8370294bb1a0d0899eb8f4d09f3e0a329a7a052ac0b7264`. The supplied local pre-r2 package's search, summary, placement, routing and metrics files for three inspected boards have exact compressed Git blob matches to the r2 remote tree; SHA-256 and Git identities in `catalog-provenance.json`. The full r2 manifest/shards were not retrieved; changed pattern shards were not used. Use the existing Catalog lazy reader. Catalog review uses raw geometry, not heuristically extracted placement patterns. See `reference-observations.json` and local review images. RP2350 Pico2 BB48 (MIT, main-74b0303): QFN-80 0.4 mm pitch, four layers, 48 direct GPIO-to-header nets. The five selected GPIO35–39 nets each have one through via, short F.Cu escapes and ordered B.Cu paths; the actual catalog coordinates were plotted and inspected. The RP2350 board also uses inner layers on other signals, including In1; do not copy that policy. Antmicro environment sensor (Apache-2.0, main-c876124): LQFP MCU rather than QFN, use only as corroborating evidence for layer-separated GND and supply fills (In1 GND, In2 +3V3/VBUS). ESP32-C5-EVB rejected as a direct match (two-layer module). No exact EFR32 match required for this ordinary GPIO practice. No RF matching practices transferred. No restricted ST geometry used. Reference figures depict track centerlines, via circles and simplified pad display rather than fabrication-exact copper; target zone shading shows exterior only.
+
+Target review: J3 pins 3 and 4 correspond to U1 pads 26 and 27, existing parallel F.Cu fanout with staggered vias (140.60,94.60) and (141.05,93.90) mm. Preserve these and every existing via. Select the two B.Cu connections as one atomic group; they have a usable west-side corridor around the header and the inboard +3V3 spine. Plan pin 3 west of J3 and pin 4 east of J3; preserve other nets, board outline, all zone definitions and original spacing rules. Eight original B.Cu segments removed; seven new agent guide segments with deterministic UUIDs establish escape and header approach directions. New geometry is authored by `plan_group.py`, not copied from the reference. This intentionally reuses baseline corridor knowledge and is not independent proof of a catalog prior's benefit. Router is delegated only the missing two gaps on B.Cu. No newly added vias permitted at acceptance. No manufacturer rules, BOM or assembly changes.
+
+## Execution and results
+
+Same KiCad 10.0.8 and verified Freerouting 2.6.0 AppImage as F1; Freerouting SHA-256 `8f055118db48f7332b13126fbc30ac868aeee464804a6b51ad2e7281064ea7c0`. Explicit seed has exactly two expected opens, four expected dangling track endpoints and three inherited via warnings, zero schematic parity issues. Fixed exchange audit passes both directions at 1.1 um DSN quantization tolerance, 415 tracks and 104 vias protected. 18 singleton NC records omitted in exchange only. Router B.Cu only, optimizer off, 45 s job limit; completed in 0.90 s autoroute stage / 1.24 s job. Five new 0.15 mm B.Cu segments, zero new vias, zero out-of-scope additions. Raw SES omits input-fixed copper; raw pre-merge report is not authoritative. Existing merge restores exact native geometry, then native refill and verification.
+
+| Metric | Original | F2 |
+|---|---:|---:|
+| Tracks | 416 | 420 |
+| Vias | 104 | 104 |
+| Total track length (mm) | 747.530064 | 747.530064 |
+| Opens | 0 | 0 |
+| Native DRC findings (inherited warnings only) | 3 | 3 |
+| Schematic parity | 0 | 0 |
+| Via spacing violations | 0 | 0 |
+
+All 512 retained original copper objects and all 519 seed objects (including seven guides) identical by UUID and parsed object. 31 immutable project/library files equal. Nonrouting structural diff empty. Minimum via-center distance 0.75 mm. All eight filled zones have zero symmetric-difference area (using current stored geometry via existing pcb_model). No new power/ground opens. J3 pin 3 path has original length 20.740109 mm, pin 4 21.435702 mm, unchanged to 6 decimals; new segmentation and pin 4 bend location, not a length improvement. Native refill/recheck board byte-identical, seed creation byte-identical with different hash seed. 11 focused tests (8 reused + 3 acceptance/negative controls). No router repeat or whole-board CI; five inherited ignored checks remain. No new electrical simulation, qualification or broader routing claim. Accepted result can be used as immutable parent for another functional group, but the original baseline remains separately preserved.
+
+## Reproduction
+
+Run `run_f2.sh` with the documented environment paths, using original F1 baseline and locally available catalog; install existing core and reference packages. The full evidence archive includes original, seed and accepted native projects, raw DSN/SES, reports, reference and target review images, source/reproduction scripts, checksums. Git contains scripts and compact evidence, not full boards. F1 helper implementations are reused, not duplicated. `plot_result.py` takes seed board, candidate board, plan JSON and output PNG. Test `test_group.py` with F2_RUN, F2_BASELINE and F2_BASELINE_DRC set as documented by the test. Baseline DRC report corresponds to the original board. The complete public catalog is available separately from kicad-scene-reference; no new catalog change required here.

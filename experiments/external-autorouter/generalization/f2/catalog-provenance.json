@@ -1,0 +1,87 @@
+{
+  "catalog_id": "365aa9c7ee0b57f2ee235469a60654970f07857cd73aa94334048407bf8bfa85",
+  "manifest": "catalog/v1/expanded-2026-12-r2/manifest.json",
+  "matches": [
+    {
+      "bytes": 3430,
+      "git_blob": "5bbde131031a325c0bcf03ff342a4ae9cc96b5ff",
+      "path": "search.json.br",
+      "sha256": "217667bb30618bcc6efe63a7cfc6f09fc92248c0f6ba2906f0447f7ec31e5f49"
+    },
+    {
+      "bytes": 18343,
+      "git_blob": "3f0ce7ca6a0e5bcd5dfa24af6e981150a7748392",
+      "path": "boards/olimex-rp2350-pico2-bb48/summary.json.br",
+      "sha256": "72f1ffbae5a9f2de52ea7bdeecfb58b5b77dd595119ae4c41e4e7373d015868d"
+    },
+    {
+      "bytes": 18689,
+      "git_blob": "3c056e1fb7bd11d7bf26b8a989ed28ea5606f707",
+      "path": "boards/olimex-rp2350-pico2-bb48/placement.json.br",
+      "sha256": "9b7bdb16c5816262aa7a15deb3a1d658aac47e859dca63e2645edcd9320a7df2"
+    },
+    {
+      "bytes": 318362,
+      "git_blob": "7ab005b2e40fc385d1cb5557acc39a418eca3b9d",
+      "path": "boards/olimex-rp2350-pico2-bb48/routing.json.br",
+      "sha256": "fd19e805ff29faa8f05b98d854fefe91fea54de62c84208628726f8e0a7c70ea"
+    },
+    {
+      "bytes": 7530,
+      "git_blob": "9dbdbb2e2de724b52940af2a6af1fd01a3b889fd",
+      "path": "boards/olimex-rp2350-pico2-bb48/metrics.json.br",
+      "sha256": "da05e491b5075b305e915b3ccf743a31bac209eaee2e73f585e8c66a59f302fe"
+    },
+    {
+      "bytes": 9668,
+      "git_blob": "7ee9d8f1aa72dbf1cfc01892f76605951d861aec",
+      "path": "boards/antmicro-environment-sensor/summary.json.br",
+      "sha256": "ec32ff6370d6aaa1bffdb5385ffdb3a0e198b696440bf10362d249ace5352d30"
+    },
+    {
+      "bytes": 21778,
+      "git_blob": "0225adfa38908148e42bc9b22448b7ee75867e3e",
+      "path": "boards/antmicro-environment-sensor/placement.json.br",
+      "sha256": "24f3d03c4d8a3625d3630ab7a7ce952a8a31e2300e4342d4d5335857f95573fd"
+    },
+    {
+      "bytes": 180882,
+      "git_blob": "75536738e3513f35cffb4534548ef12fbcb9e2b8",
+      "path": "boards/antmicro-environment-sensor/routing.json.br",
+      "sha256": "1d62d7d9758ca6af54fc45cd0d4f817f5928f7ea252d7b1da17cc808e7316867"
+    },
+    {
+      "bytes": 6225,
+      "git_blob": "1148b204768f4e0fa787b0674f8c28b23091cc77",
+      "path": "boards/antmicro-environment-sensor/metrics.json.br",
+      "sha256": "ca742c3b5a8f5aa195102308c84db69f75ea545b6bda0a9ecfb8dcf9e2cfbeb2"
+    },
+    {
+      "bytes": 16799,
+      "git_blob": "34604745c08d7b3c5ab5a1b64d61df29f40b8ef6",
+      "path": "boards/olimex-esp32-c5-evb/summary.json.br",
+      "sha256": "732b8911b408aff73a107e708e6026f1bb72c664a31a95e551d4969069bf8c72"
+    },
+    {
+      "bytes": 22705,
+      "git_blob": "0413ae9e324d4fe1279b4313f93d3bc8babb0c7d",
+      "path": "boards/olimex-esp32-c5-evb/placement.json.br",
+      "sha256": "8239cbcdec6059f1903df48e3e3935ca0b174e47be4c407db4e3422d4f8c20ad"
+    },
+    {
+      "bytes": 239967,
+      "git_blob": "09dab33b9abda835f686b6c9d7bd6768dde7f024",
+      "path": "boards/olimex-esp32-c5-evb/routing.json.br",
+      "sha256": "20eb2c8f438e36840038d25071a0aec0511f3365e28343e41eb04286972d66c8"
+    },
+    {
+      "bytes": 7214,
+      "git_blob": "b7bd25511ca782de72d7c981b029efef8108b491",
+      "path": "boards/olimex-esp32-c5-evb/metrics.json.br",
+      "sha256": "31bbb97d5dcaa7e5ec3ec53f1249504ba3d9d277b0055c5cd910fdb4cb77bc4a"
+    }
+  ],
+  "method": "Latest remote tree Git blob identities matched against supplied local pre-r2 compressed bytes. Only matched files are treated as current. No old pattern shards used; RP2350/environment pattern shards changed. Full r2 package was not downloaded.",
+  "package_id": "a8148e0a3e4d8df7d8370294bb1a0d0899eb8f4d09f3e0a329a7a052ac0b7264",
+  "reference_commit": "2d8bf94ee2e8ce9b8dffe72c4ff7414b171726e2"
+}

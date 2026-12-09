@@ -1,0 +1,199 @@
+{
+  "authored_guides": [
+    {
+      "a": [
+        140.6,
+        94.6
+      ],
+      "b": [
+        139.8,
+        95.4
+      ],
+      "id": "45daf400-e320-5485-afd6-5121d75c58bb",
+      "layer": "B.Cu",
+      "net": "Net-(J3-Pin_3)",
+      "width_mm": 0.15
+    },
+    {
+      "a": [
+        139.61,
+        104.58
+      ],
+      "b": [
+        138.5,
+        103.47
+      ],
+      "id": "1de7df2d-f200-5153-99f1-944e3afde97a",
+      "layer": "B.Cu",
+      "net": "Net-(J3-Pin_3)",
+      "width_mm": 0.15
+    },
+    {
+      "a": [
+        138.5,
+        103.47
+      ],
+      "b": [
+        138.5,
+        102.9
+      ],
+      "id": "1530cb1f-0121-5a71-9cad-a9435930eb67",
+      "layer": "B.Cu",
+      "net": "Net-(J3-Pin_3)",
+      "width_mm": 0.15
+    },
+    {
+      "a": [
+        141.05,
+        93.9
+      ],
+      "b": [
+        141.05,
+        94.35
+      ],
+      "id": "c26e7e5c-8c2a-5609-8727-7478bbe2aa5d",
+      "layer": "B.Cu",
+      "net": "Net-(J3-Pin_4)",
+      "width_mm": 0.15
+    },
+    {
+      "a": [
+        141.05,
+        94.35
+      ],
+      "b": [
+        141.12,
+        94.42
+      ],
+      "id": "e4957292-60ef-5350-b65f-e41e48ff4ec6",
+      "layer": "B.Cu",
+      "net": "Net-(J3-Pin_4)",
+      "width_mm": 0.15
+    },
+    {
+      "a": [
+        139.61,
+        107.12
+      ],
+      "b": [
+        140.78,
+        105.95
+      ],
+      "id": "21024d1b-2b93-5dbf-9b2c-a5ecd93dcb6c",
+      "layer": "B.Cu",
+      "net": "Net-(J3-Pin_4)",
+      "width_mm": 0.15
+    },
+    {
+      "a": [
+        140.78,
+        105.95
+      ],
+      "b": [
+        140.78,
+        104.9
+      ],
+      "id": "3952175e-54d0-54d2-a3ba-f1963c8e3204",
+      "layer": "B.Cu",
+      "net": "Net-(J3-Pin_4)",
+      "width_mm": 0.15
+    }
+  ],
+  "metrics": {
+    "arcs": 0,
+    "segments": 415,
+    "segments_and_arcs_by_layer": {
+      "B.Cu": 73,
+      "F.Cu": 279,
+      "In2.Cu": 63
+    },
+    "straight_length_by_net_mm": {
+      "+3V3": 28.378795,
+      "+5V": 3.901396,
+      "/Clock oscillators and reset/RESET": 52.11784,
+      "GND": 39.972213,
+      "Net-(CD1-Pad1)": 3.73833,
+      "Net-(CD1-Pad2)": 2.985746,
+      "Net-(CN2-Pad1)": 1.76,
+      "Net-(CP2-Pad1)": 1.61,
+      "Net-(J1-In)": 10.368326,
+      "Net-(J3-Pin_10)": 33.796829,
+      "Net-(J3-Pin_2)": 19.14153,
+      "Net-(J3-Pin_3)": 12.701631,
+      "Net-(J3-Pin_4)": 10.814869,
+      "Net-(J3-Pin_5)": 23.4269,
+      "Net-(J3-Pin_6)": 24.719596,
+      "Net-(J3-Pin_7)": 25.345898,
+      "Net-(J3-Pin_8)": 28.691518,
+      "Net-(J3-Pin_9)": 30.155122,
+      "Net-(J4-Pin_10)": 32.965182,
+      "Net-(J4-Pin_11)": 35.616883,
+      "Net-(J4-Pin_2)": 12.984797,
+      "Net-(J4-Pin_3)": 13.406938,
+      "Net-(J4-Pin_4)": 22.665145,
+      "Net-(J4-Pin_5)": 22.749584,
+      "Net-(J4-Pin_6)": 24.566448,
+      "Net-(J4-Pin_7)": 25.460244,
+      "Net-(J4-Pin_8)": 25.572554,
+      "Net-(J4-Pin_9)": 26.713807,
+      "Net-(U1B-HFXTAL_I)": 4.01561,
+      "Net-(U1B-HFXTAL_O)": 2.91561,
+      "Net-(U1B-PD00{slash}LFXTAL_O)": 5.954848,
+      "Net-(U1B-PD01{slash}LFXTAL_I)": 4.499214,
+      "Net-(U1C-DECOUPLE)": 11.287971,
+      "Net-(U1C-PAVDD)": 6.843064,
+      "Net-(U1C-RFVDD)": 4.917864,
+      "Net-(U1D-SUBG_I)": 5.934949,
+      "Net-(U1D-SUBG_ON)": 1.503883,
+      "Net-(U1D-SUBG_OP)": 1.503883,
+      "Net-(U1E-PC00{slash}SPI_MOSI)": 15.988157,
+      "Net-(U1E-PC01{slash}SPI_MISO)": 15.834012,
+      "Net-(U1E-PC02{slash}SPI_SCLK)": 20.57718,
+      "Net-(U1E-PC03{slash}SPI_CS#)": 18.895534,
+      "Net-(U2-~{RESET}{slash}SIO3)": 3.061604,
+      "Net-(U2-~{WP}{slash}SIO2)": 1.681066,
+      "Net-(U4-BAL_A)": 1.58,
+      "Net-(U4-BAL_B)": 1.58,
+      "Net-(U4-UBAL)": 3.968183
+    },
+    "straight_track_length_mm": 728.870754,
+    "via_count": 104,
+    "via_geometries": [
+      {
+        "count": 104,
+        "diameter_mm": "0.5",
+        "drill_mm": "0.2",
+        "layers": [
+          "F.Cu",
+          "B.Cu"
+        ],
+        "type": "through"
+      }
+    ],
+    "width_counts": {
+      "0.15": 320,
+      "0.18": 16,
+      "0.2": 45,
+      "0.25": 25,
+      "0.27": 2,
+      "0.3": 7
+    }
+  },
+  "policy": "B.Cu only for new geometry, retain all existing F escapes and vias, no new vias, preserve west edge and inboard +3V3 spine",
+  "removed_ids": [
+    "29b27fba-3512-450a-c88f-43e26cb6e395",
+    "5c295310-a438-4aac-28ff-4c3025a2f94c",
+    "60b926a2-0648-a834-1e6f-1f77081cbc2e",
+    "70742129-fd22-fcb6-c2ae-842f69837bd4",
+    "74451cb8-ef48-e29e-c104-b92f7210531f",
+    "8e85f038-a595-9127-782a-194b99743702",
+    "e6d19954-dd0c-7bf3-f0d2-2d4282cdc535",
+    "faeb56ac-d004-dc37-0594-04f22a169bcb"
+  ],
+  "seed_sha256": "dab11e7f8a837a5255182161c685d612988c50865ee57d7acc6bc571a0a7c98b",
+  "selected_nets": [
+    "Net-(J3-Pin_3)",
+    "Net-(J3-Pin_4)"
+  ],
+  "source_sha256": "53c1988cdd40a8eba08c7fe39d97a9a6407853a5a364b5a9bc7f402c0c507c71"
+}
