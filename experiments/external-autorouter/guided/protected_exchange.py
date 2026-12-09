@@ -66,7 +66,9 @@ def merge(seed_board,imported,out):
     s=seed_board.read_text();n=imported.read_text();gs=geometry(items(parse(s)));gr=geometry(items(parse(n)));pre=coverage(gs,gr)
     # Fixed inputs are expected absent. Fail if any is unexpectedly covered or partially overlapped
     # by equal-width output. This prevents duplicate routes on other SES dialects.
-    if len(pre['missing_segments'])!=len(gs['tracks']) or len(pre['missing_vias'])!=len(gs['vias']):raise ValueError(('unexpected overlapping exported fixed input',pre))
+    overlap=[t['id'] for t in gs['tracks'] if math.dist(t['a'],t['b'])-uncovered(t,gr['tracks'])>3*TOL]
+    duplicates=[v['id'] for v in gs['vias'] if any(x['net']==v['net'] and math.dist(x['at'],v['at'])<=TOL for x in gr['vias'])]
+    if overlap or duplicates:raise ValueError(('unexpected overlapping exported fixed input',overlap,duplicates,pre))
     blocks=[s[a:b] for a,b in spans(s) if head(s[a:b]) in ('segment','via')];assert len(blocks)==len(gs['tracks'])+len(gs['vias'])
     existing={value(x,'uuid') for x in items(parse(n))};seedids={x['id'] for x in gs['tracks']+gs['vias']};assert not existing&seedids
     out.write_text(n.rstrip()[:-1]+'\n'+'\n'.join(blocks)+'\n)\n')
