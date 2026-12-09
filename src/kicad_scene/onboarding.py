@@ -112,9 +112,18 @@ def capabilities(commands, repo=None, probe_routing=False):
     try:
         # Explicit Python backend avoids compiling or loading a native binary
         # during ordinary discovery. A requested probe may build the cache.
-        routing = kernel_info(prefer="auto" if probe_routing else "python")
+        bounded = kernel_info(prefer="auto" if probe_routing else "python")
     except (ImportError, OSError, RuntimeError) as exc:
-        routing = {"status": "unavailable", "reason": str(exc)}
+        bounded = {"status": "unavailable", "reason": str(exc)}
+    from .routing.freerouting import discover as discover_freerouting
+    freerouting_path = discover_freerouting()
+    freerouting = {"status": "discoverable" if freerouting_path else "unavailable",
+                  "path": freerouting_path, "execution": "not_tested",
+                  "command": "route", "experimental": False}
+    bounded.update(command="route --backend bounded", experimental=True)
+    routing = {"status": freerouting["status"], "backend": "freerouting",
+               "default_backend": "freerouting", "fallback": None,
+               "freerouting": freerouting, "bounded": bounded}
     routing["native_preparation"] = "route --prepare"
     routing["probe"] = "auto" if probe_routing else "python_only"
     routing["native_backend"] = "probed" if probe_routing else "not_probed"
@@ -164,6 +173,7 @@ def _discover(args):
         for key in ("routing", "native_kicad", "authoring"):
             item = result[key]
             print(f"{key}: {item['status']}" + (f" ({item['backend']})" if item.get("backend") else ""))
+        print(f"  bounded (experimental): {result['routing']['bounded']['status']}; select --backend bounded")
         print("pdn: " + result["pdn"]["solver"] + " (" + result["pdn"]["backend"] + ")")
         print("viewer: " + result["viewer"]["command"])
         print("guides: " + ", ".join(TOPICS))

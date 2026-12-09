@@ -142,3 +142,19 @@ def test_empty_stored_fill_never_falls_back_to_zone_outline(tmp_path):
     assert not b.zones[0].fills
     assert not list(region_copper(raw, actual=True))
     assert not any(row[3] == 'region' for row in copper(raw)['F.Cu'])
+
+
+def test_cli_prepare_without_default_router(tmp_path, monkeypatch):
+    import subprocess
+    import sys
+
+    source = _native(tmp_path)
+    out = tmp_path / 'prepared.json'
+    before = source.read_bytes()
+    monkeypatch.setenv('KICAD_SCENE_FREEROUTING', str(tmp_path / 'missing'))
+    run = subprocess.run([sys.executable, '-m', 'kicad_scene', 'route', str(source),
+                          '--prepare', '-o', str(out)],
+                         capture_output=True, text=True, timeout=30)
+    assert run.returncode == 0, run.stderr
+    assert json.loads(out.read_text()) == prepare_native(source)
+    assert source.read_bytes() == before

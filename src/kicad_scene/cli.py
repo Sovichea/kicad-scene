@@ -757,6 +757,7 @@ def _compact_route_report(report: dict) -> dict:
         "checkpoint": report.get("checkpoint"),
         "review_svg": report.get("review_svg"),
         "kernel": report.get("kernel"),
+        "backend": report.get("backend"),
         "output": report.get("output"),
         "unsupported": report.get("unsupported", []),
     }
@@ -781,6 +782,12 @@ def cmd_route(args) -> int:
         return 2
     output = Path(args.output)
     review_svg = output.with_suffix(".review.svg") if args.checkpoint or args.audit_review else None
+    if args.backend == "freerouting" and not (args.prepare or args.audit) and (args.checkpoint or args.no_verify or args.fill or args.kernel or args.kernel_backend != "auto"):
+        print("Freerouting requires verified batch routing; checkpoint, no-verify, fill and kernel options require explicit --backend bounded (experimental); use the separate fill command for Freerouting", file=sys.stderr)
+        return 2
+    if args.backend == "freerouting" and not (args.prepare or args.audit) and (output.exists() or (args.report and Path(args.report).exists())):
+        print("Freerouting requires new output and report paths", file=sys.stderr)
+        return 2
     if args.audit_review and (not args.audit or args.checkpoint):
         print("route --audit-review requires --audit, not --checkpoint", file=sys.stderr)
         return 2
@@ -871,9 +878,10 @@ def cmd_route(args) -> int:
         )
         context = constraint_bundle.snapshot_context(source, resolver, args.dataset)
         bundle = constraint_bundle.build(_board, resolver)
-        if args.checkpoint:
+        if args.checkpoint or args.backend == "freerouting":
             from .routing.constraints import validate as validate_routing_constraints
             validate_routing_constraints(raw, bundle)
+        if args.checkpoint:
             if intent.get("schema") not in ("pcb-route-branch/1", "pcb-route-intent/1", "pcb-route-group/1", "pcb-route-repair/1", "pcb-route-bundle/1", "pcb-route-timing/1"):
                 raise ValueError("checkpoint requires one explicit branch, two-terminal rebuild or coordinated group; whole-board intent is not allowed")
             if intent.get("baseline_digest") != digest(raw):
@@ -887,10 +895,21 @@ def cmd_route(args) -> int:
         args.dataset = context["manufacturer"].get("dataset")
         if intent.get("baseline_digest") in (None, digest(raw)):
             intent["baseline_digest"] = digest(constrained)
-        kernel = load_kernel(args.kernel, prefer=args.kernel_backend)
+        if args.backend == "freerouting" and intent.get("schema") != "pcb-route-board/1":
+            raise ValueError("Freerouting requires explicit pcb-route-board/1 batch intent; for branch/group/repair routing select --backend bounded (experimental)")
+        kernel = None if args.backend == "freerouting" else load_kernel(args.kernel, prefer=args.kernel_backend)
         if intent.get("schema") == "pcb-route-board/1" or "rfNets" in intent:
             policy = normalize_board_intent(constrained, intent, bundle, constrained["constraints"])
-            candidate, report = route_board(constrained, policy, kernel)
+            if args.backend == "freerouting":
+                # Bounded normalization represents omitted active layers as an
+                # empty list. For this backend omission means all unprotected layers.
+                for net, settings in policy["nets"].items():
+                    if not settings["active_layers"] and "active_layers" not in intent.get("defaults", {}) and "active_layers" not in intent.get("nets", {}).get(net, {}):
+                        settings["active_layers"] = [l for l in constrained["layers"] if l not in policy["protected_layers"]]
+                from .routing.freerouting import route as freeroute
+                candidate, report = freeroute(constrained, policy, args.freerouting, args.freerouting_timeout)
+            else:
+                candidate, report = route_board(constrained, policy, kernel)
         elif args.checkpoint and intent.get("schema") == "pcb-route-repair/1":
             from .routing.repair import repair
             candidate, report = repair(constrained, intent, kernel, bundle=bundle)
@@ -934,7 +953,9 @@ def cmd_route(args) -> int:
         if gate is not None and report.get("status") == "accepted":
             gate(candidate)
             report["milestone_record_verified"] = True
-        report["kernel"] = kernel_info(kernel)
+        if args.backend != "freerouting":
+            report["kernel"] = kernel_info(kernel)
+            report["backend"] = "bounded"
     except (ValueError, RoutingUnavailable, OSError, json.JSONDecodeError, KeyError, TypeError) as error:
         print(f"route: {error}", file=sys.stderr)
         return 2
@@ -1047,6 +1068,9 @@ def cmd_route(args) -> int:
         elif report.get("status") == "accepted":
             report["status"] = "rejected"
             report["reason"] = verification.get("reason")
+    if args.backend == "freerouting" and report.get("status") == "accepted" and not accepted:
+        report["status"] = "rejected"
+        report["reason"] = verification.get("reason") if verification else "verification unavailable"
     if report.get("status") == "accepted" and verification is None:
         accepted = True
     if report.get("status") == "blocked":
@@ -1556,7 +1580,7 @@ def build_parser() -> argparse.ArgumentParser:
                              help="verify a saved bundle against current rules")
     constraints.set_defaults(func=cmd_constraints)
 
-    route = sub.add_parser("route", help="evaluate bounded board or branch routing")
+    route = sub.add_parser("route", help="route a board with Freerouting (default) or the experimental bounded router")
     route.add_argument("input", help="pcb-geometry/1 JSON board, or native PCB/project with --prepare")
     route.add_argument("--prepare", action="store_true",
                        help="prepare a read-only, constraint-bound routing snapshot from native KiCad")
@@ -1572,7 +1596,7 @@ def build_parser() -> argparse.ArgumentParser:
     route.add_argument("--audit-review", action="store_true",
                        help="with --audit, emit current ratsnest state and layer-separated review SVG")
     route.add_argument("--checkpoint", action="store_true",
-                       help="route one explicit branch/rebuild/group; verify intermediate progress and write a review SVG")
+                       help="with --backend bounded, route one explicit branch/rebuild/group; verify intermediate progress and write a review SVG")
     route.add_argument("--milestone-ledger", help="verify a frozen human approval record for a production checkpoint")
     route.add_argument("--routing-phase", choices=("critical", "general"),
                        help="required phase when using --milestone-ledger")
@@ -1582,6 +1606,10 @@ def build_parser() -> argparse.ArgumentParser:
                        help="write an incomplete candidate for inspection")
     route.add_argument("--no-verify", action="store_true",
                        help="skip authoritative DRC candidate acceptance")
+    route.add_argument("--backend", choices=("freerouting", "bounded"), default="freerouting",
+                       help="routing backend (default: freerouting; bounded is experimental)")
+    route.add_argument("--freerouting", help="Freerouting executable or AppImage path")
+    route.add_argument("--freerouting-timeout", type=float, default=300, help="external routing timeout in seconds")
     route.add_argument("--kernel", help="explicit routing kernel shared library")
     route.add_argument("--kernel-backend", choices=("auto", "native", "python"),
                        default="auto")
@@ -1660,6 +1688,8 @@ def build_parser() -> argparse.ArgumentParser:
     library_mod.add_parser(sub)
     from . import scene_project
     scene_project.add_parsers(sub)
+    from . import setup_cli
+    setup_cli.add_parsers(sub)
     from . import onboarding
     onboarding.add_parsers(sub)
 

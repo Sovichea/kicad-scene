@@ -128,8 +128,10 @@ ordinary net.
 The agent plans routing topology, pad escapes, shared corridors, layer
 allocation, critical power and return connections, via sites, routing order
 and negotiable versus immutable geometry. Select the appropriate geometric
-execution tool for each task: the existing `route --checkpoint` workflow,
-a bounded external-router job, or a combination. Establish critical copper
+execution tool for each task: author and independently verify critical copper,
+use experimental `route --backend bounded --checkpoint` for scoped work, or
+use the default Freerouting batch backend for ordinary routing after internal
+M4 acceptance. Do not silently fall back to bounded routing. Establish critical copper
 and actionable geometric guidance before delegating ordinary pathfinding.
 After routing the critical paths and their necessary returns, establish and
 inspect intentional power polygons before any general GPIO routing. Reserve

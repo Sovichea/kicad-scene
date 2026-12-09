@@ -49,7 +49,7 @@ jobs:
         run: python -c "from kicad_scene.routing import kernel_info; print(kernel_info())"
       - name: Route fixture
         run: |
-          python -m kicad_scene route tests/fixtures/routing/generic_fixture.json --intent tests/fixtures/routing/generic_intent.json -o "${{ runner.temp }}/routed.json" --report "${{ runner.temp }}/report.json" --format json --no-verify
+          python -m kicad_scene route --backend bounded tests/fixtures/routing/generic_fixture.json --intent tests/fixtures/routing/generic_intent.json -o "${{ runner.temp }}/routed.json" --report "${{ runner.temp }}/report.json" --format json --no-verify
           python -c "import json, pathlib; p=pathlib.Path(r'${{ runner.temp }}/report.json'); d=json.loads(p.read_text()); assert d['status']=='accepted'"
       - name: Smoke test without KiCad
         run: |
@@ -129,7 +129,7 @@ jobs:
           "$GITHUB_WORKSPACE/wheel-venv/bin/python" -m kicad_scene guide start
           "$GITHUB_WORKSPACE/wheel-venv/bin/python" -m kicad_scene skills export --destination "$RUNNER_TEMP/exported-agent-skills"
           test -f "$RUNNER_TEMP/exported-agent-skills/kicad-scene/SKILL.md"
-          "$GITHUB_WORKSPACE/wheel-venv/bin/python" -m kicad_scene route "$GITHUB_WORKSPACE/tests/fixtures/routing/generic_fixture.json" --intent "$GITHUB_WORKSPACE/tests/fixtures/routing/generic_intent.json" -o routed.json --report report.json --format json --no-verify
+          "$GITHUB_WORKSPACE/wheel-venv/bin/python" -m kicad_scene route --backend bounded "$GITHUB_WORKSPACE/tests/fixtures/routing/generic_fixture.json" --intent "$GITHUB_WORKSPACE/tests/fixtures/routing/generic_intent.json" -o routed.json --report report.json --format json --no-verify
           "$GITHUB_WORKSPACE/wheel-venv/bin/python" -c "import json,pathlib; d=json.loads(pathlib.Path('report.json').read_text()); assert d['status']=='accepted'"
           cd "$GITHUB_WORKSPACE"
           wheel-venv/bin/python - <<'PY'

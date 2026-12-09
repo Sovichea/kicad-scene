@@ -1,14 +1,20 @@
-# Bounded production routing
+# PCB routing: Freerouting and experimental bounded routing
 
-The routing engine is a deterministic, bounded branch router for
-`pcb-geometry/1` boards. It is not a general-purpose autorouter. Engineering
-policy stays in explicit routing intent; manufacturing limits come from the
-same constraint bundle used by DRC.
+Freerouting is the default general-routing engine for `pcb-geometry/1` boards.
+The deterministic bounded branch router is retained as an experimental opt-in.
+Engineering policy stays in explicit routing intent; manufacturing limits come
+from the same constraint bundle used by DRC. Neither backend replaces
+engineering review or milestone approval.
 
 ## Installation
 
+The default router is a separately installed Freerouting executable. The
+optional bounded kernel and existing Python routing APIs retain their prior
+behavior; `route_board()` specifically remains the bounded planner, not a
+backend dispatcher.
+
 Core review, ERC, DRC, zone filling and native export require Shapely and
-NumPy. Routing uses the same NumPy runtime plus a small native kernel:
+NumPy. The experimental bounded router uses the same NumPy runtime plus an optional native kernel:
 
 ```bash
 pip install "kicad-scene[routing]"
@@ -26,7 +32,108 @@ compiler is available, the Python fallback is used. A broken NumPy installation
 prevents core geometry operations as well as routing; `kernel_info()` reports
 the capability state so the failure is explicit rather than silently accepted.
 
-## Kernel packaging
+## Default Freerouting backend
+
+Use the default for general routing after critical-path routing and internal M4 acceptance.
+Review the routed candidate before accepting it; do not bypass milestones.
+`--backend freerouting` is equivalent to omitting the backend. Missing binaries,
+unsupported intents and failed routing do not trigger a bounded fallback.
+`--prepare` and `--audit` work without either router. No KiCad installation, Java Python binding, HTTP service or
+bundled router binary is required. The normal repository toolchain installer
+installs the pinned Freerouting 2.6.0 release alongside other tools.
+
+```sh
+python tools/em_toolchain.py install --profile routing --yes
+python tools/em_toolchain.py doctor --profile routing
+kicad-scene capabilities --format json
+kicad-scene route project.kicad_pro --prepare -o placement.json
+kicad-scene route placement.json --intent batch-intent.json \
+  --freerouting-timeout 300 \
+  -o routed.json --report route-report.json
+```
+
+The installer verifies the release archive SHA-256 and keeps its managed
+installation under `outputs/toolchain/freerouting/2.6.0`. Linux x86-64 uses
+an AppImage; Windows x64 uses administrative MSI extraction (no global install).
+Windows extraction and routing require validation on Windows. For other platforms,
+provide a trusted executable launcher for Freerouting 2.6 manually.
+
+The `routing` profile is also included through `electronics` (and `pcb`,
+`all` and the default toolchain install). To install offline, place the exact
+release asset under `outputs/toolchain/cache/` and run
+`python tools/em_toolchain.py install --profile routing --offline --yes`.
+To remove managed versions, run
+`python tools/em_toolchain.py uninstall --tool freerouting`.
+
+Discovery order is `--freerouting`, `KICAD_SCENE_FREEROUTING`, the managed
+installation, then `freerouting` on PATH or supported Windows vendor locations.
+For an alternate installation root, set `KICAD_SCENE_TOOLCHAIN_ROOT` for both
+installer and runtime (or use installer `--root` and set the variable at runtime).
+Discovery never launches or downloads the executable. AppImages run with extraction mode
+so FUSE is not required. Headless execution, one optimizer thread, temporary
+XDG directories, telemetry opt-out flags and a process timeout are used.
+The external executable is still trusted code, not a security sandbox.
+
+Example batch intent (engineering values are illustrative, not manufacturing
+requirements):
+
+```json
+{
+  "schema": "pcb-route-board/1",
+  "defaults": {
+    "active_layers": ["F.Cu", "B.Cu"],
+    "width_mm": 0.2,
+    "via_diameter_mm": 0.5,
+    "via_drill_mm": 0.25,
+    "max_vias": 8,
+    "max_length_mm": 200
+  },
+  "protected_nets": [],
+  "protected_layers": [],
+  "max_passes": 20
+}
+```
+
+The adapter uses the canonical geometry snapshot and constraint bundle. It
+exports a temporary Specctra DSN with global conservative clearance, an inset
+outline, pad shapes, keepouts, per-net width and through-via sizes. Geometry
+uses micrometres in DSN and 0.1 µm session resolution with inverted Y. Existing
+tracks and vias are exported as protected and must be returned with matching
+geometry; their original records are kept unchanged. Protected nets must already
+be connected. Imported copper is checked against the per-net width, active
+layers, via size, via count and added length budgets. All vias traverse the
+entire stack, so no new via is accepted across a protected layer. Placement,
+net assignments and other board data are never imported from SES. The candidate
+then passes independent connectivity/geometry audit and authoritative standalone
+DRC, including regeneration of supported refillable zones. A router success
+message alone cannot accept a board.
+
+Current scope and fail-closed limitations:
+
+- Two or more copper layers; all unprotected nets share the active layer set.
+- Single-layer SMD and full-stack plated round-drill pads; netless copper and
+  drills are conservative keepout obstacles. Polygon shapes are passed to the
+  router but exact geometry remains subject to independent audit.
+- No board holes or multipart inset boundaries, connected plated slots,
+  blind/buried vias, reserved zone outlines, solid regions, or plane creation.
+  Ordinary unfilled, unreserved zones are retained and refilled for verification.
+- Group, RF and explicit fanout intents are rejected. Bounded-router priority,
+  costs, grid, margins, repair and lookahead are not translated. Via/length
+  budgets are checked per net for newly added copper after routing, not search
+  constraints. If the result changes or coalesces existing segments it can be
+  rejected even when geometrically equivalent. These restrictions are not DRC
+  waivers.
+- New output/report paths are required. `--checkpoint`, `--no-verify`,
+  `--fill`, and bounded-kernel options are incompatible. `--allow-partial`
+  explicitly permits an incomplete candidate for inspection, not acceptance.
+  Run the normal `fill`, strict verification and native interoperability
+  checks before final delivery.
+
+Freerouting CLI and exchange reference: [official CLI documentation](https://github.com/freerouting/freerouting/blob/master/docs/command_line_arguments.md)
+and [KiCad integration](https://freerouting.org/freerouting/using-with-kicad).
+See [validation](VALIDATION.md#freerouting-batch-adapter) for reproducible tests.
+
+## Experimental bounded kernel packaging
 
 The compiled kernel is `src/kicad_scene/routing/corridor.cpp`. Loading tries,
 in order:
@@ -135,22 +242,17 @@ rejected. The compact-radio generator now writes a separate explicit
 `routing-intent.json`. Design-specific widths, layers, via limits and costs
 remain in that demo configuration, not in the routing engine.
 
-## Agent-directed incremental routing (default design workflow)
+## Experimental bounded incremental routing
 
-For new PCB design and engineering repair, do **not** send the entire board
-to the unattended board planner. Maintain a persistent board intent and
-per-net electrical policy, but issue only one explicit branch, two-terminal
-rebuild or atomic ordered group per review cycle. Choose the next connection
-using schematic blocks, actual open terminal groups, electrical priority,
-remaining ratsnest vectors, available escape/via sites and reference paths.
-The whole-board planner remains available for an explicitly authorized
-batch benchmark or reproducible non-interactive run; it is not the default
-agent design workflow.
+For critical-path work or scoped repairs, explicitly select the experimental
+bounded backend if its constraints fit, or author the critical geometry directly
+and verify it independently. Use the following review loop for bounded
+transactions; Freerouting is the default for general routing after internal M4 acceptance.
 
 1. Audit the current board with `--audit --audit-review`; inspect its initial layer/ratsnest SVG and record the digest and approved mechanical anchors.
 2. Select the next branch or atomic group. Specify real pad IDs, justified
    widths, layer/via budgets, bounded search region and protected copper.
-3. Run `route --checkpoint` into a new immutable candidate path. Do not
+3. Run `route --backend bounded --checkpoint` into a new immutable candidate path. Do not
    request `--fill`, `--allow-partial` or `--no-verify` in checkpoint mode.
 4. Read the returned report **and inspect the review SVG** (each physical
    layer is shown, new copper highlighted, unassigned ratsnest dashed).
@@ -176,7 +278,7 @@ from `route --audit`, and the actual profile and stackup:
 
 ```sh
 kicad-scene route current.json --audit --audit-review -o current-audit.json
-kicad-scene route current.json --checkpoint --intent next-branch.json \
+kicad-scene route current.json --backend bounded --checkpoint --intent next-branch.json \
   --manufacturer jlcpcb --profile <actual-profile> --stackup <actual-stackup> \
   -o candidate-001.json --report candidate-001-report.json --format json
 ```
@@ -297,10 +399,10 @@ The agent owns review, alternative selection, rollback and promotion.
 
 ## CLI
 
-Whole-board routing:
+Experimental bounded whole-board routing (for the default, see above):
 
 ```bash
-kicad-scene route board.json \
+kicad-scene route board.json --backend bounded \
   --intent board-intent.json \
   --manufacturer jlcpcb \
   --profile fr4-4l-o1-i0.5-standard-color-routed \
@@ -310,10 +412,10 @@ kicad-scene route board.json \
   --format json
 ```
 
-Single transaction:
+Experimental bounded single transaction:
 
 ```bash
-kicad-scene route board.json \
+kicad-scene route board.json --backend bounded \
   --intent branch-intent.json \
   -o candidate.json \
   --report branch-report.json \
@@ -619,7 +721,7 @@ windows, jointly optimize leg pitch/radius, or synthesize multilayer delay.
 A blocked bounded search is not proof of infeasibility.
 
 Use `critical_timing_trials` in placement preflight with a list of `timing`
-objects. Production uses `kicad-scene route --checkpoint` with the full
+objects. Scoped bounded routing uses `kicad-scene route --backend bounded --checkpoint` with the full
 `pcb-route-timing/1` intent and the critical routing phase. Both conductors
 of every paired window must belong to the approved critical scope. Record
 the actual selected timing target and path inventory, and recheck them after
@@ -928,13 +1030,13 @@ pipeline. See the research benchmark notes for measured scope.
 
 The lookahead shares the audited ratsnest forest with the checkpoint review,
 but this research option is currently available only for explicitly authorized
-`pcb-route-board/1` batch runs. `route --checkpoint` still executes exactly
+`pcb-route-board/1` batch runs. `route --backend bounded --checkpoint` still executes exactly
 one agent-selected transaction; it does not invoke lookahead or schedule the
 remaining nets. Checkpoint review and final acceptance requirements are unchanged.
 
 ### Bounded copper repair
 
-`route --checkpoint` accepts `pcb-route-repair/1` for agent-directed local
+`route --backend bounded --checkpoint` accepts `pcb-route-repair/1` for agent-directed local
 negotiation. Use the exact parent `baseline_digest` and constraint fingerprint,
 `allowed_nets`, `protected_nets`, `protected_layers`, and `region_mm` (the
 full copper, not just centerlines, must fit). `edits.tracks` and `edits.vias`

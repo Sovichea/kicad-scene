@@ -73,9 +73,10 @@ kicad-scene verify project.kicad_pro --drc --refill-zones
 kicad-scene fill project.kicad_pcb -o filled.kicad_pcb `
   --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed
 
-# bounded routing with explicit intent and authoritative DRC acceptance
+# default Freerouting with explicit intent and authoritative DRC acceptance
 kicad-scene route board.json --intent routing-intent.json `
-  -o routed.json --report routing-report.json --fill
+  -o routed.json --report routing-report.json
+kicad-scene fill routed.json -o routed-filled.json
 
 # export an internal authoring board as a native KiCad project
 kicad-scene export-native board.json -o project.kicad_pcb `

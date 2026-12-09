@@ -1,0 +1,269 @@
+"""Default, isolated Specctra batch adapter for Freerouting 2.6.
+
+The session is untrusted: only new track/via geometry is imported. Existing
+objects remain authoritative, and the caller must run independent DRC.
+"""
+from __future__ import annotations
+
+import copy
+import math
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+from ..toolchain_paths import discover_freerouting as discover
+from ..sexpr import parse_file, child, child_all
+from .geometry import audit, clearance, constraint_layer, digest, holes, shape, validate
+
+
+def _um(value):
+    return round(float(value) * 1000)
+
+
+def _point(p):
+    return f'{_um(p[0])} {-_um(p[1])}'
+
+
+def _ring(poly, origin=(0, 0)):
+    if poly.geom_type != 'Polygon' or poly.interiors:
+        raise ValueError('Freerouting requires simple polygons without holes')
+    return ' '.join(_point((x-origin[0], y-origin[1])) for x, y in poly.exterior.coords)
+
+
+def _pad_shape(pad, layer):
+    s, (x, y) = pad['shape'], pad['at']
+    if s['kind'] == 'rect':
+        a, b, c, d = s['bounds']
+        return f'(rect {layer} {_point((a-x,d-y))} {_point((c-x,b-y))})'
+    if s['kind'] == 'circle':
+        return f'(circle {layer} {_um(s["diameter"])} {_point((s["at"][0]-x,s["at"][1]-y))})'
+    return f'(polygon {layer} 0 {_ring(shape(s), (x,y))})'
+
+
+def _via_name(diameter, drill, layers):
+    return f'Via[0-{len(layers)-1}]_{_um(diameter)}:{_um(drill)}_um'
+
+
+def _track_key(t):
+    return (t['net'],t['layer'],_um(t['width_mm']),tuple(sorted((_point(t['a']),_point(t['b'])))))
+
+
+def _via_key(v):
+    return (v['net'],_point(v['at']),_um(v['diameter_mm']),_um(v['drill_mm']))
+
+
+def export_design(board, policy):
+    validate(board)
+    if policy.get('planes') or policy.get('groups') or policy.get('fanout') or policy.get('rf_nets'):
+        raise ValueError('Freerouting batch does not implement plane creation, RF, group or fanout intent')
+    if any(z.get('fill_status') != 'unfilled' or z.get('reserve_outline') for z in board['regions']):
+        raise ValueError('Freerouting supports only refillable, unreserved zone outlines')
+    layers = board['layers']
+    if not board['nets']:
+        raise ValueError('Freerouting requires at least one net')
+    if len(layers) < 2:
+        raise ValueError('Freerouting requires at least two copper layers')
+    lm = {l: ('F.Cu' if i == 0 else 'B.Cu' if i == len(layers)-1 else f'In{i}.Cu') for i,l in enumerate(layers)}
+    nm = {n:f'N{i}' for i,n in enumerate(board['nets'])}
+    settings = policy['nets']
+    protected = set(policy.get('protected_nets', []))
+    if protected:
+        baseline_audit = audit(board)
+        if any(baseline_audit['nets'][n]['components'] > 1 for n in protected):
+            raise ValueError('Freerouting requires protected nets to be connected before batch routing')
+    pl = set(policy.get('protected_layers', []))
+    active = set(layers)-pl
+    from .intent import _validate_layer_width
+    for net, s in settings.items():
+        if net in protected:
+            continue
+        if set(s['active_layers']) != active or not active:
+            raise ValueError('Freerouting requires the same active layers for every unprotected net')
+        if any(not math.isfinite(float(s[k])) or float(s[k]) <= 0 for k in ('width_mm','via_diameter_mm','via_drill_mm','max_length_mm')):
+            raise ValueError('invalid Freerouting routing dimensions')
+        if s['via_drill_mm'] >= s['via_diameter_mm'] or s['max_vias'] < 0:
+            raise ValueError('invalid Freerouting via policy')
+        _validate_layer_width(net, s, board.get('constraints') or {})
+    if not any(p['net'] is not None for p in board['pads']):
+        raise ValueError('Freerouting requires connected pads')
+    if any(p.get('drill_slot') and p['net'] is not None for p in board['pads']):
+        raise ValueError('Freerouting does not yet support net-connected plated slots')
+    if any(p['net'] is not None and p['drill_mm'] and not p['plated'] for p in board['pads']):
+        raise ValueError('Freerouting cannot route a net-connected nonplated drill')
+    if any((set(p['layers']) != set(layers) if p['plated'] else len(p['layers']) != 1) for p in board['pads'] if p['net'] is not None):
+        raise ValueError('Freerouting requires single-layer SMD or full-stack plated pads')
+    if any(set(v['layers']) != set(layers) for v in board['vias']):
+        raise ValueError('Freerouting requires full-stack vias')
+    # Use conservative common clearance and inset boundary, leaving the exact
+    # rules (including drill-to-copper) to independent verification.
+    c = max((clearance(board,n,n,l) for n in board['nets'] for l in layers),default=board['rules']['clearance_mm'])
+    edge = max(board['rules']['edge_clearance_mm'],(board.get('constraints') or {}).get('edge_clearance_mm') or 0,
+               *[(constraint_layer(board,l) or {}).get('min_edge_clearance') or 0 for l in layers])
+    boundary = shape(board['outline']).buffer(-edge-0.005, join_style=2)
+    structure = [f'(layer {lm[l]} (type signal) (property (index {i})))' for i,l in enumerate(layers)]
+    structure.append(f'(boundary (path pcb 0 {_ring(boundary)}))')
+    def keepout(geom, blocked_layers):
+        # Clip keepouts to the routing boundary; Freerouting can reject
+        # areas outside the board.
+        clipped = geom.intersection(boundary)
+        polygons = [clipped] if clipped.geom_type == 'Polygon' else list(getattr(clipped, 'geoms', []))
+        for poly in polygons:
+            if poly.geom_type != 'Polygon' or poly.is_empty:
+                continue
+            for l in blocked_layers:
+                structure.append(f'(keepout (polygon {lm[l]} 0 {_ring(poly)}))')
+    for k in board['keepouts']:
+        keepout(shape(k['shape']), k['layers'])
+    hole_map = {identifier: geom for identifier, geom, _ in holes(board)}
+    hole_clearance = max(board['rules']['hole_clearance_mm'], (board.get('constraints') or {}).get('hole_clearance_mm') or 0)
+    for pad in board['pads']:
+        if pad['net'] is None:
+            keepout(shape(pad['shape']).buffer(c+0.005), pad['layers'])
+            if pad['id'] in hole_map:
+                keepout(hole_map[pad['id']].buffer(hole_clearance+0.005), layers)
+    for l in pl:
+        structure.append(f'(keepout (polygon {lm[l]} 0 {_ring(boundary)}))')
+    images, pads, places, wires, networks = [], [], [], [], []
+    pinmap = {n:[] for n in nm}
+    vias = {}
+    for i,p in enumerate(board['pads']):
+        if p['net'] is None:
+            continue
+        images.append(f'(image I{i} (pin S{i} 1 0 0))')
+        pads.append(f'(padstack S{i} '+ ' '.join(f'(shape {_pad_shape(p,lm[l])})' for l in p['layers'])+' (attach off))')
+        places.append(f'(component I{i} (place P{i} {_point(p["at"])} front 0))')
+        pinmap[p['net']].append(f'P{i}-1')
+    for n,s in settings.items():
+        name = _via_name(s['via_diameter_mm'],s['via_drill_mm'],layers)
+        vias[name] = (s['via_diameter_mm'],s['via_drill_mm'])
+        if pinmap[n] or any(t['net']==n for t in board['tracks']+board['vias']):
+            networks.append(f'(net {nm[n]} (pins {" ".join(pinmap[n])}))')
+            networks.append(f'(class C{nm[n]} {nm[n]} (circuit (use_via "{name}") (use_layer {" ".join(lm[l] for l in (s["active_layers"] or layers))})) (rule (width {_um(s["width_mm"])}) (clearance {_um(c+0.005)})))')
+    for t in board['tracks']:
+        wires.append(f'(wire (path {lm[t["layer"]]} {_um(t["width_mm"])} {_point(t["a"])} {_point(t["b"])}) (net {nm[t["net"]]}) (type protect))')
+    for v in board['vias']:
+        name = _via_name(v['diameter_mm'],v['drill_mm'],layers)
+        vias[name]=(v['diameter_mm'],v['drill_mm'])
+        wires.append(f'(via "{name}" {_point(v["at"])} (net {nm[v["net"]]}) (type protect))')
+    for name,(d,_drill) in vias.items():
+        pads.append(f'(padstack "{name}" '+ ' '.join(f'(shape (circle {lm[l]} {_um(d)}))' for l in layers)+' (attach off))')
+    structure.append('(via '+' '.join(f'"{name}"' for name in vias)+')')
+    structure.append(f'(rule (width {_um(min(s["width_mm"] for s in settings.values()))}) (clearance {_um(c+0.005)}))')
+    name = 'scene_'+digest(board)[:16]
+    dsn = (f'(pcb {name}\n (parser (string_quote ") (space_in_quoted_tokens on) (host_cad "kicad-scene") (host_version "10.0"))\n'
+           ' (resolution um 10) (unit um)\n'+ '\n'.join(f' ({tag} '+ '\n  '.join(rows)+')' for tag,rows in (
+               ('structure',structure),('placement',places),('library',images+pads),('network',networks),('wiring',wires)))+')\n')
+    return dsn, {'name':name,'layers':{v:k for k,v in lm.items()},'nets':{v:k for k,v in nm.items()},'vias':vias}
+
+
+def import_session(board, policy, mapping, path):
+    root = parse_file(path)
+    routes = child(root,'routes')
+    if root[:2] != ['session',mapping['name']] or child(root,'base_design') != ['base_design',mapping['name']] or not routes:
+        raise ValueError('Freerouting session does not match the input design')
+    resolution = child(routes,'resolution')
+    if not resolution or len(resolution)!=3 or resolution[1] not in ('um','mm','mil','inch'):
+        raise ValueError('unsupported Freerouting session resolution')
+    scale = {'um':.001,'mm':1,'mil':.0254,'inch':25.4}[resolution[1]]/float(resolution[2])
+    if not math.isfinite(scale) or scale<=0:
+        raise ValueError('invalid session resolution')
+    def pt(a,b):
+        return [round(float(a)*scale,9),round(-float(b)*scale,9)]
+    candidate = copy.deepcopy(board)
+    tracks, vias = {_track_key(t) for t in board['tracks']}, {_via_key(v) for v in board['vias']}
+    seen_t, seen_v = set(),set()
+    ids = {x['id'] for k in ('pads','tracks','vias','regions') for x in board[k]}
+    def identifier(kind):
+        i=len(ids)
+        while f'freerouting:{kind}:{i}' in ids: i+=1
+        value=f'freerouting:{kind}:{i}'; ids.add(value); return value
+    network = child(routes,'network_out')
+    if network is None:
+        raise ValueError('Freerouting session is missing network_out')
+    for row in network[1:]:
+        if not isinstance(row,list) or row[0]!='net' or row[1] not in mapping['nets']:
+            raise ValueError('unknown Freerouting session net')
+        net = mapping['nets'][row[1]]
+        for item in row[2:]:
+            if item[0]=='wire':
+                p=child(item,'path')
+                if not p or len(p)<7 or (len(p)-3)%2 or p[1] not in mapping['layers']:
+                    raise ValueError('unsupported Freerouting wire')
+                width=round(float(p[2])*scale,9)
+                points=[pt(*p[i:i+2]) for i in range(3,len(p),2)]
+                for a,b in zip(points,points[1:]):
+                    if a==b: continue
+                    t={'net':net,'layer':mapping['layers'][p[1]],'a':a,'b':b,'width_mm':width}
+                    key=_track_key(t)
+                    if key in tracks: seen_t.add(key); continue
+                    if key in seen_t: continue
+                    seen_t.add(key); t['id']=identifier('t'); candidate['tracks'].append(t)
+            elif item[0]=='via':
+                if len(item)<4 or item[1] not in mapping['vias']:
+                    raise ValueError('unknown Freerouting via padstack')
+                diameter,drill=mapping['vias'][item[1]]
+                v={'net':net,'at':pt(*item[2:4]),'diameter_mm':diameter,'drill_mm':drill,'layers':list(board['layers'])}
+                key=_via_key(v)
+                if key in vias: seen_v.add(key); continue
+                if key in seen_v: continue
+                seen_v.add(key); v['id']=identifier('v'); candidate['vias'].append(v)
+            else:
+                raise ValueError('unsupported Freerouting session geometry')
+    if not tracks <= seen_t or not vias <= seen_v:
+        raise ValueError('Freerouting changed or omitted existing copper; refusing session')
+    validate(candidate)
+    for n,s in policy['nets'].items():
+        ts=[t for t in candidate['tracks'][len(board['tracks']):] if t['net']==n]
+        vs=[v for v in candidate['vias'][len(board['vias']):] if v['net']==n]
+        if n in policy.get('protected_nets',[]) and (ts or vs):
+            raise ValueError('Freerouting modified a protected net')
+        if any(t['layer'] not in s['active_layers'] or t['layer'] in policy.get('protected_layers',[]) or abs(t['width_mm']-s['width_mm'])>0.001 for t in ts):
+            raise ValueError('Freerouting violated track layer or width policy')
+        if vs and policy.get('protected_layers'):
+            raise ValueError('Freerouting via crosses a protected layer')
+        if any(abs(v['diameter_mm']-s['via_diameter_mm'])>0.001 or abs(v['drill_mm']-s['via_drill_mm'])>0.001 for v in vs):
+            raise ValueError('Freerouting violated via geometry policy')
+        if len(vs)>s['max_vias'] or sum(math.dist(t['a'],t['b']) for t in ts)>s['max_length_mm']+1e-6:
+            raise ValueError('Freerouting exceeded net via or length budget')
+    return candidate
+
+
+def route(board, policy, executable=None, timeout=300):
+    exe=discover(executable)
+    if not exe:
+        raise ValueError('Freerouting executable unavailable; run python tools/em_toolchain.py install --profile routing --yes, or set --freerouting / KICAD_SCENE_FREEROUTING')
+    if not 1 <= policy['max_passes'] <= 100:
+        raise ValueError('Freerouting pass budget must be between 1 and 100')
+    if not math.isfinite(timeout) or timeout<=0:
+        raise ValueError('Freerouting timeout must be positive')
+    design,mapping=export_design(board,policy)
+    with tempfile.TemporaryDirectory(prefix='kicad-scene-freerouting-') as tmp:
+        root=Path(tmp); dsn=root/(mapping['name']+'.dsn'); ses=root/(mapping['name']+'.ses')
+        dsn.write_text(design,encoding='utf-8')
+        env=os.environ.copy()
+        env['JAVA_TOOL_OPTIONS']=(env.get('JAVA_TOOL_OPTIONS','')+' -Djava.awt.headless=true').strip()
+        env['APPIMAGE_EXTRACT_AND_RUN']='1'
+        env['XDG_CONFIG_HOME']=str(root/'config'); env['XDG_STATE_HOME']=str(root/'state')
+        env['XDG_DATA_HOME']=str(root/'data'); env['XDG_CACHE_HOME']=str(root/'cache')
+        args=[str(Path(exe).resolve()),'-de',str(dsn),'-do',str(ses),'-mp',str(policy['max_passes']),'-mt','1','--gui.enabled=false','--usage_and_diagnostic_data.disable_analytics=true','--profile.allow_telemetry=false','--profile.allow_contact=false']
+        try:
+            run=subprocess.run(args,cwd=root,env=env,capture_output=True,text=True,errors='replace',timeout=timeout,check=False)
+        except subprocess.TimeoutExpired as exc:
+            raise ValueError(f'Freerouting timed out after {timeout:g} seconds') from exc
+        if run.returncode or not ses.is_file():
+            raise ValueError(f'Freerouting failed (exit {run.returncode}): {(run.stderr+run.stdout)[-1500:]}')
+        try:
+            candidate=import_session(board,policy,mapping,ses)
+        except (IndexError, KeyError, TypeError, ZeroDivisionError, OverflowError) as exc:
+            raise ValueError('malformed Freerouting session') from exc
+    result=audit(candidate)
+    opens={n:r['groups'] for n,r in result['nets'].items() if r['components']>1}
+    accepted=not opens and not any(result[k] for k in ('findings','baseline_pad_findings','fixed_overlap'))
+    return candidate,{'schema':'pcb-route-report/1','status':'accepted' if accepted else 'incomplete',
+        'reason':None if accepted else 'independent geometry audit found open nets or violations',
+        'backend':'freerouting','kernel':{'status':'available','backend':'freerouting','path':str(exe)},
+        'baseline_digest':digest(board),'candidate_digest':digest(candidate),'constraints_fingerprint':board.get('constraints_fingerprint'),
+        'audit':result,'open_nets':opens,'tracks':len(candidate['tracks']),'vias':len(candidate['vias']),
+        'path_length_mm':round(sum(math.dist(t['a'],t['b']) for t in candidate['tracks']),6),
+        'unsupported':['Freerouting search does not implement bounded-router costs, grid, priority or lookahead; independent DRC is required.']}

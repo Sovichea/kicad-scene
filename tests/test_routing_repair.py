@@ -76,7 +76,7 @@ def test_cli_repair_accepts_explicit_rebuild(tmp_path):
     track=dict(id='replacement',net='A',layer='F.Cu',a=[2,2],b=[10,2],width_mm=.4)
     request=tmp_path/'intent.json'; request.write_text(json.dumps(intent(b,edits={'tracks':{'remove':['t1'],'add':[track]}})))
     out=tmp_path/'candidate.json'; report=tmp_path/'report.json'
-    p=subprocess.run([sys.executable,'-m','kicad_scene','route',str(source),'--checkpoint','--intent',str(request),'-o',str(out),'--report',str(report),'--format','json'],capture_output=True,text=True,timeout=30)
+    p=subprocess.run([sys.executable,'-m','kicad_scene','route',str(source),'--backend','bounded','--checkpoint','--intent',str(request),'-o',str(out),'--report',str(report),'--format','json'],capture_output=True,text=True,timeout=30)
     assert p.returncode==0,p.stdout+p.stderr
     assert json.loads(out.read_text())['tracks']==[track]
     assert json.loads(report.read_text())['status']=='checkpoint-accepted'

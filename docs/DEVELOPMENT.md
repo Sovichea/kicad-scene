@@ -150,7 +150,9 @@ python tools/stress.py "C:/Program Files/KiCad/10.0/share/kicad/demos" --output 
 
 ## Engineering toolchain
 
-`tools/em_toolchain.py` discovers and optionally installs the external tools
+Use `kicad-scene setup` for normal installation; see [toolchain management](TOOLCHAIN.md). The legacy `tools/em_toolchain.py` helper discovers and optionally installs the external tools
 used by the engineering skills. It uses the pinned archives in
 `tools/em_toolchain.lock.json`, plans project-local installs and manages the
-skill manifest. The core runtime and review profile remain dependency-free.
+skill manifest. Freerouting is installed by the routing and electronics
+profiles; review does not need an external router. The lock pins each supported
+platform asset by SHA-256. See [routing setup](ROUTING.md#default-freerouting-backend).

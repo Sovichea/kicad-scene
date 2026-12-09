@@ -1,29 +1,42 @@
-# Bounded production routing
+# PCB routing
 
 Use a pcb-geometry/1 board, an explicit pcb-route-board/1 or pcb-route-branch/1
 intent, and effective manufacturing/project constraints. See the checkout's
 docs/ROUTING.md for complete schemas, API and examples. Do not route raw
 native board files by assuming an unsupported native-to-authoring conversion.
 
-For design, the default is the agent-reviewed checkpoint loop, not whole-board routing. Read the incremental routing section in docs/ROUTING.md. Resolve manufacturing constraints before choosing the next connection.
+Freerouting is the default for general routing after internal M4 acceptance. Install with
+`python tools/em_toolchain.py install --profile routing --yes`, and use `pcb-route-board/1` intent.
+There is no automatic fallback. Resolve manufacturing constraints before routing.
+Prepare and audit without either router. Author and verify critical copper first;
+experimental bounded checkpoints require explicit `--backend bounded`.
 
-Example for a verified four-layer FR4 profile (select the actual profile):
+```sh
+kicad-scene route board.json --intent general-routing.json -o routed.json --report routing-report.json
+```
+
+Protect approved critical nets and copper, inspect the routed candidate and
+run separate zone fill and final verification. Unsupported groups, RF and
+fanout intent must not be silently discarded.
+
+Experimental bounded checkpoint example for a verified four-layer FR4 profile (select the actual profile):
 ```sh
 kicad-scene manufacturer
 kicad-scene constraints board.json --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed -o constraints.json
 kicad-scene constraints board.json --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed --check constraints.json
 kicad-scene route board.json --audit --audit-review -o baseline-audit.json
 # Author one explicit branch intent using the actual baseline digest and terminal IDs.
-kicad-scene route board.json --checkpoint --intent next-branch.json --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed -o candidate-001.json --report candidate-001-report.json --format json
+kicad-scene route board.json --backend bounded --checkpoint --intent next-branch.json --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed -o candidate-001.json --report candidate-001-report.json --format json
 ```
 
 For new designs and substantial redesigns, the [execution checklist](checklist.md)
 requires human approval of placement before routing, then a separate
 critical-path routing milestone before any general routing. Declare the
 critical set and its constraints at placement review. The agent accepts
-individual bounded checkpoints, not the milestone. Preserve approved
-critical copper and reference/return geometry; material changes reopen the
-milestone. Obtain final routing approval before native delivery.
+individual scoped transactions and the internal M4/M5 technical gates. Preserve
+accepted critical copper and reference/return geometry; material changes reopen
+the affected acceptance gate. Present final routing evidence with the M6 human
+delivery review.
 
 Before new routing or placement optimization, verify the approved
 [mechanical anchors](../../kicad-layout/references/placement/mechanical.md).
@@ -48,7 +61,7 @@ is not a manufactured zone until filled and verified.
 
 The native kernel is loaded or built on first use when possible; a slower
 Python fallback is available. Discovery without --probe-routing does not build.
-The router is bounded, not general-purpose. Declare critical differential
+The experimental bounded router is not general-purpose. Declare critical differential
 pairs and ordered buses using the board intent's groups list; avoid routing
 P/N independently. Groups reserve copper before ordinary nets. Supply
 stackup-derived track width/gap and allowed skew. Automatic shared-corridor
@@ -136,20 +149,15 @@ through-hole GND pin with a verified direct plane connection provides
 its own interlayer return. In review, verify the per-pin attachments
 and actual contact with the filled ground copper.
 
-For new PCB design and engineering repair, do **not** send the entire board
-to the unattended board planner. Maintain a persistent board intent and
-per-net electrical policy, but issue only one explicit branch, two-terminal
-rebuild or atomic ordered group per review cycle. Choose the next connection
-using schematic blocks, actual open terminal groups, electrical priority,
-remaining ratsnest vectors, available escape/via sites and reference paths.
-The whole-board planner remains available for an explicitly authorized
-batch benchmark or reproducible non-interactive run; it is not the default
-agent design workflow.
+For critical-path work or scoped repairs, explicitly select the experimental
+bounded backend if its constraints fit, or author the critical geometry directly
+and verify it independently. Use the following review loop for bounded
+transactions; Freerouting is the default for general routing after internal M4 acceptance.
 
 1. Audit the current board with `--audit --audit-review`; inspect its initial layer/ratsnest SVG and record the digest and approved mechanical anchors.
 2. Select the next branch or atomic group. Specify real pad IDs, justified
    widths, layer/via budgets, bounded search region and protected copper.
-3. Run `route --checkpoint` into a new immutable candidate path. Do not
+3. Run `route --backend bounded --checkpoint` into a new immutable candidate path. Do not
    request `--fill`, `--allow-partial` or `--no-verify` in checkpoint mode.
 4. Read the returned report **and inspect the review SVG** (each physical
    layer is shown, new copper highlighted, unassigned ratsnest dashed).
@@ -176,7 +184,7 @@ from `route --audit`, and the actual profile and stackup:
 
 ```sh
 kicad-scene route current.json --audit --audit-review -o current-audit.json
-kicad-scene route current.json --checkpoint --intent next-branch.json \
+kicad-scene route current.json --backend bounded --checkpoint --intent next-branch.json \
   --manufacturer jlcpcb --profile <actual-profile> --stackup <actual-stackup> \
   -o candidate-001.json --report candidate-001-report.json --format json
 ```

@@ -1,4 +1,4 @@
-"""Supported bounded routing capabilities."""
+"""Shared routing geometry, verification and experimental bounded routing APIs."""
 from __future__ import annotations
 
 from .constraints import StaleRoutingConstraints, apply, from_bundle, validate

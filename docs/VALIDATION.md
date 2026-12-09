@@ -698,3 +698,54 @@ python tools/stress.py "C:/Program Files/KiCad/10.0/share/kicad/symbols" --outpu
 ```
 
 Generated artifacts stay under `outputs/`, which is ignored by Git.
+
+## Freerouting batch adapter
+
+2026-12-09, supplied source revision `317eb78b9e42997b4e1ef90753ff03ac9e65b2fd`,
+Linux x86-64, Python 3.13.5, Shapely 2.1.2, NumPy 2.3.5, SciPy 1.17.0,
+supplied Freerouting 2.6.0 AppImage (build 2026-11-25). No native KiCad oracle
+was run for this change.
+
+```sh
+PYTHONPATH=src python -m pytest -q tests/test_routing_cli.py tests/test_routing_planner.py
+KICAD_SCENE_TEST_FREEROUTING=/path/to/freerouting-2.6.0-x86_64.AppImage \
+  PYTHONPATH=src python -m pytest -q tests/test_freerouting.py
+```
+
+Baseline and post-change bounded CLI/planner tests: 7 passed each. New adapter
+regressions: 10 passed including four actual binary executions (20.06 s total).
+
+| Real binary case | Joined links | Tracks | Vias | Standalone DRC |
+| --- | ---: | ---: | ---: | --- |
+| Straight same-layer | 1/1 | 1 | 0 | clean |
+| Opposite-side pads | 1/1 | 2 | 1 | clean |
+| Full-width top-layer keepout | 1/1 | 3 | 2 | clean |
+| Existing protected trace | 2/2 | 2 | 0 | clean |
+
+All real tests preserve source geometry; the protected case retains the exact
+original copper record. Initial 1 µm DSN resolution left via-dependent nets open;
+0.1 µm resolution corrected this. Incomplete rule coverage was correctly
+rejected until the synthetic fixture declared explicit via/drill/ring/hole
+spacing constraints. No representative full-board demo, native DRC parity,
+zone-heavy routing, non-Linux launcher or performance comparison was validated.
+
+Complete Python regression suite with absolute `PYTHONPATH=$PWD/src`:
+434 passed, 4 skipped (the opt-in external binary cases), 12 subtests passed
+in 24.76 s. The four skipped cases were separately executed successfully as
+reported above. An initial relative `PYTHONPATH=src` run failed the existing
+cross-directory CLI discovery test; the absolute-path rerun resolved it.
+
+### Default-backend policy regression
+
+Freerouting is now selected when `--backend` is omitted; bounded routing is
+explicitly experimental. The four real binary cases above execute without a
+backend flag. Added tests check explicit Freerouting selection, missing binary
+failure without fallback, rejection of bounded-only options and branch intent,
+and router-independent audit and native preparation. Bounded CLI/checkpoint
+regressions and existing demo builder/CI commands select `--backend bounded`
+explicitly to preserve their historical behavior.
+
+Full Python suite with the supplied AppImage: 444 passed, 12 subtests passed,
+no skips (47.84 s). The subsequent native preparation regression and related
+native input/discovery tests passed (8 tests). No representative complex-board
+benchmark, native KiCad DRC comparison or regenerated demo was performed.

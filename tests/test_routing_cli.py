@@ -17,7 +17,7 @@ def test_route_cli_writes_candidate_and_compact_report(tmp_path):
          str(ROOT / "tests/fixtures/routing/generic_fixture.json"),
          "--intent", str(ROOT / "tests/fixtures/routing/generic_intent.json"),
          "-o", str(output), "--report", str(report),
-         "--format", "json", "--no-verify"],
+         "--format", "json", "--backend", "bounded", "--no-verify"],
         cwd=ROOT, capture_output=True, text=True, timeout=300, check=False,
     )
     assert run.returncode == 0, run.stderr
@@ -28,6 +28,7 @@ def test_route_cli_writes_candidate_and_compact_report(tmp_path):
     assert value["completed_links"] == value["required_links"] == 1
     assert value["candidate_digest"]
     assert value["kernel"]["status"] == "available"
+    assert value["backend"] == "bounded"
 
 
 def test_route_cli_rejects_overwriting_input(tmp_path):
@@ -35,7 +36,7 @@ def test_route_cli_rejects_overwriting_input(tmp_path):
     run = subprocess.run(
         [sys.executable, "-m", "kicad_scene", "route", str(source),
          "--intent", str(ROOT / "tests/fixtures/routing/generic_intent.json"),
-         "-o", str(source), "--no-verify"],
+         "-o", str(source), "--backend", "bounded", "--no-verify"],
         cwd=ROOT, capture_output=True, text=True, timeout=120, check=False,
     )
     assert run.returncode == 2

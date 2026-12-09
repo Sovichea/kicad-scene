@@ -106,7 +106,11 @@ are required for new design and substantial redesign.
    before routing. Reject arbitrary area-based grid packing, inaccessible
    escapes, unnecessary separation and orientation that forces avoidable
    crossings. Compare alternatives when a critical cluster is poor.
-4. **Routing:** use the [incremental routing workflow](routing.md).
+4. **Routing:** use the [routing workflow](routing.md).
+   After internal M4 acceptance, use default Freerouting with explicit board intent
+   and protected critical copper. For scoped work, author independently verified
+   critical geometry or use experimental `route --backend bounded --checkpoint`.
+   Never silently fall back to bounded routing.
    Start with an audited unrouted baseline. Choose critical branches or
    atomic groups based on actual circuit intent and remaining ratsnest;
    specify justified per-net widths, allowed layers, via limits, protected

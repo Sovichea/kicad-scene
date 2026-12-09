@@ -22,7 +22,7 @@ The repository now includes a standard-library-only toolchain manager. It discov
 ```powershell
 python tools/em_toolchain.py doctor --json
 python tools/em_toolchain.py plan --profile structural
-python tools/em_toolchain.py install --profile circuit --profile print --yes
+python tools/em_toolchain.py install --profile routing --profile circuit --profile print --yes
 python tools/em_toolchain.py skills install --client opencode --project
 python tools/em_toolchain.py skills check --client opencode --project
 python tools/em_toolchain.py skills uninstall --client opencode --project
@@ -40,7 +40,7 @@ Start with [kicad-scene](kicad-scene/SKILL.md) for tool discovery and task selec
 | --- | --- | ---: |
 | [kicad-scene](kicad-scene/SKILL.md) | Tool discovery and workflow recipes | 6 |
 | [kicad-engineering](kicad-engineering/SKILL.md) | Coordination and condensed PCB guidance | 5 existing consolidated references |
-| [kicad-optimizer](kicad-optimizer/SKILL.md) | Bounded production routing and experimental optimizer guidance | 6 |
+| [kicad-optimizer](kicad-optimizer/SKILL.md) | Experimental bounded routing and optimizer guidance | 6 |
 | [kicad-schematic](kicad-schematic/SKILL.md) | architecture, schematic | 16 |
 | [kicad-library](kicad-library/SKILL.md) | library | 8 |
 | [kicad-layout](kicad-layout/SKILL.md) | stackup, placement, routing, vias | 37 |
@@ -68,4 +68,4 @@ Run `python tools/validate_skills.py` to check expected coverage, required front
 
 The planned native KiCad and simulation-backed pattern library remains a separate research task. Keep review read-only and native verification optional; explicit standalone authoring, routing and filling create separate artifacts.
 
-Check production routing availability with kicad-scene capabilities. Other experimental optimizer operations are not implied. Agent-owned electrical and EMC assessment remains separate.
+Check default Freerouting and experimental bounded availability with kicad-scene capabilities. Other experimental optimizer operations are not implied. Agent-owned electrical and EMC assessment remains separate.

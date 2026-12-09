@@ -1,6 +1,6 @@
 ---
 name: kicad-scene
-description: Use kicad-scene for agent-native electronic design, catalog discovery, schematic composition, PCB placement, bounded routing, manufacturer-aware verification, zone filling and native export. Start here for a new or existing PCB project.
+description: Use kicad-scene for agent-native electronic design, catalog discovery, schematic composition, PCB placement, Freerouting and experimental bounded routing, manufacturer-aware verification, zone filling and native export. Start here for a new or existing PCB project.
 ---
 
 # kicad-scene
@@ -110,7 +110,7 @@ For schematic composition, follow the [compact circuit and annotation rules](../
    via geometry and layer policy; plan a dedicated via for each ground pin.
    Do not substitute a tool default for approved project geometry. See the [routing guide](references/routing.md) for
    impedance-controlled traces and ground returns.
-   For PCB design use the [incremental routing loop](references/routing.md): one branch or atomic group, inspect report and review SVG, revise or accept the candidate, update the ratsnest, then choose the next connection. Unattended whole-board routing is only for explicitly authorized batch workflows.
+   For PCB design follow the [routing workflow](references/routing.md): author and verify critical copper (experimental bounded checkpoints are optional), then after internal M4 acceptance use default Freerouting for general routing. Protect approved copper, inspect and correct candidates, and perform final independent verification.
 5. Evaluate a candidate on a separate artifact. Compare against the immutable
    baseline and check electrical connectivity as well as visual geometry.
 6. Accept only when required checks completed within declared scope. Revise

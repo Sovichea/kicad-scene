@@ -9,6 +9,12 @@
   managed rebuilds. New projects can be initialized outside the repository.
 - PyPI trusted-publishing workflow with release tag and version checks, sdist
   and wheel validation, and packaged skill verification.
+- Interactive `setup` tool checklist and `new` / `start` project onboarding commands; ngspice and Freerouting selected by default, optional tools opt-in. Move advanced commands and user guidance to the documentation index.
+- Checksum-pinned Linux ngspice source installation, with explicit build prerequisites and offline cache support.
+
+- Pinned Freerouting installation through the engineering toolchain manager, automatic runtime discovery, offline cache verification and managed uninstall.
+
+- Headless Freerouting 2.6 is the default routing backend, with standalone Specctra DSN/SES exchange, protected copper checks and mandatory independent DRC. The bounded router is experimental and requires explicit `--backend bounded`; no automatic fallback. Preparation and audit remain backend-independent.
 
 - Read-only `route --prepare` for supported native PCB/project geometry and portable project-rule context.
 - Single-file project review generation via `viewer --export`, with embedded
@@ -65,6 +71,8 @@
 - Update specialist CI workflows to use the project lifecycle, absolute build
   paths, hierarchical ERC defect cases and optional command-builder evidence.
   A native netlist is recorded only when KiCad CLI is available.
+- Highlight detected tools and partially installed capabilities in the setup checklist; display standalone DC PDN analysis as embedded, without external FEM dependencies.
+- Group onboarding setup by engineering intent, with shared dependency deduplication, repeatable `--intent` selections, and capability-level dependency status. Keep individual `--tool` selection for advanced use.
 
 - Publish the Uno Rev3e routed preview and add a one-command replay build that
   reconstructs the placement parent, fills the zones and writes the viewer;

@@ -406,7 +406,7 @@ approval.
 
 ## G4. PCB routing
 
-### G4a. Repeat for each branch or atomic group
+### G4a. Critical or scoped routing transactions (authored or experimental bounded)
 
 - [ ] From the accepted parent, inspect actual ratsnest and select one
   connection/group with engineering rationale, real terminal IDs and
@@ -415,7 +415,7 @@ approval.
   For unsupported group geometry use coordinated subgroups or scoped
   authored geometry/checkpoints with reserved lanes and combined review.
   Do not greedily route individual group members or add unjustified skew tuning.
-- [ ] Run one checkpoint, retain immutable parent, candidate and report.
+- [ ] For experimental bounded routing, run `route --backend bounded --checkpoint`, retain immutable parent, candidate and report.
   Explicitly authored critical power geometry needs equivalent scoped
   independent verification. Replay is reproduction, not interactive design.
 - [ ] Verify actual checkpoint acceptance, no unrelated copper changes,
@@ -493,6 +493,11 @@ mandatory checks pass. Recheck the accepted critical paths after final fill
 and ordinary routing.
 
 ### G4c. Complete routing gate
+
+After internal M4 acceptance, use default Freerouting with explicit board intent and
+protected critical nets. Retain the parent and candidate report, inspect and
+correct actual routed copper, and do not silently fall back to bounded routing.
+Record batch evidence instead of inventing per-branch checkpoint records.
 
 - [ ] All required physical links closed; final audit, parity and strict
   standalone DRC passed with authoritative coverage.

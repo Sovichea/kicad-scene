@@ -99,7 +99,7 @@ per-net policy. Run an initial audit/review:
 
 ```sh
 kicad-scene route current.json --audit --audit-review -o current-audit.json
-kicad-scene route current.json --checkpoint --intent next-branch.json \
+kicad-scene route current.json --backend bounded --checkpoint --intent next-branch.json \
   --manufacturer jlcpcb --profile <actual-profile> --stackup <actual-stackup> \
   -o candidate-001.json --report candidate-001-report.json --format json
 ```

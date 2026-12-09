@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Discover, plan, install and remove optional electromechanical tools.
 
-The core kicad-scene package has no runtime dependencies.  This helper is the
-only place that knows about KiCad, FreeCAD, ngspice, openEMS, Gmsh, CalculiX
-and a slicer.  It is deliberately standard-library only, idempotent and keeps
+This helper manages KiCad, FreeCAD, ngspice, openEMS, Gmsh, CalculiX,
+Freerouting and a slicer. It is standard-library only, idempotent and keeps
 project-local installations under ``outputs/toolchain`` unless ``--root`` is
 given.
 
@@ -25,10 +24,12 @@ import json
 import os
 import platform
 import re
+import runpy
 import shutil
 import subprocess
 import sys
 import tempfile
+import tarfile
 import urllib.request
 import zipfile
 from dataclasses import dataclass, field
@@ -41,10 +42,14 @@ LOCK_PATH = ROOT / "tools" / "em_toolchain.lock.json"
 SKILLS_SOURCE = ROOT / "skills"
 SCHEMA = "em-toolchain/1"
 SKILL_SCHEMA = "em-skills/1"
+# Load the same standard-library discovery code as the runtime without requiring
+# the package to be installed (or changing Python import discovery for doctor).
+_discover_freerouting = runpy.run_path(str(ROOT / "src/kicad_scene/toolchain_paths.py"))["discover_freerouting"]
 
 PROFILES = {
     "review": ("python", "kicad-scene"),
-    "electronics": ("kicad-cli", "kicad-python", "kicad-libraries"),
+    "electronics": ("kicad-cli", "kicad-python", "kicad-libraries", "freerouting"),
+    "routing": ("freerouting",),
     "mechanical": ("freecad", "gmsh"),
     "print": ("slicer",),
     "circuit": ("ngspice",),
@@ -116,7 +121,7 @@ POSIX_CANDIDATES = {
         "/usr/bin/orca-slicer",
         "/usr/local/bin/prusa-slicer-console",
     ],
-    "ngspice": ["/usr/bin/ngspice", "/usr/local/bin/ngspice"],
+    "ngspice": ["{root}/ngspice/*/bin/ngspice", "/usr/bin/ngspice", "/usr/local/bin/ngspice"],
     "openfoam": ["/usr/bin/simpleFoam", "/opt/openfoam/bin/simpleFoam"],
 }
 ENV_CANDIDATES = {
@@ -158,6 +163,9 @@ def _expand(pattern: str, root: Path) -> Iterable[Path]:
 
 
 def discover_executable(tool: str, root: Path = DEFAULT_ROOT) -> Path | None:
+    if tool == "freerouting":
+        found = _discover_freerouting(root=root)
+        return Path(found) if found else None
     for env_name in ENV_CANDIDATES.get(tool, ()):
         value = os.environ.get(env_name)
         if value:
@@ -249,7 +257,22 @@ def _tool_record(tool: str, root: Path) -> dict:
     if path is None:
         return record
     record.update(path=str(path))
-    if tool == "kicad-cli":
+    if tool == "freerouting":
+        # Discovery is intentionally non-executing: 2.6.0's AppImage does not
+        # reliably implement a side-effect-free --version invocation.
+        version = "unknown"
+        for parent in path.resolve().parents:
+            marker = parent / ".em-owned.json"
+            if marker.is_file():
+                try:
+                    data = json.loads(marker.read_text(encoding="utf-8"))
+                    if data.get("tool") == tool and (parent / data["executable"]).resolve() == path.resolve():
+                        version = data["version"]
+                        break
+                except (OSError, ValueError, KeyError, TypeError):
+                    pass
+        record["details"] = "executable discovered; routing verifies actual operation"
+    elif tool == "kicad-cli":
         version, _ = _version_of([str(path), "version"])
     elif tool in ("freecad", "ccx", "gmsh", "slicer", "ngspice"):
         if tool == "slicer":
@@ -257,7 +280,12 @@ def _tool_record(tool: str, root: Path) -> dict:
             match = re.search(r"PrusaSlicer-([0-9][^\s]*)", text) or re.search(r"OrcaSlicer-([0-9][^\s]*)", text)
             version = match.group(1) if match else version
         elif tool == "ngspice":
-            version, text = _version_of([str(path), "-v"])
+            probe = _run([str(path), "-v"])
+            if probe.returncode != 0:
+                record.update(status="incompatible", details=_first_line(probe.stderr))
+                return record
+            text = probe.stdout + "\n" + probe.stderr
+            version = _first_line(text)
             match = re.search(r"ngspice-([0-9][^\s:]*)", text)
             version = match.group(1) if match else version
         else:
@@ -282,11 +310,6 @@ def _tool_record(tool: str, root: Path) -> dict:
     return record
 
 
-def _profile_ready(profile: str, tools: dict[str, dict]) -> bool:
-    required = PROFILES[profile]
-    return all(tools.get(name, {}).get("status") == "ready" for name in required)
-
-
 def doctor(root: Path = DEFAULT_ROOT, profiles: Iterable[str] | None = None) -> dict:
     selected = list(profiles or PROFILES)
     expanded: list[str] = []
@@ -300,12 +323,12 @@ def doctor(root: Path = DEFAULT_ROOT, profiles: Iterable[str] | None = None) -> 
     tools = {tool: _tool_record(tool, root) for tool in tool_ids}
     reports = {}
     for profile in selected:
-        names = PROFILES.get(profile)
-        if names is None:
+        names = tuple(dict.fromkeys(tool for p in PROFILE_ALIASES.get(profile, (profile,)) for tool in PROFILES.get(p, ())))
+        if not names:
             reports[profile] = {"ready": False, "tools": [], "error": f"unknown profile {profile}"}
             continue
         reports[profile] = {
-            "ready": _profile_ready(profile, tools),
+            "ready": all(tools.get(tool, {}).get("status") == "ready" for tool in names),
             "tools": [
                 {"id": tool, "status": tools.get(tool, {}).get("status", "missing")} for tool in names
             ],
@@ -326,7 +349,8 @@ def plan_actions(reports: dict, tools: dict) -> list[dict]:
     for profile, report in reports.items():
         if report.get("ready"):
             continue
-        for tool in PROFILES.get(profile, ()):
+        for tool_record in report["tools"]:
+            tool = tool_record["id"]
             if tools.get(tool, {}).get("status") == "ready":
                 continue
             actions.append(
@@ -428,25 +452,139 @@ def _openems_install_dir(root: Path) -> Path | None:
     return matches[0].parent if matches else None
 
 
-def _install_ngspice(root: Path, lock: dict) -> dict:
-    entry = lock["tools"]["ngspice"]
-    archive = _download(entry["url"], root / "cache" / entry["archive"], entry.get("sha256"))
-    target = root / "ngspice" / entry["version"]
-    if (target / ".em-owned.json").is_file() and _find(target, ["ngspice.exe", "ngspice"]):
-        return {"tool": "ngspice", "status": "already-installed", "path": str(target)}
+def _install_freerouting(root: Path, lock: dict, offline: bool = False) -> dict:
+    entry = lock["tools"]["freerouting"]
+    machine = platform.machine().lower()
+    key = f"{sys.platform}-x64" if machine in ("x86_64", "amd64") else "unsupported"
+    asset = entry["assets"].get(key)
+    if asset is None:
+        return {"tool": "freerouting", "status": "unsupported",
+                "detail": "automatic install supports Linux x86-64 and Windows x64; install a trusted launcher and set KICAD_SCENE_FREEROUTING"}
+    target = root / "freerouting" / entry["version"]
+    marker = target / ".em-owned.json"
     if target.exists():
-        shutil.rmtree(target)
-    _extract(archive, target)
-    exe = _find(target, ["ngspice.exe", "ngspice"])
-    if exe is None:
-        raise RuntimeError("ngspice executable not found after extraction")
-    _owned_marker(target, "ngspice", entry["version"])
+        try:
+            owned = json.loads(marker.read_text(encoding="utf-8"))
+            if owned.get("tool") != "freerouting" or owned.get("version") != entry["version"]:
+                raise ValueError("wrong owner")
+        except (OSError, ValueError, AttributeError) as exc:
+            raise RuntimeError(f"refusing to overwrite unowned directory: {target}") from exc
+    archive = root / "cache" / asset["archive"]
+    if offline:
+        if not archive.is_file() or _sha256(archive) != asset["sha256"]:
+            raise RuntimeError(f"offline Freerouting install needs checksum-verified archive: {archive}")
+    else:
+        archive = _download(asset["url"], archive, asset["sha256"])
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".install-", dir=target.parent) as tmp:
+        stage = Path(tmp) / "payload"
+        stage.mkdir()
+        if asset["format"] == "appimage":
+            exe = stage / asset["archive"]
+            shutil.copyfile(archive, exe)
+            exe.chmod(0o755)
+        else:
+            # Administrative extraction is project-local, not a system install.
+            result = _run(["msiexec.exe", "/a", str(archive.resolve()), "/qn", "/norestart",
+                           f"TARGETDIR={stage.resolve()}"], timeout=300)
+            if result.returncode != 0:
+                raise RuntimeError(f"Freerouting MSI extraction failed: {result.stderr[-500:]}")
+            exe = _find(stage, ["freerouting.exe", "Freerouting.exe"])
+            if exe is None:
+                raise RuntimeError("Freerouting executable not found after MSI extraction")
+        relative = exe.relative_to(stage)
+        (stage / ".em-owned.json").write_text(json.dumps({"schema": SCHEMA, "tool": "freerouting",
+            "version": entry["version"], "executable": relative.as_posix()}, indent=1) + "\n", encoding="utf-8")
+        if target.exists():
+            shutil.rmtree(target)
+        stage.replace(target)
+    return {"tool": "freerouting", "status": "installed", "path": str(target / relative)}
+
+
+def _cached_archive(root: Path, entry: dict, offline: bool) -> Path:
+    archive = root / "cache" / entry["archive"]
+    if offline:
+        if not archive.is_file() or _sha256(archive) != entry["sha256"]:
+            raise RuntimeError(f"offline install needs checksum-verified archive: {archive}")
+        return archive
+    return _download(entry["url"], archive, entry["sha256"])
+
+
+def _ngspice_build(archive: Path, target: Path) -> None:
+    """Build the pinned source without global writes; publish only after success."""
+    with tempfile.TemporaryDirectory(prefix=".build-", dir=target.parent) as tmp:
+        work = Path(tmp)
+        with tarfile.open(archive, "r:gz") as source:
+            members = source.getmembers()
+            for item in members:
+                if (not (item.isfile() or item.isdir()) or
+                        not (work / item.name).resolve().is_relative_to(work)):
+                    raise RuntimeError(f"unsafe ngspice source archive member: {item.name}")
+            source.extractall(work, members=members)
+        src = work / "ngspice-47"
+        build = work / "build"
+        build.mkdir()
+        dest = work / "dest"
+        log = work / "build.log"
+        commands = [
+            [str(src / "configure"), f"--prefix={target}", "--without-x", "--with-readline=no", "--disable-debug"],
+            ["make", f"-j{min(os.cpu_count() or 1, 8)}"],
+            ["make", "install", f"DESTDIR={dest}"],
+        ]
+        for command in commands:
+            print(f"  ngspice: {Path(command[0]).name} {' '.join(command[1:])}", flush=True)
+            with log.open("ab") as output:
+                result = subprocess.run(command, cwd=build, stdout=output, stderr=subprocess.STDOUT, timeout=1800)
+            if result.returncode:
+                with log.open("rb") as output:
+                    output.seek(max(0, log.stat().st_size - 2000))
+                    tail = output.read().decode(errors="replace")
+                raise RuntimeError(f"ngspice build failed ({command[0]}): {tail}")
+        payload = dest / target.relative_to(target.anchor)
+        exe = payload / "bin/ngspice"
+        if not exe.is_file() or _run([str(exe), "-v"]).returncode != 0:
+            raise RuntimeError("built ngspice executable failed its version check")
+        _owned_marker(payload, "ngspice", target.name)
+        payload.replace(target)
+
+
+def _install_ngspice(root: Path, lock: dict, offline: bool = False) -> dict:
+    entry = lock["tools"]["ngspice"]
+    target = (root / "ngspice" / entry["version"]).resolve()
+    if target.exists():
+        if (target / ".em-owned.json").is_file() and _find(target, ["ngspice_con.exe", "ngspice.exe", "ngspice"]):
+            return {"tool": "ngspice", "status": "already-installed", "path": str(target)}
+        raise RuntimeError(f"refusing to overwrite existing ngspice directory: {target}")
+    if sys.platform == "linux":
+        missing = [tool for tool in ("cc", "make", "bison", "flex") if not shutil.which(tool)]
+        if missing:
+            return {"tool": "ngspice", "status": "manual", "detail":
+                    f"missing build tools: {', '.join(missing)}; install these or system ngspice, then rerun setup"}
+        archive = _cached_archive(root, entry["source"], offline)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        _ngspice_build(archive, target)
+        exe = target / "bin/ngspice"
+    elif _is_windows():
+        archive = _cached_archive(root, entry, offline)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix=".install-", dir=target.parent) as tmp:
+            stage = Path(tmp) / "payload"
+            _extract(archive, stage)
+            exe = _find(stage, ["ngspice_con.exe", "ngspice.exe", "ngspice"])
+            if exe is None:
+                raise RuntimeError("ngspice executable not found after extraction")
+            relative = exe.relative_to(stage)
+            _owned_marker(stage, "ngspice", entry["version"])
+            stage.replace(target)
+        exe = target / relative
+    else:
+        return {"tool": "ngspice", "status": "manual", "detail": "install ngspice for your platform and rerun setup"}
     return {"tool": "ngspice", "status": "installed", "path": str(exe)}
 
 
-def _install_slicer(root: Path, lock: dict) -> dict:
+def _install_slicer(root: Path, lock: dict, offline: bool = False) -> dict:
     entry = lock["tools"]["slicer"]
-    archive = _download(entry["url"], root / "cache" / entry["archive"], entry.get("sha256"))
+    archive = _cached_archive(root, entry, offline)
     target = root / "prusaslicer" / entry["version"]
     if (target / ".em-owned.json").is_file() and _find(target, ["prusa-slicer-console.exe", "prusa-slicer.exe", "prusa-slicer-console"]):
         return {"tool": "slicer", "status": "already-installed", "path": str(target)}
@@ -482,7 +620,7 @@ def _python_313() -> Path | None:
 
 def _install_openems(root: Path, lock: dict, allow_network: bool = True) -> dict:
     entry = lock["tools"]["openems"]
-    archive = _download(entry["url"], root / "cache" / entry["archive"], entry.get("sha256"))
+    archive = _cached_archive(root, entry, not allow_network)
     target = root / "openems" / entry["version"]
     if not any(target.rglob("*.whl")):
         if target.exists():
@@ -555,30 +693,60 @@ def install(profile_names: Iterable[str], root: Path, yes: bool = False, offline
         else:
             raise SystemExit("refusing to install without --yes in a non-interactive session")
     lock = _load_lock()
+    return [_install_tool(action["tool"], root, lock, offline) for action in actions]
+
+
+def _install_tool(tool: str, root: Path, lock: dict, offline: bool = False) -> dict:
+    if tool == "freerouting":
+        return _install_freerouting(root, lock, offline=offline)
+    if tool == "ngspice":
+        return _install_ngspice(root, lock, offline=offline)
+    if tool in ("slicer", "openems"):
+        if sys.platform not in lock["tools"][tool]["platforms"]:
+            return {"tool": tool, "status": "manual", "detail": "install the vendor package for this platform and rerun setup"}
+        if tool == "slicer":
+            return _install_slicer(root, lock, offline=offline)
+        return _install_openems(root, lock, allow_network=not offline)
+    if tool in ("kicad-cli", "kicad-python", "kicad-libraries", "freecad", "gmsh", "ccx", "openfoam"):
+        return {"tool": tool, "status": "manual", "detail":
+                "install the vendor package or set the documented environment variable; automatic global installation is intentionally not performed"}
+    return {"tool": tool, "status": "unsupported", "detail": "no project-local installer"}
+
+
+def inspect_selected(tool_ids: Iterable[str], root: Path) -> dict[str, dict]:
+    """Read-only dependency inventory using the same probes as installation."""
+    records = {}
+    for tool in dict.fromkeys(tool_ids):
+        try:
+            records[tool] = _tool_record(tool, root)
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
+            records[tool] = {"id": tool, "status": "unknown", "details": str(exc)}
+    return records
+
+
+def install_selected(tool_ids: Iterable[str], root: Path, offline: bool = False) -> list[dict]:
+    """Install exactly the selected tools, reusing ready tools and isolating failures."""
+    lock = _load_lock()
     results = []
-    for action in actions:
-        tool = action["tool"]
-        if tool == "ngspice":
-            results.append(_install_ngspice(root, lock))
-        elif tool == "slicer":
-            results.append(_install_slicer(root, lock))
-        elif tool == "openems":
-            results.append(_install_openems(root, lock, allow_network=not offline))
-        elif tool in ("kicad-cli", "kicad-python", "kicad-libraries", "freecad", "gmsh", "ccx", "openfoam"):
-            results.append(
-                {
-                    "tool": tool,
-                    "status": "manual",
-                    "detail": "install the vendor package or set the documented environment variable; automatic global installation is intentionally not performed",
-                }
-            )
-        else:
-            results.append({"tool": tool, "status": "unsupported", "detail": "no project-local installer"})
+    for tool in dict.fromkeys(tool_ids):
+        try:
+            record = _tool_record(tool, root)
+            if record["status"] == "ready":
+                result = {"tool": tool, "status": "ready", "path": record["path"]}
+            else:
+                result = _install_tool(tool, root, lock, offline)
+                if result["status"] in ("installed", "already-installed"):
+                    if _tool_record(tool, root)["status"] != "ready":
+                        result = {"tool": tool, "status": "failed", "detail": "installed but not discoverable or executable"}
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError, tarfile.TarError, zipfile.BadZipFile) as exc:
+            result = {"tool": tool, "status": "failed", "detail": str(exc)}
+        results.append(result)
     return results
 
 
 def uninstall(tool: str, root: Path, force: bool = False) -> dict:
     candidates = {
+        "freerouting": root / "freerouting",
         "ngspice": root / "ngspice",
         "slicer": root / "prusaslicer",
         "openems": root / "openems",
@@ -588,6 +756,25 @@ def uninstall(tool: str, root: Path, force: bool = False) -> dict:
     target = candidates[tool]
     if not target.exists():
         return {"tool": tool, "status": "absent", "detail": str(target)}
+    if tool == "freerouting" and not force:
+        # Never delete sibling manual installs just because one version is owned.
+        owned_versions = []
+        for child in target.iterdir():
+            if not child.is_dir() or child.is_symlink():
+                continue
+            try:
+                data = json.loads((child / ".em-owned.json").read_text(encoding="utf-8"))
+                if data.get("tool") == tool and data.get("version") == child.name:
+                    owned_versions.append(child)
+            except (OSError, ValueError, AttributeError):
+                pass
+        if not owned_versions:
+            return {"tool": tool, "status": "refused", "detail": "no owned Freerouting versions"}
+        for child in owned_versions:
+            shutil.rmtree(child)
+        if not any(target.iterdir()):
+            target.rmdir()
+        return {"tool": tool, "status": "removed", "path": str(target)}
     owned = list(target.rglob(".em-owned.json"))
     if not owned and not force:
         return {"tool": tool, "status": "refused", "detail": "no ownership marker; use --force only for a directory you created"}
@@ -753,7 +940,7 @@ def _print_human(report: dict) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", default=str(DEFAULT_ROOT), help="project-local tool root")
+    parser.add_argument("--root", default=os.environ.get("KICAD_SCENE_TOOLCHAIN_ROOT", str(DEFAULT_ROOT)), help="project-local tool root")
     sub = parser.add_subparsers(dest="command", required=True)
 
     for name in ("doctor", "check", "plan"):
@@ -774,7 +961,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--json", action="store_true")
 
     p = sub.add_parser("uninstall")
-    p.add_argument("--tool", required=True, choices=["ngspice", "slicer", "openems"])
+    p.add_argument("--tool", required=True, choices=["ngspice", "slicer", "openems", "freerouting"])
     p.add_argument("--force", action="store_true")
     p.add_argument("--json", action="store_true")
 

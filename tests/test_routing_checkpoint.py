@@ -43,7 +43,7 @@ def test_checkpoint_cli_two_steps(tmp_path):
         source=tmp_path/f"source{i}.json";source.write_text(json.dumps(b))
         intent=tmp_path/f"intent{i}.json";intent.write_text(json.dumps(branch(b,net)))
         out=tmp_path/f"candidate{i}.json";report=tmp_path/f"report{i}.json"
-        cmd=[sys.executable,"-m","kicad_scene","route",str(source),
+        cmd=[sys.executable,"-m","kicad_scene","route",str(source),"--backend","bounded",
              "--intent",str(intent),"-o",str(out),"--report",str(report),
              "--format","json","--kernel-backend","python"]
         if checkpoint: cmd.append("--checkpoint")
@@ -131,7 +131,7 @@ def test_ratsnest_updates_using_real_connectivity():
 def test_checkpoint_rejects_whole_board_intent(tmp_path):
     b=board();source=tmp_path/"board.json";source.write_text(json.dumps(b))
     intent=tmp_path/"intent.json";intent.write_text(json.dumps({"schema":"pcb-route-board/1","baseline_digest":digest(b)}))
-    p=subprocess.run([sys.executable,"-m","kicad_scene","route",str(source),
+    p=subprocess.run([sys.executable,"-m","kicad_scene","route",str(source),"--backend","bounded",
         "--checkpoint","--intent",str(intent),"-o",str(tmp_path/"candidate.json"),
         "--report",str(tmp_path/"report.json")],cwd=ROOT,capture_output=True,text=True,timeout=30)
     assert p.returncode==2 and "whole-board intent" in p.stderr
@@ -166,7 +166,7 @@ def test_ordered_group_checkpoint(tmp_path):
     source=tmp_path/"board.json";source.write_text(json.dumps(b))
     intent=tmp_path/"group.json";intent.write_text(json.dumps(request))
     out=tmp_path/"candidate.json";report=tmp_path/"report.json"
-    p=subprocess.run([sys.executable,"-m","kicad_scene","route",str(source),
+    p=subprocess.run([sys.executable,"-m","kicad_scene","route",str(source),"--backend","bounded",
         "--checkpoint","--intent",str(intent),"-o",str(out),"--report",str(report),
         "--format","json"],cwd=ROOT,capture_output=True,text=True,timeout=60)
     assert p.returncode==0,p.stdout+p.stderr
@@ -184,7 +184,7 @@ def test_no_verification_bypass(tmp_path):
     source=tmp_path/"board.json";source.write_text(json.dumps(b))
     intent=tmp_path/"intent.json";intent.write_text(json.dumps(branch(b)))
     out=tmp_path/"candidate.json";report=tmp_path/"report.json"
-    p=subprocess.run([sys.executable,"-m","kicad_scene","route",str(source),
+    p=subprocess.run([sys.executable,"-m","kicad_scene","route",str(source),"--backend","bounded",
         "--checkpoint","--no-verify","--intent",str(intent),"-o",str(out),
         "--report",str(report)],cwd=ROOT,capture_output=True,text=True,timeout=30)
     assert p.returncode==2 and not out.exists()

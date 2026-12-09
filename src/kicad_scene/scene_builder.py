@@ -82,7 +82,7 @@ def build_scene_project(source, out, stem, catalog, dataset, run, cli, *,
         cli("fill authored power layout", "fill", board, "-o", routed,
             *flags, "--report", out / "fill-report.json")
     else:
-        cli("route and fill", "route", board, "--intent",
+        cli("route and fill", "route", "--backend", "bounded", board, "--intent",
             out / "routing-intent.json", "-o", routed, "--report",
             out / "routing-report.json", *flags, "--fill",
             "--allow-partial", "--format", "json")

@@ -18,7 +18,7 @@ A probe is a hypothetical supported geometry change, not an electrical
 connectivity guarantee. Suggest only addresses documented geometric defects.
 Use supported UUID-scoped authoring edits where available; keep unrelated
 objects and bytes. Do not assume arbitrary native PCB editing or native
-template patch export is supported by the production router.
+template patch export is supported by the experimental bounded router.
 
 Preserve connectors, mounting holes and other mechanical anchors exactly.
 Report alignment/access defects without silently moving them. For a

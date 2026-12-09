@@ -1,68 +1,76 @@
-# Quickstart
+# Installation and first project
 
-[Back to README](../README.md)
+[Documentation index](README.md)
 
-For new designs, see the [KiCad Scene project lifecycle](SCENE-PROJECTS.md)
+For native generation and existing source projects, see the [KiCad Scene project lifecycle](SCENE-PROJECTS.md)
 (`kicad-scene init` and `kicad-scene generate`).
 
 ## 1. Install
 
-Install Git, Python 3.10–3.13 and Node.js 22. From the repository root:
+Install Git, Python 3.10–3.13 and Node.js 22. Clone the repository and install
+from the checkout. A virtual environment is recommended (`python -m venv .venv`,
+then `source .venv/bin/activate` on Linux/macOS or `.\.venv\Scripts\Activate.ps1`
+in PowerShell).
 
 ```sh
-python -m venv .venv
+git clone https://github.com/Sovichea/kicad-scene.git
+cd kicad-scene
+python -m pip install -e .
+kicad-scene setup
 ```
 
-Activate with `source .venv/bin/activate` on Linux/macOS or
-`.\.venv\Scripts\Activate.ps1` in PowerShell. Then:
+The terminal checkbox menu lists engineering capabilities, not individual tools.
+Electrical analysis and PCB routing are selected initially. Enter a capability
+number (or several separated by spaces) to toggle it, Enter to install, or `q`
+to cancel. Optional capabilities are unchecked. Deselecting a required capability
+requires confirmation and gives a limited setup. Shared dependencies are installed
+only once and existing working tools are highlighted as `[installed]` and
+reused. DC PDN analysis is marked `[embedded]` and needs no separate installation.
+Tools which require vendor
+installation report that explicitly. For the capability-to-tool mapping,
+automated or offline setup and supported platforms, see [toolchain](TOOLCHAIN.md).
+
+## Create and start a project
+
+Install and authenticate an agent client separately (Codex, Claude Code or
+OpenCode), then:
 
 ```sh
-python -m pip install -e ".[routing,dev]"
-kicad-scene --help
+cd ..
+kicad-scene new my-board --start
 ```
 
-## 2. Generate a first schematic and PCB
+This creates a fresh project directory and starts an installed coding agent
+there. If multiple supported agents are present, select one, or use
+`--agent codex`, `--agent claude` or `--agent opencode` explicitly. The command
+does not install agents or send a design prompt automatically. Enter your
+requirements in the agent; its first task is to establish and review the
+engineering requirements, not to generate an unapproved PCB.
+
+The workspace contains `AGENTS.md` (engineering and milestone instructions),
+`CLAUDE.md` (imports those instructions), `requirements.md`, `.kicad-scene.json`
+(checkout reference), `.gitignore`, and `source/`, `simulation/`, `docs/` and
+`outputs/` directories. No circuit, fabricated design or approval is invented.
+The target path must not already exist. To create without starting, omit
+`--start`. To resume:
 
 ```sh
-kicad-scene generate all demo/sensor-filter
+kicad-scene start my-board
+# or from inside the project directory
+kicad-scene start
 ```
 
-Inspect `acceptance.json`, `fabrication.json`, `board.json` and the generated
-quick preview. Add `--full` to generate native KiCad schematic and 3D renders;
-quick generation and preview need no native KiCad CLI. If routing or
-verification fails, inspect the available candidate and reports rather than
-treating it as released. Use a new output directory for every trial. Other
-demos are linked in the [gallery](../README.md#demo-gallery).
+For another agent, open the directory manually and follow `AGENTS.md`. Keep the
+compatible source checkout available; the Python wheel does not ship the
+JavaScript authoring modules or the tool installer. Use `--repo PATH` with
+`setup` and `new` if the checkout cannot be discovered. If you move a checkout,
+update the path in `.kicad-scene.json` and `AGENTS.md` together. A custom tool
+installation root is selected via `KICAD_SCENE_TOOLCHAIN_ROOT`.
 
-## 3. Review your own project
+## Existing designs and advanced commands
 
-```sh
-kicad-scene build path/to/project.kicad_pro -o outputs/review
-kicad-scene lint path/to/project.kicad_sch
-kicad-scene zoom path/to/project.kicad_pcb --near U1 --radius 12
-```
+See the [user guide](USER-GUIDE.md) for native project review, demo builds,
+verification, PDN, routing and viewer commands. See [agent onboarding](AGENT-ONBOARDING.md)
+for portable skills and other clients.
 
-## 4. Select manufacturing constraints and verify
-
-```sh
-kicad-scene erc path/to/project.kicad_pro --strict
-kicad-scene parity path/to/project.kicad_pro --strict
-kicad-scene drc path/to/project.kicad_pro --strict
-kicad-scene manufacturer --profile fr4-4l-o1-i0.5-standard-color-routed --stackup JLC04161H-1080A
-```
-
-Use a profile and stackup matching your actual order. See
-[manufacturer profiles](MANUFACTURER-PROFILES.md). A separate native
-KiCad check is available through `kicad-scene verify ... --native --parity`.
-
-## 5. Compare a revision
-
-```sh
-kicad-scene build path/to/project.kicad_pro -o outputs/before
-# Edit the project with authorized changes.
-kicad-scene build path/to/project.kicad_pro -o outputs/after
-kicad-scene review outputs/before/scene.json outputs/after/scene.json --changed --expand
-```
-
-See the [command cookbook](../README.md#command-cookbook) and
-[exit codes](../README.md#exit-codes).
+For a worked example, run `kicad-scene generate all demo/sensor-filter` from the checkout. See [the project lifecycle](SCENE-PROJECTS.md) for `init`, `generate`, native builders and optional `--full` / `--pdn` stages.

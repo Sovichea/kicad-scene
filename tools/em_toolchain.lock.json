@@ -8,7 +8,13 @@
       "archive": "ngspice-47_64.7z",
       "sha256": "59225971bd68cdd1199443649aa4615a9e6d684933f205ab49006a3942518f5a",
       "license": "ngspice BSD-3-Clause / GPL components; see archive",
-      "platforms": ["win32"]
+      "platforms": ["win32"],
+      "source": {
+        "url": "https://sourceforge.net/projects/ngspice/files/ng-spice-rework/47/ngspice-47.tar.gz/download",
+        "archive": "ngspice-47.tar.gz",
+        "sha256": "894e649651f1838a14095e5a5439e7d3aa63e87ede14d283173fda4fcdef675f",
+        "platforms": ["linux"]
+      }
     },
     "slicer": {
       "version": "2.9.7",
@@ -26,6 +32,23 @@
       "license": "GPL-3.0-or-later",
       "platforms": ["win32"],
       "python": "3.13"
+    },
+    "freerouting": {
+      "version": "2.6.0",
+      "assets": {
+        "linux-x64": {
+          "url": "https://github.com/freerouting/freerouting/releases/download/v2.6.0/freerouting-2.6.0-x86_64.AppImage",
+          "archive": "freerouting-2.6.0-x86_64.AppImage",
+          "sha256": "8f055118db48f7332b13126fbc30ac868aeee464804a6b51ad2e7281064ea7c0",
+          "format": "appimage"
+        },
+        "win32-x64": {
+          "url": "https://github.com/freerouting/freerouting/releases/download/v2.6.0/freerouting-2.6.0-windows-x64.msi",
+          "archive": "freerouting-2.6.0-windows-x64.msi",
+          "sha256": "90c17bd4fc961a286a9c05b6af5b67e6e44380c09fa959d7e90416540ec7f2e4",
+          "format": "msi"
+        }
+      }
     }
   }
 }

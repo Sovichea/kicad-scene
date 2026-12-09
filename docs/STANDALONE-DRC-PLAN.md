@@ -2,7 +2,7 @@
 
 Status: standalone DRC, thermal/priority zone filling, serialization, freshness,
 manufacturer precedence, shared authoring constraints, complete native footprint
-and symbol export, bounded production routing and the authored independent
+and symbol export, historically promoted bounded routing (now experimental) and the authored independent
 workflow are implemented. The earlier StickHub short and complex-hierarchy
 clearance discrepancies were resolved as geometry bugs. Remaining work is
 limited to explicitly documented advanced fabrication and general autorouting

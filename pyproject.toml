@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "kicad-scene"
 version = "0.1.0"
-description = "Standalone KiCad inspection, ERC, DRC, zone fill, bounded routing and native export without KiCad at runtime."
+description = "Standalone KiCad inspection, ERC, DRC, zone fill, Freerouting, experimental bounded routing and native export without KiCad at runtime."
 readme = "README.md"
 requires-python = ">=3.10,<3.14"
 license = "MIT"
@@ -46,7 +46,7 @@ packages = ["kicad_scene", "kicad_scene.data", "kicad_scene.pdn", "kicad_scene.r
 package-dir = {"" = "src", "kicad_scene_skills" = "skills"}
 
 [tool.setuptools.package-data]
-kicad_scene = ["data/*.json", "routing/*.cpp"]
+kicad_scene = ["data/*.json", "data/*.md", "routing/*.cpp"]
 kicad_scene_skills = ["*.md", "*/*.md", "*/references/*.md", "*/references/*/*.md", "*/references/*/*.svg", "*/references/*/*/*.md"]
 
 [tool.pytest.ini_options]

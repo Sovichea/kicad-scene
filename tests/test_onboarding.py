@@ -50,6 +50,12 @@ def test_cli_discovery_and_guide_from_other_directory(tmp_path):
     report = json.loads(result.stdout)
     assert report["schema"] == "kicad-scene-capabilities/1"
     assert {"route", "erc", "drc", "guide", "skills", "doctor"} <= set(report["commands"])
+    routing = report["routing"]
+    assert routing["default_backend"] == routing["backend"] == "freerouting"
+    assert routing["status"] == routing["freerouting"]["status"]
+    assert routing["fallback"] is None
+    assert routing["bounded"]["experimental"] is True
+    assert routing["bounded"]["command"] == "route --backend bounded"
     assert report["routing"]["probe"] == "python_only"
     assert report["routing"]["native_backend"] == "not_probed"
     assert report["catalog"]["access"] == "not_tested"
