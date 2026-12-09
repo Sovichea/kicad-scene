@@ -139,9 +139,9 @@ Choose A4 for small sheets and A3 when circuitry, labels or notes genuinely need
 - Record verified values and sources when a note asserts a non-obvious requirement. Preserve qualifiers such as provisional, tune, calibrate or verify. Notes do not substitute for design intent, datasheet review, ERC or validation. Schematic wire length is a drawing property; PCB trace length, impedance, loop area and placement requirements must be stated separately where relevant.
 - Use `Sheet.block()` and `Sheet.note()` for reproducible block titles, boundaries and native annotations. Use `compositionReport()` to inspect block note coverage and simple local path lengths after completing the sheet. Report metrics are advisory; they exclude branched or terminal-bearing paths and do not replace visual review. For older checkouts without `note()`, use a supported native text operation or scoped non-electrical edit, preserving reproducibility and connectivity. Do not silently omit notes or pretend a title is a note. If no safe path is available, mark G2a pending.
 
-### Reference pattern: CT200h dongle (G7)
+### Reference pattern: Custom OBD2 dongle (G7)
 
-The supplied `ct200h-dongle-g7-kicad-project(1).zip`, directory `ct200h-dongle/`, contains seven native schematic sheets and their corresponding renders under `render/schematic-sheets/`. The examples below describe drawing conventions visible in those sheets, not validated circuit designs or mandatory geometry. They remain usable as text guidance without the archive.
+The [Custom OBD2 dongle demo](../../../../demo/custom-obd2-dongle/README.md) contains seven native schematic sheets in its `source/` directory. Generate the project and inspect the actual sheet renders using the demo instructions. The examples below describe drawing conventions visible in those sheets, not validated circuit designs or mandatory geometry.
 
 | Native sheet / group | Pattern to reproduce in other designs |
 | --- | --- |
@@ -152,7 +152,7 @@ The supplied `ct200h-dongle-g7-kicad-project(1).zip`, directory `ct200h-dongle/`
 | `obd-can.kicad_sch` / CAN transceiver, standby and protection | Keep transceiver, bypass and protection recognizable; notes identify connector-side TVS placement, provisional chassis bond, reset defaults and checks. Use scoped interface labels rather than sheet-spanning wires. |
 | `gnss.kicad_sch`, `tpms.kicad_sch` / receiver and RF paths | Preserve the visible matching chain and shunt elements; document initial tuning choices, antenna constraints and pending hardware tuning. |
 | `esp32h2-ble.kicad_sch` / MCU and integration notes | Keep pin-local reset and supply bypass associated with the MCU, use labels for remote interfaces, and document strap states, antenna clearance and cross-sheet relationships. |
-| `ct200h-dongle.kicad_sch` / root | Use hierarchical sheet symbols for system interfaces rather than drawing every peripheral on the root. |
+| `custom-obd2-dongle.kicad_sch` / root | Use hierarchical sheet symbols for system interfaces rather than drawing every peripheral on the root. |
 
 The reference is not a pixel template or a blanket approval of every wire length. Some of its power and feedback paths are relatively long; keep the explanatory topology but shorten any avoidable spans in new designs. Do not copy part values, signal names or physical constraints into unrelated designs.
 

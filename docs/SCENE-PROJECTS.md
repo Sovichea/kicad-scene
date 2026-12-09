@@ -3,8 +3,8 @@
 `kicad-scene init` and `kicad-scene generate` are installed CLI commands.
 They work independently of the source repository for native and command
 builders. The JavaScript scene builders additionally need the compatible
-authoring modules and Node.js; the four demos carry their authored source
-in the repository and share its authoring modules.
+authoring modules and Node.js; the four programmatic demos carry their authored source
+in the repository and share its authoring modules. The Custom OBD2 dongle demo uses the native builder.
 
 ## Start or rebuild a project
 
@@ -185,4 +185,5 @@ kicad-scene generate all demo/buck-converter --catalog /path/to/local/catalog
 kicad-scene generate all demo/sensor-filter --catalog /path/to/local/catalog
 kicad-scene generate all demo/uno-compatible --catalog /path/to/local/catalog
 kicad-scene generate all demo/compact-radio
+kicad-scene generate all demo/custom-obd2-dongle
 ```

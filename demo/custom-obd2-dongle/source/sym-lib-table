@@ -1,0 +1,4 @@
+(sym_lib_table (version 7)
+  (lib (name "Dongle") (type "KiCad") (uri "${KIPRJMOD}/dongle.kicad_sym") (options "") (descr "Custom OBD2 dongle design symbols"))
+  (lib (name "Espressif") (type "KiCad") (uri "${KIPRJMOD}/Espressif.kicad_sym") (options "") (descr "Espressif official symbols, vendored"))
+)

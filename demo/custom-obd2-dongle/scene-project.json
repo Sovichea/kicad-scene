@@ -1,0 +1,10 @@
+{
+  "schema": "kicad-scene-project/1",
+  "id": "custom-obd2-dongle",
+  "native_stem": "custom-obd2-dongle",
+  "source": "source",
+  "builder": {
+    "type": "native"
+  },
+  "pdn": "simulation/pdn/intent.json"
+}

@@ -1,0 +1,29 @@
+(version 1)
+
+# Preserve both inner layers as continuous ground references.
+(rule "Inner ground reference planes"
+  (layer inner)
+  (constraint disallow track))
+
+# USB uses short B.Cu stubs at the J3 duplicate pads; the controlled pair stays on F.Cu.
+(rule "Controlled-impedance routes stay on top"
+  (condition "A.hasNetclass('RF CPWG') && A.Layer != 'F.Cu'")
+  (constraint disallow track))
+
+# Component pin drills follow the separate plated-hole fabrication limits.
+(rule "Component pin drill separation"
+  (condition "A.Pad_Type == 'Through-hole' && B.Pad_Type == 'Through-hole' && A.Hole_Size_X >= 0.35mm && B.Hole_Size_X >= 0.35mm")
+  (constraint hole_to_hole (min 0.45mm)))
+
+(rule "Component pin drill to inner copper"
+  (layer inner)
+  (condition "(A.Pad_Type == 'Through-hole' && A.Hole_Size_X >= 0.35mm) || (B.Pad_Type == 'Through-hole' && B.Hole_Size_X >= 0.35mm)")
+  (constraint hole_clearance (min 0.30mm)))
+
+(rule "Mechanical through vias only"
+  (constraint disallow blind_via buried_via micro_via))
+
+(rule "USB top ground pour clearance"
+  (layer "F.Cu")
+  (condition "A.Type == 'Zone' && A.NetName == 'GND' && B.Type == 'Track' && B.hasNetclass('USB differential')")
+  (constraint clearance (min 0.30mm)))

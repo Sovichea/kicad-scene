@@ -1,0 +1,1337 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "58b47c89-85cd-4c52-bf0b-000000000001")
+	(paper "A4")
+	(title_block
+		(title "Custom OBD2 dongle")
+		(date "2026-11-30")
+		(rev "Concept 01")
+	)
+	(lib_symbols)
+	(text "System interfaces | Custom OBD2 dongle"
+		(exclude_from_sim no)
+		(at 33.02 26.67 0)
+		(effects
+			(font
+				(size 2.54 2.54)
+			)
+			(justify left)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-0000000000c4")
+	)
+	(text "Shared rails: +3V3_AON and GND."
+		(exclude_from_sim no)
+		(at 33.02 33.02 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-0000000000c5")
+	)
+	(wire
+		(pts
+			(xy 81.28 49.53) (xy 86.36 49.53)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000004")
+	)
+	(wire
+		(pts
+			(xy 81.28 53.34) (xy 86.36 53.34)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000007")
+	)
+	(wire
+		(pts
+			(xy 81.28 57.15) (xy 86.36 57.15)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-00000000000a")
+	)
+	(wire
+		(pts
+			(xy 81.28 60.96) (xy 86.36 60.96)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-00000000000d")
+	)
+	(wire
+		(pts
+			(xy 116.84 49.53) (xy 111.76 49.53)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-00000000001a")
+	)
+	(wire
+		(pts
+			(xy 165.1 49.53) (xy 170.18 49.53)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-00000000001d")
+	)
+	(wire
+		(pts
+			(xy 116.84 100.33) (xy 111.76 100.33)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000036")
+	)
+	(wire
+		(pts
+			(xy 116.84 104.14) (xy 111.76 104.14)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000039")
+	)
+	(wire
+		(pts
+			(xy 116.84 107.95) (xy 111.76 107.95)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-00000000003c")
+	)
+	(wire
+		(pts
+			(xy 116.84 111.76) (xy 111.76 111.76)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-00000000003f")
+	)
+	(wire
+		(pts
+			(xy 116.84 115.57) (xy 111.76 115.57)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000042")
+	)
+	(wire
+		(pts
+			(xy 116.84 119.38) (xy 111.76 119.38)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000045")
+	)
+	(wire
+		(pts
+			(xy 116.84 123.19) (xy 111.76 123.19)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000048")
+	)
+	(wire
+		(pts
+			(xy 116.84 127) (xy 111.76 127)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-00000000004b")
+	)
+	(wire
+		(pts
+			(xy 165.1 100.33) (xy 170.18 100.33)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000051")
+	)
+	(wire
+		(pts
+			(xy 165.1 107.95) (xy 170.18 107.95)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000057")
+	)
+	(wire
+		(pts
+			(xy 165.1 111.76) (xy 170.18 111.76)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-00000000005a")
+	)
+	(wire
+		(pts
+			(xy 165.1 115.57) (xy 170.18 115.57)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-00000000005d")
+	)
+	(wire
+		(pts
+			(xy 165.1 119.38) (xy 170.18 119.38)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000060")
+	)
+	(wire
+		(pts
+			(xy 165.1 123.19) (xy 170.18 123.19)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000063")
+	)
+	(wire
+		(pts
+			(xy 165.1 127) (xy 170.18 127)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000066")
+	)
+	(wire
+		(pts
+			(xy 165.1 130.81) (xy 170.18 130.81)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000069")
+	)
+	(wire
+		(pts
+			(xy 76.2 100.33) (xy 81.28 100.33)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000084")
+	)
+	(wire
+		(pts
+			(xy 76.2 104.14) (xy 81.28 104.14)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000087")
+	)
+	(wire
+		(pts
+			(xy 76.2 107.95) (xy 81.28 107.95)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-00000000008a")
+	)
+	(wire
+		(pts
+			(xy 76.2 111.76) (xy 81.28 111.76)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-00000000008d")
+	)
+	(wire
+		(pts
+			(xy 200.66 100.33) (xy 195.58 100.33)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-00000000009e")
+	)
+	(wire
+		(pts
+			(xy 200.66 104.14) (xy 195.58 104.14)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-0000000000a1")
+	)
+	(wire
+		(pts
+			(xy 200.66 133.35) (xy 195.58 133.35)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-0000000000ac")
+	)
+	(wire
+		(pts
+			(xy 200.66 137.16) (xy 195.58 137.16)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-0000000000af")
+	)
+	(wire
+		(pts
+			(xy 200.66 140.97) (xy 195.58 140.97)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-0000000000b2")
+	)
+	(wire
+		(pts
+			(xy 200.66 144.78) (xy 195.58 144.78)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-0000000000b5")
+	)
+	(wire
+		(pts
+			(xy 200.66 148.59) (xy 195.58 148.59)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-0000000000b8")
+	)
+	(wire
+		(pts
+			(xy 195.58 107.95) (xy 200.66 107.95)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "944b5455-3e51-4d9e-882f-6813d3a4b4a8")
+	)
+	(label "VBAT_OBD"
+		(at 86.36 49.53 0)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify left bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000005")
+	)
+	(label "CAN_TXD"
+		(at 86.36 53.34 0)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify left bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000008")
+	)
+	(label "CAN_RXD"
+		(at 86.36 57.15 0)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify left bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-00000000000b")
+	)
+	(label "CAN_STB"
+		(at 86.36 60.96 0)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify left bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-00000000000e")
+	)
+	(label "VBAT_OBD"
+		(at 111.76 49.53 180)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify right bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-00000000001b")
+	)
+	(label "VBAT_SENSE"
+		(at 170.18 49.53 0)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify left bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-00000000001e")
+	)
+	(label "CAN_TXD"
+		(at 111.76 100.33 180)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify right bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000037")
+	)
+	(label "CAN_RXD"
+		(at 111.76 104.14 180)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify right bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-00000000003a")
+	)
+	(label "CAN_STB"
+		(at 111.76 107.95 180)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify right bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-00000000003d")
+	)
+	(label "VBAT_SENSE"
+		(at 111.76 111.76 180)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify right bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000040")
+	)
+	(label "STATUS_BOOT"
+		(at 111.76 115.57 180)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify right bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000043")
+	)
+	(label "USB_D_P"
+		(at 111.76 119.38 180)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify right bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000046")
+	)
+	(label "USB_D_N"
+		(at 111.76 123.19 180)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify right bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000049")
+	)
+	(label "CHIP_EN"
+		(at 111.76 127 180)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify right bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-00000000004c")
+	)
+	(label "GNSS_RUN_N"
+		(at 170.18 100.33 0)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify left bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000052")
+	)
+	(label "GNSS_TXD"
+		(at 170.18 107.95 0)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify left bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000058")
+	)
+	(label "GNSS_RXD"
+		(at 170.18 111.76 0)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify left bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-00000000005b")
+	)
+	(label "TPMS_SCK"
+		(at 170.18 115.57 0)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify left bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-00000000005e")
+	)
+	(label "TPMS_MOSI"
+		(at 170.18 119.38 0)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify left bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000061")
+	)
+	(label "TPMS_MISO"
+		(at 170.18 123.19 0)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify left bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000064")
+	)
+	(label "TPMS_CS_N"
+		(at 170.18 127 0)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify left bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000067")
+	)
+	(label "TPMS_IRQ"
+		(at 170.18 130.81 0)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify left bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-00000000006a")
+	)
+	(label "STATUS_BOOT"
+		(at 81.28 100.33 0)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify left bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000085")
+	)
+	(label "USB_D_P"
+		(at 81.28 104.14 0)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify left bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000088")
+	)
+	(label "USB_D_N"
+		(at 81.28 107.95 0)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify left bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-00000000008b")
+	)
+	(label "CHIP_EN"
+		(at 81.28 111.76 0)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify left bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-00000000008e")
+	)
+	(label "GNSS_TXD"
+		(at 195.58 100.33 180)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify right bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-00000000009f")
+	)
+	(label "GNSS_RXD"
+		(at 195.58 104.14 180)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify right bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-0000000000a2")
+	)
+	(label "TPMS_SCK"
+		(at 195.58 133.35 180)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify right bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-0000000000ad")
+	)
+	(label "TPMS_MOSI"
+		(at 195.58 137.16 180)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify right bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-0000000000b0")
+	)
+	(label "TPMS_MISO"
+		(at 195.58 140.97 180)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify right bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-0000000000b3")
+	)
+	(label "TPMS_CS_N"
+		(at 195.58 144.78 180)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify right bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-0000000000b6")
+	)
+	(label "TPMS_IRQ"
+		(at 195.58 148.59 180)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify right bottom)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-0000000000b9")
+	)
+	(label "GNSS_RUN_N"
+		(at 195.58 107.95 180)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify right bottom)
+		)
+		(uuid "c6758092-e024-41af-9042-20c020229731")
+	)
+	(sheet
+		(at 33.02 45.72)
+		(size 48.26 19.05)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000002")
+		(property "Sheetname" "OBD-II and CAN"
+			(at 33.02 44.958 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "obd-can.kicad_sch"
+			(at 33.02 65.532 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "VBAT_OBD" passive
+			(at 81.28 49.53 0)
+			(uuid "58b47c89-85cd-4c52-bf0b-000000000003")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify right)
+			)
+		)
+		(pin "CAN_TXD" input
+			(at 81.28 53.34 0)
+			(uuid "58b47c89-85cd-4c52-bf0b-000000000006")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify right)
+			)
+		)
+		(pin "CAN_RXD" output
+			(at 81.28 57.15 0)
+			(uuid "58b47c89-85cd-4c52-bf0b-000000000009")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify right)
+			)
+		)
+		(pin "CAN_STB" input
+			(at 81.28 60.96 0)
+			(uuid "58b47c89-85cd-4c52-bf0b-00000000000c")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify right)
+			)
+		)
+		(instances
+			(project "custom-obd2-dongle"
+				(path "/58b47c89-85cd-4c52-bf0b-000000000001"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 116.84 45.72)
+		(size 48.26 7.62)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000018")
+		(property "Sheetname" "Automotive Power Supply"
+			(at 116.84 44.958 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "automotive-power.kicad_sch"
+			(at 116.84 54.102 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "VBAT_OBD" passive
+			(at 116.84 49.53 180)
+			(uuid "58b47c89-85cd-4c52-bf0b-000000000019")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify left)
+			)
+		)
+		(pin "VBAT_SENSE" output
+			(at 165.1 49.53 0)
+			(uuid "58b47c89-85cd-4c52-bf0b-00000000001c")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify right)
+			)
+		)
+		(instances
+			(project "custom-obd2-dongle"
+				(path "/58b47c89-85cd-4c52-bf0b-000000000001"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 116.84 96.52)
+		(size 48.26 49.53)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000034")
+		(property "Sheetname" "ESP32-H2 and BLE"
+			(at 116.84 95.758 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "esp32h2-ble.kicad_sch"
+			(at 116.84 139.192 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "CAN_TXD" output
+			(at 116.84 100.33 180)
+			(uuid "58b47c89-85cd-4c52-bf0b-000000000035")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify left)
+			)
+		)
+		(pin "CAN_RXD" input
+			(at 116.84 104.14 180)
+			(uuid "58b47c89-85cd-4c52-bf0b-000000000038")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify left)
+			)
+		)
+		(pin "CAN_STB" output
+			(at 116.84 107.95 180)
+			(uuid "58b47c89-85cd-4c52-bf0b-00000000003b")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify left)
+			)
+		)
+		(pin "VBAT_SENSE" input
+			(at 116.84 111.76 180)
+			(uuid "58b47c89-85cd-4c52-bf0b-00000000003e")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify left)
+			)
+		)
+		(pin "STATUS_BOOT" bidirectional
+			(at 116.84 115.57 180)
+			(uuid "58b47c89-85cd-4c52-bf0b-000000000041")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify left)
+			)
+		)
+		(pin "USB_D_P" bidirectional
+			(at 116.84 119.38 180)
+			(uuid "58b47c89-85cd-4c52-bf0b-000000000044")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify left)
+			)
+		)
+		(pin "USB_D_N" bidirectional
+			(at 116.84 123.19 180)
+			(uuid "58b47c89-85cd-4c52-bf0b-000000000047")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify left)
+			)
+		)
+		(pin "CHIP_EN" input
+			(at 116.84 127 180)
+			(uuid "58b47c89-85cd-4c52-bf0b-00000000004a")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify left)
+			)
+		)
+		(pin "GNSS_RUN_N" output
+			(at 165.1 100.33 0)
+			(uuid "58b47c89-85cd-4c52-bf0b-000000000050")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify right)
+			)
+		)
+		(pin "GNSS_TXD" output
+			(at 165.1 107.95 0)
+			(uuid "58b47c89-85cd-4c52-bf0b-000000000056")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify right)
+			)
+		)
+		(pin "GNSS_RXD" input
+			(at 165.1 111.76 0)
+			(uuid "58b47c89-85cd-4c52-bf0b-000000000059")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify right)
+			)
+		)
+		(pin "TPMS_SCK" output
+			(at 165.1 115.57 0)
+			(uuid "58b47c89-85cd-4c52-bf0b-00000000005c")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify right)
+			)
+		)
+		(pin "TPMS_MOSI" output
+			(at 165.1 119.38 0)
+			(uuid "58b47c89-85cd-4c52-bf0b-00000000005f")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify right)
+			)
+		)
+		(pin "TPMS_MISO" input
+			(at 165.1 123.19 0)
+			(uuid "58b47c89-85cd-4c52-bf0b-000000000062")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify right)
+			)
+		)
+		(pin "TPMS_CS_N" output
+			(at 165.1 127 0)
+			(uuid "58b47c89-85cd-4c52-bf0b-000000000065")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify right)
+			)
+		)
+		(pin "TPMS_IRQ" input
+			(at 165.1 130.81 0)
+			(uuid "58b47c89-85cd-4c52-bf0b-000000000068")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify right)
+			)
+		)
+		(instances
+			(project "custom-obd2-dongle"
+				(path "/58b47c89-85cd-4c52-bf0b-000000000001"
+					(page "5")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 27.94 96.52)
+		(size 48.26 22.86)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-000000000082")
+		(property "Sheetname" "Status and Test Points"
+			(at 27.94 95.758 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "status-test.kicad_sch"
+			(at 27.94 120.142 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "STATUS_BOOT" bidirectional
+			(at 76.2 100.33 0)
+			(uuid "58b47c89-85cd-4c52-bf0b-000000000083")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify right)
+			)
+		)
+		(pin "USB_D_P" bidirectional
+			(at 76.2 104.14 0)
+			(uuid "58b47c89-85cd-4c52-bf0b-000000000086")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify right)
+			)
+		)
+		(pin "USB_D_N" bidirectional
+			(at 76.2 107.95 0)
+			(uuid "58b47c89-85cd-4c52-bf0b-000000000089")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify right)
+			)
+		)
+		(pin "CHIP_EN" passive
+			(at 76.2 111.76 0)
+			(uuid "58b47c89-85cd-4c52-bf0b-00000000008c")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify right)
+			)
+		)
+		(instances
+			(project "custom-obd2-dongle"
+				(path "/58b47c89-85cd-4c52-bf0b-000000000001"
+					(page "6")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 200.66 96.52)
+		(size 48.26 19.05)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-00000000009c")
+		(property "Sheetname" "GNSS Receiver"
+			(at 200.66 95.758 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "gnss.kicad_sch"
+			(at 200.66 112.522 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "GNSS_TXD" input
+			(at 200.66 100.33 180)
+			(uuid "58b47c89-85cd-4c52-bf0b-00000000009d")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify left)
+			)
+		)
+		(pin "GNSS_RXD" output
+			(at 200.66 104.14 180)
+			(uuid "58b47c89-85cd-4c52-bf0b-0000000000a0")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify left)
+			)
+		)
+		(pin "GNSS_RUN_N" input
+			(at 200.66 107.95 180)
+			(uuid "ae9598d0-2992-4493-a05a-6fe882b51cc6")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify left)
+			)
+		)
+		(instances
+			(project "custom-obd2-dongle"
+				(path "/58b47c89-85cd-4c52-bf0b-000000000001"
+					(page "7")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 200.66 129.54)
+		(size 48.26 26.67)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "58b47c89-85cd-4c52-bf0b-0000000000aa")
+		(property "Sheetname" "315 MHz TPMS Receiver"
+			(at 200.66 128.778 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "tpms.kicad_sch"
+			(at 200.66 153.162 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "TPMS_SCK" input
+			(at 200.66 133.35 180)
+			(uuid "58b47c89-85cd-4c52-bf0b-0000000000ab")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify left)
+			)
+		)
+		(pin "TPMS_MOSI" input
+			(at 200.66 137.16 180)
+			(uuid "58b47c89-85cd-4c52-bf0b-0000000000ae")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify left)
+			)
+		)
+		(pin "TPMS_MISO" output
+			(at 200.66 140.97 180)
+			(uuid "58b47c89-85cd-4c52-bf0b-0000000000b1")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify left)
+			)
+		)
+		(pin "TPMS_CS_N" input
+			(at 200.66 144.78 180)
+			(uuid "58b47c89-85cd-4c52-bf0b-0000000000b4")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify left)
+			)
+		)
+		(pin "TPMS_IRQ" output
+			(at 200.66 148.59 180)
+			(uuid "58b47c89-85cd-4c52-bf0b-0000000000b7")
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+				(justify left)
+			)
+		)
+		(instances
+			(project "custom-obd2-dongle"
+				(path "/58b47c89-85cd-4c52-bf0b-000000000001"
+					(page "8")
+				)
+			)
+		)
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)

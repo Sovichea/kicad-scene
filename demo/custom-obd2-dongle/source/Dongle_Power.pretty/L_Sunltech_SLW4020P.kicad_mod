@@ -1,0 +1,139 @@
+(footprint "L_Sunltech_SLW4020P"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "Sunltech SLW4020P shielded power inductor, 4.0 x 4.0 x 2.0 mm, land pattern per Sunltech drawing")
+	(tags "inductor shielded 4x4 SLW4020P")
+	(property "Reference" "REF**"
+		(at 0 -2.85 0)
+		(unlocked yes)
+		(layer "F.SilkS")
+		(uuid "681a06ce-a272-4487-b6e4-57bf6ccad261")
+		(effects
+			(font
+				(size 1.0 1.0)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "L_Sunltech_SLW4020P"
+		(at 0 2.85 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(uuid "74f57fd9-e291-4ff5-84b7-fcc101162f3a")
+		(effects
+			(font
+				(size 1.0 1.0)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" "https://datasheet.lcsc.com/datasheet/pdf/eb3389b49be225faf62c67bb30812fb6.pdf?productCode=C207887"
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "2636eeb7-0997-417a-b5fa-99665dfa9697")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" "Sunltech SLW4020P series wire-wound shielded power inductor"
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "509d93fd-3416-4047-827d-e13bcb326086")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_line
+		(start -0.94 -2.11)
+		(end 0.94 -2.11)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "5f292d89-1535-4006-8556-a203f12f429b")
+	)
+	(fp_line
+		(start -0.94 2.11)
+		(end 0.94 2.11)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "9c899c0e-6134-42c3-b68d-5a2439cb5195")
+	)
+	(fp_rect
+		(start -2.30 -2.25)
+		(end 2.30 2.25)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "242e1bc8-19fa-4dbb-9c4b-e01c03c5c980")
+	)
+	(fp_rect
+		(start -2.00 -2.00)
+		(end 2.00 2.00)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "9ae7296e-c185-430d-bb33-61e1772c0035")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(uuid "567388cb-5b0e-48b3-9347-8f828e83879b")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(pad "1" smd roundrect
+		(at -1.5 0)
+		(size 1.10 3.70)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "4341325e-0d1a-4a27-8897-ab07800a8442")
+	)
+	(pad "2" smd roundrect
+		(at 1.5 0)
+		(size 1.10 3.70)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "e1f3203c-00a7-4bb1-983a-6967fc82e608")
+	)
+	(embedded_fonts no)
+	(model "${KIPRJMOD}/Dongle_Power.3dshapes/L_Sunltech_SLW4020P.stpz"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

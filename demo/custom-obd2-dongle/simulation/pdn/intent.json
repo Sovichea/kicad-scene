@@ -1,0 +1,101 @@
+{
+  "schema": "kicad-scene-pdn-intent/1",
+  "temperature_c": 60,
+  "material": {
+    "copper_conductivity_s_per_m": 58000000,
+    "temperature_coefficient_per_c": 0.00393,
+    "plating_thickness_mm": 0.025
+  },
+  "mesh": {
+    "cell_mm": 0.12,
+    "samples_per_cell": 4,
+    "convergence_cell_mm": 0.1,
+    "convergence_tolerance_mv": 2
+  },
+  "assumptions": [
+    "Provisional 290 mA combined active load; budgets not maximum ratings. Distribution on +3V3_AON only, no regulator dynamics, no automotive transient or thermal coupling. Lumped loads at representative supply and return pins. 60 C assumed copper temperature; 25 um via plating assumed."
+  ],
+  "scenarios": [
+    {
+      "id": "active-dc",
+      "rails": [
+        {
+          "id": "3v3",
+          "net": "+3V3_AON",
+          "ground_net": "GND",
+          "nominal_v": 3.3,
+          "max_drop_mv": 50,
+          "sources": [
+            {
+              "id": "buck",
+              "ref": "L5",
+              "pin": "2",
+              "ground_ref": "U11",
+              "ground_pin": "1",
+              "voltage_v": 3.3,
+              "provenance": "nominal buck output at inductor output, provisional",
+              "status": "provisional"
+            }
+          ],
+          "loads": [
+            {
+              "id": "mcu",
+              "ref": "U9",
+              "pin": "3",
+              "ground_ref": "U9",
+              "ground_pin": "1",
+              "current_a": 0.12,
+              "max_drop_mv": 50,
+              "provenance": "provisional simultaneous DC screening allocation; not measured or datasheet-qualified",
+              "status": "provisional"
+            },
+            {
+              "id": "mcu-io",
+              "ref": "U9",
+              "pin": "15",
+              "ground_ref": "U9",
+              "ground_pin": "14",
+              "current_a": 0.03,
+              "max_drop_mv": 50,
+              "provenance": "provisional simultaneous DC screening allocation; not measured or datasheet-qualified",
+              "status": "provisional"
+            },
+            {
+              "id": "tpms",
+              "ref": "U8",
+              "pin": "4",
+              "ground_ref": "U8",
+              "ground_pin": "16",
+              "current_a": 0.03,
+              "max_drop_mv": 50,
+              "provenance": "provisional simultaneous DC screening allocation; not measured or datasheet-qualified",
+              "status": "provisional"
+            },
+            {
+              "id": "gnss",
+              "ref": "U7",
+              "pin": "6",
+              "ground_ref": "U7",
+              "ground_pin": "1",
+              "current_a": 0.06,
+              "max_drop_mv": 50,
+              "provenance": "provisional simultaneous DC screening allocation; not measured or datasheet-qualified",
+              "status": "provisional"
+            },
+            {
+              "id": "can",
+              "ref": "U1",
+              "pin": "3",
+              "ground_ref": "U1",
+              "ground_pin": "2",
+              "current_a": 0.05,
+              "max_drop_mv": 50,
+              "provenance": "provisional simultaneous DC screening allocation; not measured or datasheet-qualified",
+              "status": "provisional"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

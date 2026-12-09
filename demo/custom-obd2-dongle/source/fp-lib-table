@@ -1,0 +1,6 @@
+(fp_lib_table (version 7)
+  (lib (name "Espressif") (type "KiCad") (uri "${KIPRJMOD}/Espressif.pretty") (options "") (descr "Espressif official footprints, vendored"))
+  (lib (name "Dongle_RF") (type "KiCad") (uri "${KIPRJMOD}/Dongle_RF.pretty") (options "") (descr "Project RF footprints"))
+  (lib (name "Dongle_Power") (type "KiCad") (uri "${KIPRJMOD}/Dongle_Power.pretty") (options "") (descr "Project power footprints"))
+  (lib (name "Dongle_Connectors") (type "KiCad") (uri "${KIPRJMOD}/Dongle_Connectors.pretty") (options "") (descr "Project connector footprints"))
+)

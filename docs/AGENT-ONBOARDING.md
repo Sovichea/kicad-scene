@@ -94,7 +94,7 @@ general permission to continue is not milestone approval.
 Compose compact schematic blocks from real pin geometry: align pins,
 prefer direct local wiring and move parts instead of adding avoidable long
 wires. Use descriptive block titles and useful native engineering notes;
-follow the schematic readability reference and CT200h examples. Render,
+follow the schematic readability reference and Custom OBD2 dongle examples. Render,
 inspect and correct each block using G2a before advancing. Before routing,
 produce and inspect an SVG placement plan containing every exact physical
 footprint, pad geometry and courtyard, with layer-specific escape, via-drop

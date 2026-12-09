@@ -1,0 +1,139 @@
+(footprint "Fuse_AEM_MF2410"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "AEM MF2410 2410 (6125 metric) surface-mount fuse, 6.10 x 2.49 x 2.16 mm, land pattern per AEM MF2410 datasheet")
+	(tags "fuse 2410 6125 AEM")
+	(property "Reference" "REF**"
+		(at 0 -2.05 0)
+		(unlocked yes)
+		(layer "F.SilkS")
+		(uuid "b1251f70-9778-45b5-9902-cb5a814bb750")
+		(effects
+			(font
+				(size 1.0 1.0)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "Fuse_AEM_MF2410"
+		(at 0 2.05 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(uuid "e2c580ac-f2b3-4143-b930-bcad8bdedcc2")
+		(effects
+			(font
+				(size 1.0 1.0)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" "https://aemcomponents.com/datasheets/AEM-MF2410.pdf"
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "87074911-56e2-46ae-a1db-80c9b85736b2")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" "AEM AirMatrix MF2410 series, 1 A 250 VAC / 125 VDC slow-blow 2410 fuse"
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "c316e969-f792-4fe6-9353-bec1f24a7e43")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_line
+		(start -1.48 -1.355)
+		(end 1.48 -1.355)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "1b50215c-2d84-471f-a73f-09674de6cf95")
+	)
+	(fp_line
+		(start -1.48 1.355)
+		(end 1.48 1.355)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "883b7512-77f8-4277-b3c0-e09897fa89f0")
+	)
+	(fp_rect
+		(start -4.55 -1.65)
+		(end 4.55 1.65)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "32a3d363-1bd2-420c-8cf5-06c8c7ee7423")
+	)
+	(fp_rect
+		(start -3.05 -1.245)
+		(end 3.05 1.245)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "b6410d8a-fb79-4c97-ab44-c2818c1e38ee")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(uuid "08bed45b-f079-4468-b68c-0b84b90011a9")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(pad "1" smd roundrect
+		(at -2.9 0)
+		(size 2.80 2.80)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "f3ede1b7-4600-4c91-98c8-290021eeca33")
+	)
+	(pad "2" smd roundrect
+		(at 2.9 0)
+		(size 2.80 2.80)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "254bf685-a7de-4a7a-be1f-408effc83072")
+	)
+	(embedded_fonts no)
+	(model "${KIPRJMOD}/Dongle_Power.3dshapes/Fuse_2410_6125.stpz"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

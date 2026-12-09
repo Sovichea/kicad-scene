@@ -1,7 +1,7 @@
 # Demo projects
 
 Every demo is a KiCad Scene project with its own manifest, authored sources
-and PDN intent. All four use the same installed CLI. See the
+and PDN intent. All five use the same installed CLI. See the
 [project lifecycle and manifest](../docs/SCENE-PROJECTS.md).
 
 These demos are worked examples, not universal design templates. They were
@@ -40,6 +40,7 @@ eeschema and pcbnew views.
 | Sensor filter | `kicad-scene generate all demo/sensor-filter` |
 | Uno-compatible | `kicad-scene generate all demo/uno-compatible` |
 | Compact radio | `kicad-scene generate all demo/compact-radio` |
+| [Custom OBD2 dongle](custom-obd2-dongle/README.md) | `kicad-scene generate all demo/custom-obd2-dongle` |
 
 The default command is `all`. It builds the project and quick preview without
 native renders or the mesh solver. Individual stages are available:
@@ -83,9 +84,7 @@ diagnostic artifact is not approval for fabrication. Demo PDN currents are
 documented in each `simulation/pdn/intent.json` and are example load cases,
 not measured hardware consumption.
 
-The installed CLI owns generation, rendering, PDN and preview. Each demo
-carries its own source-side generation helpers; the demos still require the
-source checkout and its JavaScript authoring modules. Reusable engineering
+The installed CLI owns generation, rendering, PDN and preview. Programmatic demos carry their own source-side generation helpers and require the source checkout and its JavaScript authoring modules. The Custom OBD2 dongle uses the native builder: it copies the reviewed editable native design and local libraries, rather than regenerating the circuit or replaying routing. Reusable engineering
 findings live in the [engineering knowledge collection](../skills/kicad-engineering/references/knowledge/index.md).
 
 ## Export an existing board model

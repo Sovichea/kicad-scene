@@ -1,0 +1,122 @@
+(footprint "Molex_146235-0001"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "Molex 146235-0001 GNSS helix — PS-1462350001 rev C1 fig. 9.1")
+	(property "Reference" "REF**"
+		(at 0 -2.75 0)
+		(layer "F.SilkS")
+		(uuid "92296a16-cb9d-4b43-82a5-d8617ac9d293")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.13)
+			)
+		)
+	)
+	(property "Value" "Molex_146235-0001"
+		(at 0 2.75 0)
+		(layer "F.Fab")
+		(uuid "3b6f82bd-6e2d-4902-9f26-1a19a140c6c1")
+		(effects
+			(font
+				(size 0.7 0.7)
+				(thickness 0.12)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "5841b5e3-aa6b-469f-bf7e-f01b1107c38b")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "900e81ce-fdd2-4d65-8229-892ceaa919a7")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(attr smd)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_circle
+		(center -2.9 1.75)
+		(end -2.8 1.75)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "c665ea37-9dd9-4aac-b8b5-337799cae216")
+	)
+	(fp_rect
+		(start -2.97 -1.99)
+		(end 2.97 1.99)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "01068d88-d5ab-488a-99d8-0b009b937207")
+	)
+	(fp_rect
+		(start -2.5 -1.5)
+		(end 2.5 1.5)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "f4e59048-06e5-4a9e-ac34-f171b4ead4b2")
+	)
+	(pad "" smd rect
+		(at -1.95 -0.97)
+		(size 1.54 1.54)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "1a721865-a964-4ede-9351-507ef99e8c33")
+	)
+	(pad "" smd rect
+		(at 1.95 -0.97)
+		(size 1.54 1.54)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "e92e4d93-30ad-4237-9c72-98935aaf9906")
+	)
+	(pad "" smd rect
+		(at 1.95 0.97)
+		(size 1.54 1.54)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "50612e4f-7fa5-40c4-8455-8c39f03ecd2a")
+	)
+	(pad "1" smd rect
+		(at -1.95 0.97)
+		(size 1.54 1.54)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "2dcaa558-7c01-4b5f-98a7-9d2bbb7160b6")
+	)
+	(embedded_fonts no)
+	(model "${KIPRJMOD}/Dongle_RF.pretty/Molex_146235-0001-envelope.stpz"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)
