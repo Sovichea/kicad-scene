@@ -13,4 +13,6 @@ class FixedExchangeTest(unittest.TestCase):
             a.write_text('(kicad_pcb (segment (start 0 0) (end 10 0) (width .5) (layer F.Cu) (net P) (uuid t)))');b.write_text('(kicad_pcb)')
             self.assertTrue(merge(a,b,c)['merged_coverage']['passed']);self.assertIn('(uuid t)',c.read_text())
             with self.assertRaises(ValueError):merge(a,c,b)
+            b.write_text('(kicad_pcb (segment (start 0 0) (end 4 0) (width .5) (layer F.Cu) (net P) (uuid partial)))')
+            with self.assertRaises(ValueError):merge(a,b,c)
 if __name__=='__main__':unittest.main()
