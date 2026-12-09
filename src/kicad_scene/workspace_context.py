@@ -11,18 +11,67 @@ DIRECTORY = ".kicad-scene"
 MANIFEST = "context.json"
 START = "<!-- kicad-scene:context:start -->"
 END = "<!-- kicad-scene:context:end -->"
+IGNORE_START = "# BEGIN kicad-scene managed project ignores"
+IGNORE_END = "# END kicad-scene managed project ignores"
+PROJECT_IGNORE = f"""{IGNORE_START}
+# Reproducible project output and managed local reference kit
+/outputs/
+/.kicad-scene/
+/.kicad-scene-stage-*/
+/build/
+/dist/
+/*.review.html
+/source/**/*.review.html
+
+# KiCad local session state, locks and automatic backups
+*.kicad_prl
+~*.lck
+*-backups/
+*.kicad_sch-bak
+*.kicad_pcb-bak
+*.kicad_pro-bak
+fp-info-cache
+
+# Local dependencies, bytecode and test caches
+.venv/
+venv/
+node_modules/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Local secrets and OS metadata
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+{IGNORE_END}
+"""
 ENTRY = f"""{START}
 ## How to use kicad-scene
 
 Your project-local reference kit is at `{DIRECTORY}/`. Read
 `{DIRECTORY}/START-HERE.md` first. It maps each design stage to the actual
 commands, public API contracts, required inputs and runnable examples.
-Read `{DIRECTORY}/CATALOGS.md` before component selection or physical layout.
-Use `kicad-scene catalog library search` / `symbol` / `footprint` / `pair`
-first, not raw KiCad library scans. Use `kicad-scene catalog reference search`
-and `patterns` to find relevant real-board evidence before planning nontrivial
-placement and critical routing. Both have pinned public defaults; no repository
-access is needed. `catalog status` shows the configured sources.
+Read `{DIRECTORY}/CATALOGS.md`. For new PCB designs and substantial redesigns,
+search the engineering reference catalog FIRST, before selecting components or
+presenting a design proposal. Use `kicad-scene catalog reference search`, then
+`board`, `placement`, `routing` and relevant `patterns` to assess similar
+boards, their shape, anchors and layout. If no suitable whole-board match is
+found, or catalog retrieval fails, search the internet for comparable real
+boards and manufacturer reference designs using available approved tools.
+Record evidence and limitations in `docs/reference-research.md`; follow
+`{DIRECTORY}/skills/kicad-schematic/references/architecture/reference-designs.md`.
+Use the evidence in the first G0/M1 proposal; do not invent dimensions or
+copy unverified geometry. If research is unavailable, disclose it and distinguish
+provisional assumptions from evidence. Then use `kicad-scene catalog library
+search` / `symbol` / `footprint` / `pair` for exact components, not raw library
+scans. Revisit references for actual target placement and critical routing.
+Both catalogs have pinned public defaults; `catalog status` shows sources.
 Read `{DIRECTORY}/AUTHORING.md` before writing schematic or PCB composition code.
 For multi-function boards plan a wired root system overview and directional
 functional child sheets; common verified global power rails may remain implicit. Use
@@ -37,6 +86,21 @@ The local `docs/`, `demo/`, `schemas/` and JavaScript runtime are under the
 same kit. Paths in those references are relative to the kit root unless
 explicitly stated otherwise. Keep authored design files in `source/` and
 verification evidence in project `docs/` and `outputs/`, not in the kit.
+Use Git for authored sources, native designs, libraries, simulation intent and
+reviewed milestone evidence in `docs/`. Raw generated outputs and the managed
+kit are ignored; copy the evidence needed to reproduce or audit an accepted
+revision into `docs/` before committing it. Do not force-add caches or secrets.
+Commit coherent checked milestones; configure a remote or push only when
+requested. Do not treat a Git commit as human engineering approval.
+For a complete PCB design, after routing and current zone fill, finish all
+M5/M6 delivery work autonomously. Prepare a native source manifest and real
+PDN intent, then run `kicad-scene generate delivery --force` as described in
+`{DIRECTORY}/skills/kicad-scene/references/delivery.md`. Deliver the editable
+KiCad project, qualified current DC PDN results, actual top/bottom 3D renders
+and self-contained review HTML embedding both PDN and 3D. Verify and inspect
+all artifacts before presenting M6; missing prerequisites or failed stages
+mean incomplete, not complete. KiCad 10 CLI and a rasterizer are needed for
+full delivery (not standalone checks). Do not invent PDN loads or models.
 Run `kicad-scene capabilities --format json` and command-specific `--help`
 from the project. Use the installed CLI and documented authoring interfaces;
 do not inspect the implementation or request access to the external
@@ -46,6 +110,20 @@ invent an API or bypass verification. Reference demos are examples, not
 approved designs for this project. The kit is managed; do not edit it.
 {END}
 """
+
+
+# Exact historical generated text, not a pattern matching user instructions.
+LEGACY_CATALOG_GUIDANCE = """Discover exact components with `kicad-scene catalog library search`, `symbol`,
+`footprint` and `pair`; consult the pinned component catalog before inspecting
+raw KiCad libraries. For nontrivial PCB functional blocks, search the engineering
+reference catalog and inspect applicable patterns before placement and critical
+routing. Record references and applicability, or why none is suitable. Use
+`.kicad-scene/CATALOGS.md`; catalog data is not automatic design approval."""
+REFERENCE_FIRST_GUIDANCE = """Follow the reference-first research sequence in the managed context section
+above before component selection and the initial G0/M1 proposal. Record
+research in `docs/reference-research.md` and revisit it during physical layout.
+Use the library catalog for exact component definitions, not raw library scans.
+Reference designs are inspiration, not approved geometry or qualification."""
 
 
 def find_context(path=None):
@@ -153,7 +231,8 @@ def attach_instructions(project, *, refresh=False):
             raise ValueError("malformed context section in AGENTS.md")
         if refresh:
             start, end = original.index(START), original.index(END) + len(END)
-            updated = original[:start] + ENTRY.rstrip("\n") + original[end:]
+            updated = (original[:start] + ENTRY.rstrip("\n") + original[end:]).replace(
+                LEGACY_CATALOG_GUIDANCE, REFERENCE_FIRST_GUIDANCE)
             path.write_text(updated, encoding="utf-8")
         return
     # Supersede legacy generated navigation, not engineering requirements.
@@ -175,6 +254,7 @@ def attach_instructions(project, *, refresh=False):
     }
     for old, new in replacements.items():
         original = original.replace(old, new)
+    original = original.replace(LEGACY_CATALOG_GUIDANCE, REFERENCE_FIRST_GUIDANCE)
     if original.startswith("# ") and "\n" in original:
         title, rest = original.split("\n", 1)
         updated = title + "\n\n" + ENTRY + "\n" + rest.lstrip("\n")
@@ -184,13 +264,16 @@ def attach_instructions(project, *, refresh=False):
 
 
 def ignore_context(project):
-    """Keep the generated kit out of project commits without replacing rules."""
+    """Add project defaults to legacy workspaces without replacing user rules."""
     path = Path(project) / ".gitignore"
     if path.is_symlink():
         raise ValueError(f"refusing symlink ignore file: {path}")
     text = path.read_text(encoding="utf-8") if path.exists() else ""
-    if DIRECTORY + "/" not in text.splitlines():
-        with path.open("a", encoding="utf-8") as stream:
-            if text and not text.endswith("\n"):
-                stream.write("\n")
-            stream.write(DIRECTORY + "/\n")
+    if IGNORE_START in text or IGNORE_END in text:
+        if (text.count(IGNORE_START) != 1 or text.count(IGNORE_END) != 1 or
+                text.index(IGNORE_START) > text.index(IGNORE_END)):
+            raise ValueError("malformed managed section in .gitignore")
+        # Preserve deliberate local edits and additional rules.
+        return
+    # User rules follow the defaults, so explicit negations still take precedence.
+    path.write_text(PROJECT_IGNORE + ("\n" + text if text else ""), encoding="utf-8")

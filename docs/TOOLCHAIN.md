@@ -23,7 +23,11 @@ checkbox selection. The following groups are available:
 | Thermal analysis | `thermal` | Gmsh, CalculiX | Off |
 | Airflow and fluid analysis | `cfd` | OpenFOAM | Off |
 | 3D printing preparation | `printing` | PrusaSlicer | Off |
-| Native PCB verification | `verification` | KiCad | Off |
+| Native PCB verification and 3D rendering | `verification` | KiCad | Off |
+
+KiCad 10 CLI and `rsvg-convert` or `cairosvg` are required for full design
+delivery, including native 3D renders. They are not required for standalone
+calculation or intermediate review. Install them before the final delivery stage.
 
 The standalone [DC PDN solver](PDN.md) is embedded in kicad-scene and uses
 its normal NumPy/SciPy dependencies. It is displayed without a selectable

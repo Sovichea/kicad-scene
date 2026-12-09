@@ -7,10 +7,12 @@ is needed for these APIs. The Python CLI is installed separately.
 
 ## 1. Catalog and exact component definitions
 
-Use [CATALOGS.md](CATALOGS.md) first. The installed `catalog library search`,
+For new designs, complete the reference-board research described in
+[CATALOGS.md](CATALOGS.md) before selecting parts or proposing the design.
+The installed `catalog library search`,
 `symbol`, `footprint` and `pair` commands expose exact pinned catalog data.
-Use the reference catalog for placement and critical routing evidence, not as
-an automatic placement generator. No need to scan raw KiCad library files.
+Use the reference catalog for early architecture/form-factor research and later
+placement and critical routing evidence, not as an automatic placement generator. No need to scan raw KiCad library files.
 
 ```js
 // source/inspect-parts.mjs
@@ -274,7 +276,8 @@ kicad-scene export-native outputs/filled.json -o source/board.kicad_pcb --schema
 kicad-scene fill source/board.kicad_pcb -o source/board.kicad_pcb --force --report outputs/native-fill.json
 kicad-scene parity source/board.kicad_pro --strict
 kicad-scene drc source/board.kicad_pro --strict --require-current-zones --format json -o outputs/native-drc.json
-kicad-scene viewer source/board.kicad_pro --export --no-open --format json
+# After preparing scene-project.json and simulation/pdn/intent.json:
+kicad-scene generate delivery --force
 ```
 
 Keep immutable copies before in-place native fill. Stop on nonzero exit, read
@@ -282,4 +285,9 @@ the diagnostic, correct the affected design and reverify. Do not silently use
 `--no-verify`, `--allow-partial` or experimental bounded routing for acceptance.
 Follow [delivery](skills/kicad-scene/references/delivery.md) for the final M6
 review. Use the [PDN guide](docs/PDN.md) for physical source/load intent and
-`pdn solve`/`pdn status`. Neither DRC nor DC PDN proves hardware function.
+`pdn solve`/`pdn status`. The final delivery command requires PDN, actual native
+3D and review HTML, not just a routed board. Keep the native export and local
+libraries in `source/`, set the native stem in `scene-project.json` as shown in
+the delivery guide, and present `build/project/board.review.html` with its
+editable native project and verification evidence. Neither DRC nor DC PDN
+proves hardware function.

@@ -31,7 +31,7 @@ def test_new_provisions_runtime_and_linked_public_assets(tmp_path, monkeypatch):
         assert (kit / path).is_file(), path
     for private in (".git", "tools", "experiments", "tests", "src/kicad_scene/cli.py"):
         assert not (kit / private).exists()
-    assert not list((project / "source").iterdir())
+    assert [p.name for p in (project / "source").iterdir()] == [".gitkeep"]
     assert ".kicad-scene/" in (project / ".gitignore").read_text()
     monkeypatch.chdir(project / "source")
     assert onboarding.skill_root() == kit / "skills"
@@ -47,6 +47,7 @@ def test_migrate_existing_project_and_preserve_instructions(tmp_path, monkeypatc
     project.mkdir()
     config = {"schema": "kicad-scene-workspace/1", "repo": str(ROOT), "name": "legacy"}
     (project / ".kicad-scene.json").write_text(json.dumps(config))
+    (project / ".gitignore").write_text("# custom rule\n/local-data/\n!/source/board.review.html\n")
     agents = project / "AGENTS.md"
     agents.write_text(f"# Project\n\nUse the compatible kicad-scene checkout at `{ROOT}` for the authoring APIs.\nCustom rule: no through-hole connectors.\n")
     assert main(["context", str(project)]) == 0
@@ -55,12 +56,16 @@ def test_migrate_existing_project_and_preserve_instructions(tmp_path, monkeypatc
     assert str(ROOT) not in first
     assert first.count(workspace_context.START) == 1
     assert ".kicad-scene/" in (project / ".gitignore").read_text()
+    ignore = (project / ".gitignore").read_text()
+    assert ignore.endswith("# custom rule\n/local-data/\n!/source/board.review.html\n")
+    assert not (project / ".git").exists()
     # Context must remain usable when the original checkout is unavailable.
     config["repo"] = str(tmp_path / "missing")
     (project / ".kicad-scene.json").write_text(json.dumps(config))
     monkeypatch.setattr(setup_cli, "checkout", lambda *a: pytest.fail("checkout unexpectedly accessed"))
     assert main(["context", str(project)]) == 0
     assert agents.read_text() == first
+    assert (project / ".gitignore").read_text() == ignore
 
 
 def test_context_refuses_unmanaged_directory(tmp_path):
@@ -118,3 +123,54 @@ def test_refresh_archives_context_and_preserves_project(tmp_path):
     (kit / "CATALOGS.md").write_text("custom edits")
     assert main(["context", str(project), "--refresh"]) == 2
     assert (kit / "CATALOGS.md").read_text() == "custom edits"
+
+
+def test_reference_research_precedes_component_selection_in_new_workspace(tmp_path):
+    project = setup_cli.create_project(tmp_path / "reference-first", ROOT)
+    instructions = (project / "AGENTS.md").read_text()
+    kit = project / ".kicad-scene"
+    for text in (instructions, (kit / "START-HERE.md").read_text(),
+                 (kit / "skills/kicad-scene/SKILL.md").read_text()):
+        assert text.index("catalog reference search") < text.index("catalog library search")
+        assert "docs/reference-research.md" in text
+        assert "internet" in text
+    assert "provisional" in instructions
+    research = (kit / "skills/kicad-schematic/references/architecture/reference-designs.md").read_text()
+    assert "no suitable whole-board precedent" in research
+    assert "failed requests" in research
+    assert "not an additional human approval gate" in research
+    assert not (project / "docs/reference-research.md").exists()  # No fabricated evidence.
+
+
+def test_refresh_migrates_exact_legacy_catalog_guidance(tmp_path):
+    project = setup_cli.create_project(tmp_path / "legacy-order", ROOT)
+    agents = project / "AGENTS.md"
+    original = agents.read_text()
+    start = original.index(workspace_context.START)
+    end = original.index(workspace_context.END) + len(workspace_context.END)
+    legacy = (original[:start] + workspace_context.START + "\nOld managed navigation.\n"
+              + workspace_context.END + "\n\n" + workspace_context.LEGACY_CATALOG_GUIDANCE
+              + "\n\nCustom rule: preserve the 50 mm board outline.\n")
+    agents.write_text(legacy)
+    assert main(["context", str(project), "--refresh"]) == 0
+    refreshed = agents.read_text()
+    assert workspace_context.LEGACY_CATALOG_GUIDANCE not in refreshed
+    assert workspace_context.REFERENCE_FIRST_GUIDANCE in refreshed
+    assert "Custom rule: preserve the 50 mm board outline." in refreshed
+    assert refreshed.count(workspace_context.START) == 1
+    assert main(["context", str(project), "--refresh"]) == 0
+    assert agents.read_text() == refreshed
+
+
+def test_complete_delivery_guidance_is_provisioned_and_refreshable(tmp_path):
+    project = setup_cli.create_project(tmp_path / "delivery", ROOT)
+    kit = project / workspace_context.DIRECTORY
+    agents = project / "AGENTS.md"
+    assert "generate delivery --force" in agents.read_text()
+    for path in ("START-HERE.md", "AUTHORING.md", "skills/kicad-scene/references/delivery.md",
+                 "skills/kicad-scene/references/checklist.md"):
+        assert "generate delivery --force" in (kit / path).read_text()
+    agents.write_text(agents.read_text().replace("For a complete PCB design, after routing and current zone fill, finish all", "Legacy navigation text") + "\nCustom rule: keep approved anchors.\n")
+    assert main(["context", str(project), "--refresh"]) == 0
+    assert "Custom rule: keep approved anchors." in agents.read_text()
+    assert "For a complete PCB design, after routing and current zone fill, finish all" in agents.read_text()

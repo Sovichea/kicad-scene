@@ -45,8 +45,8 @@ instructions. Existing kit files are never silently overwritten. The kit
 is versioned by a file-hash manifest and ignored by Git in new projects.
 For an intentional upgrade, run `kicad-scene context --refresh` using the
 matching updated checkout. It verifies existing managed files, archives the
-old kit under `outputs/context-backup-*/` and replaces only the managed
-navigation section in AGENTS.md. Modified managed files must first be
+old kit under `outputs/context-backup-*/` and replaces the managed navigation section in AGENTS.md and migrates the exact
+previously generated catalog-order paragraph, preserving custom instructions. Modified managed files must first be
 archived/reconciled manually. Do not edit the
 managed copy; record project-specific findings in project docs/.
 
@@ -63,6 +63,10 @@ and route a specified low-complexity design. Pin model and settings, inputs
 and constraints. Independently verify final artifacts and record completion,
 actual model tokens (if exposed), estimated tool-output tokens separately,
 tool calls, wall time, manual interventions, unsupported results and native
-acceptance. Repeat with a task not copied from the examples. Record failures
+acceptance. For a new design, also record whether the agent searches reference boards before
+component lookup or the initial proposal, inspects actual geometry, falls back
+to internet research on an inadequate catalog match, and records applicability
+and provenance. Test both a catalog match and an unmatched design. Record any
+network or tool-access blockers. Repeat with a task not copied from the examples. Record failures
 without changing acceptance criteria. No live-agent benchmark is claimed
 until it has been run; real hardware function and fabrication are separate.

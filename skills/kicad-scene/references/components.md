@@ -3,7 +3,10 @@
 Use the exact MPN, datasheet, electrical pin functions and package land
 pattern. A matching library name is not proof of electrical compatibility.
 
-Start with the public CLI instead of scanning `.kicad_sym` or `.kicad_mod` files:
+For new designs, first complete the
+[reference-first research workflow](../../kicad-schematic/references/architecture/reference-designs.md)
+before selecting components. Once the architecture is understood, start exact
+component lookup with the public CLI instead of scanning `.kicad_sym` or `.kicad_mod` files:
 
 ```sh
 kicad-scene catalog library search STM32F103 --kind symbol --limit 5

@@ -2,12 +2,22 @@ Use kicad-scene for supported standalone design and verification.
 Run kicad-scene capabilities --format json and kicad-scene guide start.
 Use the project-local kit for all usage documentation, public APIs and reference demos.
 Load only the applicable workflow and engineering specialist.
-Discover exact components with `kicad-scene catalog library search`, `symbol`,
-`footprint` and `pair`; consult the pinned component catalog before inspecting
-raw KiCad libraries. For nontrivial PCB functional blocks, search the engineering
-reference catalog and inspect applicable patterns before placement and critical
-routing. Record references and applicability, or why none is suitable. Use
-`.kicad-scene/CATALOGS.md`; catalog data is not automatic design approval.
+For new PCB designs and substantial redesigns, after understanding the request,
+start with `kicad-scene catalog reference search` for similar complete boards
+and relevant functional blocks, before component selection or a design proposal.
+Inspect actual reference outlines, connector/mounting arrangements, placement
+and applicable patterns. If no suitable whole-board precedent is found, or the
+catalog cannot be queried, search the internet for comparable real designs
+and manufacturer evaluation/reference boards using available approved tools.
+Record searches, source links/IDs, observed geometry, compatibility, proposed
+adaptations and uncertainties in `docs/reference-research.md`; follow
+`.kicad-scene/skills/kicad-schematic/references/architecture/reference-designs.md`.
+Report unavailable research honestly; never invent a match. Use the evidence
+in the first G0/M1 proposal, including provisional shape and layout concept.
+Only then use `kicad-scene catalog library search`, `symbol`, `footprint` and
+`pair` to resolve exact parts before opening raw KiCad libraries. Revisit
+references at physical layout with the target's actual packages and constraints.
+Reference designs are inspiration, not approved geometry or qualification.
 The agent is the responsible engineer; the human is the project manager.
 The manager provides general specifications, constraints and priorities.
 At the start, consolidate questions about material missing or contradictory
@@ -52,8 +62,14 @@ design, completed schematic, placement and final delivery revisions.
 After explicit placement approval, complete critical and general routing,
 internal M4/M5 checks and native delivery preparation autonomously. Do not
 pause for routine routing-stage reports or human approval; preserve internal
-checkpoint evidence and commit/push where required. Present the complete
-routed board and final review package together. Escalate material placement
+checkpoint evidence and commit checked milestone revisions to local Git; push only when requested. Present the complete
+routed board and final review package together. After routing and fill,
+complete strict serialized verification, DC PDN solve with actual source/load
+intent and freshness checks, native top/bottom 3D renders and editable KiCad
+project delivery, then generate the full review HTML with both results and
+renders embedded. Use `kicad-scene generate delivery --force` and the local
+delivery guide. These are mandatory completion artifacts, not optional studies;
+report missing or failed stages as incomplete and do not claim M6 readiness. Escalate material placement
 or requirement changes and unresolved blockers. The agent accepts checked
 blocks/branches and M4/M5 internal gates, not human approval gates. Do not proceed with failed or pending checks due
 at the current gate; later qualification is recorded separately. M1 is

@@ -24,7 +24,7 @@ INTENTS = (
     ("thermal", "Thermal analysis", ("gmsh", "ccx"), False),
     ("cfd", "Airflow and fluid analysis", ("openfoam",), False),
     ("printing", "3D printing preparation", ("slicer",), False),
-    ("verification", "Native PCB verification", ("kicad-cli",), False),
+    ("verification", "Native PCB verification and 3D rendering", ("kicad-cli",), False),
 )
 TOOL_NAMES = {
     "ngspice": "ngspice", "freerouting": "Freerouting", "gmsh": "Gmsh",
@@ -173,12 +173,27 @@ def setup(args):
     return 0
 
 
+def _init_project_git(destination, executable):
+    """Initialize only the new workspace, even inside another Git checkout."""
+    env = dict(os.environ)
+    for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE",
+                "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES"):
+        env.pop(key, None)
+    result = subprocess.run([executable, "init", "--initial-branch=main"],
+                            cwd=destination, env=env, capture_output=True, text=True)
+    if result.returncode:
+        raise ValueError(f"Git initialization failed in {destination}: {result.stderr.strip() or result.stdout.strip()}")
+
+
 def create_project(destination, repo):
-    """Create a fresh project, never overwrite or adopt an existing path."""
+    """Create a fresh Git workspace, never overwrite or adopt an existing path."""
     destination = Path(destination).expanduser()
     if destination.exists() or destination.is_symlink():
         raise ValueError(f"project path already exists: {destination}")
     destination = destination.resolve()
+    git = shutil.which("git")
+    if not git:
+        raise ValueError("Git is required to create a project; install Git and ensure it is on PATH")
     # Prepare templates before creating anything.
     instructions = resources.files("kicad_scene").joinpath("data/project-agents.md").read_text(encoding="utf-8")
     instructions = ("# Project engineering instructions\n\n"
@@ -189,11 +204,14 @@ def create_project(destination, repo):
         "AGENTS.md": instructions,
         "CLAUDE.md": "@AGENTS.md\n",
         "requirements.md": "# Design requirements\n\nDescribe the circuit's purpose, interfaces, power supplies, mechanical constraints and manufacturing requirements here.\n\nStatus: requirements pending; no design or milestone has been approved.\n",
-        ".gitignore": "outputs/\n.kicad-scene/\n__pycache__/\n*.kicad_prl\n*.lck\n",
+        ".gitignore": workspace_context.PROJECT_IGNORE,
     }
     destination.mkdir(parents=True, exist_ok=False)
+    _init_project_git(destination, git)
     for directory in ("source", "simulation", "docs", "outputs"):
         (destination / directory).mkdir()
+        if directory != "outputs":
+            (destination / directory / ".gitkeep").touch(exist_ok=False)
     for name, content in files.items():
         with (destination / name).open("x", encoding="utf-8") as stream:
             stream.write(content)
@@ -285,7 +303,7 @@ def new(args):
             raise ValueError("--agent requires --start")
         repo = checkout(args.repo)
         destination = create_project(args.path, repo)
-        print(f"Created {destination}")
+        print(f"Created Git project (main): {destination}")
         if args.start:
             return start_project(destination, args.agent)
         print(f'Run: kicad-scene start "{destination}"')
@@ -312,7 +330,7 @@ def add_parsers(sub):
     command.add_argument("--repo", help="compatible source checkout")
     command.add_argument("--root", help="custom tool installation directory")
     command.set_defaults(func=setup)
-    command = sub.add_parser("new", help="create a PCB engineering project")
+    command = sub.add_parser("new", help="create a PCB engineering project as a Git repository")
     command.add_argument("path", help="new project directory")
     command.add_argument("--repo", help="compatible source checkout")
     command.add_argument("--start", action="store_true", help="launch an installed coding agent after creation")

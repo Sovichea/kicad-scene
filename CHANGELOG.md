@@ -4,6 +4,12 @@
 
 ### Added
 
+- Complete post-routing delivery via `generate delivery`: strict native-file checks, qualified DC PDN, native 3D renders and self-contained review HTML, required before M6 readiness.
+
+- Reference-first new-board research before component selection and the initial G0/M1 proposal, with internet fallback, recorded design precedents and managed workspace migration.
+
+- Initialize new PCB workspaces as Git repositories on `main`, with project-specific ignore rules that preserve native design and milestone evidence.
+
 - Deterministic schematic facing-pin placement, measured-font field placement, structured readability diagnostics, fitted block frames and content-cropped previews. Multi-function project guidance now defaults to functional child sheets and a native root via the public hierarchy composer; a catalog-backed four-sheet fixture runs in CI.
 
 - Catalog-first agent workflow: `catalog library` searches and retrieves exact symbols/footprints; `catalog reference` retrieves real-board evidence from a pinned reference package. Shared on-demand reader, project cache, public authoring API, and explicit managed-context refresh.

@@ -6,6 +6,15 @@ catalog, Python tool and intended fabrication profile. Discover with
 `kicad-scene capabilities --format json`. In a managed workspace, see
 `.kicad-scene/AUTHORING.md`; its runtime and examples are provisioned by `new` or `context`.
 
+Before the first G0/M1 design proposal, and before selecting exact components,
+complete the [reference-first research workflow](../../kicad-schematic/references/architecture/reference-designs.md).
+Search comparable complete boards in the reference catalog, inspect shape and
+layout evidence, and search the internet if no suitable whole-board match is
+found or catalog retrieval fails. Record source evidence, transferable features,
+rejected alternatives and provisional form factor in `docs/reference-research.md`.
+Use these findings in the initial proposal; do not treat them as approved
+mechanical geometry. This is part of G0, not a new human approval gate.
+
 0. During G0, propose and confirm the [PCB technology and assembly baseline](pcb-baseline.md)
    before committing component packages or physical design constraints.
    Reuse applicable approved records; present one consolidated recommendation
@@ -44,10 +53,11 @@ catalog, Python tool and intended fabrication profile. Discover with
    physical mating/access datums and mounting pattern. Present a dimensioned
    proposal if approval is needed. Freeze approved anchors, record
    mechanical keepouts and do not invent missing positions.
-5. For nontrivial functional blocks, query `catalog reference search` and
-   relevant patterns before fixing placement and critical routing. Record
-   source revision, applicability and mapping to target-specific pad geometry,
-   or explain why no suitable reference exists. Never copy absolute geometry.
+5. Revisit the initial reference research for nontrivial functional blocks;
+   query `catalog reference search` and relevant patterns as needed before
+   fixing placement and critical routing. Record source revision, applicability
+   and mapping to target-specific pad geometry, or explain why no suitable
+   reference exists. Never copy absolute geometry.
    Plan the complete board in SVG using the actual footprints, pads and
    courtyards at physical scale. Follow the
    [routing-aware placement procedure](../../kicad-layout/references/placement/functional-clusters.md).
@@ -136,7 +146,11 @@ are required for new design and substantial redesign.
    final serialized native board and schematic with the same rules,
    connectivity, parity, current-zone and applicable group/reference
    checks. Inspect every sheet, individual copper layers, top/bottom
-   assembly views and the actual 3D board where available. For a requested
+   assembly views and actual top/bottom 3D renders. Complete the authored DC PDN
+   solve on final filled copper, check budgets and freshness, and generate the
+   self-contained review HTML with current PDN and 3D evidence. Use
+   `kicad-scene generate delivery --force` and the [delivery guide](delivery.md).
+   Missing required artifacts block complete delivery. For a requested
    native demo export, native KiCad checks, actual Gerbers/drills and
    assembly exports are mandatory; if unavailable, keep it incomplete.
    Recheck all affected gates after any material design change.

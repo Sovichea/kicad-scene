@@ -14,7 +14,11 @@ have approved manual poses, physical alignment datums and keepouts.
 An agent may propose alternatives for review, not approve them. Freeze
 anchors before placing engineering-critical and flexible components. Establish reference and critical topology, orient by actual pins and reserve escape/return paths. Route high-priority structures before general routing; refill copper and verify both board sides. Use scene nearest/distance/space/probe for supported geometry, never as a replacement for connectivity or field analysis.
 
-For nontrivial functional blocks, search real PCB examples with
+For new designs, review the initial
+[reference research](../kicad-schematic/references/architecture/reference-designs.md)
+before physical planning. Reassess the provisional outline and arrangement
+against exact footprints and the approved mechanical constraints. For nontrivial
+functional blocks, search real PCB examples with
 `kicad-scene catalog reference search "interface package" --limit 5` and
 retrieve matching `board`, `patterns`, `placement`, `routing` or `metrics`
 records (see `.kicad-scene/CATALOGS.md`). Review topology, source revision and

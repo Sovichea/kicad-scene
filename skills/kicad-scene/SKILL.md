@@ -14,9 +14,15 @@ JavaScript authoring runtime, guides and demos. Use Node and those public APIs;
 there is no need to inspect the framework checkout. Outside such a workspace,
 use a compatible checkout or run `kicad-scene context` in an existing workspace.
 Native KiCad is optional for supported standalone computation.
-Read `.kicad-scene/CATALOGS.md`; run `kicad-scene catalog library search`
-first for component discovery, and `kicad-scene catalog reference search`
-for applicable engineering patterns before physical layout.
+Read `.kicad-scene/CATALOGS.md`. For new PCB designs and substantial redesigns,
+run `kicad-scene catalog reference search` before component selection or the
+first design proposal. Inspect similar boards' outlines, anchors and placement;
+if no suitable whole-board reference exists or retrieval fails, research real
+comparable boards on the internet. Follow the
+[reference-first workflow](../kicad-schematic/references/architecture/reference-designs.md).
+Record the evidence in `docs/reference-research.md` and use it in G0/M1. Then
+run `kicad-scene catalog library search` for exact components; revisit selected
+references before physical layout.
 
 The skills collect documented best practices, not universal standards. Human
 project instructions and the engineer's preferred practice take precedence
@@ -124,8 +130,10 @@ For schematic composition, follow the [compact circuit and annotation rules](../
    `--no-verify`, `--allow-partial` or placeholder footprints as production shortcuts.
 7. Export complete native files. Position newly exported PCBs inside the
    KiCad worksheet using the [native delivery guide](references/delivery.md).
-   Verify the final serialized artifact and
-   record remaining engineering checks. A clean ERC/DRC is not proof of
+   Verify the final serialized artifact, solve DC PDN after routing and fill,
+   generate top/bottom 3D renders and the final self-contained review HTML.
+   Run `kicad-scene generate delivery --force` for a complete candidate; inspect
+   its evidence and record remaining engineering checks before M6. A clean ERC/DRC is not proof of
    electrical function, SI/PI, thermal, EMC or fabrication acceptance.
 
 Stop when the requested design task is complete or a bounded search is

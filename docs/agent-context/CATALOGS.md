@@ -7,6 +7,18 @@ compilation is needed for the default public packages. Node 22 and network
 access to the selected public data host are needed for uncached remote data.
 The catalog requests do not upload your design.
 
+## Which catalog comes first?
+
+For a new PCB or substantial redesign, start with the **engineering reference
+catalog** (section 2), not the component catalog. Look for similar whole boards
+by product function, interface and form factor; inspect their outlines and
+placement. If none is suitable or retrieval fails, research real comparable
+boards on the internet before the initial G0/M1 proposal. Follow the
+[reference-first workflow](skills/kicad-schematic/references/architecture/reference-designs.md).
+Use component lookup after this architectural research; keep it as the first
+lookup method for exact symbols and footprints. For a scoped repair, preserve
+the approved design and use applicable prior research instead of restarting.
+
 ## 1. Component catalog: exact symbol and footprint data
 
 KiCad 10.0.8 official library, 22,911 symbols and 15,468 footprints in the
@@ -57,10 +69,14 @@ For imported designs, the project's embedded/native definitions remain authorita
 `kicad-scene-reference` provides searchable derived evidence from real open
 hardware boards. The pinned expanded-2026-12-r2 public package contains 86
 boards and 1,096 patterns. It is not a component library or an autorouter.
-Use it before committing placement and critical routing for nontrivial blocks
-such as BGA decoupling, oscillators, memory buses, RF interfaces, USB and power
-conversion. Search by topology, package, interface, layer count and via technology.
-Use the best matching evidence, or record why no suitable reference was found.
+Use it first for overall board inspiration (product function, outline, anchors,
+architecture and layout), then again before committing placement and critical
+routing for nontrivial blocks such as BGA decoupling, oscillators, memory buses,
+RF interfaces, USB and power conversion. Search by product/family, topology,
+package, interface, layer count and via technology. Search results are keyword
+candidates, not proof of a match; inspect the selected board and placement data.
+If no suitable whole-board reference exists, use available internet research
+before proposing a new design; partial catalog patterns remain useful.
 
 ```sh
 kicad-scene catalog reference search "DDR5 BGA" --limit 5
@@ -105,8 +121,11 @@ expectedPackageId, expectedCatalogId})` or `openReferenceCatalog` with the same
 options. `catalog status` reports configured sources without network access;
 it does not claim availability until a query succeeds.
 
-If the default data host or cache is unavailable, report the query and error
-and request access to the catalog data or an offline package. Do not ask for
-the framework's source repository, silently substitute approximate stock
-parts, or treat a failed request as a valid empty search. Existing native
-projects may still be inspected with their actual definitions.
+If the default data host or cache is unavailable, record the query and error.
+For reference-board research, try available approved internet search as the
+fallback; if that is also unavailable, disclose the gap and mark unsupported
+proposals provisional. For exact component definitions, request catalog data
+access or an offline package only when needed. Do not ask for the framework's
+source repository, silently substitute approximate stock parts, or treat a
+failed request as a valid empty search. Existing native projects may still be
+inspected with their actual definitions.

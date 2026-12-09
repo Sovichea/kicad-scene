@@ -44,7 +44,9 @@ kicad-scene viewer path/to/project --export --no-open --format json
 
 The exporter writes `<stem>.review.html` beside the `.kicad_pro`. Schematic,
 PCB, placement, routing and PDN views are drawn by kicad-scene from the native
-project. Optional native 3D preview images are embedded when present. Native
+project. Native 3D preview images are embedded when present. For complete delivery,
+`generate delivery` requires actual top/bottom 3D images and current qualified
+PDN heatmaps in the HTML; intermediate reviews can show pending stages. Native
 KiCad 2D plot images are not used in the review; open the native project in
 KiCad for eeschema, pcbnew, layer plots and manufacturing views. Each
 schematic page opens at a readable zoom; use the zoom controls, Fit for the

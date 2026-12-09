@@ -127,8 +127,19 @@ completing them.
 - [ ] Read applicable skills/references; identify relevant checks for this design.
 - [ ] Exercise actual tool and catalog access; confirm version, renderer,
   authoring API and verification capabilities. Distinguish detection from
-  execution. Identify any mandatory unavailable capability.
+  execution. Identify any mandatory unavailable capability. Probe the reference
+  catalog first for new boards; defer component searches until after research.
 
+- [ ] Before exact component selection or the first design proposal, complete
+  [reference-first research](../../kicad-schematic/references/architecture/reference-designs.md).
+  Search similar complete boards in the reference catalog; assess shape, anchors,
+  functional layout and compatibility. If no suitable whole-board match is found
+  or retrieval fails, search the internet for comparable real designs. Record
+  queries, evidence, applicability, rejected matches and any access limitations
+  in `docs/reference-research.md`. Include a reference-informed provisional form
+  factor/layout concept in the G0/M1 proposal. If all research is unavailable,
+  disclose the limitation and keep unsupported assumptions provisional; no
+  fabricated reference or unapproved mechanical constraints.
 - [ ] Present and obtain explicit approval of the consolidated [PCB technology
   and assembly baseline](pcb-baseline.md), or cite an existing applicable
   approved revision. Record package limits/preferences, assembly, board
@@ -136,7 +147,7 @@ completing them.
   stackup and fabrication assumptions. Identify any provisional values and
   their due gates; no committed selection against unapproved assumptions.
 
-Exit evidence: scope, approved technology baseline revision and capability record.
+Exit evidence: scope, reference-research record, provisional form factor/layout concept, approved technology baseline revision and capability record.
 
 ## G1. Electrical intent
 
@@ -177,7 +188,8 @@ if any, is the blocker. Do not add optional studies to the exit criteria.
   unresolved material design assumption remains FAIL or PENDING at G1.
 - [ ] Present a concise M1 package: circuit/block topology, power tree,
   interface and pin/net intent, component rationale and key calculations,
-  current-gate blockers (if any), and separate later qualification list.
+  reference-led architecture/form-factor rationale and remaining mechanical
+  uncertainties, current-gate blockers (if any), and separate later qualification list.
   Do not postpone presentation for optional investigation.
 
 Exit evidence: circuit intent, power/interface summary, calculations and
@@ -557,8 +569,18 @@ board and M6 package together.
 - [ ] Run final standalone and required independent native KiCad checks
   on the exact serialized deliverable; native ERC/DRC/parity mandatory
   for demos. All required coverage and current fills verified.
-- [ ] Inspect actual native schematic, PCB layers and assembly renders
-  (3D when required); distinguish absent models from design defects.
+- [ ] After routing and current fill, solve the authored DC PDN intent on
+  the exact final native board. Check all scenario budgets, convergence and
+  fingerprints; inspect voltage drop and current-density hotspots. Revise
+  copper and reverify if needed. Missing intent, failed or stale results block
+  complete delivery; never invent a load or claim an unqualified pass.
+- [ ] Generate and inspect actual native schematic, all PCB layers, top/bottom
+  assembly and 3D renders; distinguish absent models from design defects.
+- [ ] Generate the final self-contained `<stem>.review.html` after PDN and
+  renders. Verify that it includes current PDN heatmaps and both 3D views,
+  and review every stage. Use `kicad-scene generate delivery --force` from the
+  project with its reviewed native source manifest. Missing artifacts block
+  M6 readiness. See [delivery](delivery.md).
 - [ ] Required manufacturing files and complete export manifest match
   the verified native project; no stale or mixed files, placeholders or
   manually assembled partial package. Use shared publication gate.
@@ -567,8 +589,10 @@ board and M6 package together.
   from geometric verification. Obtain explicit human M6 approval before
   publication or marking delivery complete.
 
-Exit evidence: coherent package, source and artifact identities, native
-reports, viewed renders, manufacturing inventory and acceptance decision.
+Exit evidence: coherent editable native project, source and artifact identities,
+strict verification reports, qualified current PDN results, viewed top/bottom
+3D and layer renders, complete review HTML, applicable manufacturing inventory
+and acceptance decision.
 Do not publish an incomplete candidate as a completed demo.
 
 ## Working record (copy per gate, block or checkpoint)

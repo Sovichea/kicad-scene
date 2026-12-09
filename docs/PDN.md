@@ -27,7 +27,9 @@ my-project/
 
 The intent is an engineering source. Result files are generated and carry
 fingerprints for the exact board, fill, stackup and intent used by the solver.
-The viewer is available before any PDN result exists.
+The viewer is available before any PDN result exists for intermediate review.
+For complete PCB delivery, the final routed and filled board must have
+qualified, current PDN results and the full review HTML must embed them.
 
 ## Intent
 

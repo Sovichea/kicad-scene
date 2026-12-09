@@ -576,7 +576,8 @@ def _image_entries(artifacts, categories=None):
         if len(data) > MAX_IMAGE_BYTES or total + len(data) > 20_000_000:
             continue
         digest = hashlib.sha256(data).hexdigest()
-        if digest in seen:
+        # The two assembly sides are separately meaningful even on a symmetric PCB.
+        if digest in seen and category != "3d":
             continue
         seen.add(digest)
         total += len(data)
@@ -633,6 +634,10 @@ def _verification_entries(artifacts):
     seen = set()
     entries = []
     specs = [
+        ("Final delivery verification", "delivery-verification.json", "json"),
+        ("Final ERC", "delivery-erc.json", "json"),
+        ("Final parity", "delivery-parity.json", "json"),
+        ("Final DRC", "delivery-drc.json", "json"),
         ("ERC", "erc.txt", "text"),
         ("DRC", "drc.json", "drc"),
         ("Native DRC", "native-drc.json", "drc"),

@@ -40,8 +40,9 @@ cd ..
 kicad-scene new my-board --start
 ```
 
-This creates a fresh project directory and starts an installed coding agent
-there. If multiple supported agents are present, select one, or use
+This creates a fresh Git repository on `main` and starts an installed coding agent
+there. Git 2.28 or newer must be on PATH. No initial commit, remote or push is
+created automatically. If multiple supported agents are present, select one, or use
 `--agent codex`, `--agent claude` or `--agent opencode` explicitly. The command
 does not install agents or send a design prompt automatically. Enter your
 requirements in the agent; its first task is to establish and review the
@@ -53,6 +54,20 @@ The workspace contains `AGENTS.md` (engineering and milestone instructions),
 `outputs/` directories, plus the managed `.kicad-scene/` reference kit
 (skills, docs, demos and local JavaScript authoring runtime). No circuit,
 fabricated design or approval is invented.
+The generated `.gitignore` excludes the managed reference kit, reproducible
+`outputs/`, build artifacts, KiCad session state and backups, local dependencies
+and secrets. Native `.kicad_pro`, `.kicad_sch`, `.kicad_pcb`, `.kicad_dru`,
+local libraries, authoring scripts, simulation intents and reviewed evidence in
+`docs/` remain trackable. Copy milestone evidence that must survive a clone into
+`docs/` rather than relying on ignored output files. Empty source, simulation
+and documentation directories contain `.gitkeep` placeholders.
+
+For a workspace created by an older version, `kicad-scene context --refresh`
+adds the managed ignore rules while preserving existing custom rules. It does
+not initialize or change an existing repository. If the workspace is not yet a
+Git repository, run `git init -b main` in its root after checking that it is
+not already part of another repository.
+
 The target path must not already exist. To create without starting, omit
 `--start`. To resume:
 

@@ -82,6 +82,24 @@ simulation, regenerate the preview to embed the latest results. Independent
 stages use the existing generated native board, not a hidden regeneration
 of changed source. Use a fresh output for old unmanaged build directories.
 
+## Complete design delivery
+
+For an accepted routed design with current fills, authored PDN intent and
+approved native rules, run `kicad-scene generate delivery --force`. This is
+not the quick `all` command: it generates a native project, runs strict
+standalone ERC/parity/DRC with current-zone evidence, solves all PDN scenarios,
+exports full KiCad plots and top/bottom 3D images, and generates full review
+HTML embedding current heatmaps and the renders. It returns nonzero on a
+failed stage; the generation report records status and diagnostics. Repeat
+any approved explicit `--manufacturer`, `--profile`, `--stackup`, and
+`--dataset` options used for the final fill and DRC. If strict
+verification fails, PDN and rendering are blocked and preview is diagnostic.
+A missing PDN intent is a failure, not an implicit skip. This requires KiCad
+10 CLI and a rasterizer. Review the resulting artifacts and obtain human M6
+approval; generation success is not fabrication approval. Intermediate `all`
+and single-stage commands retain their existing behavior. See the
+[delivery guide](../skills/kicad-scene/references/delivery.md).
+
 ## Manifest
 
 Example:

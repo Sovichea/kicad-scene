@@ -239,3 +239,108 @@ def test_demo_manifests_share_core_schema():
         assert source == demo / "source"
         assert not (demo / "generate.py").exists()
         assert (demo / config["pdn"]).is_file()
+
+
+def _delivery_fixture(tmp_path, monkeypatch, *, fail_check=None, omit=None, stale=False):
+    """Isolate the stage orchestration from numerical and native renderer tests."""
+    import base64
+
+    root = scene_project.init_project(tmp_path / "board")
+    intent = root / "simulation/pdn/intent.json"
+    intent.write_text(json.dumps({"scenarios": [{"id": "test"}]}))
+    calls = []
+    for name, module in (("erc", scene_project.erc), ("parity", scene_project.parity),
+                         ("drc", scene_project.drc)):
+        def check(native, name=name, **kwargs):
+            assert native == root / "build/project/board.kicad_pro"
+            if name == "drc":
+                assert kwargs["require_current_zones"] is True
+            calls.append(name)
+            return {"status": "incomplete" if fail_check == name else "clean", "findings": []}
+        monkeypatch.setattr(module, "check", check)
+
+    def solve_stub(native, force):
+        assert force
+        calls.append("pdn")
+        assert (native.parent / "simulation/pdn/intent.json").read_bytes() == intent.read_bytes()
+        return [{"scenario": "test", "status": "qualified"}]
+
+    def render_stub(out, stem, run, cli, rasterizer, **kwargs):
+        calls.append("render")
+        assert kwargs["include_inner"] and not kwargs["quick"]
+        (out / "render").mkdir()
+        for side in ("top", "bottom"):
+            (out / "render" / f"pcb-{side}-3d.png").write_bytes(side.encode())
+
+    def preview_stub(native, force, quick):
+        calls.append("preview")
+        assert not quick and force
+        target = native.with_suffix(".review.html")
+        images = ['<img src="data:image/png;base64,' + base64.b64encode(side.encode()).decode() + f'" alt="pcb-{side}-3d.png">'
+                  for side in ("top", "bottom") if side != omit]
+        payload = {"results": [] if omit == "pdn" else [{"scenario": "test", "images": {"test": {}}}]}
+        target.write_text("\n".join(images) + '<script id="pdn-data" type="application/json">'
+                          + json.dumps(payload) + '</script>')
+        return target
+
+    monkeypatch.setattr(scene_project, "discover", lambda _: Path("kicad-cli"))
+    monkeypatch.setattr(scene_project, "export_renders", render_stub)
+    monkeypatch.setattr(scene_project, "verify_renders", lambda out, stem: calls.append("verify_renders"))
+    monkeypatch.setattr(scene_project.pdn, "solve", solve_stub)
+    monkeypatch.setattr(scene_project.pdn, "status", lambda native: {"results": [
+        {"scenario": "test", "status": "qualified", "fresh": not stale}]})
+    monkeypatch.setattr(scene_project.viewer, "export_review", preview_stub)
+    return root, calls
+
+
+def test_delivery_runs_all_required_stages_in_order(tmp_path, monkeypatch):
+    root, calls = _delivery_fixture(tmp_path, monkeypatch)
+    assert main(["generate", "delivery", str(root), "--rasterizer", "test"]) == 0
+    assert calls == ["erc", "parity", "drc", "pdn", "render", "preview", "verify_renders"]
+    assert statuses(root) == dict.fromkeys((*scene_project.DELIVERY_STAGES, "delivery"), "complete")
+    assert load(root / "build/generation.json")["delivery"]["manufacturing_release"] is False
+    assert load(root / "build/verification/delivery-verification.json")["project_sources"]
+
+
+def test_delivery_failed_strict_check_blocks_analysis_and_renders(tmp_path, monkeypatch):
+    root, calls = _delivery_fixture(tmp_path, monkeypatch, fail_check="drc")
+    assert main(["generate", "delivery", str(root), "--rasterizer", "test"]) == 1
+    assert calls == ["erc", "parity", "drc", "preview"]
+    assert statuses(root) == {"project": "complete", "verify": "failed", "pdn": "blocked",
+                              "render": "blocked", "preview": "complete", "delivery": "failed"}
+    assert load(root / "build/verification/delivery-verification.json")["failed_checks"] == ["drc"]
+
+
+@pytest.mark.parametrize("omit,stale", [("top", False), ("bottom", False), ("pdn", False), (None, True)])
+def test_delivery_rejects_missing_review_evidence_or_stale_pdn(tmp_path, monkeypatch, omit, stale):
+    root, _ = _delivery_fixture(tmp_path, monkeypatch, omit=omit, stale=stale)
+    assert main(["generate", "delivery", str(root), "--rasterizer", "test"]) == 1
+    assert statuses(root)["preview"] == statuses(root)["delivery"] == "failed"
+
+
+def test_delivery_missing_intent_is_not_optional(tmp_path, monkeypatch):
+    root, calls = _delivery_fixture(tmp_path, monkeypatch)
+    (root / "simulation/pdn/intent.json").unlink()
+    assert main(["generate", "delivery", str(root), "--rasterizer", "test"]) == 1
+    assert "pdn" not in calls
+    assert statuses(root)["pdn"] == statuses(root)["delivery"] == "failed"
+
+
+def test_delivery_uses_approved_fabrication_options_and_invalidates_independent_stage(tmp_path, monkeypatch):
+    root, _ = _delivery_fixture(tmp_path, monkeypatch)
+    observed = {}
+    original = scene_project.drc.check
+
+    def check(native, **kwargs):
+        observed.update(kwargs)
+        return original(native, **kwargs)
+
+    monkeypatch.setattr(scene_project.drc, "check", check)
+    assert main(["generate", "delivery", str(root), "--rasterizer", "test",
+                 "--manufacturer", "jlcpcb", "--profile", "approved-profile",
+                 "--stackup", "approved-stackup"]) == 0
+    assert observed["manufacturer_name"] == "jlcpcb"
+    assert observed["profile_id"] == "approved-profile"
+    assert observed["stackup_id"] == "approved-stackup"
+    assert main(["generate", "pdn", str(root)]) == 0
+    assert statuses(root)["delivery"] == "pending"

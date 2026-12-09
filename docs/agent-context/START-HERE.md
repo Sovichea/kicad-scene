@@ -13,20 +13,29 @@ approve components, topology, dimensions or fabrication for this project.
 2. Read [the master skill](skills/kicad-scene/SKILL.md) and
    [mandatory checklist](skills/kicad-scene/references/checklist.md). Load
    specialists only as needed; do not dump the complete tree into context.
-3. Read [CATALOGS.md](CATALOGS.md). Use `kicad-scene catalog status` to identify
-   the pinned component and reference-board catalogs. Search those catalogs
-   before opening raw KiCad library files or planning nontrivial layout.
-4. Use [AUTHORING.md](AUTHORING.md) for exact JavaScript imports, data contracts,
+3. Understand the requested function, interfaces and mechanical constraints;
+   consolidate material questions. Read [CATALOGS.md](CATALOGS.md) and check
+   `kicad-scene catalog status`.
+4. For new boards and substantial redesigns, search the reference-board catalog
+   before selecting components or proposing the design. Inspect comparable
+   board shape, anchor geometry and functional placement. If no suitable
+   whole-board match is found or the catalog is unavailable, search the internet
+   for comparable real boards and manufacturer designs. Follow the
+   [reference-first research workflow](skills/kicad-schematic/references/architecture/reference-designs.md)
+   and save the evidence in `docs/reference-research.md`.
+5. Present the reference-informed G0 technology baseline and provisional
+   form factor/layout concept; then select exact components via the library
+   catalog for M1. Follow the existing human approval gates. Refine dimensions
+   using actual footprints later; reference dimensions are not approved targets.
+6. Use [AUTHORING.md](AUTHORING.md) for exact JavaScript imports, data contracts,
    working examples and command recipes. Keep design scripts under `source/`.
-5. Ask one consolidated set of questions about missing material requirements;
-   propose the G0 technology baseline, then follow the human approval gates.
 
 ## Where to look for each operation
 
 | Work | Public interface | Further reference |
 | --- | --- | --- |
-| Find real parts | `catalog library search`, `symbol`, `footprint`, `pair`; JS `openLibraryCatalog` | [Catalogs](CATALOGS.md), [Components](skills/kicad-scene/references/components.md) |
-| Find real engineering examples | `catalog reference search`, `board`, `patterns`, `placement`, `routing`, `metrics` | [Catalogs](CATALOGS.md#2-engineering-reference-catalog-real-pcb-evidence) |
+| Research comparable boards first | `catalog reference search`, `board`, `patterns`, `placement`, `routing`, `metrics`; web research if needed | [Reference-first research](skills/kicad-schematic/references/architecture/reference-designs.md) |
+| Find exact parts after research | `catalog library search`, `symbol`, `footprint`, `pair`; JS `openLibraryCatalog` | [Catalogs](CATALOGS.md), [Components](skills/kicad-scene/references/components.md) |
 | Circuit analysis | ngspice, calculations, datasheets | [Simulation](skills/kicad-simulation/SKILL.md) |
 | Compose schematic | `Sheet.placeFacing`, `autoFields`, `readabilityReport`, `fitBlock`, `composeHierarchy`, `verifyNative` | [Authoring](AUTHORING.md), [schematic](skills/kicad-schematic/SKILL.md) |
 | Check schematic | `erc`, `netlist`, `build`, `lint`, `zoom` | [ERC](docs/STANDALONE-ERC.md) |
@@ -34,13 +43,24 @@ approve components, topology, dimensions or fabrication for this project.
 | Route | `route --audit --audit-review`, `route --intent ...`, `fill` | [Routing](docs/ROUTING.md), [routing guide](skills/kicad-scene/references/routing.md) |
 | Verify PCB | `parity`, `drc`, `group-audit`, `pair-audit` | [DRC](docs/STANDALONE-DRC.md), [engineering audits](docs/ENGINEERING-AUDITS.md) |
 | DC PDN | `pdn solve`, `pdn status` | [PDN](docs/PDN.md) |
-| Export native project | `export-native`, `fill`, `viewer --export` | [Delivery](skills/kicad-scene/references/delivery.md), [viewer](docs/PROJECT-VIEWER.md) |
+| Complete final delivery | `generate delivery --force` (native project, strict checks, PDN, 3D, review HTML) | [Delivery](skills/kicad-scene/references/delivery.md), [viewer](docs/PROJECT-VIEWER.md) |
 | Rebuild design | `init`, `generate` | [Project lifecycle](docs/SCENE-PROJECTS.md) |
 
 Run `kicad-scene COMMAND --help` for the installed argument contract; nested
 commands have their own help. Use `--format json` where supported. Store full
 reports in files, inspect the small summaries and relevant geometry. An exit
 code or visually attractive preview alone is not evidence of electrical function.
+
+## Completion after PCB routing
+
+After internal M5, prepare the native source manifest and authored PDN intent.
+Run `kicad-scene generate delivery --force`; see the [delivery guide](skills/kicad-scene/references/delivery.md)
+for exact inputs and paths. Inspect `build/project/<stem>.kicad_pro`, all native
+sheets and PCB, current PDN results, top/bottom 3D renders and
+`build/project/<stem>.review.html`. Check `build/generation.json`; a missing,
+failed or stale stage is not complete. Present the review package together for
+human M6 approval. KiCad 10 CLI and a rasterizer are required for this full
+workflow; standalone computation and intermediate previews do not require them.
 
 ## Worked references (local)
 

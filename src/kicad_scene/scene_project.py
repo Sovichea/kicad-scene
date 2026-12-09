@@ -6,6 +6,7 @@ Command builders are trusted project code, not a sandbox.
 """
 from __future__ import annotations
 
+import base64
 import json
 import os
 from pathlib import Path
@@ -16,9 +17,9 @@ import sys
 import tempfile
 from uuid import uuid4
 
-from . import pdn, viewer, sexpr
+from . import pdn, viewer, sexpr, erc, parity, drc
 from .native import discover
-from .render import export_renders
+from .render import export_renders, verify_renders, project_hashes
 from .scene_builder import build_scene_project
 from .onboarding import CATALOG
 
@@ -28,6 +29,7 @@ REPORT_SCHEMA = "kicad-scene-generation/1"
 STAGES = ("project", "render", "pdn", "preview")
 CORE_STAGES = ("project", "preview")
 FULL_STAGES = ("project", "render", "preview")
+DELIVERY_STAGES = ("project", "verify", "pdn", "render", "preview")
 DEFAULT_INTENT = "simulation/pdn/intent.json"
 SAFE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*\Z")
 
@@ -173,13 +175,15 @@ def init_project(destination, name=None):
             "```sh\nkicad-scene generate all\n"
             "kicad-scene generate all --pdn\n"
             "kicad-scene generate all --full\n"
+            "kicad-scene generate delivery --force\n"
             "kicad-scene generate project\nkicad-scene generate render\n"
             "kicad-scene generate pdn\nkicad-scene generate preview\n"
             "kicad-scene generate all --force\n```\n\n"
             "Preview and PDN drawings come from kicad-scene and need no KiCad CLI; native 2D plots "
             "are publication artifacts and native images are used only for 3D. Native renders, "
             "and therefore `all --full` or `render`, require KiCad 10 CLI and a rasterizer. "
-            "PDN is opt-in with --pdn and requires intent.json; an explicit PDN request without intent "
+            "For complete PCB delivery use generate delivery, which requires intent.json and full renders. "
+            "PDN is opt-in for quick all with --pdn; an explicit PDN request without intent "
             "fails. Generation does not certify electrical correctness.\n",
             encoding="utf-8")
         if target.exists():
@@ -436,7 +440,13 @@ def _generate(args):
                 raise ValueError(f"output must not overwrite the {label} input")
     args.kicad_cli = tool_option(args.kicad_cli)
     args.rasterizer = tool_option(args.rasterizer)
-    if args.stage == "all":
+    delivery = args.stage == "delivery"
+    if not delivery and any((args.manufacturer, args.profile, args.stackup)):
+        raise ValueError("manufacturing overrides are only supported for generate delivery")
+    if delivery:
+        args.full = True
+        selected = DELIVERY_STAGES
+    elif args.stage == "all":
         base = FULL_STAGES if args.full else CORE_STAGES
         selected = base[:-1] + (("pdn",) if args.pdn else ()) + base[-1:]
     else:
@@ -456,6 +466,9 @@ def _generate(args):
                 _build_native(root, source, config, args, stage, catalog, dataset)
             except (OSError, ValueError, RuntimeError, KeyError, subprocess.CalledProcessError) as exc:
                 report["project"] = {"status": "failed", "reason": str(exc)}
+                if delivery:
+                    report["delivery"] = {"status": "failed", "reason": "project generation failed",
+                                          "manufacturing_release": False}
                 write_json(stage / "generation.json", report)
                 if out.exists():
                     # Preserve both the valid previous build and failed work.
@@ -472,10 +485,47 @@ def _generate(args):
         print(f"KiCad project: {out / 'project' / (stem + '.kicad_pro')}")
     elif not out.is_dir() or report.get("project", {}).get("status") != "complete":
         raise ValueError("generate project first")
+    if not delivery and "delivery" in report:
+        report["delivery"] = {"status": "pending",
+                              "reason": "independent stage changed; rerun generate delivery",
+                              "manufacturing_release": False}
+        write_json(out / "generation.json", report)
     native = out / "project" / (stem + ".kicad_pro")
 
     def require_project():
         check_native(native.parent, stem)
+
+    def verify():
+        require_project()
+        # Check the exact serialized deliverable, even for native-copy builders.
+        reports = out / "verification"
+        reports.mkdir(exist_ok=True)
+        checks = (
+            ("erc", erc.check, erc.exit_code, {}),
+            ("parity", parity.check, parity.exit_code, {}),
+            ("drc", drc.check, drc.exit_code,
+             {"require_current_zones": True, "dataset_path": dataset,
+              "manufacturer_name": args.manufacturer, "profile_id": args.profile,
+              "stackup_id": args.stackup}),
+        )
+        failures = []
+        for name, check, exit_code, options in checks:
+            try:
+                result = check(native, **options)
+                write_json(reports / ("delivery-" + name + ".json"), result)
+                if exit_code(result, strict=True):
+                    failures.append(name)
+            except (OSError, ValueError, RuntimeError, KeyError) as exc:
+                write_json(reports / ("delivery-" + name + ".json"),
+                           {"status": "failed", "reason": str(exc)})
+                failures.append(name)
+        write_json(reports / "delivery-verification.json", {
+            "status": "failed" if failures else "complete",
+            "failed_checks": failures, "project_sources": project_hashes(native.parent),
+            "manufacturing_release": False,
+        })
+        if failures:
+            raise RuntimeError("strict final verification failed: " + ", ".join(failures))
 
     def render():
         require_project()
@@ -533,12 +583,42 @@ def _generate(args):
 
     def preview():
         require_project()
-        print(f"Preview: {viewer.export_review(native, force=True, quick=not args.full)}")
+        target = viewer.export_review(native, force=True, quick=not args.full)
+        print(f"Preview: {target}")
+        if delivery and all(report.get(stage, {}).get("status") == "complete"
+                            for stage in ("verify", "pdn", "render")):
+            # Do not accept a merely existing HTML file or a stale/partial heatmap.
+            verification = json.loads((out / "verification/delivery-verification.json").read_text(encoding="utf-8"))
+            if verification["project_sources"] != project_hashes(native.parent):
+                raise RuntimeError("native project changed after final verification")
+            verify_renders(out, stem)
+            pdn_status = pdn.status(native)
+            rows = pdn_status["results"]
+            expected = {scenario["id"] for scenario in pdn.load_intent(native.parent / DEFAULT_INTENT)["scenarios"]}
+            if ({row["scenario"] for row in rows} != expected or not rows or
+                    any(not row["fresh"] or row["status"] != "qualified" for row in rows)):
+                raise RuntimeError("PDN results are missing, stale or unqualified")
+            html = target.read_text(encoding="utf-8")
+            for side in ("top", "bottom"):
+                data = (out / "render" / f"pcb-{side}-3d.png").read_bytes()
+                image = "data:image/png;base64," + base64.b64encode(data).decode("ascii")
+                if f'<img src="{image}" alt="pcb-{side}-3d.png"' not in html:
+                    raise RuntimeError(f"review HTML omitted the {side} 3D render")
+            match = re.search(r'<script id="pdn-data" type="application/json">(.*?)</script>', html, re.S)
+            embedded = json.loads(match[1])["results"] if match else []
+            if ({row["scenario"] for row in embedded} != expected or
+                    any(not row.get("images") for row in embedded)):
+                raise RuntimeError("review HTML omitted required PDN heatmaps")
 
-    handlers = {"render": render, "pdn": simulate, "preview": preview}
+    handlers = {"verify": verify, "render": render, "pdn": simulate, "preview": preview}
     failed = False
     for stage in selected:
         if stage == "project":
+            continue
+        if delivery and stage in ("pdn", "render") and report.get("verify", {}).get("status") != "complete":
+            failed = True
+            report[stage] = {"status": "blocked", "reason": "strict final verification must pass first"}
+            write_json(out / "generation.json", report)
             continue
         try:
             result = handlers[stage]()
@@ -548,6 +628,11 @@ def _generate(args):
             failed = True
             report[stage] = {"status": "failed", "reason": str(exc)}
             print(f"{stage}: {exc}", file=sys.stderr)
+        write_json(out / "generation.json", report)
+    if delivery:
+        report["delivery"] = {"status": "failed" if failed else "complete",
+                              "qualification": "artifact generation only; human M6 approval required",
+                              "manufacturing_release": False}
         write_json(out / "generation.json", report)
     return int(failed)
 
@@ -567,11 +652,14 @@ def add_parsers(sub):
     init.add_argument("--name", help="project id and native filename stem")
     init.set_defaults(func=_init)
     command = sub.add_parser("generate", help="generate artifacts from a KiCad Scene project")
-    command.add_argument("stage", choices=("all", *STAGES), nargs="?", default="all")
+    command.add_argument("stage", choices=("all", "delivery", *STAGES), nargs="?", default="all")
     command.add_argument("directory", nargs="?", help="project directory or scene-project.json; default nearest project")
     command.add_argument("--output", help="build directory (relative to project)")
     command.add_argument("--catalog", help="offline catalog directory or URL")
     command.add_argument("--dataset", help="local manufacturing dataset")
+    command.add_argument("--manufacturer", help="approved manufacturer for final delivery DRC")
+    command.add_argument("--profile", help="approved fabrication profile for final delivery DRC")
+    command.add_argument("--stackup", help="approved physical stackup for final delivery DRC")
     command.add_argument("--kicad-cli", help="KiCad 10 CLI executable")
     command.add_argument("--rasterizer", help="rsvg-convert or cairosvg executable")
     command.add_argument("--force", action="store_true", help="replace an existing managed build or render")

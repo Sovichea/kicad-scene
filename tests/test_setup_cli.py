@@ -2,6 +2,7 @@
 from pathlib import Path
 from types import SimpleNamespace
 import json
+import shutil
 import subprocess
 import sys
 
@@ -105,7 +106,8 @@ def test_start_launches_selected_agent_in_project(tmp_path, monkeypatch):
     project = setup_cli.create_project(tmp_path / "board", ROOT)
     ngspice = tmp_path / "sim" / "ngspice"
     calls = []
-    monkeypatch.setattr(setup_cli.shutil, "which", lambda name: "/mock/codex" if name == "codex" else None)
+    which = shutil.which
+    monkeypatch.setattr(setup_cli.shutil, "which", lambda name: "/mock/codex" if name == "codex" else which(name) if name == "git" else None)
     monkeypatch.setattr(setup_cli, "toolchain", lambda repo: SimpleNamespace(DEFAULT_ROOT=tmp_path / "tools", discover_executable=lambda name, root: ngspice))
     monkeypatch.delenv("KICAD_SCENE_TOOLCHAIN_ROOT", raising=False)
     monkeypatch.setattr(subprocess, "call", lambda cmd, **kw: calls.append((cmd, kw)) or 0)
@@ -123,7 +125,8 @@ def test_start_launches_selected_agent_in_project(tmp_path, monkeypatch):
 
 
 def test_start_missing_agent_preserves_project(tmp_path, monkeypatch):
-    monkeypatch.setattr(setup_cli.shutil, "which", lambda name: None)
+    which = shutil.which
+    monkeypatch.setattr(setup_cli.shutil, "which", lambda name: which(name) if name == "git" else None)
     project = tmp_path / "board"
     assert main(["new", str(project), "--start"]) == 2
     assert (project / "AGENTS.md").is_file()
@@ -134,6 +137,7 @@ def test_new_cli_from_external_working_directory(tmp_path):
     result = subprocess.run([sys.executable, "-m", "kicad_scene", "new", "board"], cwd=tmp_path, capture_output=True, text=True, timeout=60)
     assert result.returncode == 0, result.stderr
     assert (tmp_path / "board" / "AGENTS.md").is_file()
+    assert (tmp_path / "board" / ".git").is_dir()
 
 
 def test_checklist_displays_discovery_without_changing_selection():
@@ -165,3 +169,59 @@ def test_pdn_compatibility_argument_needs_no_external_dependencies(tmp_path, mon
     assert main(["setup", "--yes", "--intent", "pdn"]) == 0
     assert calls == [["ngspice", "freerouting"]]
     assert "DC PDN analysis: embedded (no separate installation)" in capsys.readouterr().out
+
+
+def git_run(project, *args):
+    return subprocess.run(["git", *args], cwd=project, capture_output=True, text=True)
+
+
+def test_new_git_repo_tracks_design_and_ignores_local_artifacts(tmp_path):
+    project = setup_cli.create_project(tmp_path / "git board", ROOT)
+    assert git_run(project, "rev-parse", "--show-toplevel").stdout.strip() == str(project)
+    assert git_run(project, "symbolic-ref", "--short", "HEAD").stdout.strip() == "main"
+    assert git_run(project, "rev-parse", "--verify", "HEAD").returncode != 0
+    assert git_run(project, "remote").stdout == ""
+    keep = ["source/board.kicad_pro", "source/board.kicad_sch", "source/board.kicad_pcb",
+            "source/board.kicad_dru", "source/custom.kicad_sym", "source/Custom.pretty/part.kicad_mod",
+            "source/Custom.3dshapes/part.step", "source/sym-lib-table", "source/fp-lib-table",
+            "source/design.mjs", "simulation/pdn/intent.json", "simulation/circuit.cir",
+            "docs/review.svg", "docs/erc.json", "docs/approval.md", "docs/board.review.html",
+            "docs/review.png", ".env.example"]
+    ignore = ["outputs/board.json", ".kicad-scene/START-HERE.md", "source/board.kicad_prl",
+              "source/~board.kicad_pcb.lck", "source/board-backups/backup.zip", "source/fp-info-cache",
+              "source/board.review.html", ".venv/bin/python", "source/node_modules/pkg/index.js",
+              "source/__pycache__/temp.pyc", ".env", ".env.local", ".pytest_cache/cache"]
+    for name in keep + ignore:
+        path = project / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if not path.exists():
+            path.write_text("test")
+    for name in keep:
+        assert git_run(project, "check-ignore", "-q", "--", name).returncode == 1, name
+    for name in ignore:
+        assert git_run(project, "check-ignore", "-q", "--", name).returncode == 0, name
+    assert git_run(project, "add", ".").returncode == 0
+    staged = set(git_run(project, "ls-files").stdout.splitlines())
+    assert set(keep + ["AGENTS.md", "CLAUDE.md", "requirements.md", ".gitignore",
+                       ".kicad-scene.json", "source/.gitkeep", "simulation/.gitkeep", "docs/.gitkeep"]) <= staged
+    assert not set(ignore) & staged
+
+
+def test_new_requires_git_before_creating_workspace(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(setup_cli.shutil, "which", lambda name: None)
+    destination = tmp_path / "board"
+    assert main(["new", str(destination)]) == 2
+    assert "Git is required" in capsys.readouterr().err
+    assert not destination.exists()
+
+
+def test_new_git_repo_is_independent_of_parent_and_inherited_git_env(tmp_path, monkeypatch):
+    assert git_run(tmp_path, "init", "--initial-branch=main").returncode == 0
+    monkeypatch.setenv("GIT_DIR", str(tmp_path / ".git"))
+    monkeypatch.setenv("GIT_WORK_TREE", str(tmp_path))
+    project = setup_cli.create_project(tmp_path / "board", ROOT)
+    monkeypatch.delenv("GIT_DIR")
+    monkeypatch.delenv("GIT_WORK_TREE")
+    assert git_run(project, "rev-parse", "--show-toplevel").stdout.strip() == str(project)
+    assert git_run(tmp_path, "rev-parse", "--show-toplevel").stdout.strip() == str(tmp_path)
+    assert git_run(tmp_path, "ls-files").stdout == ""

@@ -144,7 +144,11 @@ def capabilities(commands, repo=None, probe_routing=False):
             "schema": "kicad-scene-project/1",
             "manifest": "scene-project.json",
             "commands": ["new", "start", "context", "init", "generate all", "generate project",
-                         "generate render", "generate pdn", "generate preview"],
+                         "generate render", "generate pdn", "generate preview", "generate delivery"],
+            "complete_delivery": {"command": "generate delivery",
+                                  "stages": ["project", "verify", "pdn", "render", "preview"],
+                                  "requires": ["authored PDN intent", "KiCad 10 CLI", "rasterizer"],
+                                  "human_m6_approval": "required"},
         },
         "pdn": {
             "solver": "kicad-scene-dc-mesh/1",

@@ -107,6 +107,16 @@ a substitute for that project's requirements.
 
 For new schematics, use native KiCad drawing defaults: 6 mil wire, 12 mil bus, 40 mil junction diameter. Store the project settings, inherit object styling, and verify actual preview and native geometry. Preserve existing approved styles. These are not PCB copper dimensions.
 
+For new PCB designs and substantial redesigns, start with the
+[reference-first research workflow](skills/kicad-schematic/references/architecture/reference-designs.md)
+before selecting components or presenting the first design proposal. Search
+similar whole boards in the reference catalog, assess outline, anchors and
+layout, and use internet research for comparable real designs if no suitable
+match exists or retrieval fails. Record applicability and provenance in
+project docs and present a provisional form factor with the initial proposal.
+Use component catalog lookup only after this research; preserve existing
+approval gates and re-evaluate actual geometry at M3.
+
 For PCB design, use `kicad-scene route --audit --audit-review` to inspect the
 initial copper and ratsnest. Before planning placement, escape and routing,
 consult the current [reference catalog](https://github.com/Sovichea/kicad-scene-reference)
@@ -331,6 +341,10 @@ For each functional block, placement cluster, routing checkpoint and major stage
    At human approval gates, present evidence and stop. At internal M4/M5
    routing gates, record the agent acceptance and proceed automatically to the
    next authorized stage; present the completed board and delivery together.
+   Complete strict native-file verification, current qualified DC PDN,
+   top/bottom native 3D renders and the full review HTML after routing and
+   fill. Use `generate delivery` with the approved constraints; missing
+   required artifacts block M6 readiness.
 
 Every item starts unchecked. PASS requires evidence tied to the exact
 candidate. N/A requires a reason. FAIL or PENDING on a mandatory check due
