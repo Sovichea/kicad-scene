@@ -91,8 +91,11 @@ reference designs and calculations first; simulation blocks M1 only when
 needed to resolve a material design uncertainty or explicitly required
 at M1. Present blocked reviews promptly after bounded correction attempts;
 general permission to continue is not milestone approval.
-Compose compact schematic blocks from real pin geometry with short local
-wires; render, inspect and correct each before advancing. Before routing,
+Compose compact schematic blocks from real pin geometry: align pins,
+prefer direct local wiring and move parts instead of adding avoidable long
+wires. Use descriptive block titles and useful native engineering notes;
+follow the schematic readability reference and CT200h examples. Render,
+inspect and correct each block using G2a before advancing. Before routing,
 produce and inspect an SVG placement plan containing every exact physical
 footprint, pad geometry and courtyard, with layer-specific escape, via-drop
 and routing corridor overlays and bottleneck capacity checks. Revise

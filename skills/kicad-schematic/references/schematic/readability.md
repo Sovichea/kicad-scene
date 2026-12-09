@@ -46,6 +46,8 @@ Treat the actual transformed symbol body, pin endpoints, pin text, and reference
 
 As a starting visual preference (not an electrical or universal dimensional rule), try a free wire span of one to two 50 mil grid intervals between adjacent passive pin endpoints, then extend only as needed for clear junctions, pin escape, or readable fields. Larger symbols and multi-branch circuits may legitimately need more room. Compare total local wire length and block extents before and after refinement with unchanged symbol/text sizes. A reduction is beneficial only if circuit recognition and legibility remain intact; never exchange direct local wiring for labels merely to reduce length.
 
+A free span over four grid intervals (5.08 mm) in a simple adjacent two-terminal connection is a review trigger: try closer placement or explain the actual geometry/readability reason. This is a schematic visual heuristic, not an electrical limit or universal maximum. Measure between actual pin endpoints (one to two intervals is 1.27 to 2.54 mm), not symbol origins. Inspect the longest simple local paths and multi-bend connections; count each drawn segment once and distinguish full paths from individual segments so splitting a long wire cannot hide it. Reject avoidable long runs and internal empty space even when ERC passes. Do not split a logical circuit into arbitrary blocks to evade review.
+
 ### Preferred wire topology and junction style
 
 Use horizontal and vertical wires for normal local connections, with short
@@ -107,7 +109,12 @@ with a junction.
    endpoints, stack dividers and parallel branches, and use the minimum
    practical free span. Move or rotate the symbol before introducing long
    extensions. Add inter-block connections only after internal geometry
-   is satisfactory.
+   is satisfactory. Prefer one straight segment when endpoints align, then
+   the simplest necessary elbow or branch; preserve the preferred junction
+   and crossover conventions above. Keep visible series chains, shunt
+   branches, shared rails, feedback loops and RF paths where they explain
+   the circuit. Add a descriptive block title and useful engineering notes
+   before accepting the block.
 3. Render the actual block SVG at a readable scale. Check body-to-body
    distances, wire spans relative to the bodies, field association and
    empty space inside loops. A wire much longer than nearby symbol bodies
@@ -132,12 +139,37 @@ with a junction.
 
 ### Sheet composition
 
-Choose A3 for sheets that need room for circuitry, labels or notes, and A4 for smaller sheets with adequate space. Do not stretch a small circuit to fill a page or shrink text to fit. Use unfilled dashed boxes for functional blocks on child sheets where useful and native hierarchical sheet symbols on the root.
+Choose A4 for small sheets and A3 when circuitry, labels or notes genuinely need more space. Do not stretch a small circuit to fill a page or shrink text to fit. Compose compact circuits first, then arrange them on the sheet with intentional inter-block whitespace. The root schematic should communicate system interfaces and hierarchy, not duplicate child circuitry.
+
+### Functional block titles and engineering notes
+
+- Every coherent functional block must have a short, descriptive title (e.g. `Battery sense`, `Reset`, `USB protection`). Use native schematic text, not only a README or an external review note. Use an unfilled dashed rectangle around distinct groups on child sheets where it clarifies boundaries; fit the frame to the circuit, title and notes. An entire small single-purpose sheet may serve as one block. Related subcircuits may share a frame with clear subheadings.
+- Include at least one useful, concise note per functional block: explain its behavior or purpose, an important design choice, default state, calculation/assumption, PCB implementation constraint, test method or pending verification, as applicable. Prefer one to three short lines near the circuit, not repetitive component lists or generic filler. For a larger IC group, a nearby integration-notes panel is appropriate. Do not invent facts to satisfy the note requirement; identify unresolved facts as pending.
+- Place notes within the block or immediately alongside it, with a clear association, readable consistent text, and no intersections with symbols, fields, wires, borders or labels. Keep titles visually distinct from notes and symbol fields. Reserve space for notes rather than elongating the electrical paths to fill it.
+- Record verified values and sources when a note asserts a non-obvious requirement. Preserve qualifiers such as provisional, tune, calibrate or verify. Notes do not substitute for design intent, datasheet review, ERC or validation. Schematic wire length is a drawing property; PCB trace length, impedance, loop area and placement requirements must be stated separately where relevant.
+- Use the discovered authoring API for block titles and boundaries. If the installed API has no free-text note primitive, use a supported native schematic text operation or a scoped non-electrical native-file edit, preserve the authoring source/reproduction steps and recheck serialized connectivity and the actual final native render. Do not silently omit notes or pretend a title is a note. If no safe path is available, mark G2a pending.
+
+### Reference pattern: CT200h dongle (G7)
+
+The supplied `ct200h-dongle-g7-kicad-project(1).zip`, directory `ct200h-dongle/`, contains seven native schematic sheets and their corresponding renders under `render/schematic-sheets/`. The examples below describe drawing conventions visible in those sheets, not validated circuit designs or mandatory geometry. They remain usable as text guidance without the archive.
+
+| Native sheet / group | Pattern to reproduce in other designs |
+| --- | --- |
+| `status-test.kicad_sch` / Reset | Draw the input, R29, SW2 and ground in one short horizontal chain. The note explains that SW2 pulls EN low through R29. Do not route the chain around an oversized frame or label each element. |
+| `status-test.kicad_sch` / Status LED and boot strap | Use a visible LED/resistor path, explicit shared junction and short branch to the interface. Note active-low behavior and the boot function near the circuit. |
+| `status-test.kicad_sch` / CC termination, USB protection and VBUS bypass | Use compact repeated resistor branches, a local ESD device and direct shunt branches, with scoped labels between separate groups. Notes explain device-role Rd, short PCB ESD stubs and VBUS bleed/bypass only. |
+| `automotive-power.kicad_sch` / Battery sense and buck | Draw the resistor chain and shunt filter as visible topology. Draw input bypass, bootstrap, inductor, output capacitor and feedback as a recognizable regulator circuit. Preserve informative feedback paths, but compact avoidable gaps. Notes identify the sensing point/calibration and regulator operating mode. |
+| `obd-can.kicad_sch` / CAN transceiver, standby and protection | Keep transceiver, bypass and protection recognizable; notes identify connector-side TVS placement, provisional chassis bond, reset defaults and checks. Use scoped interface labels rather than sheet-spanning wires. |
+| `gnss.kicad_sch`, `tpms.kicad_sch` / receiver and RF paths | Preserve the visible matching chain and shunt elements; document initial tuning choices, antenna constraints and pending hardware tuning. |
+| `esp32h2-ble.kicad_sch` / MCU and integration notes | Keep pin-local reset and supply bypass associated with the MCU, use labels for remote interfaces, and document strap states, antenna clearance and cross-sheet relationships. |
+| `ct200h-dongle.kicad_sch` / root | Use hierarchical sheet symbols for system interfaces rather than drawing every peripheral on the root. |
+
+The reference is not a pixel template or a blanket approval of every wire length. Some of its power and feedback paths are relatively long; keep the explanatory topology but shorten any avoidable spans in new designs. Do not copy part values, signal names or physical constraints into unrelated designs.
 
 ## Inspection and acceptance
 
 1. Render every touched sheet using the actual authored positions, orientations, fields and connections. Prefer the installed KiCad version for native plotting; identify a scene-generated SVG as such when native plotting is unavailable.
-2. Inspect at page scale and at circuit-block scale. Check that local topology is immediately recognizable, wire lengths are justified, fields sit close to their bodies, and no wire crosses unrelated bodies or obscures text. Check alignment, junctions, label orientation, block margins and spacing.
+2. Inspect at page scale and at circuit-block scale. Check that local topology is immediately recognizable, wire lengths are justified, fields sit close to their bodies, and no wire crosses unrelated bodies or obscures text. Check alignment, junctions, label orientation, block margins and spacing. Identify the longest simple local paths, try compaction for avoidable spans, and verify each block title and engineering note in the final render. Record reasons for retained long paths or label-based local exceptions.
 3. Run scene lint/zoom/suggest where supported. Compare geometry with the baseline and check for new defects. Geometry or wire-length metrics alone do not establish visual acceptance.
 4. Independently verify native serialized connectivity against approved intent, including no-connect identities and hierarchy; run native KiCad load, ERC and netlist parity where available. Record unavailable or failed checks explicitly.
 5. Include actual SVG renders inline in the review when supported, using a same-SVG raster preview if necessary. Provide source SVG and native-file links as supplementary evidence. Do not claim visual inspection of a render that was not actually viewed.

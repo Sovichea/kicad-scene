@@ -19,7 +19,8 @@ The Python wheel alone does not supply the JavaScript authoring APIs.
    Use the checkout's `packages/authoring/README.md` and `schematic.mjs` API.
    Compose recognizable blocks and short local wires using the preferred
    [wiring conventions](../../kicad-schematic/references/schematic/readability.md#preferred-wire-topology-and-junction-style), inspect
-   rendered sheets and validate serialized connectivity. Do not substitute
+   each rendered block and validate serialized connectivity. Follow the
+   [compact composition rules](../../kicad-schematic/references/schematic/readability.md): orient and align parts before wiring; compact each circuit and add a descriptive title and engineering notes in the native sheet. Do not substitute
    a similarly named footprint without verifying the pin map and land pattern.
    Follow the [native net-class policy](../../kicad-schematic/references/schematic/net-classes.md):
    design class properties during M1, assign with native rule areas/directives
@@ -89,10 +90,12 @@ are required for new design and substantial redesign.
    following the preferred junction and crossover conventions,
    aligned pins, readable references/values, power symbols and
    hierarchy where useful. Labels are for meaningful interfaces, not a
-   substitute for drawing each local circuit. Render the actual sheet after
+   substitute for drawing each local circuit. Use placement-first compaction,
+   block titles and local engineering notes. Render the actual sheet after
    each block; inspect the whole sheet and readable close-ups. Reject
-   overlaps, ambiguous crossings, disconnected-looking local topology,
-   clipped fields and unintelligible signal flow. Compare serialized
+   avoidable long runs, unnecessary bends, oversized local circuits,
+   missing notes, overlaps, ambiguous crossings, disconnected-looking local
+   topology, clipped fields and unintelligible signal flow. Compare serialized
    netlist and no-connects against intent and pass strict ERC.
 3. **Placement:** assess board feasibility immediately after M2 approval,
    propose a routable outline or evaluate fixed-outline alternatives,

@@ -209,9 +209,14 @@ at the end.
   identities; no accidental short at a crossover. Use verified orthogonal
   equivalents and disclose if diagonal authoring is unavailable; the
   style fallback alone does not block M2. Labels are meaningful interfaces,
-  not substitutes for local wiring.
+  not substitutes for local wiring. Reposition parts before accepting detours;
+  prefer one straight segment for aligned endpoints.
 - [ ] Start passive-to-passive free wire spans around one to two 50 mil
-  intervals where practical. Build from actual transformed pin endpoints
+  intervals where practical. Inspect the longest simple local paths and
+  multi-bend wires. For simple adjacent two-terminal free spans exceeding
+  four intervals (5.08 mm), attempt closer placement or record a specific
+  geometry/readability reason. Do not split long paths to game metrics.
+  Build from actual transformed pin endpoints
   outward. Reject avoidable long wires and empty rectangles inside a local
   circuit. Try moving/rotating/aligning symbols and fields before extending
   wires. For visibly long spans, record the required reason (pin geometry,
@@ -219,6 +224,12 @@ at the end.
   compact alternative if the current arrangement has avoidable whitespace.
   Compare the candidate and refinement at the same scale without changing
   symbol/text sizes. Do not replace local wiring with labels to game length.
+- [ ] Each functional block has a descriptive title and at least one concise,
+  useful engineering note in the final native schematic. Distinct groups
+  have clear boundaries where useful. Notes explain behavior, assumptions,
+  implementation constraints or verification, not just repeat values;
+  qualifiers and pending checks are preserved. Inspect notes for legibility
+  and association with the correct block.
 - [ ] Appropriate power/ground symbols and intentional label scopes used.
   Oscillators, reset, feedback, bypass and other local networks are visibly
   associated with the circuitry they serve.
@@ -229,14 +240,20 @@ at the end.
 - [ ] Rendered this exact block; opened and inspected it at readable scale;
   fixed visible defects and re-rendered any changed block.
 
-Exit evidence per block: render path, concrete observations, corrections
-or justified exceptions and PASS/FAIL/PENDING decision.
+Exit evidence per block: exact final render path, concrete observations,
+longest simple local paths or detours reviewed (net/component references,
+correction or retained reason), title and note content/location, any
+label-based local exceptions, corrections and PASS/FAIL/PENDING decision.
+Record before/after comparison where compaction was needed. Missing notes,
+avoidable long wiring and unjustified local label substitution fail G2a
+regardless of ERC. Do not rely on segment counts or metrics alone.
 
 ### G2b. Complete schematic gate
 
 - [ ] Appropriate paper size/hierarchy; coherent block arrangement, compact
-  circuitry and intentional inter-block whitespace; all sheet interfaces
-  and instance paths correct. No oversized sheet used to hide poor layout.
+  circuitry and intentional inter-block whitespace; all block titles and
+  notes, sheet interfaces and instance paths correct. No oversized sheet
+  or stretched circuitry used to fill page space or hide poor layout.
 - [ ] Opened each actual complete sheet and reviewed at page and block scale.
   No clipped/overlapping fields, wires, labels, titles or sheet boundaries;
   actual native plots when available show every intended wire and symbol.

@@ -199,6 +199,10 @@ for readable names, and inspect every actual rendered unit before acceptance.
 Follow `skills/kicad-library/references/library/symbol-pins.md` and
 `skills/kicad-library/references/library/symbol-geometry.md`.
 
+## Schematic composition: mandatory compact, annotated circuits
+
+Before drawing, follow the schematic [readability reference](skills/kicad-schematic/references/schematic/readability.md), including the CT200h dongle examples. Place and orient each local circuit for short direct connections before choosing wire paths. Move symbols rather than drawing avoidable long wires around them. Use labels for meaningful interfaces, not as a replacement for local circuit topology. Each functional block must have a descriptive title and concise, relevant engineering notes in the actual schematic. Separate blocks with whitespace and unfilled dashed boundaries where useful. At G2a, reject avoidable long wiring, fragmented local circuits, oversized blocks and missing notes even if ERC passes. Correct and re-render before progressing. Schematic drawing distances are not PCB layout constraints.
+
 ## Mandatory design workflow: agent review and human milestones
 
 For new designs and substantial redesigns, follow the mandatory execution

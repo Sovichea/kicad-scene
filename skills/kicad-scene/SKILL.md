@@ -83,6 +83,8 @@ coherent signal groups when appropriate. Follow the
 and propagate verified class membership and effective values to layout.
 Physical routing groups are independent of net classes.
 
+For schematic composition, follow the [compact circuit and annotation rules](../kicad-schematic/references/schematic/readability.md) before placing symbols. Direct local wiring, placement-first compaction, descriptive block titles and engineering notes in the native schematic are mandatory G2 review criteria, independent of ERC.
+
 ## Work in a bounded feedback loop
 
 1. Identify the project, exact component definitions, requirements, baseline
