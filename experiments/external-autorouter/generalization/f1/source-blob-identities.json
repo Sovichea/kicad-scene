@@ -1,0 +1,12 @@
+{
+  "generate-pcb.py": "b11eb2fe2efc9c9514d1253544a3d82a33acf155",
+  "generate-project.py": "1400f1a23c5e91ab7f96ba893e353e22a9f3d980",
+  "generate-schematic.mjs": "1defca00008479d152b9dd752923abe04f4355a0",
+  "layout-source/board-settings.json": "1726471ff0369fa2e0dc4c3189293025d8000408",
+  "layout-source/copper.json": "6e8c77ef0cbe195159f0e13c18363beb39a45e96",
+  "layout-source/design-fingerprints.json": "f2d715500b166764e5fd6a5c02d7cfe0cddf984e",
+  "layout-source/placement.json": "15c2a1dac865d5c274860881372eec3b5e2f7271",
+  "layout-source/project-rules.json": "b949b45627f599a9ef603346950ba7097c7a7eb5",
+  "layout-source/routing-policy.json": "9cc7a7fbd85870e9babc3746277e9f53c26309dd",
+  "verify-pcb.py": "c0bf6f6d6ad2b4164353d4d3e2ef5f0610007972"
+}

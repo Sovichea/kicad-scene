@@ -43,7 +43,9 @@ def coverage(seed,result,tol=TOL):
     missing_tracks=[t for t in tracks if t['missing_mm']>tol]
     return {'expected_segments':len(tracks),'expected_vias':len(seed['vias']),'missing_segments':missing_tracks,'missing_vias':missing_vias,'tolerance_mm':tol,'passed':not(missing_tracks or missing_vias)}
 
-def prepare(source,seed_dsn,seed_board,out):
+def prepare(source,seed_dsn,seed_board,out,*,via_padstacks=None):
+    if via_padstacks is None:
+        via_padstacks={"Via[0-5]_406.4:203.2_um":(.4064,.2032,["F.Cu","B.Cu"])}
     # Preserve everything outside wiring, including the exact original pin token syntax.
     s=source.read_text();a=s.index('  (wiring\n');d=seed_dsn.read_text();b=d.index('  (wiring\n');w=d[b:];assert parse(s[a:s.rfind(')')].strip())==['wiring']
     nodes=parse(w[:w.rfind(')')].strip());assert all(tag(n) in ('wire','via') and value(n,'type')=='route' for n in nodes[1:]);g=geometry(items(parse_file(seed_board)))
@@ -54,8 +56,10 @@ def prepare(source,seed_dsn,seed_board,out):
             p=child(n,'path');pts=[[float(p[i])/1000,-float(p[i+1])/1000] for i in range(3,len(p),2)]
             for x,y in zip(pts,pts[1:]):ds['tracks'].append({'net':value(n,'net'),'layer':p[1],'a':x,'b':y,'width_mm':float(p[2])/1000,'id':str(len(ds['tracks']))})
         else:
-            # This PoC assumes the one conventional via padstack present in the input.
-            assert n[1]=='Via[0-5]_406.4:203.2_um';ds['vias'].append({'id':str(len(ds['vias'])),'net':value(n,'net'),'at':[float(n[2])/1000,-float(n[3])/1000],'diameter_mm':.4064,'drill_mm':.2032,'layers':['F.Cu','B.Cu']})
+            if n[1] not in via_padstacks:
+                raise ValueError(f'Unrecognized via padstack: {n[1]}')
+            diameter,drill,layers=via_padstacks[n[1]]
+            ds['vias'].append({'id':str(len(ds['vias'])),'net':value(n,'net'),'at':[float(n[2])/1000,-float(n[3])/1000],'diameter_mm':diameter,'drill_mm':drill,'layers':layers})
     forward=coverage(g,ds);reverse=coverage(ds,g)
     if not forward['passed'] or not reverse['passed']:raise ValueError((forward,reverse))
     assert len(g['vias'])==len(ds['vias'])

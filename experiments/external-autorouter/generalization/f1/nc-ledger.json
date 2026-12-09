@@ -1,0 +1,62 @@
+{
+  "source_sha256": "dbd1ec14c5125b9080f5cc60490054d355c22696a8a4cbf4299181c74c6a4777",
+  "result_sha256": "b72e7ebb683e6219bbcc1058608ba8e814daf57eeb85656751cfbf7512e4755c",
+  "omitted_singleton_nc_assignments": {
+    "unconnected-(U3-NC-Pad4)": [
+      "U3-4"
+    ],
+    "unconnected-(J2-D--Pad2)": [
+      "J2-2"
+    ],
+    "unconnected-(J2-D+-Pad3)": [
+      "J2-3"
+    ],
+    "unconnected-(J2-ID-Pad4)": [
+      "J2-4"
+    ],
+    "unconnected-(U4-NC-Pad6)": [
+      "U4-6"
+    ],
+    "unconnected-(U1B-HFCLKOUT-Pad12)": [
+      "U1-12"
+    ],
+    "unconnected-(U1A-PB05-Pad23)": [
+      "U1-23"
+    ],
+    "unconnected-(U1A-PB04-Pad24)": [
+      "U1-24"
+    ],
+    "unconnected-(U1A-PA05-Pad34)": [
+      "U1-34"
+    ],
+    "unconnected-(U1A-PA06-Pad35)": [
+      "U1-35"
+    ],
+    "unconnected-(U1A-PA07-Pad36)": [
+      "U1-36"
+    ],
+    "unconnected-(U1A-PA10-Pad39)": [
+      "U1-39"
+    ],
+    "unconnected-(U1A-PA11-Pad40)": [
+      "U1-40"
+    ],
+    "unconnected-(U1C-VREGSW-Pad43)": [
+      "U1-43"
+    ],
+    "unconnected-(U1A-PD05-Pad51)": [
+      "U1-51"
+    ],
+    "unconnected-(U1A-PD04-Pad52)": [
+      "U1-52"
+    ],
+    "unconnected-(U1A-PD03-Pad53)": [
+      "U1-53"
+    ],
+    "unconnected-(U1A-PD02-Pad54)": [
+      "U1-54"
+    ]
+  },
+  "preserved_non_nc_nets": 47,
+  "unchanged_placement_and_library_and_structure": true
+}
