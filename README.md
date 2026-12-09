@@ -5,6 +5,11 @@
 [![CI](https://github.com/Sovichea/kicad-scene/actions/workflows/ci.yml/badge.svg)](https://github.com/Sovichea/kicad-scene/actions/workflows/ci.yml)
 [![License MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
+| Uno schematic and layout | KiCad output and power analysis |
+| --- | --- |
+| [<img src="https://raw.githubusercontent.com/Sovichea/kicad-scene/main/docs/images/uno-review/schematic.png" alt="Uno power supply and source selection schematic in the kicad-scene viewer" width="480">](https://raw.githubusercontent.com/Sovichea/kicad-scene/main/docs/images/uno-review/schematic.png)<br>Multi-sheet schematic | [<img src="https://raw.githubusercontent.com/Sovichea/kicad-scene/main/demo/uno-compatible/export/render/pcb-top-3d.png" alt="Populated Uno PCB rendered by KiCad from the generated native project" width="480">](https://raw.githubusercontent.com/Sovichea/kicad-scene/main/demo/uno-compatible/export/render/pcb-top-3d.png)<br>Generated KiCad project and 3D render |
+| [<img src="https://raw.githubusercontent.com/Sovichea/kicad-scene/main/docs/images/uno-review/routing.png" alt="Uno routing viewer showing In2.Cu tracks and filled power polygons" width="480">](https://raw.githubusercontent.com/Sovichea/kicad-scene/main/docs/images/uno-review/routing.png)<br>Layer-by-layer copper review | [<img src="https://raw.githubusercontent.com/Sovichea/kicad-scene/main/docs/images/uno-review/pdn.png" alt="Uno voltage-drop heatmap on the In2.Cu +5 V distribution path" width="480">](https://raw.githubusercontent.com/Sovichea/kicad-scene/main/docs/images/uno-review/pdn.png)<br>DC voltage drop on In2.Cu +5 V |
+
 ## Demo gallery
 
 Generated from the committed demo sources. Select a demo for its design, build and verification details.
@@ -38,5 +43,52 @@ kicad-scene new my-board --start
 ```
 
 Choose your installed coding agent (Codex, Claude Code or OpenCode), then describe your board. Skills, usage guides and examples are provisioned inside the project. To resume later, run `kicad-scene start my-board`.
+
+<details>
+<summary><strong>Review HTML screenshots (Uno-compatible demo)</strong></summary>
+
+**Converted project rendered by KiCad**
+
+![Native KiCad plot of the Uno power supply and source selection sheet](demo/uno-compatible/export/render/schematic.png)
+
+![Native KiCad plot of the Uno PCB front copper](demo/uno-compatible/export/render/pcb-top.png)
+
+**Specification**
+
+![Uno board requirements and mechanical reference](docs/images/uno-review/specification.png)
+
+**Components**
+
+![Searchable Uno component and footprint table](docs/images/uno-review/components.png)
+
+**Schematic**
+
+![Uno Power supply and source selection schematic sheet](docs/images/uno-review/schematic.png)
+
+**Placement plan**
+
+![Uno placement plan with component outlines and anchors](docs/images/uno-review/placement.png)
+
+**PCB placement**
+
+![Uno PCB placement with actual footprint pads and vias](docs/images/uno-review/pcb.png)
+
+**Routing**
+
+![Uno In2.Cu routing with highlighted power polygons](docs/images/uno-review/routing.png)
+
+**DC PDN**
+
+![Uno DC-powered +5 V voltage-drop heatmap on In2.Cu](docs/images/uno-review/pdn.png)
+
+**3D &amp; enclosure**
+
+![Top and bottom native KiCad 3D renders of the Uno board](docs/images/uno-review/enclosure.png)
+
+**Verification**
+
+![Uno verification reports and status](docs/images/uno-review/verification.png)
+
+</details>
 
 [Documentation](docs/README.md) · [Setup and project options](docs/QUICKSTART.md) · [License](LICENSE)
