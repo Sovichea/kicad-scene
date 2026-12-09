@@ -50,7 +50,9 @@ engineering requirements, not to generate an unapproved PCB.
 The workspace contains `AGENTS.md` (engineering and milestone instructions),
 `CLAUDE.md` (imports those instructions), `requirements.md`, `.kicad-scene.json`
 (checkout reference), `.gitignore`, and `source/`, `simulation/`, `docs/` and
-`outputs/` directories. No circuit, fabricated design or approval is invented.
+`outputs/` directories, plus the managed `.kicad-scene/` reference kit
+(skills, docs, demos and local JavaScript authoring runtime). No circuit,
+fabricated design or approval is invented.
 The target path must not already exist. To create without starting, omit
 `--start`. To resume:
 
@@ -60,12 +62,20 @@ kicad-scene start my-board
 kicad-scene start
 ```
 
-For another agent, open the directory manually and follow `AGENTS.md`. Keep the
-compatible source checkout available; the Python wheel does not ship the
-JavaScript authoring modules or the tool installer. Use `--repo PATH` with
-`setup` and `new` if the checkout cannot be discovered. If you move a checkout,
-update the path in `.kicad-scene.json` and `AGENTS.md` together. A custom tool
-installation root is selected via `KICAD_SCENE_TOOLCHAIN_ROOT`.
+For another agent, open the directory manually and follow `AGENTS.md`.
+It points to `.kicad-scene/START-HERE.md` and `AUTHORING.md`; no external
+checkout permission is needed for ordinary design. Existing workspaces can
+run `kicad-scene context` (or `start`, which provisions missing context).
+After updating the installation, use `kicad-scene context --refresh` to refresh
+an existing verified reference kit without modifying design files.
+The project-local [catalog guide](agent-context/CATALOGS.md) explains component
+and real-board lookup, pinned public defaults, cached data and offline sources.
+The compatible checkout is needed by the user-facing installer and to
+provision a new kit, not by the agent. Use `--repo PATH` with `setup`, `new`
+or `context` if the checkout was moved. A custom tool installation root is
+selected via `KICAD_SCENE_TOOLCHAIN_ROOT`. The kit is excluded from new
+project Git history; reprovision it from the matching tool revision when
+restoring a project.
 
 ## Existing designs and advanced commands
 

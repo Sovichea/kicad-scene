@@ -37,6 +37,6 @@ cd ..
 kicad-scene new my-board --start
 ```
 
-Choose your installed coding agent (Codex, Claude Code or OpenCode), then describe your board. To resume later, run `kicad-scene start my-board`.
+Choose your installed coding agent (Codex, Claude Code or OpenCode), then describe your board. Skills, usage guides and examples are provisioned inside the project. To resume later, run `kicad-scene start my-board`.
 
 [Documentation](docs/README.md) · [Setup and project options](docs/QUICKSTART.md) · [License](LICENSE)

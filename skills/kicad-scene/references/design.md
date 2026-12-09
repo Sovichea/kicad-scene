@@ -1,10 +1,10 @@
 # New schematic and PCB design
 
 Prerequisites: documented engineering requirements, verified component
-datasheets and package drawings, compatible source checkout with Node, trusted
+datasheets and package drawings, project-local authoring runtime with Node, trusted
 catalog, Python tool and intended fabrication profile. Discover with
-`kicad-scene capabilities --repo /path/to/kicad-scene --format json`.
-The Python wheel alone does not supply the JavaScript authoring APIs.
+`kicad-scene capabilities --format json`. In a managed workspace, see
+`.kicad-scene/AUTHORING.md`; its runtime and examples are provisioned by `new` or `context`.
 
 0. During G0, propose and confirm the [PCB technology and assembly baseline](pcb-baseline.md)
    before committing component packages or physical design constraints.
@@ -15,8 +15,9 @@ The Python wheel alone does not supply the JavaScript authoring APIs.
    Use datasheets/reference circuits and calculations first; separate G1
    design-critical evidence from later qualification. Present the M1 review
    as soon as the current-gate evidence is complete or genuinely blocked.
-2. Retrieve actual symbols and footprints (see [components](components.md)).
-   Use the checkout's `packages/authoring/README.md` and `schematic.mjs` API.
+2. Search and retrieve actual symbols and footprints with `catalog library`
+   (see [components](components.md) and `.kicad-scene/CATALOGS.md`).
+   Use the local kit's `AUTHORING.md` and `packages/authoring/README.md`.
    Compose recognizable blocks and short local wires using the preferred
    [wiring conventions](../../kicad-schematic/references/schematic/readability.md#preferred-wire-topology-and-junction-style), inspect
    each rendered block and validate serialized connectivity. Follow the
@@ -43,15 +44,19 @@ The Python wheel alone does not supply the JavaScript authoring APIs.
    physical mating/access datums and mounting pattern. Present a dimensioned
    proposal if approval is needed. Freeze approved anchors, record
    mechanical keepouts and do not invent missing positions.
-5. Plan the complete board in SVG using the actual footprints, pads and
+5. For nontrivial functional blocks, query `catalog reference search` and
+   relevant patterns before fixing placement and critical routing. Record
+   source revision, applicability and mapping to target-specific pad geometry,
+   or explain why no suitable reference exists. Never copy absolute geometry.
+   Plan the complete board in SVG using the actual footprints, pads and
    courtyards at physical scale. Follow the
    [routing-aware placement procedure](../../kicad-layout/references/placement/functional-clusters.md).
    Place engineering-critical clusters around the anchors and authorize
    only bounded flexible-part optimization. Reserve and measure escape,
    via-drop, signal/return corridors and power trunks before finalizing
    flexible poses. Inspect and revise the SVG plan before freezing placement.
-   Plan loops, decoupling, reference planes and protected regions. Use the checkout's
-   `packages/authoring/pcb.mjs` Board API to compose a pcb-geometry/1 board.
+   Plan loops, decoupling, reference planes and protected regions. Use the local kit's documented
+   `Board` API to compose a pcb-geometry/1 board.
    Retain complete selected native footprint definitions and hashes.
    Discover physical routing groups and optimize actual endpoint order
    before M3: compare legal orientations, and revise explicitly flexible
@@ -148,7 +153,7 @@ alternatives, tradeoffs, a recommendation and the decision required instead
 of claiming success or delegating solution design to the human. An agent cannot self-approve mechanical anchors or manufacture
 readiness.
 
-For a reproducible example, from the compatible checkout run:
+For a reproducible example, run from the local kit root (or a compatible checkout):
 ```sh
 node demo/buck-converter/source/generate-project.mjs https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/ outputs/buck
 kicad-scene erc outputs/buck/buck.kicad_sch --strict

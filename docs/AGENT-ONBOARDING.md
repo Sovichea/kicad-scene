@@ -33,20 +33,31 @@ remain untested until exercised.
 
 ## Project-level instruction template
 
-`kicad-scene new` generates AGENTS.md from the packaged
-[project instruction template](../src/kicad_scene/data/project-agents.md),
-including the compatible checkout and project requirements path. It also
-creates a CLAUDE.md import for Claude Code. To use your own agent, open the
-project directory and follow those instructions.
-
+`kicad-scene new` generates `AGENTS.md`, `CLAUDE.md` and a project-local
+`.kicad-scene/` kit. The kit includes all skills and linked public docs,
+reference demos, schemas, the actual JavaScript authoring runtime and the
+stage-based [operating manual](agent-context/START-HERE.md), [catalog commands](agent-context/CATALOGS.md) and [API recipes](agent-context/AUTHORING.md).
+The agent needs only project access and the installed CLI/Node to use it.
+The external checkout is a provisioning source, not the agent's manual.
+Existing workspaces run `kicad-scene context [path]` or `kicad-scene start`.
+A managed section is added to existing AGENTS.md without discarding project
+instructions. Existing kit files are never silently overwritten. The kit
+is versioned by a file-hash manifest and ignored by Git in new projects.
+For an intentional upgrade, run `kicad-scene context --refresh` using the
+matching updated checkout. It verifies existing managed files, archives the
+old kit under `outputs/context-backup-*/` and replaces only the managed
+navigation section in AGENTS.md. Modified managed files must first be
+archived/reconciled manually. Do not edit the
+managed copy; record project-specific findings in project docs/.
 
 ## Fresh-agent evaluation protocol
 
 A deterministic CI smoke test exercises discovery, guide retrieval, skill
 export and installed-wheel operation. This tests availability and consistency,
 not model effectiveness. For a held-out evaluation, start a fresh agent with
-terminal/file access, the installed wheel, compatible source checkout, pinned
-catalog and the project instruction above. Do not supply manual command hints.
+terminal/file access restricted to the workspace, the installed CLI/Node,
+pinned catalog and the project-local kit. Do not grant external checkout
+access; count requests for it as onboarding failures. Do not supply manual command hints.
 Give a small real task, e.g. review and fix a schematic defect or compose
 and route a specified low-complexity design. Pin model and settings, inputs
 and constraints. Independently verify final artifacts and record completion,

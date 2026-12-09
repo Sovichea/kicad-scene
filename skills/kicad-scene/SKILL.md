@@ -8,9 +8,15 @@ description: Use kicad-scene for agent-native electronic design, catalog discove
 Start with `kicad-scene capabilities --format json` and the applicable
 `kicad-scene guide <topic>`. Discover actual installed commands with
 `<command> --help`. If using an older release without discovery, read its
-README and command help instead. Do not assume the Python wheel contains
-JavaScript authoring modules: use a compatible checkout and Node for authoring.
+README and command help instead. In a workspace created by `kicad-scene new`, read `.kicad-scene/START-HERE.md`
+and `.kicad-scene/AUTHORING.md`. The project-local kit contains the public
+JavaScript authoring runtime, guides and demos. Use Node and those public APIs;
+there is no need to inspect the framework checkout. Outside such a workspace,
+use a compatible checkout or run `kicad-scene context` in an existing workspace.
 Native KiCad is optional for supported standalone computation.
+Read `.kicad-scene/CATALOGS.md`; run `kicad-scene catalog library search`
+first for component discovery, and `kicad-scene catalog reference search`
+for applicable engineering patterns before physical layout.
 
 The skills collect documented best practices, not universal standards. Human
 project instructions and the engineer's preferred practice take precedence

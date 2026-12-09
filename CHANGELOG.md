@@ -4,6 +4,10 @@
 
 ### Added
 
+- Catalog-first agent workflow: `catalog library` searches and retrieves exact symbols/footprints; `catalog reference` retrieves real-board evidence from a pinned reference package. Shared on-demand reader, project cache, public authoring API, and explicit managed-context refresh.
+
+- Project-local agent reference kit provisioned by `new`, with skills, API contracts, examples and executable authoring modules; `context` provisions existing workspaces without overwriting their design files.
+
 - First-class `init` and `generate` project lifecycle with a versioned manifest,
   native, scene and command builders, stage-specific generation and safe
   managed rebuilds. New projects can be initialized outside the repository.

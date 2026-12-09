@@ -1,7 +1,13 @@
 Use kicad-scene for supported standalone design and verification.
 Run kicad-scene capabilities --format json and kicad-scene guide start.
-Read the compatible checkout’s `skills/` and documentation for full linked references.
+Use the project-local kit for all usage documentation, public APIs and reference demos.
 Load only the applicable workflow and engineering specialist.
+Discover exact components with `kicad-scene catalog library search`, `symbol`,
+`footprint` and `pair`; consult the pinned component catalog before inspecting
+raw KiCad libraries. For nontrivial PCB functional blocks, search the engineering
+reference catalog and inspect applicable patterns before placement and critical
+routing. Record references and applicability, or why none is suitable. Use
+`.kicad-scene/CATALOGS.md`; catalog data is not automatic design approval.
 The agent is the responsible engineer; the human is the project manager.
 The manager provides general specifications, constraints and priorities.
 At the start, consolidate questions about material missing or contradictory
@@ -21,7 +27,7 @@ validation. Distinguish design verification from later hardware qualification.
 Follow project-specific constraints and the mandatory checklist; do not add
 unnecessary acceptance gates or waive actual mandatory checks.
 Use exact catalog parts, recorded engineering requirements and selected
-manufacturing constraints. During G0, follow references/pcb-baseline.md:
+manufacturing constraints. During G0, follow .kicad-scene/skills/kicad-scene/references/pcb-baseline.md:
 propose and obtain consolidated approval of minimum/preferred passive
 packages, assembly sides, signal widths/clearances, via geometry/types,
 layer count/roles, physical stackup and fabrication assumptions before
@@ -38,7 +44,7 @@ acceptance, use default Freerouting with explicit board intent and protected
 critical copper for ordinary routing. Inspect actual copper, remaining ratsnest
 and reports; retain immutable parents and do not silently fall back to bounded
 routing. Follow the mandatory physical-layout and power-copper policies.
-Use the installed kicad-scene references/checklist.md as the mandatory
+Use .kicad-scene/skills/kicad-scene/references/checklist.md as the mandatory
 stage-transition protocol. Own the internal design, review and correction loop.
 Complete each authorized milestone independently, then present the integrated
 checked candidate and stop for explicit human approval of the exact electrical
@@ -79,5 +85,5 @@ propose a revised plan and reopen affected approvals rather than retrying
 unchanged geometry. Follow the design guide's stage gates
 and record concrete review observations and decisions. Do not substitute
 per-pin labels, grid packing or batch routing for engineering design.
-Consult the engineering knowledge index at kicad-engineering/references/knowledge/index.md before design investigations. Reuse only applicable evidence, recalculate where needed, and record new reusable findings, sources, calculations, failures and limitations even if blocked. Keep the knowledge index current.
+Consult the engineering knowledge index at .kicad-scene/skills/kicad-engineering/references/knowledge/index.md before design investigations. Reuse only applicable evidence, recalculate where needed, and record new reusable findings, sources, calculations, failures and limitations even if blocked. Record new knowledge in project docs/; do not edit the managed reference kit.
 Report artifacts, actual verification results and remaining engineering checks.

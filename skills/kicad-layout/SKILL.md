@@ -14,6 +14,15 @@ have approved manual poses, physical alignment datums and keepouts.
 An agent may propose alternatives for review, not approve them. Freeze
 anchors before placing engineering-critical and flexible components. Establish reference and critical topology, orient by actual pins and reserve escape/return paths. Route high-priority structures before general routing; refill copper and verify both board sides. Use scene nearest/distance/space/probe for supported geometry, never as a replacement for connectivity or field analysis.
 
+For nontrivial functional blocks, search real PCB examples with
+`kicad-scene catalog reference search "interface package" --limit 5` and
+retrieve matching `board`, `patterns`, `placement`, `routing` or `metrics`
+records (see `.kicad-scene/CATALOGS.md`). Review topology, source revision and
+license, local pattern geometry, stackup and via technology before proposing
+placement and critical routing. Record applicability or no suitable match.
+Use the target's exact pad geometry and constraints, not copied source poses
+or copper. Reference evidence does not replace target verification.
+
 Start with [kicad-scene](../kicad-scene/SKILL.md) and the relevant installed guide. Existing native files are the authority for imported projects; authored intent and exact catalog definitions are authoritative during new design. kicad-scene review commands are read-only by default; explicit netlist, erc, parity, drc, fill and export-native commands provide standalone checks and generated artifacts. Discover installed capabilities and check command help/version. Obtain authorization for system-wide tool changes. For existing projects record baseline, scope edits, preserve unrelated objects and compare new/worsened findings. Run applicable standalone ERC/DRC/parity, including physical connectivity. Native KiCad is optional independent validation; record unavailable or not-run checks separately. For geometry use targeted index, lint, zoom, nearest, distance, space, supported probe/suggest and review rather than loading all scene JSON. Inspect actual native filled copper, connectivity, stackup and rule settings when not represented in scene. Keep observed geometry, calculations, circuit/field simulations and physical measurements distinct.
 
 For new designs and substantial redesigns, execute the mandatory

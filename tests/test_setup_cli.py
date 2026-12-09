@@ -91,12 +91,14 @@ def test_new_workspace_and_reject_overwrite(tmp_path):
     assert meta == {"schema": "kicad-scene-workspace/1", "name": "new board", "repo": str(ROOT)}
     instructions = (project / "AGENTS.md").read_text()
     assert "internal M4" in instructions and "human approval" in instructions
-    assert "requirements.md" in instructions and str(ROOT) in instructions
+    assert "requirements.md" in instructions and str(ROOT) not in instructions
+    assert ".kicad-scene/START-HERE.md" in instructions
+    assert ".kicad-scene/AUTHORING.md" in instructions
     assert (project / "CLAUDE.md").read_text() == "@AGENTS.md\n"
     assert all((project / directory).is_dir() for directory in ("source", "simulation", "docs", "outputs"))
     assert main(["new", str(project)]) == 2
     assert (project / "AGENTS.md").read_text() == instructions
-    assert not list(project.rglob("*.kicad_pcb"))
+    assert not list((project / "source").rglob("*.kicad_pcb"))
 
 
 def test_start_launches_selected_agent_in_project(tmp_path, monkeypatch):
@@ -111,7 +113,7 @@ def test_start_launches_selected_agent_in_project(tmp_path, monkeypatch):
     cmd, kw = calls[0]
     assert cmd == ["/mock/codex"] and kw["cwd"] == project
     assert kw["env"]["NGSPICE"] == str(ngspice)
-    assert kw["env"]["KICAD_SCENE_REPO"] == str(ROOT)
+    assert kw["env"]["KICAD_SCENE_REPO"] == str(project / ".kicad-scene")
     assert kw["env"]["KICAD_SCENE_TOOLCHAIN_ROOT"] == str(tmp_path / "tools")
     assert main(["start", str(project), "--agent", "claude"]) == 2
     assert len(calls) == 1

@@ -1,12 +1,12 @@
 # PCB routing
 
 Use a pcb-geometry/1 board, an explicit pcb-route-board/1 or pcb-route-branch/1
-intent, and effective manufacturing/project constraints. See the checkout's
+intent, and effective manufacturing/project constraints. See the local kit's
 docs/ROUTING.md for complete schemas, API and examples. Do not route raw
 native board files by assuming an unsupported native-to-authoring conversion.
 
 Freerouting is the default for general routing after internal M4 acceptance. Install with
-`python tools/em_toolchain.py install --profile routing --yes`, and use `pcb-route-board/1` intent.
+`kicad-scene setup`, and use `pcb-route-board/1` intent.
 There is no automatic fallback. Resolve manufacturing constraints before routing.
 Prepare and audit without either router. Author and verify critical copper first;
 experimental bounded checkpoints require explicit `--backend bounded`.

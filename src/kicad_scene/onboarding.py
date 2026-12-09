@@ -9,6 +9,8 @@ from importlib import resources
 from pathlib import Path
 
 from . import __version__, native
+from .workspace_context import find_context
+from .catalog_cli import describe as describe_catalogs
 
 TOPICS = ("start", "design", "modify", "components", "routing", "verification", "delivery")
 MASTER = "kicad-scene"
@@ -16,6 +18,9 @@ CATALOG = "https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.
 
 
 def skill_root():
+    local = find_context()
+    if local is not None:
+        return local / "skills"
     # Prefer the canonical checkout for editable installations; wheels carry
     # the identical Markdown tree as a separate data-only Python package.
     source = Path(__file__).resolve().parents[2] / "skills"
@@ -93,7 +98,7 @@ def export_skills(destination, root=None):
 
 
 def _authoring(repo):
-    candidate = Path(repo).expanduser().resolve() if repo else Path(__file__).resolve().parents[2]
+    candidate = Path(repo).expanduser().resolve() if repo else (find_context() or Path(__file__).resolve().parents[2])
     required = ("packages/authoring/schematic.mjs", "packages/authoring/pcb.mjs",
                 "packages/authoring/catalog-node.mjs", "packages/renderer/dist/index.js")
     missing = [name for name in required if not (candidate / name).is_file()]
@@ -101,8 +106,8 @@ def _authoring(repo):
     return {"status": "discoverable" if node and not missing else "unavailable",
             "node": node, "source_root": str(candidate) if not missing else None,
             "missing_files": missing, "execution": "not_tested",
-            "note": "JavaScript authoring requires a compatible source checkout and Node; "
-                    "the Python wheel does not include these modules."}
+            "note": "Use Node and the project-local authoring runtime created by new/context. "
+                    "Outside a workspace, a compatible checkout is needed."}
 
 
 def capabilities(commands, repo=None, probe_routing=False):
@@ -127,6 +132,7 @@ def capabilities(commands, repo=None, probe_routing=False):
     routing["native_preparation"] = "route --prepare"
     routing["probe"] = "auto" if probe_routing else "python_only"
     routing["native_backend"] = "probed" if probe_routing else "not_probed"
+    local_context = find_context()
     return {
         "schema": "kicad-scene-capabilities/1", "version": __version__,
         "commands": sorted(commands),
@@ -135,7 +141,7 @@ def capabilities(commands, repo=None, probe_routing=False):
         "project_lifecycle": {
             "schema": "kicad-scene-project/1",
             "manifest": "scene-project.json",
-            "commands": ["init", "generate all", "generate project",
+            "commands": ["new", "start", "context", "init", "generate all", "generate project",
                          "generate render", "generate pdn", "generate preview"],
         },
         "pdn": {
@@ -154,10 +160,13 @@ def capabilities(commands, repo=None, probe_routing=False):
         "native_kicad": {"status": "discoverable" if native_path else "unavailable",
                          "path": str(native_path) if native_path else None, "execution": "not_tested"},
         "authoring": _authoring(repo),
-        "catalog": {"example": CATALOG, "access": "not_tested",
-                    "note": "Use a trusted pinned local or remote catalog; no fetch during discovery."},
+        "catalog": {"example": CATALOG, **describe_catalogs()},
         "skills": {"names": skill_names(), "guide_topics": list(TOPICS), "activation": "not_checked"},
-        "limits": ["bounded routing, not a universal autorouter",
+        "agent_context": {"status": "available" if local_context else "not_provisioned",
+                          "root": str(local_context) if local_context else None,
+                          "entry": str(local_context / "START-HERE.md") if local_context else None,
+                          "authoring_guide": str(local_context / "AUTHORING.md") if local_context else None},
+        "limits": ["Freerouting general routing; bounded routing is experimental",
                    "DC PDN is a conduction model, not an AC, transient, field or thermal solver",
                    "clean supported checks do not establish fabrication or circuit function"],
     }
@@ -176,7 +185,10 @@ def _discover(args):
         print(f"  bounded (experimental): {result['routing']['bounded']['status']}; select --backend bounded")
         print("pdn: " + result["pdn"]["solver"] + " (" + result["pdn"]["backend"] + ")")
         print("viewer: " + result["viewer"]["command"])
+        print("catalogs: catalog library search; catalog reference search; catalog status")
         print("guides: " + ", ".join(TOPICS))
+        if result["agent_context"]["entry"]:
+            print("agent context: " + result["agent_context"]["entry"])
         print("Use kicad-scene guide start and <command> --help; discovery is not design verification.")
     return 0
 
