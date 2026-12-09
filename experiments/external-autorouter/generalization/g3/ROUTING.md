@@ -1,0 +1,13 @@
+# G3: completed hybrid routing checkpoint
+
+Status: native connectivity and copper DRC pass; fabrication release not established. The approved placement was routed autonomously, with critical authored guides and scoped external-router sessions. The board is private; only generic adapter code and aggregate findings are recorded here.
+
+- KiCad 10.0.8: 0 unconnected items, 0 schematic parity issues, 0 DRC errors, 3 silkscreen warnings; 5 inherited ignored checks.
+- All 8 locked anchor records, 93 footprint identities, 313 logical numbered terminal identities and 37 immutable project/library files preserved; all footprints remain on the front.
+- 14 unlocked matching/crystal passives moved within their existing functional region to eliminate an RF detour. Maximum displacement 7.44 mm. No IC, mechanical anchor, outline, stackup or assembly-side change.
+- 492 straight segments (897.832 mm), 96 mechanical through vias (0.45/0.20 mm), 0.70 mm minimum via-center spacing. Signal and power tracks only on outer layers; each inner GND layer has one filled polygon. Native zone refill completed.
+- Four focused adapter checks passed on the actual multi-class DSN: singleton NC removal and scoped class partition reproduce the saved bytes, exact active/deferred membership, invalid selected-net rejection. The class partition and NC normalization functions below are the tested algorithms; caller-specific via-padstack configuration and private scripts are not committed. No full CI or repeat-router determinism claim.
+- The first TPMS route was rejected for a 41.47 mm RF_N detour. Local passive placement refinement and a new scoped route produced RF_P/RF_N branches of approximately 2.57/2.56 mm on F.Cu. Authored supply trunks and escape repair closed the final non-ground opens; ground stitching closed the remaining isolated outer fill regions.
+- Remaining limitations: 17 distinct via centers inside same-net SMD pads (18 pad associations); evaluate assembly process or reroute before fabrication. Solid outer ground connections need solderability review. Router produced 108 segments of 0.15 mm width within the original native limits; nominal 0.20 mm preference was not changed. Three silkscreen warnings and production reference annotation remain. RF/USB impedance and differential geometry, power/thermal, enclosure, EMI and manufacturing qualification remain unverified. No simulation or full standalone verification claim.
+
+Private package contains native project, full reports, layer plots, actual scoped routing exchanges, plans, scripts and a 146-file SHA256 manifest. The board is a fully connected routing candidate, not a manufacturing release. G3 uses the original reference investigation and G2 as parent. Reference repository unchanged.
