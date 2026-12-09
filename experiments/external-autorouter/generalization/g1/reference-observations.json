@@ -1,0 +1,619 @@
+{
+  "current_catalog_id": "365aa9c7ee0b57f2ee235469a60654970f07857cd73aa94334048407bf8bfa85",
+  "current_package_id": "a8148e0a3e4d8df7d8370294bb1a0d0899eb8f4d09f3e0a329a7a052ac0b7264",
+  "current_remote_revision": "2d8bf94ee2e8ce9b8dffe72c4ff7414b171726e2",
+  "local_catalog": {
+    "catalog": "v1/expanded-2026-12/manifest.json",
+    "catalog_id": "6b08f3f0c9eee8ee860ed376a4166d32b609e1d0224723cf63506dbb61aee513",
+    "counts": {
+      "boards": 86,
+      "pattern_kinds": 7,
+      "patterns": 1096,
+      "skipped": 18
+    },
+    "generated": "2026-12-09",
+    "license_policy": "public boards only; GPL and unknown-license boards remain local",
+    "package_id": "23b543153342a1899daababeb8791ca9e383296ad88991ecef4c2d99986260fd",
+    "schema": "kicad-scene-reference-latest/1"
+  },
+  "search_index_blob": "5bbde131031a325c0bcf03ff342a4ae9cc96b5ff",
+  "searches": {
+    "CAN": [
+      "olimex-a20-can",
+      "antmicro-jetson-nano-baseboard",
+      "antmicro-stm32h7-renode-reference-platform"
+    ],
+    "CC1101": [],
+    "ESP32": [
+      "olimex-esp32-c5-evb",
+      "olimex-esp32-devkit-lipo",
+      "olimex-esp32-gateway",
+      "olimex-esp32-poe",
+      "olimex-esp32-pro"
+    ],
+    "ESP32-H2": [],
+    "GNSS": [],
+    "GPS": [],
+    "QFN": [],
+    "RF": [
+      "antmicro-vna-se-probe",
+      "antmicro-flickerless-led-driver",
+      "antmicro-ict-baseboard",
+      "antmicro-jetson-nano-baseboard",
+      "antmicro-m2-smart-iot-module",
+      "antmicro-poe-usb-c-pd-converter",
+      "antmicro-scalenode-cm4-baseboard",
+      "antmicro-signal-integrity-test-board"
+    ],
+    "USB": [
+      "antmicro-poe-usb-c-pd-converter",
+      "antmicro-ict-baseboard",
+      "antmicro-stm32h7-renode-reference-platform",
+      "olimex-uext-ch390",
+      "antmicro-ac922-interposer",
+      "antmicro-apalis-smart-vision-baseboard",
+      "antmicro-arty-expansion-board",
+      "antmicro-cvbs-mipi-bridge"
+    ],
+    "switching converter": [
+      "antmicro-poe-usb-c-pd-converter",
+      "antmicro-apalis-smart-vision-baseboard",
+      "antmicro-ddr5-testbed",
+      "antmicro-flickerless-led-driver",
+      "antmicro-fomu-programmer",
+      "antmicro-gmsl-deserializer",
+      "antmicro-gmsl-serializer",
+      "antmicro-google-coral-baseboard"
+    ]
+  },
+  "selected": [
+    {
+      "board": "olimex-a20-can",
+      "components": [
+        {
+          "origin_mm": [
+            14.097,
+            14.097
+          ],
+          "ref": "U1",
+          "side": "F",
+          "value": "MCP2551-I/SN(SOIC-8_150mil)"
+        },
+        {
+          "origin_mm": [
+            15.875,
+            4.445
+          ],
+          "ref": "CAN1",
+          "side": "F",
+          "value": "TB3-3.5mm"
+        },
+        {
+          "origin_mm": [
+            19.177,
+            14.097
+          ],
+          "ref": "C1",
+          "side": "F",
+          "value": "100nF"
+        },
+        {
+          "origin_mm": [
+            20.955,
+            14.097
+          ],
+          "ref": "C2",
+          "side": "F",
+          "value": "10uF/6.3V/0603"
+        }
+      ],
+      "geometry_git_blobs": {
+        "placement": "2020c91236415722b5e92937a9f822229d42f81f",
+        "routing": "bb2ed79d92bda87026e02665db904899ecaad42f"
+      },
+      "layers": [
+        "F.Cu",
+        "B.Cu"
+      ],
+      "nets": [
+        {
+          "layers": {
+            "B.Cu": 7,
+            "F.Cu": 15
+          },
+          "length_mm": 24.2966,
+          "net": "/CANH",
+          "segments": 22,
+          "vias": 1,
+          "widths_mm": [
+            0.508,
+            1.27
+          ]
+        },
+        {
+          "layers": {
+            "B.Cu": 11,
+            "F.Cu": 7
+          },
+          "length_mm": 18.9053,
+          "net": "/CANL",
+          "segments": 18,
+          "vias": 1,
+          "widths_mm": [
+            0.508,
+            1.27
+          ]
+        }
+      ],
+      "source": {
+        "archive_sha256": "00673bedecdea0d9678282e36626ae9ed172931862d05cf0e3978d73e0e1fe59",
+        "archive_size_bytes": 303117,
+        "commit": "814c949ccf66dcef14b31112e0f52c8be825a527",
+        "conversion": null,
+        "family": "CAN",
+        "format": "kicad",
+        "license": {
+          "attribution": "Olimex A20 CAN board",
+          "name": "Apache License 2.0",
+          "publish_derived": true,
+          "redistribution": "allowed",
+          "spdx": "Apache-2.0",
+          "url": "https://api.github.com/licenses/apache-2.0"
+        },
+        "manufacturer": "Olimex",
+        "member": null,
+        "member_sha256": null,
+        "product": "A20 CAN board",
+        "publication": {
+          "policy": "allowed",
+          "redistributable": true
+        },
+        "revision": "master-814c949",
+        "source_id": "olimex-a20-can",
+        "source_page": "https://github.com/OLIMEX/A20-CAN",
+        "url": "https://raw.githubusercontent.com/OLIMEX/A20-CAN/814c949ccf66dcef14b31112e0f52c8be825a527/A20-CAN_Rev_A.kicad_pcb"
+      }
+    },
+    {
+      "board": "antmicro-environment-sensor",
+      "components": [
+        {
+          "origin_mm": [
+            2.652,
+            13.25
+          ],
+          "ref": "J1",
+          "side": "F",
+          "value": "USB-C_GCT_USB4105-GF-A"
+        },
+        {
+          "origin_mm": [
+            9.448,
+            13.268
+          ],
+          "ref": "D5",
+          "side": "F",
+          "value": "TPD2E009_SOT-9X3"
+        },
+        {
+          "origin_mm": [
+            9.985,
+            10.2
+          ],
+          "ref": "R3",
+          "side": "F",
+          "value": "R_5k1_0402"
+        },
+        {
+          "origin_mm": [
+            9.985,
+            16.3
+          ],
+          "ref": "R4",
+          "side": "F",
+          "value": "R_5k1_0402"
+        },
+        {
+          "origin_mm": [
+            15.9435,
+            5.542
+          ],
+          "ref": "U1",
+          "side": "F",
+          "value": "FT232R_QFN"
+        }
+      ],
+      "geometry_git_blobs": {
+        "placement": "0225adfa38908148e42bc9b22448b7ee75867e3e",
+        "routing": "75536738e3513f35cffb4534548ef12fbcb9e2b8"
+      },
+      "layers": [
+        "F.Cu",
+        "In1.Cu",
+        "In2.Cu",
+        "B.Cu"
+      ],
+      "nets": [
+        {
+          "layers": {
+            "B.Cu": 2,
+            "F.Cu": 19
+          },
+          "length_mm": 16.82,
+          "net": "/USB_D_P",
+          "segments": 21,
+          "vias": 2,
+          "widths_mm": [
+            0.182
+          ]
+        },
+        {
+          "layers": {
+            "B.Cu": 2,
+            "F.Cu": 17
+          },
+          "length_mm": 16.327,
+          "net": "/USB_D_N",
+          "segments": 19,
+          "vias": 2,
+          "widths_mm": [
+            0.182
+          ]
+        }
+      ],
+      "source": {
+        "archive_sha256": "493b0ee9eb319d68ea5c16f3ffa0dfcabeb585e1d0c35b6c45223b357ea2febc",
+        "archive_size_bytes": 6304983,
+        "commit": "c8761240928e3aeb25eb5d77977b3b764567f9e0",
+        "conversion": null,
+        "family": "Environment sensor",
+        "format": "kicad",
+        "license": {
+          "attribution": "Antmicro environment sensor, Apache-2.0",
+          "name": "Apache License 2.0",
+          "publish_derived": true,
+          "redistribution": "allowed",
+          "spdx": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        },
+        "manufacturer": "Antmicro",
+        "member": null,
+        "member_sha256": null,
+        "product": "Environment sensor",
+        "publication": {
+          "policy": "allowed",
+          "redistributable": true
+        },
+        "revision": "main-c876124",
+        "source_id": "antmicro-environment-sensor",
+        "source_page": "https://github.com/antmicro/environment-sensor",
+        "url": "https://raw.githubusercontent.com/antmicro/environment-sensor/c8761240928e3aeb25eb5d77977b3b764567f9e0/environment-sensor.kicad_pcb"
+      }
+    },
+    {
+      "board": "antmicro-poe-usb-c-pd-converter",
+      "components": [
+        {
+          "origin_mm": [
+            107.965,
+            34.598
+          ],
+          "ref": "J3",
+          "side": "F",
+          "value": "USB-C_GCT_USB4105-GF-A"
+        },
+        {
+          "origin_mm": [
+            101.708,
+            33.344
+          ],
+          "ref": "U10",
+          "side": "F",
+          "value": "TPD4E05U06QDQARQ1"
+        },
+        {
+          "origin_mm": [
+            88.2,
+            48.48
+          ],
+          "ref": "U5",
+          "side": "F",
+          "value": "FT4232H_VQFN"
+        }
+      ],
+      "geometry_git_blobs": {
+        "placement": "0a3cb71cda38798704e2557efe61cb311a95d0ef",
+        "routing": "c9e3e1463dff6ae183e46c7927aef83edf10522f"
+      },
+      "layers": [
+        "F.Cu",
+        "In1.Cu",
+        "In2.Cu",
+        "B.Cu"
+      ],
+      "nets": [
+        {
+          "layers": {
+            "F.Cu": 22
+          },
+          "length_mm": 26.8343,
+          "net": "/FTDI/D+",
+          "segments": 22,
+          "vias": 0,
+          "widths_mm": [
+            0.182
+          ]
+        },
+        {
+          "layers": {
+            "F.Cu": 23
+          },
+          "length_mm": 26.1757,
+          "net": "/FTDI/D-",
+          "segments": 23,
+          "vias": 0,
+          "widths_mm": [
+            0.182
+          ]
+        }
+      ],
+      "source": {
+        "archive_sha256": "16faaeb29795ae603cee465f580b673af53c16102d103f748ec72c782cf61e2b",
+        "archive_size_bytes": 13479038,
+        "commit": "f9fdd79ce0428b7c195dcbecbb56e55076da3324",
+        "conversion": null,
+        "family": "Power",
+        "format": "kicad",
+        "license": {
+          "attribution": "Antmicro PoE to USB-C PD converter",
+          "name": "Apache License 2.0",
+          "publish_derived": true,
+          "redistribution": "allowed",
+          "spdx": "Apache-2.0",
+          "url": "https://api.github.com/licenses/apache-2.0"
+        },
+        "manufacturer": "Antmicro",
+        "member": null,
+        "member_sha256": null,
+        "product": "PoE to USB-C PD converter",
+        "publication": {
+          "policy": "allowed",
+          "redistributable": true
+        },
+        "revision": "main-f9fdd79",
+        "source_id": "antmicro-poe-usb-c-pd-converter",
+        "source_page": "https://github.com/antmicro/poe-usb-c-pd-converter",
+        "url": "https://raw.githubusercontent.com/antmicro/poe-usb-c-pd-converter/f9fdd79ce0428b7c195dcbecbb56e55076da3324/antmicro-poe-to-usbc-pd-adapter.kicad_pcb"
+      }
+    },
+    {
+      "board": "olimex-rp2350-pico2-bb48",
+      "components": [
+        {
+          "origin_mm": [
+            9.185,
+            12.208
+          ],
+          "ref": "U2",
+          "side": "F",
+          "value": "TPS62A02ADRLR(SOT-563-6)"
+        },
+        {
+          "origin_mm": [
+            11.598,
+            12.589
+          ],
+          "ref": "C22",
+          "side": "F",
+          "value": "22uF/6.3V/20%/X5R/C0603"
+        },
+        {
+          "origin_mm": [
+            8.677,
+            14.875
+          ],
+          "ref": "L2",
+          "side": "F",
+          "value": "1.0uH/4.2A/DCR=35mR/20%/2.00x1.60x1.00mm/L2016(PIM201610-1R0MTS00)"
+        },
+        {
+          "origin_mm": [
+            4.74,
+            11.827
+          ],
+          "ref": "R13",
+          "side": "F",
+          "value": "220k/R0402"
+        },
+        {
+          "origin_mm": [
+            6.645,
+            11.827
+          ],
+          "ref": "R14",
+          "side": "F",
+          "value": "49.9k/1%/R0402"
+        }
+      ],
+      "geometry_git_blobs": {
+        "placement": "3c056e1fb7bd11d7bf26b8a989ed28ea5606f707",
+        "routing": "7ab005b2e40fc385d1cb5557acc39a418eca3b9d"
+      },
+      "layers": [
+        "F.Cu",
+        "In1.Cu",
+        "In2.Cu",
+        "B.Cu"
+      ],
+      "nets": [
+        {
+          "layers": {
+            "F.Cu": 3
+          },
+          "length_mm": 1.9965,
+          "net": "/SW1",
+          "segments": 3,
+          "vias": 0,
+          "widths_mm": [
+            0.254,
+            0.508
+          ]
+        },
+        {
+          "layers": {
+            "F.Cu": 7
+          },
+          "length_mm": 4.9305,
+          "net": "Net-(U2-FB)",
+          "segments": 7,
+          "vias": 0,
+          "widths_mm": [
+            0.127,
+            0.254,
+            0.4064
+          ]
+        }
+      ],
+      "source": {
+        "archive_sha256": "fdabaed8dc2027d94100deb2d7dc30c2ff95d1fbefdad8f1790b95cc8c9e2b27",
+        "archive_size_bytes": 2187883,
+        "commit": "74b030363ca03eea5bfa6dac59cbcd9e4277e910",
+        "conversion": null,
+        "family": "RP2350",
+        "format": "kicad",
+        "license": {
+          "attribution": "Olimex RP2350 PICO2 BB48",
+          "name": "MIT License",
+          "publish_derived": true,
+          "redistribution": "allowed",
+          "spdx": "MIT",
+          "url": "https://api.github.com/licenses/mit"
+        },
+        "manufacturer": "Olimex",
+        "member": null,
+        "member_sha256": null,
+        "product": "RP2350 PICO2 BB48",
+        "publication": {
+          "policy": "allowed",
+          "redistributable": true
+        },
+        "revision": "main-74b0303",
+        "source_id": "olimex-rp2350-pico2-bb48",
+        "source_page": "https://github.com/OLIMEX/RP2350-PICO2-BB48",
+        "url": "https://raw.githubusercontent.com/OLIMEX/RP2350-PICO2-BB48/74b030363ca03eea5bfa6dac59cbcd9e4277e910/HARDWARE/RP2350-PICO2-BB48.REV.A/PICO2-BB48_Rev_A.kicad_pcb"
+      }
+    },
+    {
+      "board": "olimex-esp32-c5-evb",
+      "components": [
+        {
+          "origin_mm": [
+            68.0,
+            13.91
+          ],
+          "ref": "U4",
+          "side": "F",
+          "value": "ESP32-C5-WROOM-1-N8R4"
+        },
+        {
+          "origin_mm": [
+            54.935,
+            26.332
+          ],
+          "ref": "R9",
+          "side": "F",
+          "value": "33R/R0402"
+        },
+        {
+          "origin_mm": [
+            56.078,
+            26.332
+          ],
+          "ref": "R10",
+          "side": "F",
+          "value": "33R/R0402"
+        },
+        {
+          "origin_mm": [
+            54.681,
+            12.743
+          ],
+          "ref": "R3",
+          "side": "F",
+          "value": "10k/R0402"
+        },
+        {
+          "origin_mm": [
+            54.046,
+            14.267
+          ],
+          "ref": "C5",
+          "side": "F",
+          "value": "1uF/10V/10%/X5R/C0603"
+        }
+      ],
+      "geometry_git_blobs": {
+        "placement": "0413ae9e324d4fe1279b4313f93d3bc8babb0c7d",
+        "routing": "09dab33b9abda835f686b6c9d7bd6768dde7f024"
+      },
+      "layers": [
+        "F.Cu",
+        "B.Cu"
+      ],
+      "nets": [
+        {
+          "layers": {
+            "F.Cu": 6
+          },
+          "length_mm": 5.9183,
+          "net": "Net-(U4-IO13{slash}GPIO13{slash}USB_D-{slash}SDIO_DATA3)",
+          "segments": 6,
+          "vias": 0,
+          "widths_mm": [
+            0.254
+          ]
+        },
+        {
+          "layers": {
+            "F.Cu": 6
+          },
+          "length_mm": 5.2213,
+          "net": "Net-(U4-IO14{slash}GPIO14{slash}USB_D+{slash}SDIO_DATA2)",
+          "segments": 6,
+          "vias": 0,
+          "widths_mm": [
+            0.254
+          ]
+        }
+      ],
+      "source": {
+        "archive_sha256": "d8e1d16a5ee86987b62110f4e7e3b5e078a88dafbc3c8ca8a2e641190d8f1ab1",
+        "archive_size_bytes": 1681669,
+        "commit": "60432de9b1d850da9bc7362a1e400b46761e897d",
+        "conversion": null,
+        "family": "ESP32",
+        "format": "kicad",
+        "license": {
+          "attribution": "Olimex ESP32-C5-EVB",
+          "name": "MIT License",
+          "publish_derived": true,
+          "redistribution": "allowed",
+          "spdx": "MIT",
+          "url": "https://api.github.com/licenses/mit"
+        },
+        "manufacturer": "Olimex",
+        "member": null,
+        "member_sha256": null,
+        "product": "ESP32-C5-EVB",
+        "publication": {
+          "policy": "allowed",
+          "redistributable": true
+        },
+        "revision": "main-60432de",
+        "source_id": "olimex-esp32-c5-evb",
+        "source_page": "https://github.com/OLIMEX/ESP32-C5-EVB",
+        "url": "https://raw.githubusercontent.com/OLIMEX/ESP32-C5-EVB/60432de9b1d850da9bc7362a1e400b46761e897d/HARDWARE/ESP32-C5-EVB-Rev.A/ESP32-C5-EVB_Rev_A.kicad_pcb"
+      }
+    }
+  ]
+}
