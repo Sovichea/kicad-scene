@@ -168,7 +168,7 @@ def copy_native(src, dest):
 
 def dsn_audit(p):
     # Native DSN contains the unescaped grammar declaration (string_quote ").
-    d = parse(p.read_text().replace('(string_quote ")', '(string_quote "\\"")'))
+    d = parse(p.read_text().replace('(string_quote ")', '(string_quote "\\\"")'))
     st = child(d,'structure')
     return {'layers':[x[1] for x in child_all(st,'layer')],
             'planes':[(x[1],x[2][1]) for x in child_all(st,'plane')],
