@@ -123,9 +123,31 @@ export function composeUno(base,plan,render,api){
  const report={baseline:"5dd41d1daa578ceae6c6c148b6f3848ad7aeb57d",status:"structural_validation_native_erc_pending",sheets:{}};
  for(const s of sheets)report.sheets[s.id]=s.validate();
  const files={};for(const s of sheets){files[s.id+".kicad_sch"]=s.native();files["render/"+s.id+".svg"]=s.svg(render)}
- const root=[`(kicad_sch (version 20260306) (generator "kicad_scene_author") (generator_version "0.1") (uuid ${Q(rootId)}) (paper "A3") (title_block (title "Uno-compatible functional hierarchy") (rev "PoC")) (lib_symbols)`],rootLayout=api.pageLayout("A3"),rootSlots={power:0,mcu:1,headers:2,usb:3};
- for(let i=0;i<sheets.length;i++){let s=sheets[i],slot=rootSlots[s.id],x=22+(slot%2)*155,y=22+Math.floor(slot/2)*105,w=104,names=cross(s.id).sort(),h=Math.max(26,8+3*names.length),pins=[],a=[x,y],b=[x+w,y+h];if(!rootLayout.contains(a,b))throw Error("root sheet outside page frame: "+s.id);if(rootLayout.overlaps(a,b,rootLayout.titleBlock.a,rootLayout.titleBlock.b))throw Error("root sheet overlaps title block: "+s.id);for(let j=0;j<names.length;j++){let n=names[j],a=[x+w,y+5+j*3],b=[a[0]+5,a[1]];pins.push(`(pin ${Q(n)} bidirectional (at ${pt(a)} 0) ${effect(1.27,"right")} (uuid ${Q(u())}))`);root.push(`(wire (pts (xy ${pt(a)}) (xy ${pt(b)})) (stroke (width 0) (type default)) (uuid ${Q(u())}))`,`(label ${Q(n)} (at ${pt(b)} 0) ${effect(1.0,"left bottom")} (uuid ${Q(u())}))`)}
- root.push(`(sheet (at ${pt([x,y])}) (size ${pt([w,h])}) (stroke (width 0.254) (type default)) (fill (color 0 0 0 0)) (uuid ${Q(sheetIds[s.id])}) (property "Sheetname" ${Q(s.title)} (at ${pt([x,y-1])} 0) ${effect(1.27,"left bottom")}) (property "Sheetfile" ${Q(s.id+".kicad_sch")} (at ${pt([x,y+h+1])} 0) ${effect(1.27,"left top")}) ${pins.join(" ")} (instances (project ${Q(project)} (path ${Q("/"+rootId)} (page ${Q(String(slot+2))})))))`)}
+ const root=[`(kicad_sch (version 20260306) (generator "kicad_scene_author") (generator_version "0.1") (uuid ${Q(rootId)}) (paper "A4") (title_block (title "Uno-compatible functional hierarchy") (rev "PoC")) (lib_symbols)`];
+ // Functional rows share port y coordinates; actual wires rather than label islands.
+ const signalRows=['D0_RX','D1_TX','A0','A1','A2','A3','A4_SDA','A5_SCL','AREF','D2','D3','D4','D5','D6','D7','D8','D9','D10','D11_MOSI','D12_MISO','D13_SCK','RESET'];
+ const layouts={usb:{x:25,y:16,w:48,h:17,pins:[['USBVCC','R',21],['D1_TX','R',24],['D0_RX','R',27],['DTR','R',30]]},power:{x:130,y:16,w:52,h:17,pins:[['USBVCC','L',21],['VIN','R',27]]},mcu:{x:25,y:44,w:48,h:72,pins:[['DTR','R',47],...signalRows.map((n,i)=>[n,'R',50+i*3])]},headers:{x:130,y:44,w:52,h:72,pins:[...signalRows.map((n,i)=>[n,'L',50+i*3]),['VIN','R',47]]}};
+ const wire=(a,b)=>root.push(`(wire (pts (xy ${pt(a)}) (xy ${pt(b)})) (stroke (width 0) (type default)) (uuid ${Q(u())}))`);
+ const dot=p=>root.push(`(junction (at ${pt(p)}) (diameter 0) (color 0 0 0 0) (uuid ${Q(u())}))`);
+ const label=(n,p)=>root.push(`(label ${Q(n)} (at ${pt(p)} 0) ${effect(1.0,'left bottom')} (uuid ${Q(u())}))`);
+ for(let i=0;i<sheets.length;i++){
+  const s=sheets[i],{x,y,w,h,pins}=layouts[s.id],expected=cross(s.id).sort();
+  if(JSON.stringify(pins.map(p=>p[0]).sort())!==JSON.stringify(expected))throw Error('root pin inventory changed '+s.id);
+  const nodes=pins.map(([n,side,row])=>`(pin ${Q(n)} bidirectional (at ${pt([side==='L'?x:x+w,row])} ${side==='L'?180:0}) ${effect(1.27,side==='L'?'left':'right')} (uuid ${Q(u())}))`);
+  root.push(`(sheet (at ${pt([x,y])}) (size ${pt([w,h])}) (stroke (width 0.254) (type default)) (fill (color 0 0 0 0)) (uuid ${Q(sheetIds[s.id])}) (property "Sheetname" ${Q(s.title)} (at ${pt([x,y-1])} 0) ${effect(1.27,'left bottom')}) (property "Sheetfile" ${Q(s.id+'.kicad_sch')} (at ${pt([x,y+h+1])} 0) ${effect(1.27,'left top')}) ${nodes.join(' ')} (instances (project ${Q(project)} (path ${Q('/'+rootId)} (page ${Q(String(i+2))})))))`);
+ }
+ wire([73,21],[130,21]);label('USBVCC',[87,21]);
+ wire([182,27],[187,27]);wire([187,27],[187,47]);wire([187,47],[182,47]);label('VIN',[185,27]);
+ wire([73,30],[78,30]);wire([78,30],[78,47]);wire([78,47],[73,47]);label('DTR',[74,30]);
+ for(const [i,n] of signalRows.entries()){
+  const y=50+i*3;
+  if(n==='D0_RX'||n==='D1_TX'){
+   const x=n==='D0_RX'?94:106,uy=n==='D0_RX'?27:24;
+   wire([73,uy],[x,uy]);wire([x,uy],[x,y]);wire([73,y],[x,y]);wire([x,y],[130,y]);dot([x,y]);
+  }else wire([73,y],[130,y]);
+  label(n,[113,y]);
+ }
+ for(const [text,x,y,size] of [['Uno-compatible functional hierarchy',25,130,2.54],['ATmega328P application MCU; ATmega16U2 USB serial interface.',25,135,1.27],['16 MHz clock; 5 V and 3.3 V rails; Arduino-compatible headers.',25,138,1.27]])root.push(`(text ${Q(text)} (at ${pt([x,y])} 0) ${effect(size,'left')} (uuid ${Q(u())}))`);
  root.push('(sheet_instances (path "/" (page "1"))) (embedded_fonts no))');files[project+".kicad_sch"]=root.join("\n")+"\n";
  Object.assign(files,api.projectFiles(files,project));
  files["composition-report.json"]=JSON.stringify(report,null,2)+"\n";return {files,report}

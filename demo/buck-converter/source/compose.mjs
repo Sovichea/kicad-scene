@@ -1,5 +1,5 @@
 import {Board,boardToScene} from '../../../packages/authoring/pcb.mjs';
-import {Sheet,uuidFactory} from '../../../packages/authoring/schematic.mjs';
+import {Sheet,uuidFactory,pt,effect,Q} from '../../../packages/authoring/schematic.mjs';
 import {renderScene,renderLibraryObject} from '../../../packages/renderer/dist/index.js';
 import {createHash} from 'node:crypto';
 
@@ -30,19 +30,21 @@ export async function buck(catalog,fabrication=loadFabrication('JLC04161H-1080A'
  const nets=[...new Set(parts.flatMap(p=>Object.values(p.pins)).filter(Boolean))];
  let powerCount=0;const uuid=uuidFactory(),rootId=uuid(),s=new Sheet({id:'buck',title:'24 V to 3.3 V / 2 A synchronous buck',parts,objects,definitions,rootId,fileId:rootId,project:'buck',uuid,powerReference:()=> '#PWR'+String(++powerCount).padStart(4,'0')});
  const put=(ref,x,y,angle=0,mirror=null,fx=x,fy=y-6,anchor='middle')=>{s.placeSymbol(ref,x,y,angle,1,{mirror});s.placeField(ref,'Reference',[fx,fy],anchor);s.placeField(ref,'Value',[fx,fy+1.5],anchor)};
- put('J1',16,24,0,'y',16,16);put('U1',60,28,0,null,60,17);put('C1',30,33,0,null,27.5,32,'end');put('C2',43,33,0,null,40.5,32,'end');
+ put('J1',16,24,0,'y',16,16);put('U1',60,28,0,null,60,17);put('C1',30,33,0,null,32.5,30,'start');put('C2',43,33,0,null,40.5,36,'end');
  put('C3',80,18,270,null,80,12);put('C4',47,40,0,null,49.5,39,'start');put('L1',96,26,270,null,96,20);
  put('R1',104,37,0,null,106.5,36,'start');put('R2',104,51,0,null,106.5,50,'start');
  for(let i=5;i<=8;i++)put('C'+i,116+(i-5)*12,36,0,null,118.5+(i-5)*12,35,'start');
  put('J2',170,26,0,null,170,18);
  const p=(r,n)=>s.pin(r,n),w=(n,...ps)=>s.connect(n,...ps);
  w('VIN_24V',p('J1',1),[30,24],[43,24],[48,24],p('U1',2));w('VIN_24V',[30,24],p('C1',1));w('VIN_24V',[43,24],p('C2',1));w('VIN_24V',p('U1',3),[48,28],[48,24]);s.label('VIN_24V',[30,24],'R');s.powerFlag('VIN_24V',[26,24]);
- w('GND',p('J1',2),[24,26],[24,48],[30,48],[43,48],[47,48],[60,48]);w('GND',p('C1',2),[30,48]);w('GND',p('C2',2),[43,48]);w('GND',p('C4',2),[47,48]);w('GND',p('U1',1),[60,48]);s.powerSymbol('GND',[60,48]);s.powerFlag('GND',[28,48]);
+ w('GND',p('J1',2),[24,26],[24,48],[30,48],[43,48],[47,48],[60,48]);w('GND',p('C1',2),[30,48]);w('GND',p('C2',2),[43,48]);w('GND',p('C4',2),[47,48]);w('GND',p('U1',1),[60,48]);s.powerSymbol('GND',[60,48]);s.powerFlag('GND',[35,48]);
  w('VCC',p('U1',6),[47,32],p('C4',1));w('BOOT',p('U1',7),[74,24],[74,18],p('C3',1));w('SW',p('U1',8),[88,26],p('L1',1));w('SW',p('C3',2),[88,18],[88,26]);s.noConnect('U1',4);
  w('VOUT_3V3',p('L1',2),[104,26],[116,26],[128,26],[140,26],[152,26],p('J2',1));s.label('VOUT_3V3',[110,26],'R');w('VOUT_3V3',[104,26],p('R1',1));for(let i=5;i<=8;i++)w('VOUT_3V3',[116+(i-5)*12,26],p('C'+i,1));
  w('FB',p('U1',5),[74,30],[74,44],[104,44]);w('FB',p('R1',2),[104,44],p('R2',1));w('GND',p('R2',2),[104,58]);s.powerSymbol('GND',[104,58]);
- w('GND',p('J2',2),[160,28],[160,44],[152,44],[140,44],[128,44],[116,44]);for(let i=5;i<=8;i++)w('GND',p('C'+i,2),[116+(i-5)*12,44]);s.powerSymbol('GND',[128,44]);
- const schematicReport=s.validate(),schematic=s.svg(renderLibraryObject),nativeSchematic=s.native();
+ w('GND',p('J2',2),[165,28],[165,44],[152,44],[140,44],[128,44],[116,44]);for(let i=5;i<=8;i++)w('GND',p('C'+i,2),[116+(i-5)*12,44]);s.powerSymbol('GND',[128,44]);
+ const schematicReport=s.validate(),schematic=s.svg(renderLibraryObject);
+ const notes=[['24 V to 3.3 V / 2 A synchronous buck',16,68,2.54],['LMR33630ADDA; 6.8 uH output inductor; four 22 uF output capacitors.',16,73,1.27],['Design example: verify thermal performance and effective capacitance under bias.',16,76,1.27]];
+ const nativeSchematic=s.native().replace('(embedded_fonts no))',notes.map(([text,x,y,size])=>`(text ${Q(text)} (at ${pt([x,y])} 0) ${effect(size,'left')} (uuid ${Q(uuid())}))`).join('\n')+'\n(embedded_fonts no))');
 
  const board=new Board({title:'24 V to 3.3 V / 2 A buck',outline:[0,0,50,30],nets,rules:projectRules(fabrication,{clearance_mm:.2,hole_clearance_mm:.25,edge_clearance_mm:.3,net_clearance_mm:{}}),catalogId:catalog.manifest.catalog_id,packageId:catalog.manifest.package_id});
  const place=(ref,at,angle=0,opts={})=>{const part=parts.find(c=>c.ref===ref),actual=objects[part.k].geometry.pin_numbers;if(actual.length!==Object.keys(part.pins).length||actual.some(n=>!(n in part.pins)))throw Error('symbol pin coverage '+ref);return board.place(part,Object.values(footprints).find(f=>f.id===part.footprint),at,angle,opts)};

@@ -16,6 +16,10 @@ const by=Object.fromEntries(parts.map(p=>[p.ref,p])),objects={},definitions={};
 for(const c of parts){if(objects[c.k])continue;const s=await (c.symbol.startsWith('Compact:')?local:remote).symbol(c.symbol);objects[c.k]=s.object;definitions[c.symbol]=s.definition;}
 // Give the stock flash GND pin name room below RESET/SIO3. Keep the pin map
 // and footprint, and use a distinct project-local symbol name.
+// Native review found the USB connector GND number crowding the shield name.
+// Preserve pin identity and placement; only reduce the shield-name font.
+const usbConnector=objects[by.J2.k];
+definitions[usbConnector.id]=definitions[usbConnector.id].replace(/(\(name "Shield"\s+\(effects\s+\(font\s+\(size)\s+[^)]+\)/,'$1 1.0 1.0)');
 const flash=objects[by.U2.k],flashName='MX25R3235FM1xx0_CompactRadio';
 const flashId='Compact:'+flashName;
 definitions[flashId]=definitions[flash.id].replaceAll(flash.id,flashId)
@@ -205,7 +209,7 @@ const files={};for(const s of sheets){
 }
 if(!only){
  // Native hierarchy with explicit RESET sheet ports and direct connection.
- const slots={usb:[23,20],supply:[90,20],rf:[157,20],io:[23,68],clock:[90,68],flash:[157,68]};
+ const slots={usb:[25,28],supply:[85,28],rf:[145,28],io:[25,64],clock:[85,64],flash:[145,64]};
  let nodes=[];
  for(const [i,s] of sheets.entries()){
  const [x,y]=slots[s.id],width=45,height=25,pins=[];
@@ -213,7 +217,8 @@ if(!only){
  if(s.id==='clock')pins.push(`(pin "RESET" bidirectional (at ${pt([x,y+12])} 180) ${effect(1.27,'left')} (uuid ${Q(u())}))`);
  nodes.push(`(sheet (at ${pt([x,y])}) (size ${pt([width,height])}) (stroke (width 0.254) (type default)) (fill (color 0 0 0 0)) (uuid ${Q(sheetIds[s.id])}) (property "Sheetname" ${Q(s.title)} (at ${pt([x,y-1])} 0) ${effect(1.27,'left bottom')}) (property "Sheetfile" ${Q(s.id+'.kicad_sch')} (at ${pt([x,y+height+1])} 0) ${effect(1.27,'left top')}) ${pins.join(' ')} (instances (project ${Q(project)} (path ${Q('/'+root)} (page ${Q(String(i+2))})))))`);
  }
- nodes.push(`(wire (pts (xy ${pt([68,80])}) (xy ${pt([90,80])})) (stroke (width 0) (type default)) (uuid ${Q(u())}))`);
+ nodes.push(`(wire (pts (xy ${pt([70,76])}) (xy ${pt([85,76])})) (stroke (width 0) (type default)) (uuid ${Q(u())}))`);
+ for(const [text,y,size] of [['Compact 915 MHz FSK radio',108,2.54],['EFR32FG25 wireless controller; 915 MHz differential matching and antenna.',114,1.27],['USB 5 V input; 3.3 V rail; SPI flash; GPIO and debug headers.',117,1.27]])nodes.push(`(text ${Q(text)} (at ${pt([25,y])} 0) ${effect(size,'left')} (uuid ${Q(u())}))`);
  files['radio.kicad_sch']=`(kicad_sch (version 20260306) (generator "kicad_scene_author") (generator_version "0.1") (uuid ${Q(root)}) (paper "A4") (title_block (title "Compact 915 MHz FSK radio") (rev "1")) (lib_symbols) ${nodes.join('\n')} (sheet_instances (path "/" (page "1"))) (embedded_fonts no))\n`;
  Object.assign(files,projectFiles(files,project));
  const libraries=new Set(),footprintPins=new Map();
