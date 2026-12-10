@@ -15,8 +15,25 @@ unassigned GPIOs may retain their canonical identifiers.
 
 - Draw signal flow predominantly left to right and power flow from supply above toward ground below, unless a particular topology or symbol geometry warrants a different arrangement.
 - Place regulator capacitors alongside input/output pins; align parallel capacitor branches. Stack divider and pull resistors vertically. Place oscillators, reset networks, termination and feedback near the pins they serve.
-- Use direct wires for local connections. Prefer shared aligned rails and explicit junctions to repeated labels. Use power symbols and purposeful interfaces; labels must not obscure how a local circuit works.
+- Use direct wires within each functional subsystem. Prefer shared aligned rails and explicit junctions to repeated labels within that circuit. Between coherent subsystems on the same sheet, prefer descriptive local net labels when direct wiring would create long routes, awkward placement or crossings. A sheet need not be a single physical wire island. Use power symbols and purposeful interfaces; labels must not obscure how a local circuit works.
 - Use functional groups, not arbitrary rows of parts. Reserve larger whitespace between groups; keep the internal arrangement compact.
+
+### Same-sheet subsystem interfaces
+
+Partition by electrical function, not by arbitrary placement or a desire
+to evade wire-length checks. A power sheet, for example, may contain a
+battery-charger block with its battery and sensing circuitry, a source
+selection/power-mux block, and a voltage-regulation block. Draw each
+block's local series/shunt/feedback topology directly. Join the blocks
+with short stubs and matching scoped labels such as VBAT and SYS_PWR
+where those names match the verified nets; use standard power symbols
+for shared rails as appropriate. Arrange blocks for reading order,
+not to maintain a continuous wire across the sheet. Do not insert
+extra hierarchical sheets merely to permit this separation. Verify
+all interface nets and label scope in the native netlist. If the
+current audit flags an otherwise legitimate boundary interface, record
+a specific scoped exception as documented in the manufacturer-led
+composition guide; do not reroute merely to satisfy the heuristic.
 
 ### Native schematic drawing defaults
 

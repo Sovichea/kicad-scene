@@ -26,7 +26,7 @@ compatibility. Record unavailable or unsuitable references and alternatives.
 - **Schematic:** reproduce the actual topology and visible local arrangement:
   series chains, parallel/shunt branches, feedback, oscillators, decoupling,
   matching networks, power/ground symbols, and connector orientation. Use direct
-  wires rather than separate labelled stubs. Adapt native geometry with permitted
+  wires within functional subsystems rather than separate per-pin labelled stubs. Connect distinct same-sheet subsystems using meaningful local net labels when they improve clarity; preserve verified connectivity, not physical continuity across the whole sheet. Adapt native geometry with permitted
   reuse when available; for a PDF, reconstruct the drawing from the page/figure
   and compare against it before advancing. Place actual catalog definitions at
   reference-relative positions, not a generic grid. Compose one local block and
@@ -141,8 +141,15 @@ label-only component grids, hidden interconnections between child subsystems,
 unjustified long local wires, missing reference coverage and block notes,
 geometry/lint conflicts, inward pin escape and wires through symbol bodies,
 plus non-clean strict ERC. Global power symbols and actual bus connections
-are recognized. A label is fine at a meaningful interface, but not a substitute
-for a local circuit. The thresholds are drawing heuristics, not electrical limits.
+are recognized. Same-sheet labels at genuine interfaces between coherent
+functional blocks are normal and often preferable to long wires; they are not
+an electrical or drafting defect. They must not substitute for the topology
+inside a local circuit. The current audit can flag such legitimate interfaces
+because its physical-island heuristic is sheet-wide. Use the narrowly scoped
+`LOCAL_LABEL_ISLAND` exception below for that case, identifying the actual
+blocks and interface net and explaining why separation improves readability.
+Do not force long wires simply to satisfy the heuristic. The thresholds are
+drawing heuristics, not electrical limits.
 
 Where a named heuristic really has a legitimate exception, record it explicitly
 in `exceptions` using the exact `code`, `sheet`, `target` reported, a specific
