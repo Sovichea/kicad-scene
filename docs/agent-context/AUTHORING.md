@@ -184,7 +184,7 @@ const result = composeHierarchy({project, rootId, uuid,
 // Inspect result.report.sheets, rootLayout, rootInterconnect and singletonRootNets.
 ```
 
-The helper finalizes missing fields, packs root subsystems in supplied order,
+The helper finalizes missing fields and evaluates a bounded set of connectivity-aware root placements, including supplied order, connected chains and hub-centered order, with non-fixed port sides/rows as composition variables. It ranks successfully routed candidates by crossings, length, segment count and spread,
 and connects each shared parent signal by orthogonal native wires with explicit
 junctions at branches. It retains one naming label per connected net (not
 matching labels as a replacement for wires). A singleton is drawn as a named

@@ -180,3 +180,25 @@ is not proof that a source was accurately read, that circuits work, that a
 layout matches an application note, or that visual acceptance is complete.
 Native schematic and board reference fidelity remain engineering obligations;
 this is not a universal topology/layout solver or automated PDF extraction.
+
+## Native root organization gate
+
+For a root with child sheets, fill the template's `root_overview` record.
+`description` is the exact native overview line and `specifications` is a
+nonempty array of exact native specification lines. Both must be visible text
+at least 1 mm high. The title block title must also occur as native free text
+at least 2 mm high. These are structural checks, not validation of the truth
+of specification claims. Keep the standard KiCad worksheet. For A3/A2 set
+`paper` to the actual paper and record specific `paper_reason` and
+`paper_evidence` identifying the smaller-page comparison.
+
+The independent native audit measures sheet rectangle overlap, alignment
+(within 2.54 mm), isolation (nearest gap over 45 mm for three or more sheets),
+two-port interface Manhattan distance (over 75 mm), detour (over 1.5 times
+Manhattan distance AND over 15 mm excess), bends (over four), and unrelated
+interior crossings (over max(1, floor(linked signal nets / 4))). These are
+initial drafting thresholds, not electrical rules; they block M2 until
+recomposed. No generic exception is available for these checks. Review
+`root_quality` and exact native geometry, not the authoring report alone.
+Aesthetic quality, appropriateness of the functional partition and truth of
+engineering annotations still require independent human/engineering review.

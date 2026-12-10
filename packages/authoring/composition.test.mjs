@@ -153,3 +153,12 @@ test('root overview is editable native text and reserved from routing; explicit 
  assert.equal(report.connectivity.status,'pass');
  await assert.rejects(()=>buildFixture(catalog,{positions,overview:{at:[22,20],lines:['Overlapping text']}}),/overlap/);
 });
+
+test('automatic hierarchy evaluates a bounded set of routed layout candidates',async()=>{
+ const {report}=await buildFixture(catalog);
+ assert.equal(report.rootOrganization.placement,'optimized');
+ assert.ok(report.rootOrganization.candidatesTried>1&&report.rootOrganization.candidatesTried<=8);
+ assert.ok(report.rootOrganization.feasibleCandidates>=1);
+ assert.equal(report.connectivity.status,'pass');
+ assert.equal(report.rootInterconnect.crossings,0);
+});

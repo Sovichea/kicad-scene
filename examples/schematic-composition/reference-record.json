@@ -66,5 +66,12 @@
       "deviations": []
     }
   ],
-  "exceptions": []
+  "exceptions": [],
+  "root_overview": {
+    "description": "Three-stage signal chain",
+    "specifications": [
+      "100R input series resistor; 1k conditioning stage"
+    ],
+    "paper": "A4"
+  }
 }

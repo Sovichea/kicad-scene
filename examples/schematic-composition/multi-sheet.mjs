@@ -7,7 +7,7 @@ import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import {dirname,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
-export async function buildFixture(catalog,{positions=null,overview=null,outputRow=null}={}){
+export async function buildFixture(catalog,{positions=null,overview={at:[22,95],lines:['Three-stage signal chain','100R input series resistor; 1k conditioning stage']},outputRow=null}={}){
  const objects={},definitions={};
  for(const [key,id] of Object.entries({r:'Device:R',j:'Connector_Generic:Conn_01x06'})){const entry=await catalog.symbol(id);objects[key]=entry.object;definitions[id]=entry.definition;}
  const uuid=uuidFactory(),rootId=uuid(),project='multi-sheet',refPin=(ref,k,value,pins)=>({ref,k,unit:1,value,footprint:k==='r'?'Resistor_SMD:R_0603_1608Metric':'Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical',pins});

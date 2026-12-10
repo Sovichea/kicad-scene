@@ -268,3 +268,23 @@ def test_native_connected_wire_body_clearance(tmp_path):
     audit.terminal_geometry_findings(doc,root.name,lambda *a,**kw:None,warnings)
     symbol=next(i.uid for i in doc.items if i.kind=='symbol' and i.ref=='R1')
     assert any(w['items'][0]==symbol and 0<w['clearance_mm']<1.27 for w in warnings),warnings
+
+def test_root_quality_gate_from_native_geometry(tmp_path):
+    root=hierarchy_fixture(tmp_path)
+    refs=reference_fixture(root,tmp_path/'refs.json')
+    record=json.loads(refs.read_text())
+    record['root_overview']={'description':'Signal chain','specifications':['Two passive stages'],'paper':'A4'}
+    refs.write_text(json.dumps(record))
+    missing=audit.audit(root,refs)
+    assert {'ROOT_TITLE','ROOT_DESCRIPTION','ROOT_SPECIFICATIONS'} <= {f['code'] for f in missing['findings']}
+    def text(s,y,size):
+        return f'(text "{s}" (at 30 {y} 0) (effects (font (size {size} {size})) (justify left)) (uuid "{uid()}"))'
+    source=root.read_text().replace('(lib_symbols)', '(title_block (title "System overview")) (lib_symbols) '+text('System overview',90,2.54)+text('Signal chain',95,1.27)+text('Two passive stages',98,1.27))
+    root.write_text(source)
+    result=audit.audit(root,refs)
+    assert not any(f['code'].startswith('ROOT_') for f in result['findings']),result
+    assert result['root_quality']['wire_length_mm']==35
+    root.write_text(source.replace('(paper "A4")','(paper "A2")'))
+    assert 'ROOT_PAPER' in {f['code'] for f in audit.audit(root,refs)['findings']}
+    root.write_text(source.replace('(xy 50 33) (xy 85 33)','(xy 50 33) (xy 85 33)')[:-1]+f'(wire (pts (xy 60 33) (xy 60 80)) (stroke (width 0) (type default)) (uuid "{uid()}")))')
+    assert 'ROOT_WIRE_DETOUR' in {f['code'] for f in audit.audit(root,refs)['findings']}

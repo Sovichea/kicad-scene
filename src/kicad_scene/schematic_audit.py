@@ -131,11 +131,14 @@ def inventories(root, resolved, scopes):
 def template(input_path):
     root, _, resolved, scopes = native(input_path)
     inv = inventories(root, resolved, scopes)
-    return {'schema': SCHEMA, 'blocks': [
+    result={'schema': SCHEMA, 'blocks': [
         {'sheet': file, 'title': '', 'refs': sorted(refs), 'basis': '',
          'sources': [], 'applicability': '', 'symbol_arrangement': '',
          'schematic_arrangement': '', 'pcb_arrangement': '', 'deviations': []}
         for file, refs in sorted(inv.items())], 'exceptions': []}
+    if sexpr.child_all(scopes[resolved.root_scope][1],'sheet'):
+        result['root_overview']={'description':'','specifications':[],'paper':'A4','paper_reason':'','paper_evidence':''}
+    return result
 
 
 def valid_source(source):
@@ -567,6 +570,97 @@ def inspect_reference(input_path, sheet=None, refs=()):
             'note':'Native reference geometry only. Verify exact part, pin functions, package, conditions and reuse permissions.'}
 
 
+def root_quality(root, resolved, scopes, data, add):
+    """Native root organization gate; independent of authoring reports."""
+    from shapely.geometry import LineString, box
+    scope=resolved.root_scope
+    tree=scopes[scope][1]
+    children=sexpr.child_all(tree,'sheet')
+    if not children:
+        return {'applicable':False}
+    paper=str(sexpr.value(tree,'paper','A4'))
+    meta=data.get('root_overview',{}) if isinstance(data,dict) else {}
+    if not isinstance(meta,dict): meta={}
+    if paper!='A4' and (paper not in ('A3','A2') or not all(nonempty(meta.get(k)) for k in ('paper_reason','paper_evidence')) or meta.get('paper')!=paper):
+        add('ROOT_PAPER',root.name,'Start on A4; larger paper requires specific recorded comparison and evidence for this paper.',paper=paper)
+    # Text must be present in native root, not just a JSON claim.
+    native_text=defaultdict(list)
+    for t in sexpr.child_all(tree,'text'):
+        if len(t)<2 or sexpr.flag(t,'hide'): continue
+        effects=sexpr.child(t,'effects')
+        if effects is None or sexpr.flag(effects,'hide'): continue
+        font=sexpr.child(effects,'font')
+        size=sexpr.floats(font,'size') if font else []
+        if size: native_text[str(t[1])].append(min(size))
+    title=str(sexpr.value(sexpr.child(tree,'title_block') or [],'title',''))
+    desc=meta.get('description')
+    specs=meta.get('specifications')
+    if not title.strip() or max(native_text.get(title,[0]))<2:
+        add('ROOT_TITLE',root.name,'Add prominent native project title (at least 2 mm) matching the standard title block.')
+    if not nonempty(desc) or desc==title or max(native_text.get(desc,[0]))<1:
+        add('ROOT_DESCRIPTION',root.name,'Record the project description and include the exact text on the native root at readable size.')
+    if not isinstance(specs,list) or not specs or any(not nonempty(s) or s in (title,desc) or max(native_text.get(s,[0]))<1 for s in specs):
+        add('ROOT_SPECIFICATIONS',root.name,'Record actual key specification lines and include the exact text on the native root at readable size.')
+    rects=[]
+    for child in children:
+        at=sexpr.floats(child,'at'); size=sexpr.floats(child,'size')
+        if len(at)<2 or len(size)<2 or min(size[:2])<=0: continue
+        rects.append((str(sexpr.value(child,'uuid','')),conn.prop(child,'Sheetname'),(at[0],at[1],at[0]+size[0],at[1]+size[1])))
+    def axes(b):
+        return ((b[0],(b[0]+b[2])/2,b[2]),(b[1],(b[1]+b[3])/2,b[3]))
+    def aligned(a,b):
+        return any(abs(x-y)<=2.54 for u,v in zip(axes(a),axes(b)) for x,y in zip(u,v))
+    for i,(uid,name,a) in enumerate(rects):
+        others=[b for j,(_,_,b) in enumerate(rects) if i!=j]
+        for other,other_name,b in rects[i+1:]:
+            if box(*a).intersection(box(*b)).area>0:
+                add('ROOT_SHEET_OVERLAP',root.name,'Root subsystem boxes overlap.',items=[uid,other])
+        if len(rects)>=3 and others:
+            if not any(aligned(a,b) for b in others):
+                add('ROOT_SHEET_ALIGNMENT',root.name,f'{name}: align a sheet edge or centerline with a related row/column.',target=name,items=[uid])
+            gap=min(box(*a).distance(box(*b)) for b in others)
+            if gap>45:
+                add('ROOT_SHEET_SPACING',root.name,f'{name}: isolated subsystem; reduce avoidable whitespace.',target=name,items=[uid],gap_mm=round(gap,3))
+    segments=[]; detours=[]; direct_lengths=[]; bends=0; linked=0
+    for net in resolved.all_nets:
+        ports=[l for l in net.labels if l.kind=='sheet' and l.sheet==scope and not l.bus]
+        ws=[w for w in net.wires if w.sheet==scope and not w.bus]
+        if not ws: continue
+        lines=[LineString([(v[0]/1e6,v[1]/1e6) for v in (w.a,w.b)]) for w in ws if w.a!=w.b]
+        segments.extend((net.name,w,LineString([(v[0]/1e6,v[1]/1e6) for v in (w.a,w.b)])) for w in ws if w.a!=w.b)
+        if len(ports)>=2: linked+=1
+        if len(ports)!=2 or ports[0].child_sheet==ports[1].child_sheet: continue
+        a,b=(p.at for p in ports)
+        direct=sum(abs(x-y) for x,y in zip(a,b))/1e6
+        length=sum(l.length for l in lines)
+        direct_lengths.append(direct)
+        # Length vs Manhattan baseline; splitting segments cannot game it.
+        if length>direct*1.5 and length-direct>15:
+            detours.append(net.name)
+            add('ROOT_WIRE_DETOUR',root.name,f'{net.name}: excessive routed length; reorder ports or rearrange subsystems.',target=net.name,length_mm=round(length,3),direct_mm=round(direct,3))
+        if direct>75:
+            add('ROOT_LONG_INTERFACE',root.name,f'{net.name}: distant subsystem ports; try a more compact arrangement.',target=net.name,direct_mm=round(direct,3))
+        arms=defaultdict(set)
+        for w in ws:
+            if w.a==w.b: continue
+            direction=(w.a[0]!=w.b[0],w.a[1]!=w.b[1])
+            for p in (w.a,w.b): arms[p].add(direction)
+        n=sum(len(d)>1 for d in arms.values()); bends+=n
+        if n>4:
+            add('ROOT_WIRE_BENDS',root.name,f'{net.name}: simplify the interface route.',target=net.name,bends=n)
+    crossings=set()
+    for i,(name,w,a) in enumerate(segments):
+        for other,v,b in segments[i+1:]:
+            if name==other: continue
+            if a.crosses(b):
+                p=a.intersection(b)
+                crossings.add((round(p.x,6),round(p.y,6)))
+    limit=max(1,linked//4)
+    if len(crossings)>limit:
+        add('ROOT_WIRE_CROSSINGS',root.name,'Too many interconnect crossings; reorder facing ports and place related sheets closer.',count=len(crossings),limit=limit,points_mm=sorted([list(p) for p in crossings]))
+    return {'applicable':True,'paper':paper,'child_sheets':len(children),'wire_length_mm':round(sum(l.length for _,_,l in segments),3),'crossings':len(crossings),'crossing_limit':limit,'two_port_bends':bends,'detours':sorted(detours),'longest_direct_mm':round(max(direct_lengths,default=0),3)}
+
+
 def audit(input_path, references):
     root,config,resolved,scopes=native(input_path)
     findings=[]
@@ -582,6 +676,7 @@ def audit(input_path, references):
         add('EMPTY_SCHEMATIC','','No ordinary components in the hierarchy.')
     blocks,exceptions=validate_references(data,inv,add)
     stats=graph_findings(root,resolved,scopes,add,blocks)
+    organization=root_quality(root,resolved,scopes,data,add)
     scene=sch.load(config if config.suffix=='.kicad_pro' else root)
     for error in scene.errors: add('INCOMPLETE_GEOMETRY','',error)
     clearance_warnings=[]
@@ -607,7 +702,7 @@ def audit(input_path, references):
             'config_sha256':hash_file(config) if config!=root else None,
             'references_sha256':hash_file(refs) if refs.is_file() else None,
             'sheets':[{'sheet':scopes[scope][0].relative_to(root.parent).as_posix(),'scope':scope,**value} for scope,value in sorted(stats.items())],
-            'findings':remaining,'exceptions':accepted,'clearance_warnings':clearance_warnings,'erc':{'status':electrical['status'],'findings':len(electrical['findings'])},
+            'root_quality':organization,'findings':remaining,'exceptions':accepted,'clearance_warnings':clearance_warnings,'erc':{'status':electrical['status'],'findings':len(electrical['findings'])},
             'limitations':'Structural reference attestations and conservative native geometry/topology checks; not proof of reference fidelity, circuit function, or human visual approval.'}
 
 

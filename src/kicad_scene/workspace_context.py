@@ -54,10 +54,8 @@ Thumbs.db
 """
 ENTRY = f"""{START}
 ## Agent entry point
-Read `requirements.md` and run `kicad-scene workflow instructions` first on every
-new session and after compaction. It returns the current stage, active decisions
-and only the relevant guides. Do not read all skills, the full checklist, or run
-full capability discovery at startup. Use `workflow instructions --checklist`
+Read `requirements.md`; run `kicad-scene workflow instructions` on startup and
+after compaction for stage guidance and decisions. Load only relevant guides. Use `workflow instructions --checklist`
 before completing the current gate; see `{DIRECTORY}/START-HERE.md` for navigation.
 For new boards, `catalog reference search` precedes `catalog library search`;
 if no suitable board exists, research the internet. Record evidence and
