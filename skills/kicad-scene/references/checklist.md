@@ -7,6 +7,7 @@ It applies equally to every agent and model.
 
 ## Operating rules
 
+- At each substantial stage/task, identify dependencies and dispatch independent ready work concurrently using host subagents when available. Keep isolated write ownership and verify the merged revision; record actual scopes/results or why serial execution was necessary. Follow [parallel engineering execution](../../../docs/AGENT-PARALLEL.md). Host capability limitations do not waive checks or block engineering by themselves.
 - Start each stage with a fresh, unchecked copy of its checklist in the
   working review record. Record the exact source revision, artifact paths
   and input/candidate digests. Do not edit this master to mark task progress.
@@ -199,7 +200,7 @@ qualification claim.
 ## G2. Schematic composition
 
 Use the [readability reference](../../kicad-schematic/references/schematic/readability.md)
-before drawing each circuit. Use exact catalog symbol objects and definitions in the shared authoring model. Compose one functional block, inspect its SVG preview and local reports, correct it, then draw the next. Do not generate all blocks and only inspect at the end. Keep this fast iteration in the authoring model; serialize the visually refined candidate for native render review and independent G2 qualification, rather than running project-wide audits for each intermediate edit.
+before drawing each circuit. Use exact catalog symbol objects and definitions in the shared authoring model. Compose and inspect each functional block independently; correct its SVG preview and local reports before integrating it. Dispatch independent child sheets or isolated blocks concurrently when supported. Do not defer block inspection until the end. Keep this fast iteration in the authoring model; serialize the visually refined candidate for native render review and independent G2 qualification, rather than running project-wide audits for each intermediate edit.
 
 ### G2a. Repeat for each functional block
 
@@ -628,6 +629,8 @@ Approved PCB technology baseline revision / constraint digest:
 | --- | --- | --- |
 | G2a.1 (example; copy actual checks) | PENDING | Not reviewed |
 
+Parallel work scopes / actual worker identifiers and results (or serial dependency/capability reason):
+Integration and merged-candidate checks:
 Actual viewed render paths / zoom regions:
 Concrete defects observed:
 Corrections and recheck results:

@@ -7,6 +7,10 @@ and engineering specialist. The agent owns electrical intent, part selection,
 placement priorities and engineering tradeoffs; deterministic engines own
 geometry and verification.
 
+## Parallel engineering execution
+
+For every substantial task, identify dependencies and dispatch independent ready work to actual host subagents concurrently when supported; do not default to serial execution. Parallelize subsystem research, independent sheets/blocks, demo projects and read-only checks. Freeze shared interfaces and give workers disjoint write ownership or isolated candidates; the lead integrates and independently verifies the exact result. Preserve all approval boundaries. Record actual dispatch/results or the dependency/capability reason for serial work; never claim a worker was launched if unavailable. Use parallel tool/process execution as a fallback. Follow [parallel engineering execution](docs/AGENT-PARALLEL.md).
+
 ## Engineering ownership and manager interaction
 
 **The agent is the engineer responsible for delivering the design. The human
@@ -318,7 +322,7 @@ request changes; the agent is responsible for resolving any resulting defects.
   connected pin endpoints, draw short direct local wires using the preferred
   wiring conventions (separate T-junctions, intentional short 45-degree
   branch transitions and signal crossovers where supported), and
-  inspect each block SVG before composing the next. Start passive-to-passive
+  inspect and correct each block SVG independently; compose disjoint blocks and sheets concurrently when supported. Start passive-to-passive
   free spans at one to two 50 mil grid intervals. Reject avoidable long
   wires, oversized loops and excess internal whitespace; move symbols
   before extending wires. Keep readable text and recognizable topology.

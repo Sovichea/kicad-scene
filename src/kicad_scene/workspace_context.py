@@ -62,6 +62,8 @@ if no suitable board exists, research the internet. Record evidence and
 provisional assumptions in `docs/reference-research.md`.
 At M1/M2 preserve manufacturer symbol arrangement and circuit wiring; pass
 `schematic-audit` before requesting schematic approval.
+Delegate independent ready work concurrently to actual subagents when supported;
+see `{DIRECTORY}/docs/AGENT-PARALLEL.md`. Report serial fallback honestly.
 Use `memory search` before edits and `knowledge search` for reusable experience.
 Every user turn: use `memory add` for new requirements, corrections, preferences
 and decisions before edits or replying, even chat-only. Confirm ID; supersede

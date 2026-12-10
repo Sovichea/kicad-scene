@@ -33,11 +33,14 @@ def test_startup_context_is_compact_and_reference_first(project,monkeypatch,caps
     assert 'catalog reference search' in instructions
     assert 'internet' in instructions
     assert 'Each user turn' in instructions and 'memory add' in instructions
+    assert 'subagents' in instructions and 'AGENT-PARALLEL.md' in instructions
     assert 'generate delivery' not in instructions
     assert len(instructions.encode()) < 2200
     agent_text=(project/'AGENTS.md').read_text(encoding='utf-8')
     assert 'Every user turn' in agent_text and 'even chat-only' in agent_text
     assert 'memory learn --share' in agent_text and 'Report recording failures' in agent_text
+    assert 'subagents' in agent_text and 'AGENT-PARALLEL.md' in agent_text
+    assert (project/'.kicad-scene/docs/AGENT-PARALLEL.md').is_file()
     assert len(agent_text.encode()) < 2500
     assert main(['workflow','instructions','--checklist'])==0
     checklist=capsys.readouterr().out
