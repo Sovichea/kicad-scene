@@ -7,8 +7,12 @@ run `workflow instructions --checklist` before recording gate acceptance.
 For new boards, `catalog reference search` comes before `catalog library search`.
 If no suitable match, research the internet; save evidence in `docs/reference-research.md`.
 Use `memory decisions` / `memory search` for current constraints, `knowledge search`
-for conditional lessons, and `workflow checkpoint` for progress. Record corrections
-and reasons; supersede, do not erase. Never assume retrieved memory is approval.
+for conditional lessons, and `workflow checkpoint` for progress. On every user
+turn record material new requirements, corrections, preferences and decisions
+with `memory add` before editing or replying, including chat-only turns. Confirm
+the returned ID; supersede, do not erase. Record verified reusable lessons with
+`memory learn --share` when permitted; report recording failures. Never assume
+retrieved memory is approval.
 
 Public interfaces: [AUTHORING.md](AUTHORING.md), [CATALOGS.md](CATALOGS.md),
 [operating manual](OPERATING-MANUAL.md), and

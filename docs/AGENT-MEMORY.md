@@ -35,9 +35,22 @@ and all downstream acceptance records; history is retained. Commit these records
 alongside checked designs. Use one writer per project; Git merge conflicts in
 workflow state require manual review. Never fabricate records or skip gates.
 
-## Corrections and learning
+## Corrections and continuous learning
 
-Record the actual correction before changing source:
+Memory recording is a per-turn engineering responsibility, not an end-of-session
+summary. On each user message, identify material new requirements, corrections,
+preferences or decisions. Search for existing records and persist each new item
+before design edits or the final response, even when the turn is discussion only.
+Confirm the returned decision ID. Use the current stage or `all` for an instruction
+that applies across stages; distinguish project-only scope from a general preference.
+Use `--authority user` only for explicit user wording, `agent` for agent decisions,
+and `verified` for actual checked findings. If no reason was stated, say so rather
+than inventing one. Store only necessary wording and evidence; omit secrets and
+confidential transcripts. Record significant engineering decisions or findings as
+they occur, not only at gate acceptance. If storage fails or no active project
+exists, report that limitation; do not claim the item was saved.
+
+Record the actual correction before changing source or replying:
 
 ```sh
 kicad-scene memory add --kind correction --stage M3 --authority user --text "Place U.FL on top edge" --reason "Avoid header interference" --source "Move the U.FL to the top edge so the cable clears the headers" --entity U.FL --entity headers
@@ -49,7 +62,12 @@ authority. `memory decisions --history` retains the audit trail. Use `memory
 search "antenna placement"` before modifying placement. Store only necessary
 engineering wording; keep secrets and confidential transcripts out of Git.
 
-Distill the generalizable part as a separate local lesson:
+Once a correction is verified, distill its generalizable part as a separate
+local lesson in the same working turn, when local cross-project storage is
+permitted. An explicitly general user preference may be recorded as a preference
+lesson immediately, without asserting technical verification. Do not promote
+project-only choices or unverified engineering conclusions. Use a concise,
+de-identified lesson and applicability conditions:
 
 ```sh
 kicad-scene memory learn --source D-... --kind engineering --text "Prefer accessible board-edge U.FL placement; check cable exit and header clearance" --applies "When connector and RF layout allow; verify mechanical fit and mating clearance" --entity U.FL --entity headers --share

@@ -175,7 +175,28 @@ qualification for the appropriate later stage; pre-routing transmission-line
 synthesis is not optional post-layout qualification. Do not expand a routing
 PoC into a solver-development project.
 
-## Engineering knowledge reuse and capture
+## Engineering knowledge reuse and continuous capture
+
+On each user turn, identify new explicit engineering requirements, corrections,
+preferences and decisions. Record each material new item immediately using
+`kicad-scene memory add` in the active project, before implementing it or
+finishing the response, even in a discussion with no design edits. Use the
+actual authority, applicable stage (`all` only for stage-wide constraints),
+concise text, reason and necessary source wording; do not invent a rationale
+or turn an inference into a user instruction. Confirm the returned decision ID.
+Search active records first to avoid duplicates and use `--supersedes` for an
+explicit replacement. Do not wait for milestones, session end or compaction.
+Record material agent decisions and verified findings as they occur, with
+correct authority and evidence. After a correction is verified, use
+`memory learn --source D-... --kind ... --text ... --applies ... --share` to
+store the de-identified, conditional reusable lesson locally when permitted.
+An explicitly general user preference can be retained as a preference lesson
+without claiming it is a verified technical result. Keep project-specific
+constraints project-local; recalled lessons are advisory. Do not share secrets,
+confidential project details or raw conversations. OpenViking is optional and
+conversation capture requires separate opt-in. If no project is active or
+recording fails, state the blocker rather than claiming persistence. See
+[engineering memory](docs/AGENT-MEMORY.md) for commands and scope.
 
 For every engineering design or review, consult
 `skills/kicad-engineering/references/knowledge/index.md` and relevant

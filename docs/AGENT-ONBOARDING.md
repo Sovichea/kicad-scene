@@ -40,7 +40,9 @@ reference demos, schemas, the actual JavaScript authoring runtime and the
 stage-based [operating manual](agent-context/START-HERE.md), [catalog commands](agent-context/CATALOGS.md) and [API recipes](agent-context/AUTHORING.md).
 The agent needs only project access and the installed CLI/Node to use it.
 The compact entry point loads stage guidance and active decisions, not the full
-manual; see [stage-aware workflow and memory](AGENT-MEMORY.md).
+manual; see [stage-aware workflow and memory](AGENT-MEMORY.md). It requires
+per-turn recording of material user corrections and preferences even during
+chat-only exchanges, with verified reusable lessons stored locally when permitted.
 The installed package is the provisioning source; no external checkout is needed.
 Existing workspaces run `kicad-scene context [path]` or `kicad-scene start`.
 A managed section is added to existing AGENTS.md without discarding project

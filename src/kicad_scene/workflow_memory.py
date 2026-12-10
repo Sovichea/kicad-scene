@@ -316,6 +316,7 @@ def instruction(project, checklist=False):
              'Before completion: `kicad-scene workflow instructions --checklist` (current gate only); use full checklist operating rules when needed.',
              'Read only as needed: '+', '.join('.kicad-scene/'+p for p in stage['read']),
              'Record exact candidate and checked evidence: `kicad-scene workflow complete --help`.',
+             'Each user turn: record new corrections/preferences/requirements with `memory add` before edits or replying; after verification retain permitted reusable lessons with `memory learn --share`.',
              'Active decisions (user constraints across stages, plus current-stage decisions):']
     if state.get('checkpoint'):
         lines.insert(2,'Saved progress (not approval): '+json.dumps(state['checkpoint'],ensure_ascii=False))

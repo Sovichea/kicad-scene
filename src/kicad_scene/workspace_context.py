@@ -65,8 +65,10 @@ provisional assumptions in `docs/reference-research.md`.
 At M1/M2 preserve manufacturer symbol arrangement and circuit wiring; pass
 `schematic-audit` before requesting schematic approval.
 Use `memory search` before edits and `knowledge search` for reusable experience.
-Record explicit corrections, reasons and supersessions before editing; record
-conditional de-identified lessons separately. Do not share confidential content.
+Every user turn: use `memory add` for new requirements, corrections, preferences
+and decisions before edits or replying, even chat-only. Confirm ID; supersede
+rather than duplicate. After verification use `memory learn --share` for permitted
+de-identified reusable lessons. Report recording failures; no confidential sharing.
 Persist progress with `workflow checkpoint`; reopen affected gates when changes
 invalidate approvals. Explicit human approval is required at G0, M1, M2, M3 and
 M6. The internal M4/M5 are agent gates, not extra human approval stops. Follow current

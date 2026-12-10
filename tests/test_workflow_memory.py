@@ -32,9 +32,13 @@ def test_startup_context_is_compact_and_reference_first(project,monkeypatch,caps
     assert instructions.startswith('G0:')
     assert 'catalog reference search' in instructions
     assert 'internet' in instructions
+    assert 'Each user turn' in instructions and 'memory add' in instructions
     assert 'generate delivery' not in instructions
     assert len(instructions.encode()) < 2200
-    assert len((project/'AGENTS.md').read_bytes()) < 2500
+    agent_text=(project/'AGENTS.md').read_text(encoding='utf-8')
+    assert 'Every user turn' in agent_text and 'even chat-only' in agent_text
+    assert 'memory learn --share' in agent_text and 'Report recording failures' in agent_text
+    assert len(agent_text.encode()) < 2500
     assert main(['workflow','instructions','--checklist'])==0
     checklist=capsys.readouterr().out
     assert '## G0.' in checklist and '## G1.' not in checklist
