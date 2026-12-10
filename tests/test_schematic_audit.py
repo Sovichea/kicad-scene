@@ -255,3 +255,16 @@ def test_native_power_graphics_collisions(tmp_path):
     assert {'TERMINAL_BODY','TERMINAL_TERMINAL','WIRE_TERMINAL'} <= {code for code,_ in findings},findings
     legal=next(i.uid for i in doc.items if i.kind=='symbol' and i.ref=='#PWR05')
     assert not any(legal in kw['items'] for _,kw in findings),findings
+
+def test_native_connected_wire_body_clearance(tmp_path):
+    from kicad_scene import sch
+    root=pair_fixture(tmp_path/'clearance')
+    source=root.read_text()
+    # The vertical branch joins the existing TOP rail and runs next to R1.
+    wire=f'(wire (pts (xy 61.5 54.92) (xy 61.5 62)) (stroke (width 0.15) (type default)) (uuid "{uid()}"))'
+    root.write_text(source.replace('(embedded_fonts no))',wire+' (embedded_fonts no))'))
+    doc=sch.load(root).docs[0]
+    warnings=[]
+    audit.terminal_geometry_findings(doc,root.name,lambda *a,**kw:None,warnings)
+    symbol=next(i.uid for i in doc.items if i.kind=='symbol' and i.ref=='R1')
+    assert any(w['items'][0]==symbol and 0<w['clearance_mm']<1.27 for w in warnings),warnings

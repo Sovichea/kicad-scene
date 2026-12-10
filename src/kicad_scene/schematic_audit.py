@@ -349,7 +349,7 @@ def graph_findings(root, resolved, scopes, add, blocks=()):
     return nets_per_sheet
 
 
-def terminal_geometry_findings(doc, sheet, add):
+def terminal_geometry_findings(doc, sheet, add, clearance_warnings=None):
     """Check actual visible native strokes, including open power glyphs.
     
     Electrical contact at the anchor is allowed; a wire entering the glyph
@@ -377,8 +377,6 @@ def terminal_geometry_findings(doc, sheet, add):
     symbols={i.uid:i for i in doc.items if i.kind=='symbol'}
     powers={uid for uid,s in symbols.items() if (s.ref or '').startswith(('#PWR','#FLG'))
             or str(s.meta.get('lib_id','')).startswith('power:')}
-    if not powers:
-        return
     graphics=[i for i in doc.items if i.kind=='graphic' and i.parent in symbols and not i.hidden]
     visible_pins=[i for i in doc.items if i.kind=='pin' and not i.hidden]
     by_parent=defaultdict(list)
@@ -395,6 +393,34 @@ def terminal_geometry_findings(doc, sheet, add):
     pins=[(p,ink(p)) for p in visible_pins if p.parent not in powers]
     borders=[(g,ink(g)) for g in doc.items if g.kind=='graphic' and not g.parent
              and g.meta.get('shape')=='rectangle' and not g.hidden]
+    # A wire belongs to a net, not an exclusive visual routing corridor.
+    # Measure against the actual body ink of *all* components, including
+    # the one whose pin is electrically connected to that wire.
+    if clearance_warnings is not None:
+        zero_contacts=defaultdict(list)
+        for p in visible_pins:
+            a=p.meta.get('endpoint'); b=p.meta.get('body_end')
+            if a and b and math.dist(a,b)<1e-6:
+                zero_contacts[p.parent].append(Point(a))
+        def warn(uid,w,shape,wire):
+            if shape.is_empty or wire.is_empty:
+                return
+            d=shape.distance(wire)
+            if d<1.27:
+                clearance_warnings.append({'code':'VISUAL_CLEARANCE','sheet':sheet,
+                    'items':[uid,w.uid],'clearance_mm':round(d,3),'target_mm':1.27})
+        for uid,shape in shapes.items():
+            if shape.is_empty:
+                continue
+            contacts=[anchors[uid]] if uid in anchors else zero_contacts[uid]
+            for w,wire in wires:
+                if not any(wire.distance(p)<.08 for p in contacts):
+                    warn(uid,w,shape,wire)
+        from shapely.geometry import box as shape_box
+        for field in (i for i in doc.items if i.kind=='field' and not i.hidden and i.text):
+            shape=shape_box(*field.box.rounded(6))
+            for w,wire in wires:
+                warn(field.uid,w,shape,wire)
     # Remove a small contact disk only for the actual terminal anchor.
     # The radius allows line thickness, not a grid-sized geometric waiver.
     for uid in sorted(powers):
@@ -421,7 +447,7 @@ def terminal_geometry_findings(doc, sheet, add):
                 add('TERMINAL_BLOCK_BORDER',sheet,'Power/ground/flag graphics cross a drawing rectangle.',items=[uid,border.uid])
 
 
-def geometry_findings(scene, root, blocks, add):
+def geometry_findings(scene, root, blocks, add, clearance_warnings=None):
     """Use measured native lint and actual symbol primitives, not SVG claims."""
     from shapely.geometry import LineString, Polygon, box as shape_box
     doc_paths = {doc.name: Path(doc.path).resolve().relative_to(root.parent).as_posix() for doc in scene.docs}
@@ -433,7 +459,7 @@ def geometry_findings(scene, root, blocks, add):
             add(f.rule,doc_paths.get(f.doc,f.doc),f.message,items=f.uids,box=list(f.box.rounded(3)))
     for doc in scene.docs:
         sheet=doc_paths[doc.name]
-        terminal_geometry_findings(doc,sheet,add)
+        terminal_geometry_findings(doc,sheet,add,clearance_warnings)
         wire_segments=[(w,p) for w in doc.items if w.kind=='wire' for p in w.prims]
         for pin in [p for p in doc.items if p.kind=='pin' and not p.hidden]:
             from .geom import dist_point_seg
@@ -558,7 +584,8 @@ def audit(input_path, references):
     stats=graph_findings(root,resolved,scopes,add,blocks)
     scene=sch.load(config if config.suffix=='.kicad_pro' else root)
     for error in scene.errors: add('INCOMPLETE_GEOMETRY','',error)
-    geometry_findings(scene,root,blocks,add)
+    clearance_warnings=[]
+    geometry_findings(scene,root,blocks,add,clearance_warnings)
     electrical=erc.check(config if config.suffix=='.kicad_pro' else root)
     if erc.exit_code(electrical,True):
         add('ERC_FAILED','','Strict native-file ERC is not clear.',status=electrical['status'],findings=len(electrical['findings']),unsupported=electrical['unsupported'])
@@ -580,7 +607,7 @@ def audit(input_path, references):
             'config_sha256':hash_file(config) if config!=root else None,
             'references_sha256':hash_file(refs) if refs.is_file() else None,
             'sheets':[{'sheet':scopes[scope][0].relative_to(root.parent).as_posix(),'scope':scope,**value} for scope,value in sorted(stats.items())],
-            'findings':remaining,'exceptions':accepted,'erc':{'status':electrical['status'],'findings':len(electrical['findings'])},
+            'findings':remaining,'exceptions':accepted,'clearance_warnings':clearance_warnings,'erc':{'status':electrical['status'],'findings':len(electrical['findings'])},
             'limitations':'Structural reference attestations and conservative native geometry/topology checks; not proof of reference fidelity, circuit function, or human visual approval.'}
 
 

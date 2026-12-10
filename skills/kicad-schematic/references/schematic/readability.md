@@ -80,7 +80,7 @@ A free span over four grid intervals (5.08 mm) in a simple adjacent two-terminal
   crossing at pin endpoints, junctions or glyphs. If a wire crossing is
   necessary, follow the preferred wiring conventions below, away from these
   features; show junction dots only where nets actually connect.
-- Treat `TERMINAL_BODY`, `TERMINAL_TERMINAL`, `TERMINAL_PIN`, `WIRE_TERMINAL` and `TERMINAL_BLOCK_BORDER` findings as composition defects; correct them before visual acceptance. The SVG report also emits separate `clearanceWarnings` for near body/terminal spacing below one grid. Review them at block scale; intentional connections and visually justified close placement are not electrical clearance violations.
+- Treat `TERMINAL_BODY`, `TERMINAL_TERMINAL`, `TERMINAL_PIN`, `WIRE_TERMINAL` and `TERMINAL_BLOCK_BORDER` findings as composition defects; correct them before visual acceptance. The SVG report emits separate `clearanceWarnings` and the native audit emits `clearance_warnings` for near spacing below one grid, including wires near symbol bodies, fields and terminal graphics. Apply this across the entire circuit, even when a wire connects to the nearby component, shares its net, or feeds a parallel branch. Only an actual pin/terminal contact is exempt; never exempt an entire net or connected symbol. Move the branch or component to preserve visible clearance along the route, not only at its endpoints. Review them at block scale; intentional connections and visually justified close placement are not electrical clearance violations.
 - Plan positions and routing corridors together. Move components, enlarge
   local whitespace and reroute before accepting crowded wiring; compactness
   is subordinate to readability. Recheck fields after each move.

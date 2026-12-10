@@ -170,3 +170,14 @@ test('readability detects terminal collisions and permits outward connection',as
  assert.ok(r.findings.some(f=>f.code==='TERMINAL_BLOCK_BORDER'));
  assert.ok(Array.isArray(r.clearanceWarnings));
 });
+
+test('same-net wire near its connected symbol requires visual clearance',async()=>{
+ const s=await compactPair();
+ const p=s.pin('R1',2);
+ s.connect('N',p,[p[0],p[1]+1],[30,p[1]+1]);
+ const r=s.readabilityReport();
+ assert.ok(r.clearanceWarnings.some(f=>f.items[0].startsWith('R1:1:body')&&f.items[1].startsWith('wire:')),JSON.stringify(r));
+ const clear=await compactPair();
+ clear.connectPins(['R1',2],['R2',1]);
+ assert.ok(!clear.readabilityReport().clearanceWarnings.some(f=>f.items[0].includes(':body:')&&f.items[1].startsWith('wire:')));
+});

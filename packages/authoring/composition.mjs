@@ -134,10 +134,37 @@ export function readabilityReport(sheet,layout){
  // along its boundary, but never through the interior (even on the same net).
  const terminals=items.filter(x=>x.kind==='terminal');
  const near=(a,b)=>Math.hypot(Math.max(a[0]-b[2],b[0]-a[2],0),Math.max(a[1]-b[3],b[1]-a[3],0));
- const clearance=(a,b)=>{
-  const d=near(a.box,b.box);
-  if(d>0.025&&d<1)clearanceWarnings.push({code:'VISUAL_CLEARANCE',items:[a.id,b.id],bounds:a.box,clearanceMm:Number((d*G).toFixed(3)),targetMm:G});
+ const clearance=(a,b,d=near(a.box,b.box),includeTouch=false)=>{
+  if((includeTouch||d>0.025)&&d<1)clearanceWarnings.push({code:'VISUAL_CLEARANCE',items:[a.id,b.id],bounds:a.box,clearanceMm:Number((d*G).toFixed(3)),targetMm:G});
  };
+ // Exact segment-to-rectangle distance, rather than the wire's bounding
+ // box (which would falsely reject empty space beside a diagonal).
+ const pointSegmentDistance=(p,w)=>{
+  const v=sub(w.b,w.a),q=sub(p,w.a),n=dot(v,v);
+  const t=n?Math.max(0,Math.min(1,dot(q,v)/n)):0;
+  return Math.hypot(q[0]-t*v[0],q[1]-t*v[1]);
+ };
+ const wireDistance=(w,b)=>{
+  if(segmentInRect(w.a,w.b,b.slice(0,2),b.slice(2)))return 0;
+  const corners=[[b[0],b[1]],[b[0],b[3]],[b[2],b[1]],[b[2],b[3]]];
+  const d=Math.min(near([...w.a,...w.a],b),near([...w.b,...w.b],b),...corners.map(p=>pointSegmentDistance(p,w)));
+  return Math.max(0,d-.06); // 6 mil wire half-width, in 50 mil units
+ };
+ // Check the entire visible body against every nearby route, including its
+ // own electrical nets and routes to another pin of the same component.
+ // An actual zero-length pin contact is the only body/contact exception.
+ for(const a of bodies)for(const w of wires){
+  if(wireHits(w,a.box))continue; // existing blocking WIRE_BODY
+  if(!segmentInRect(w.a,w.b,expand(a.box,1.06).slice(0,2),expand(a.box,1.06).slice(2)))continue;
+  const contact=sheet.pins.some(p=>p.id===a.owner&&p.net===w.net&&!p.hidden&&p.lengthMm===0&&pointOnSegment(p.at,w.a,w.b)&&inside([...p.at,...p.at],a.box));
+  if(!contact)clearance(a,w,wireDistance(w,a.box),true);
+ }
+ // Fields are visible parts of the connected symbol too; their net's
+ // wiring must leave room for them. Ordinary net labels are excluded here
+ // because their intentional placement immediately beside a wire is normal.
+ for(const a of texts.filter(x=>x.kind==='field'))for(const w of wires){
+  if(!wireHits(w,a.box)&&segmentInRect(w.a,w.b,expand(a.box,1.06).slice(0,2),expand(a.box,1.06).slice(2)))clearance(a,w,wireDistance(w,a.box),true);
+ }
  for(let i=0;i<terminals.length;i++){
   const a=terminals[i];
   for(const b of terminals.slice(i+1)){
@@ -148,7 +175,10 @@ export function readabilityReport(sheet,layout){
    if(overlap(a.box,b.box))add(b.kind==='body'?'TERMINAL_BODY':b.kind==='pin'?'TERMINAL_PIN':'TERMINAL_MARKER',a,b);
    else if(b.kind==='body')clearance(a,b);
   }
-  for(const w of wires)if(wireHits(w,a.box))add('WIRE_TERMINAL',a,w,{terminalNet:a.net,wireNet:w.net});
+  for(const w of wires){
+   if(wireHits(w,a.box))add('WIRE_TERMINAL',a,w,{terminalNet:a.net,wireNet:w.net});
+   else if(!(w.net===a.net&&pointOnSegment(a.at,w.a,w.b))&&segmentInRect(w.a,w.b,expand(a.box,1.06).slice(0,2),expand(a.box,1.06).slice(2)))clearance(a,w,wireDistance(w,a.box),true);
+  }
   for(const [j,b] of sheet.blocks.entries())if(borders(b).some(w=>wireHits(w,a.box)))add('TERMINAL_BLOCK_BORDER',a,{id:`block:${j}`});
   if(!pageOK(sheet,a.box,layout))add('TERMINAL_PAGE',a);
  }
