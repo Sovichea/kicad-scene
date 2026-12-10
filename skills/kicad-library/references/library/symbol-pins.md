@@ -12,6 +12,10 @@ distinct pins into an anonymous passive block, and do not hide pin numbers on
 a multi-pin IC. If a manufacturer uses numeric and alphabetic pin names,
 preserve both.
 
+Apply the mandatory corner margin and rendered text clearance rules in
+[symbol geometry](symbol-geometry.md) to every custom rectangular unit.
+Pin count and grid compliance alone do not establish legibility.
+
 ### Functional names for multiplexed pins
 
 A physical port identifier alone (such as PA00 or PC03) is not a sufficient

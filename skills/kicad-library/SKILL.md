@@ -16,7 +16,10 @@ For custom MCU, SoC and other multiplexed-pin symbols, follow the
 [symbol typography rules](references/library/symbol-geometry.md).
 Assigned peripheral functions must be readable on the actual symbol
 alongside canonical pin identity and physical number; do not invent
-pin-mux assignments. Check every unit before accepting the symbol.
+pin-mux assignments. Check every unit before accepting the symbol. For custom rectangular symbols,
+require at least one full 100 mil pin-grid interval from each corner to the
+nearest pin root along the edge, and enlarge the body further for actual
+adjacent-side, opposing and neighboring pin-text clearance.
 
 ## Evidence discipline
 

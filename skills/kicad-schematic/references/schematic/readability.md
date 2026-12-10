@@ -48,6 +48,38 @@ As a starting visual preference (not an electrical or universal dimensional rule
 
 A free span over four grid intervals (5.08 mm) in a simple adjacent two-terminal connection is a review trigger: try closer placement or explain the actual geometry/readability reason. This is a schematic visual heuristic, not an electrical limit or universal maximum. Measure between actual pin endpoints (one to two intervals is 1.27 to 2.54 mm), not symbol origins. Inspect the longest simple local paths and multi-bend connections; count each drawn segment once and distinguish full paths from individual segments so splitting a long wire cannot hide it. Reject avoidable long runs and internal empty space even when ERC passes. Do not split a logical circuit into arbitrary blocks to evade review.
 
+### Clearance and alignment
+
+- On the 50 mil (1.27 mm) schematic placement grid, reserve at least one
+  grid interval of clear space as the default between unrelated visible
+  bodies, wires, pin graphics, fields, labels and power-symbol graphics.
+  Measure nearest visible edges, not symbol origins. Increase to two or
+  more intervals where fields, parallel wires, junctions or dense branches
+  would otherwise look crowded. This is a drafting target, not an electrical
+  clearance rule; intentional pin connections, junctions and associated
+  symbol fields are not unrelated objects.
+- Never route through an unrelated component body, pin text, field or
+  power/ground glyph. Avoid unrelated wires tangent to symbol edges or
+  crossing at pin endpoints, junctions or glyphs. If a wire crossing is
+  necessary, follow the preferred wiring conventions below, away from these
+  features; show junction dots only where nets actually connect.
+- Plan positions and routing corridors together. Move components, enlarge
+  local whitespace and reroute before accepting crowded wiring; compactness
+  is subordinate to readability. Recheck fields after each move.
+- Align series passives and their associated power/ground symbols on the
+  same pin axis where practical; use straight connections without small
+  doglegs. Align equivalent parallel branches by component centers (for
+  matching geometry), corresponding pin rows, common rail levels and ground
+  symbol anchor heights. Align supply symbols above and ground below their
+  branches. Center a shared power/ground symbol on its rail or branch group
+  when this improves clarity and leaves room for junctions and other wiring.
+- Prefer recognizable divider, decoupling and pull-resistor arrangements:
+  a vertical divider with a straight midpoint branch to a parallel filter
+  capacitor, aligned lower terminals/ground symbols where practical; separate
+  CC pull-down resistors from USB data routing and from each other's glyphs.
+  Preserve topology and use a justified alignment exception if needed for
+  clearer wiring; do not add bends solely to enforce alignment.
+
 ### Preferred wire topology and junction style
 
 Use horizontal and vertical wires for normal local connections, with short
@@ -160,6 +192,10 @@ The reference is not a pixel template or a blanket approval of every wire length
 
 1. Render every touched sheet using the actual authored positions, orientations, fields and connections. Prefer the installed KiCad version for native plotting; identify a scene-generated SVG as such when native plotting is unavailable.
 2. Inspect at page scale and at circuit-block scale. Check that local topology is immediately recognizable, wire lengths are justified, fields sit close to their bodies, and no wire crosses unrelated bodies or obscures text. Check alignment, junctions, label orientation, block margins and spacing. Identify the longest simple local paths, try compaction for avoidable spans, and verify each block title and engineering note in the final render. Record reasons for retained long paths or label-based local exceptions.
+   Reject overlapping pin names, crowded unrelated wire/body or wire/text
+   clearances, wires through power glyphs, and avoidable misalignment or
+   doglegs in passive and power/ground branches. Review the actual visible
+   edges at block scale, not just electrical endpoints.
 3. Run scene lint/zoom/suggest where supported. Compare geometry with the baseline and check for new defects. Geometry or wire-length metrics alone do not establish visual acceptance.
 4. Independently verify native serialized connectivity against approved intent, including no-connect identities and hierarchy; run native KiCad load, ERC and netlist parity where available. Record unavailable or failed checks explicitly.
 5. Include actual SVG renders inline in the review when supported, using a same-SVG raster preview if necessary. Provide source SVG and native-file links as supplementary evidence. Do not claim visual inspection of a render that was not actually viewed.

@@ -14,6 +14,23 @@ them. Do not replace named pins with anonymous `Passive` blocks. The
 schematic must let a reviewer distinguish pin 1 from pin 8 and a power pin
 from a signal pin without opening the datasheet.
 
+### Corner margins and adjacent-side clearance
+
+For every custom rectangular symbol unit, keep the centerline of the
+outermost pin on each populated edge at least one full symbol pin-grid
+interval (100 mil / 2.54 mm) from either body corner, measured along that
+edge from the pin root. Never place a pin directly at a corner. This is a
+minimum, not a sufficient text-clearance guarantee. Increase the margins
+and body dimensions in grid increments until the actual rendered pin names,
+physical numbers and strokes on adjacent sides do not overlap each other
+or the body outline. In particular, reserve the inward extent of horizontal
+side-pin names before placing top/bottom pin names near those corners.
+Check opposing names and neighboring pins as well. Preserve font size and
+pin identity; redistribute pins or split functional units if necessary.
+Apply these checks to each unit and body style, including used rotations
+and mirrors. Do not silently modify stock symbols; report stock defects
+and justify any project-local replacement.
+
 ### Functional label typography
 
 Use the [symbol pin naming rules](symbol-pins.md). Size the body from the
