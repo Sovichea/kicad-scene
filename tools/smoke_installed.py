@@ -96,13 +96,17 @@ def main():
         assert native.is_file()
         run("erc", native, "--strict", cwd=project)
         assert not json.loads(run("lint", native, "--strict", "--format", "json", cwd=project))
+        assert (project / '.kicad-scene/docs/SCHEMATIC-REFERENCES.md').is_file()
+        run('schematic-audit', native, '--references', output/'schematic-references.json', '-o', output/'schematic-audit.json', cwd=project)
+        assert json.loads((output/'schematic-audit.json').read_text())['status']=='pass'
+        run('schematic-reference', native, '--sheet', 'input.kicad_sch', '--ref', 'R1', '-o', output/'native-reference.json', cwd=project)
         # Viewer needs a PCB; the hierarchy fixture is schematic-only. Use the
         # packaged complete native OBD2 demo, without changing bundled assets.
         demo = runtime / "demo/custom-obd2-dongle/source/custom-obd2-dongle.kicad_pro"
         html = output / "native-demo.review.html"
         run("viewer", demo, "--export", "--no-open", "--output", html, cwd=project)
         assert html.is_file() and html.stat().st_size > 10000, "review HTML missing"
-        print(f"kicad-scene {__version__}: standalone installed smoke passed (setup/agent doubles; real catalog, hierarchy, ERC, lint and review)")
+        print(f"kicad-scene {__version__}: standalone installed smoke passed (setup/agent doubles; real catalog, hierarchy, ERC, lint, schematic audit and review)")
 
 
 if __name__ == "__main__":

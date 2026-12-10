@@ -1,0 +1,495 @@
+"""Native schematic composition qualification, independent of authoring scripts.
+
+Electrical nets include named aliases. Drawing islands intentionally do not:
+only actual same-sheet wire contacts and explicit junctions connect islands.
+Reference records are attestations, not a claim that an external source was
+verified by this program. The audit is conservative and never repairs a circuit.
+"""
+from __future__ import annotations
+
+from collections import defaultdict
+from hashlib import sha256
+import json
+import math
+from pathlib import Path
+from urllib.parse import urlparse
+
+from . import connectivity as conn, erc, project, rules, sch, sexpr
+
+SCHEMA = 'kicad-scene-schematic-references/1'
+REPORT = 'kicad-scene-schematic-audit/1'
+EXCEPTIONS = {'LOCAL_LABEL_ISLAND', 'ROOT_LABEL_ISLAND', 'ROOT_HIDDEN_INTERFACE', 'ROOT_NO_PORTS', 'LONG_LOCAL_WIRE'}
+
+
+def hash_file(path):
+    return sha256(path.read_bytes()).hexdigest()
+
+
+def nonempty(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def native(input_path):
+    path = Path(input_path).resolve()
+    if not path.is_file():
+        raise ValueError(f'missing schematic input: {path}')
+    if path.suffix == '.kicad_pro':
+        resolution = project.resolve(path)
+        if resolution.schematic is None:
+            raise ValueError('project has no schematic')
+        root = resolution.schematic.resolve()
+        config_path = path
+    elif path.suffix == '.kicad_sch':
+        root = path
+        config_path = path.with_suffix('.kicad_pro')
+        if not config_path.is_file():
+            config_path = path
+        else:
+            candidate = project.resolve(config_path).schematic
+            if candidate is None or candidate.resolve() != root:
+                raise ValueError('input is not the native project root; audit the .kicad_pro instead')
+    else:
+        raise ValueError('schematic audit requires native .kicad_pro or .kicad_sch')
+    config = erc.config_for(config_path, config_path.stem)
+    resolved = conn.resolve(root, config_path.stem, config.variables)
+    scopes = {}
+    base = root.parent
+
+    def visit(file, scope, ancestors):
+        file = file.resolve()
+        if file in ancestors or not file.is_relative_to(base):
+            raise ValueError(f'recursive or non-local schematic reference: {file.name}')
+        tree = sexpr.parse_file(file)
+        scopes[scope] = (file, tree)
+        for child in sexpr.child_all(tree, 'sheet'):
+            uid = sexpr.value(child, 'uuid', '')
+            name = conn.prop(child, 'Sheetfile')
+            if not uid or not name or '${' in name:
+                raise ValueError('unresolved schematic child path; use explicit local sheet filenames')
+            visit(file.parent / name, f'{scope}/{uid}', (*ancestors, file))
+    visit(root, resolved.root_scope, ())
+    return root, config_path, resolved, scopes
+
+
+def physical_graph(resolved):
+    """Rebuild geometry-only contact graph without aliases or hierarchy joins.
+
+    A plain interior crossing is not a contact. An explicit junction or an
+    endpoint on another wire is. Bus entries are recorded separately rather
+    than shorting different bus members together.
+    """
+    graph = conn.Graph()
+    anchors = defaultdict(list)
+    wires = defaultdict(list)
+    def add(scope, point, node):
+        anchors[scope].append((point, node))
+        graph.add(node)
+    for p in resolved.pins:
+        if p.type != 'no_connect':
+            add(p.sheet, p.at, p.node)
+    for label in resolved.labels:
+        if not label.bus:
+            add(label.sheet, label.at, label.node)
+    for scope, point, node in resolved.junctions:
+        add(scope, point, node)
+    for entry in resolved.bus_entries:
+        if entry.wire_node is not None and entry.wire_point is not None:
+            add(entry.sheet, entry.wire_point, entry.wire_node)
+    for wire in resolved.wires:
+        wires[wire.sheet].append(wire)
+        graph.add(wire.node)
+        # Endpoint anchors establish T contacts and collinear continuation.
+        add(wire.sheet, wire.a, wire.node)
+        add(wire.sheet, wire.b, wire.node)
+    for sheet, points in anchors.items():
+        coincident = defaultdict(list)
+        for at, node in points:
+            coincident[at].append(node)
+        for nodes in coincident.values():
+            for node in nodes[1:]:
+                graph.join(nodes[0], node)
+        for wire in wires[sheet]:
+            for at, node in points:
+                if conn.on_segment(at, wire.a, wire.b):
+                    graph.join(wire.node, node)
+    return graph
+
+
+def ordinary(symbol):
+    return not symbol.power_mode and not symbol.reference.startswith('#')
+
+
+def inventories(root, resolved, scopes):
+    inv = defaultdict(dict)
+    for symbol in resolved.symbols:
+        if ordinary(symbol):
+            file = scopes[symbol.sheet][0].relative_to(root.parent).as_posix()
+            inv[file].setdefault(symbol.reference, set()).update(symbol.all_pin_numbers)
+    return inv
+
+
+def template(input_path):
+    root, _, resolved, scopes = native(input_path)
+    inv = inventories(root, resolved, scopes)
+    return {'schema': SCHEMA, 'blocks': [
+        {'sheet': file, 'title': '', 'refs': sorted(refs), 'basis': '',
+         'sources': [], 'applicability': '', 'symbol_arrangement': '',
+         'schematic_arrangement': '', 'pcb_arrangement': '', 'deviations': []}
+        for file, refs in sorted(inv.items())], 'exceptions': []}
+
+
+def valid_source(source):
+    if not isinstance(source, dict) or not all(nonempty(source.get(k)) for k in ('uri','locator','revision')):
+        return False
+    if source.get('kind') not in ('manufacturer', 'native-reference', 'other', 'datasheet', 'search'):
+        return False
+    # Record a source locator, not network access or a claim of verification.
+    uri = source['uri']
+    return ((urlparse(uri).scheme in ('http','https') and bool(urlparse(uri).netloc))
+            or uri.startswith(('catalog:', 'file:')))
+
+
+def validate_references(data, inv, add):
+    """Check coverage and structure; never treat this as source-content proof."""
+    if not isinstance(data, dict) or data.get('schema') != SCHEMA or not isinstance(data.get('blocks'), list):
+        add('REFERENCE_RECORD', '', 'Missing or invalid subsystem reference record; generate a template and fill it.')
+        return [], {}
+    coverage = defaultdict(set)
+    blocks = []
+    for b in data['blocks']:
+        if not isinstance(b, dict):
+            add('REFERENCE_RECORD', '', 'Invalid block record.'); continue
+        sheet = b.get('sheet') if isinstance(b.get('sheet'), str) else ''
+        refs = b.get('refs')
+        if sheet not in inv or not isinstance(refs, list) or not refs or any(not isinstance(r,str) or r not in inv[sheet] for r in refs):
+            add('REFERENCE_RECORD', sheet, 'Block must list actual component references on the native sheet.'); continue
+        overlap = coverage[sheet] & set(refs)
+        if overlap or len(set(refs)) != len(refs):
+            add('REFERENCE_RECORD', sheet, f'Duplicate block membership: {sorted(overlap or set(refs))}.')
+        coverage[sheet].update(refs)
+        blocks.append(b)
+        basis = b.get('basis')
+        sources = b.get('sources')
+        if basis not in ('manufacturer', 'native-reference', 'adapted', 'no-applicable-reference') or not isinstance(sources,list) or not sources or not all(valid_source(s) for s in sources):
+            add('REFERENCE_RECORD', sheet, f'Block {refs}: record applicable sources or actual unsuccessful searches with locators/revisions.')
+            continue
+        complex_ic = [r for r in refs if r.upper().startswith(('U','IC')) and len(inv[sheet][r]) >= 8]
+        manufacturer = any(s['kind']=='manufacturer' for s in sources)
+        if (basis == 'manufacturer' or (complex_ic and basis != 'no-applicable-reference')) and not manufacturer:
+            add('MANUFACTURER_REFERENCE', sheet, f'{complex_ic or refs}: include the applicable manufacturer schematic/layout evidence.')
+        if basis == 'no-applicable-reference' and not any(s['kind']=='search' for s in sources):
+            add('MANUFACTURER_REFERENCE', sheet, f'{refs}: explain actual manufacturer search and why no applicable reference exists.')
+        if not all(nonempty(b.get(k)) for k in ('title','applicability','symbol_arrangement','schematic_arrangement','pcb_arrangement')):
+            add('REFERENCE_RECORD', sheet, f'{refs}: describe title, exact device/package/mode applicability, symbol arrangement, wiring and PCB layout.')
+        deviations = b.get('deviations')
+        if not isinstance(deviations,list) or any(not isinstance(d,dict) or not all(nonempty(d.get(k)) for k in ('change','reason','verification')) for d in deviations):
+            add('REFERENCE_RECORD', sheet, f'{refs}: deviations must enumerate change, reason and verification (empty only when none).')
+    for sheet, refs in inv.items():
+        missing = sorted(set(refs)-coverage[sheet])
+        if missing:
+            add('REFERENCE_COVERAGE', sheet, f'No reference block for {", ".join(missing)}.')
+    exceptions = {}
+    items = data.get('exceptions', [])
+    if not isinstance(items,list):
+        add('REFERENCE_RECORD','','exceptions must be an array.'); items = []
+    for item in items:
+        if (not isinstance(item,dict) or item.get('code') not in EXCEPTIONS
+                or not all(nonempty(item.get(k)) for k in ('sheet','target','reason','source'))):
+            add('REFERENCE_RECORD','','Invalid or unsupported exception. Only named composition exceptions are allowed.'); continue
+        key = (item['code'],item['sheet'],item['target'],item.get('scope',''))
+        if not isinstance(key[3],str):
+            add('REFERENCE_RECORD',item['sheet'],'Exception scope must be a native instance path.'); continue
+        if key in exceptions:
+            add('REFERENCE_RECORD',item['sheet'],f'Duplicate exception for {item["target"]}.')
+        exceptions[key] = item
+    return blocks, exceptions
+
+
+def graph_findings(root, resolved, scopes, add):
+    graph = physical_graph(resolved)
+    symbols = {(s.sheet,s.uuid):s for s in resolved.symbols}
+    sheetname = lambda scope: scopes[scope][0].relative_to(root.parent).as_posix()
+    bus_islands = {graph.root(e.wire_node) for e in resolved.bus_entries if e.wire_node is not None}
+    nets_per_sheet = {scope: {'local_signal_nets':0,'fragmented_local_signal_nets':0} for scope in scopes}
+    split_signals = defaultdict(list)
+    sheet_ports = [l for l in resolved.labels if l.kind=='sheet']
+    bus_ports = [l for l in sheet_ports if l.bus]
+    for net in resolved.all_nets:
+        # Real power symbols (including hidden power pins) are legitimate
+        # distributed rail terminals. Ordinary global signal labels are not.
+        rail = any(a.kind in ('power','power_local') for a in net.aliases)
+        pins_by_sheet = defaultdict(list)
+        ports_by_sheet = defaultdict(list)
+        for pin in net.pins:
+            if not pin.hidden and not pin.power and pin.type != 'no_connect':
+                pins_by_sheet[pin.sheet].append(pin)
+        for port in net.labels:
+            if port.kind == 'sheet' and not port.bus:
+                ports_by_sheet[port.sheet].append(port)
+        # Implicit bus-member aliases carry the originating parent port UUID.
+        alias_ports = {(a.sheet,a.uuid) for a in net.aliases if a.implicit}
+        for port in bus_ports:
+            if (port.sheet,port.uuid) in alias_ports:
+                ports_by_sheet[port.sheet].append(port)
+        if not rail:
+            # A non-rail net spanning child subtrees must appear at their
+            # common parent, not disappear through global signal labels.
+            for parent in scopes:
+                children = {parent+'/'+p[len(parent)+1:].split('/')[0] for p in pins_by_sheet if p.startswith(parent+'/')}
+                if len(children)<2 and not (children and parent in pins_by_sheet):
+                    continue
+                visible = {l.child_sheet for l in ports_by_sheet[parent]}
+                missing=sorted(children-visible)
+                if missing:
+                    add('ROOT_HIDDEN_INTERFACE',sheetname(parent),f'{net.name}: non-power signal connects child subsystems without visible parent ports.',target=net.name,scope=parent,missing_children=missing)
+        for scope,pins in pins_by_sheet.items():
+            refs = {p.reference for p in pins}
+            if len(refs)<2 or rail:
+                continue
+            islands = defaultdict(list)
+            for p in pins:
+                islands[graph.root(p.node)].append(p)
+            if all(k in bus_islands for k in islands):
+                continue
+            stats = nets_per_sheet[scope]
+            stats['local_signal_nets']+=1
+            # A component with a local two-terminal branch is a strong signal
+            # of a physical circuit (RF, reset, divider, protection, feedback).
+            small = any(ordinary(symbols[p.sheet,p.symbol]) and
+                        len(symbols[p.sheet,p.symbol].all_pin_numbers)==2 for p in pins)
+            if len(islands)>1:
+                stats['fragmented_local_signal_nets']+=1
+                groups = [sorted({p.display for p in group}) for group in islands.values()]
+                split_signals[scope].append((net.name, groups, small))
+            elif len(pins)==2 and all(len(symbols[p.sheet,p.symbol].all_pin_numbers)==2 for p in pins):
+                ws = [w for w in net.wires if w.sheet==scope]
+                terminals = [l for l in net.labels if l.sheet==scope and l.kind in ('hier','sheet','global')]
+                length = sum(math.dist(w.a,w.b)/1e6 for w in ws)
+                if not terminals and length > 10.16:
+                    add('LONG_LOCAL_WIRE',sheetname(scope),
+                        f'{net.name}: {length:.2f} mm between two small components; compact or record a specific reason.',
+                        target=net.name,scope=scope,pins=[p.display for p in pins],length_mm=round(length,3))
+        for scope,ports in ports_by_sheet.items():
+            if rail or len({p.child_sheet for p in ports}) < 2:
+                continue
+            # Bus members use the physical bus graph; mixing individual
+            # scalar ports and bus ports requires manual bus-entry inspection.
+            if all(p.bus for p in ports):
+                islands = {resolved.roots[p.node] for p in ports}
+            elif not any(p.bus for p in ports):
+                islands = {graph.root(p.node) for p in ports}
+            else:
+                continue
+            if len(islands) > 1:
+                add('ROOT_LABEL_ISLAND',sheetname(scope),f'{net.name}: subsystem ports are electrically linked but lack visible continuous interconnects.',target=net.name,scope=scope,ports=[p.name for p in ports])
+    # A root child with no interface may be a global-only power subsystem.
+    # Require an explicit rationale, not a fake signal port or a global rail.
+    port_scopes = {label.child_sheet for label in resolved.labels if label.kind=='sheet'}
+    for scope,(file,tree) in scopes.items():
+        for child in sexpr.child_all(tree,'sheet'):
+            child_scope = f'{scope}/{sexpr.value(child,"uuid","")}'
+            if child_scope not in port_scopes:
+                name = conn.prop(child,'Sheetname') or conn.prop(child,'Sheetfile')
+                add('ROOT_NO_PORTS',sheetname(scope),f'Subsystem {name} has no visible ports; justify a global-only subsystem or expose its functional interfaces.',target=name,scope=scope)
+    # Catch the grid strategy even on sheets composed only of ICs/connectors.
+    # This is a deliberately high bar (not a universal label-count limit).
+    for scope,stats in nets_per_sheet.items():
+        refs = {s.reference for s in resolved.symbols if s.sheet==scope and ordinary(s)}
+        count=stats['fragmented_local_signal_nets']; total=stats['local_signal_nets']
+        grid = len(refs)>=6 and count>=4 and count/total>=.8
+        for name,groups,small in split_signals[scope]:
+            if small or grid:
+                add('LOCAL_LABEL_ISLAND',sheetname(scope),
+                    f'{name}: local connected components split across {len(groups)} drawing islands; compose direct circuit wiring.' + (' Predominantly label-only sheet.' if grid else ''),
+                    target=name,scope=scope,islands=groups)
+    return nets_per_sheet
+
+
+def geometry_findings(scene, root, blocks, add):
+    """Use measured native lint and actual symbol primitives, not SVG claims."""
+    from shapely.geometry import LineString, Polygon, box as shape_box
+    doc_paths = {doc.name: Path(doc.path).resolve().relative_to(root.parent).as_posix() for doc in scene.docs}
+    if len(doc_paths)!=len(scene.docs):
+        add('INCOMPLETE_GEOMETRY','','Duplicate native sheet display names; use distinct names for unambiguous review.')
+    rules.lint(scene, rules.Options(max_findings=100000))
+    for f in scene.findings:
+        if f.severity=='error' or f.rule in ('SCH-TEXT-TEXT','SCH-TEXT-GRAPHIC','SCH-TEXT-PIN','SCH-TEXT-SHEET','SCH-SYMBOL-SYMBOL'):
+            add(f.rule,doc_paths.get(f.doc,f.doc),f.message,items=f.uids,box=list(f.box.rounded(3)))
+    for doc in scene.docs:
+        sheet=doc_paths[doc.name]
+        wire_segments=[(w,p) for w in doc.items if w.kind=='wire' for p in w.prims]
+        for pin in [p for p in doc.items if p.kind=='pin' and not p.hidden]:
+            from .geom import dist_point_seg
+            a=pin.meta.get('endpoint'); b=pin.meta.get('body_end')
+            if not a or not b or math.dist(a,b)<.01: continue
+            out=(a[0]-b[0],a[1]-b[1])
+            arms=[]
+            for w,seg in wire_segments:
+                if dist_point_seg(a,seg)<1e-5:
+                    arms.extend((w,(q[0]-a[0],q[1]-a[1])) for q in (seg.a,seg.b) if math.dist(a,q)>1e-5)
+            if not arms: continue
+            if any(v[0]*out[0]+v[1]*out[1]<-1e-5 for _,v in arms):
+                add('PIN_BACKWARD',sheet,'Wire leaves a pin toward its body.',items=[pin.uid,*[w.uid for w,v in arms if v[0]*out[0]+v[1]*out[1]<-1e-5]])
+            elif not any(v[0]*out[0]+v[1]*out[1]>1e-5 and abs(v[0]*out[1]-v[1]*out[0])<1e-5 for _,v in arms):
+                add('PIN_NO_STRAIGHT_ESCAPE',sheet,'Wire has no straight outward pin escape.',items=[pin.uid])
+        texts=[i for i in doc.items if i.kind in rules.TEXT_KINDS and not i.hidden and i.text]
+        for graphic in [g for g in doc.items if g.kind=='graphic' and g.parent]:
+            for poly in graphic.prims:
+                if not getattr(poly,'closed',False) or len(poly.points)<3: continue
+                body=Polygon(poly.points)
+                if not body.is_valid: continue
+                interior=body.buffer(-.04)
+                if interior.is_empty: continue
+                for text in texts:
+                    if text.parent != graphic.parent and graphic.box.intersects(text.box) and interior.intersection(shape_box(*text.box.rounded(6))).area > .04:
+                        add('TEXT_FOREIGN_BODY',sheet,'Text overlaps the body of another symbol.',items=[text.uid,graphic.parent])
+                for w,seg in wire_segments:
+                    if graphic.box.intersects(seg.box) and interior.intersection(LineString([seg.a,seg.b])).length>.04:
+                        add('WIRE_BODY',sheet,'Wire traverses the interior of symbol graphics.',items=[w.uid,graphic.parent])
+        candidates=[b for b in blocks if b['sheet']==sheet]
+        free=[i for i in doc.items if i.kind=='text' and not i.parent and not i.hidden and nonempty(i.text)]
+        frames=[i for i in doc.items if i.kind=='graphic' and not i.parent and i.meta.get('shape')=='rectangle']
+        for b in candidates:
+            title=b.get('title')
+            if not nonempty(title): continue
+            titles=[i for i in free if i.text==title]
+            if len(candidates)==1:
+                if not titles and doc.meta.get('title')!=title:
+                    add('BLOCK_TITLE',sheet,f'Add native block or sheet title: {title}.')
+                if not any(i.text!=title for i in free):
+                    add('BLOCK_NOTE',sheet,f'Add a concise native engineering note for {title}.')
+                continue
+            members=[i for i in doc.items if i.kind=='symbol' and i.ref in b['refs']]
+            matches=[f for f in frames if members and all(f.box.contains(i.box) for i in members) and any(f.box.contains(t.box) for t in titles)]
+            if not matches:
+                add('BLOCK_FRAME',sheet,f'{title}: distinct groups need a native fitted frame enclosing their symbols and title.'); continue
+            if not any(i.text!=title and any(f.box.contains(i.box) for f in matches) for i in free):
+                add('BLOCK_NOTE',sheet,f'{title}: add a native note inside its frame.')
+
+
+def inspect_reference(input_path, sheet=None, refs=()):
+    """Bounded geometry extraction from an actual local native reference.
+
+    Returns native symbol pin arrangement, actual placed pins and local wire
+    geometry for selected references. No re-authoring or compatibility claim.
+    """
+    root, _, resolved, scopes=native(input_path)
+    matches=[scope for scope,(file,_) in scopes.items() if file.relative_to(root.parent).as_posix()==(sheet or root.name)]
+    if len(matches)!=1:
+        raise ValueError('select one distinct native sheet filename; repeated instances need separate inspection')
+    scope=matches[0]
+    selected=[s for s in resolved.symbols if s.sheet==scope and ordinary(s) and (not refs or s.reference in refs)]
+    if not selected or (refs and set(refs)-{s.reference for s in selected}):
+        raise ValueError('no matching symbol reference on selected sheet')
+    if not refs and len(selected)>12:
+        raise ValueError('select up to 12 symbol references with --ref; avoid dumping a full schematic')
+    if len(selected)>12:
+        raise ValueError('select at most 12 symbol units at a time')
+    file,tree=scopes[scope]
+    resolver=conn.Resolver(file,root.stem)
+    definitions=resolver.symbol_library(tree)
+    mm=lambda p:[v/1e6 for v in p]
+    output=[]; keys={p.key for s in selected for p in s.pins}
+    for s in selected:
+        lib=resolver.resolve_library_symbol(s.lib_id,definitions,scope)
+        if lib is None: raise ValueError(f'embedded symbol missing: {s.lib_id}')
+        pin_defs=[]
+        for unit in sexpr.child_all(lib,'symbol'):
+            for pin in sexpr.child_all(unit,'pin'):
+                pin_defs.append({'group':unit[1],'number':sexpr.value(pin,'number',''),'name':sexpr.value(pin,'name',''),
+                                 'type':pin[1],'at':sexpr.floats(pin,'at'),'length_mm':float(sexpr.value(pin,'length',0))})
+        output.append({'ref':s.reference,'value':s.value,'lib_id':s.lib_id,'unit':s.unit,'at_mm':mm(s.at),'angle':s.angle,'mirror':s.mirror,
+                       'library_pin_arrangement_y_up':pin_defs,
+                       'placed_pins':[{'number':p.number,'name':p.name,'at_mm':mm(p.at)} for p in s.pins]})
+    nets=[]
+    for net in resolved.nets:
+        if not any(p.key in keys for p in net.pins): continue
+        nets.append({'name':net.name,'pins':[p.display for p in net.pins if p.sheet==scope],
+                     'wires_mm':[[mm(w.a),mm(w.b)] for w in net.wires if w.sheet==scope]})
+    return {'schema':'kicad-scene-native-reference/1','sheet':file.relative_to(root.parent).as_posix(),'sha256':hash_file(file),
+            'symbols':output,'nets':nets,'unsupported':sorted(set(resolved.unsupported+resolver.unsupported)),
+            'note':'Native reference geometry only. Verify exact part, pin functions, package, conditions and reuse permissions.'}
+
+
+def audit(input_path, references):
+    root,config,resolved,scopes=native(input_path)
+    findings=[]
+    def add(code,sheet,message,**details):
+        findings.append({'code':code,'sheet':sheet,'message':message,**details})
+    refs=Path(references)
+    if refs.is_file():
+        try: data=json.loads(refs.read_text(encoding='utf-8'))
+        except (ValueError,OSError): data=None
+    else: data=None
+    inv=inventories(root,resolved,scopes)
+    if not inv:
+        add('EMPTY_SCHEMATIC','','No ordinary components in the hierarchy.')
+    blocks,exceptions=validate_references(data,inv,add)
+    stats=graph_findings(root,resolved,scopes,add)
+    scene=sch.load(config if config.suffix=='.kicad_pro' else root)
+    for error in scene.errors: add('INCOMPLETE_GEOMETRY','',error)
+    geometry_findings(scene,root,blocks,add)
+    electrical=erc.check(config if config.suffix=='.kicad_pro' else root)
+    if erc.exit_code(electrical,True):
+        add('ERC_FAILED','','Strict native-file ERC is not clear.',status=electrical['status'],findings=len(electrical['findings']),unsupported=electrical['unsupported'])
+    accepted=[]; remaining=[]; used=set()
+    instance_counts=defaultdict(int)
+    for file,_ in scopes.values(): instance_counts[file.relative_to(root.parent).as_posix()]+=1
+    for f in findings:
+        key=(f['code'],f['sheet'],f.get('target'),f.get('scope',''))
+        if key not in exceptions and instance_counts[f['sheet']]==1:
+            key=(*key[:3],'')
+        if key in exceptions:
+            accepted.append({**f,'exception':exceptions[key]});used.add(key)
+        else: remaining.append(f)
+    for key in sorted(set(exceptions)-used):
+        remaining.append({'code':'STALE_EXCEPTION','sheet':key[1],'message':f'Exception no longer matches a finding: {key[0]} {key[2]}'})
+    files=sorted({file for file,_ in scopes.values()})
+    return {'schema':REPORT,'status':'pass' if not remaining else 'fail','root':root.name,
+            'sources':{p.relative_to(root.parent).as_posix():hash_file(p) for p in files},
+            'config_sha256':hash_file(config) if config!=root else None,
+            'references_sha256':hash_file(refs) if refs.is_file() else None,
+            'sheets':[{'sheet':scopes[scope][0].relative_to(root.parent).as_posix(),'scope':scope,**value} for scope,value in sorted(stats.items())],
+            'findings':remaining,'exceptions':accepted,'erc':{'status':electrical['status'],'findings':len(electrical['findings'])},
+            'limitations':'Structural reference attestations and conservative native geometry/topology checks; not proof of reference fidelity, circuit function, or human visual approval.'}
+
+
+def emit(value,output=None):
+    text=json.dumps(value,ensure_ascii=False,indent=2)+'\n'
+    if output:
+        path=Path(output); path.parent.mkdir(parents=True,exist_ok=True); path.write_text(text,encoding='utf-8')
+    else: print(text,end='')
+
+
+def cli(args):
+    try:
+        if args.command=='schematic-reference':
+            if args.output and Path(args.output).suffix.lower()!='.json':
+                raise ValueError('reference output must be a .json file')
+            emit(inspect_reference(args.input,args.sheet,args.ref),args.output);return 0
+        if args.output and Path(args.output).suffix.lower()!='.json':
+            raise ValueError('schematic audit output must be a .json file')
+        if args.template:
+            if args.output and Path(args.output).exists():
+                raise ValueError('refusing to overwrite an existing reference record')
+            emit(template(args.input),args.output);return 0
+        result=audit(args.input,args.references)
+        emit(result,args.output)
+        if args.output:
+            counts=defaultdict(int)
+            for f in result['findings']: counts[f['code']]+=1
+            print(f"Schematic audit {result['status']}: {len(result['findings'])} blocking, {len(result['exceptions'])} justified exceptions; report {args.output}")
+            for code,count in sorted(counts.items()): print(f'  {code}: {count}')
+        return 0 if result['status']=='pass' else 1
+    except OSError as exc:
+        raise ValueError(str(exc)) from exc
+
+
+def add_parsers(sub):
+    p=sub.add_parser('schematic-audit',help='independent reference-aware native schematic composition approval check')
+    p.add_argument('input');p.add_argument('--references',default='docs/schematic-references.json')
+    p.add_argument('--template',action='store_true',help='generate empty reference-record template (does not qualify design)')
+    p.add_argument('-o','--output');p.set_defaults(func=cli)
+    p=sub.add_parser('schematic-reference',help='inspect actual native reference pin arrangement and local wire geometry')
+    p.add_argument('input');p.add_argument('--sheet',help='native sheet path relative to root');p.add_argument('--ref',action='append',default=[])
+    p.add_argument('-o','--output');p.set_defaults(func=cli)

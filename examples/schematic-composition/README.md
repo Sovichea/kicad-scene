@@ -14,6 +14,7 @@ catalog (use `KICAD_SCENE_LIBRARY_CATALOG` for an offline package):
 node .kicad-scene/examples/schematic-composition/multi-sheet.mjs outputs/hierarchy-example
 kicad-scene erc outputs/hierarchy-example/multi-sheet.kicad_pro --strict
 kicad-scene lint outputs/hierarchy-example/multi-sheet.kicad_pro --strict --format json
+kicad-scene schematic-audit outputs/hierarchy-example/multi-sheet.kicad_pro --references outputs/hierarchy-example/schematic-references.json -o outputs/hierarchy-example/schematic-audit.json
 ```
 
 From a framework checkout, omit the `.kicad-scene/` prefix. Choose a new output
@@ -38,3 +39,5 @@ this is not a claim that the new JS composer generates those cases. The root
 uses real orthogonal signal interconnects with one parent-local net label per
 connected net. Field placement, bounds
 and crop are geometric assistance, not a replacement for native plot review.
+
+The generated reference record is fixture-only, not external manufacturer evidence. The independent native audit must pass in CI.

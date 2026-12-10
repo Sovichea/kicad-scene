@@ -34,6 +34,7 @@ jobs:
         run: |
           node examples/schematic-composition/multi-sheet.mjs outputs/multi-sheet
           kicad-scene erc outputs/multi-sheet/multi-sheet.kicad_pro --strict
+          kicad-scene schematic-audit outputs/multi-sheet/multi-sheet.kicad_pro --references outputs/multi-sheet/schematic-references.json -o outputs/multi-sheet/schematic-audit.json
           kicad-scene lint outputs/multi-sheet/multi-sheet.kicad_pro --strict --format json > outputs/multi-sheet/lint.json
           python -c "import json; assert not json.load(open('outputs/multi-sheet/lint.json'))"
       - name: Compressed catalog reader tests

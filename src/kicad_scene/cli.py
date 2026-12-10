@@ -1698,6 +1698,8 @@ def build_parser() -> argparse.ArgumentParser:
     catalog_cli.add_parsers(sub)
     from . import workflow_memory
     workflow_memory.add_parsers(sub)
+    from . import schematic_audit
+    schematic_audit.add_parsers(sub)
 
     return parser
 

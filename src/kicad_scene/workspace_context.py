@@ -62,6 +62,8 @@ before completing the current gate; see `{DIRECTORY}/START-HERE.md` for navigati
 For new boards, `catalog reference search` precedes `catalog library search`;
 if no suitable board exists, research the internet. Record evidence and
 provisional assumptions in `docs/reference-research.md`.
+At M1/M2 preserve manufacturer symbol arrangement and circuit wiring; pass
+`schematic-audit` before requesting schematic approval.
 Use `memory search` before edits and `knowledge search` for reusable experience.
 Record explicit corrections, reasons and supersessions before editing; record
 conditional de-identified lessons separately. Do not share confidential content.

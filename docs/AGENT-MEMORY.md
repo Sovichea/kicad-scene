@@ -28,6 +28,8 @@ kicad-scene workflow complete G0 --revision <reviewed-candidate-id> --evidence d
 no `--approval`. The command checks stage order, evidence existence and hashes,
 and requires approval wording at human gates. It cannot authenticate a user's
 message or infer electrical correctness, and does not run design checks.
+At M2, first pass `schematic-audit` against the actual native root and save `docs/schematic-audit.json`; `workflow complete M2` also requires `--schematic source/board.kicad_pro`. See [manufacturer-led composition](SCHEMATIC-REFERENCES.md).
+
 `workflow reopen M2 --reason "Changed approved reset circuit"` invalidates M2
 and all downstream acceptance records; history is retained. Commit these records
 alongside checked designs. Use one writer per project; Git merge conflicts in

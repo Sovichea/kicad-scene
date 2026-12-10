@@ -14,6 +14,7 @@
 
 - [Project viewer](PROJECT-VIEWER.md), [routing](ROUTING.md), [DC PDN](PDN.md).
 - [Standalone ERC](STANDALONE-ERC.md), [standalone DRC](STANDALONE-DRC.md), [engineering audits](ENGINEERING-AUDITS.md), [manufacturer profiles](MANUFACTURER-PROFILES.md).
+- [Manufacturer-led schematic composition and M2 audit](SCHEMATIC-REFERENCES.md).
 - [Component and PCB reference catalogs](agent-context/CATALOGS.md): first-choice lookup and offline configuration.
 - [Library compiler](LIBRARY-COMPILER.md) and [public component catalog](https://sovichea.github.io/kicad-scene-library/).
 - [Demo redesign](DEMO-REDESIGN.md) and [demo sources](../demo/README.md).

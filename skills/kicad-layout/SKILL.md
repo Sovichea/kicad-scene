@@ -5,6 +5,9 @@ description: Plan and review PCB stackup, component placement, copper routing, r
 
 # kicad-layout
 
+
+Use applicable exact manufacturer subsystem PCB references from `docs/schematic-references.json`: preserve relative footprint positions/orientations and critical trace/via/return geometry. Reassess every material deviation for the actual package, stackup, electrical and mechanical constraints. See [manufacturer-led composition](../../docs/SCHEMATIC-REFERENCES.md).
+
 ## Workflow
 
 Classify signals and current loops before choosing layers. Complete the

@@ -103,6 +103,7 @@ The launched agent uses these commands; you can also run them directly. Use `kic
 | Research similar boards | `kicad-scene catalog reference search "DDR5 BGA" --limit 5` |
 | Find exact parts | `kicad-scene catalog library search STM32F103 --kind symbol` |
 | Retrieve decisions and lessons | `kicad-scene memory decisions` · `kicad-scene knowledge search "U.FL connector"` |
+| Inspect a native schematic reference / audit composition | `kicad-scene schematic-reference --help` · `kicad-scene schematic-audit --help` |
 | Complete verified delivery | `kicad-scene generate delivery --force` (in an authored lifecycle project) |
 | Review an existing native project | `kicad-scene viewer board.kicad_pro --export --no-open` |
 

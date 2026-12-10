@@ -3,7 +3,7 @@
 import {Sheet,uuidFactory} from '../../packages/authoring/schematic.mjs';
 import {composeHierarchy} from '../../packages/authoring/hierarchy.mjs';
 import {openLibraryCatalog} from '../../packages/authoring/catalog-access.mjs';
-import {mkdir,writeFile} from 'node:fs/promises';
+import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import {dirname,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
@@ -33,5 +33,6 @@ export async function buildFixture(catalog,{positions=null}={}){
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
  const output=resolve(process.argv[2]||'outputs/multi-sheet'),catalog=await openLibraryCatalog(),result=await buildFixture(catalog);
  for(const [name,content] of Object.entries(result.files)){const path=resolve(output,name);await mkdir(dirname(path),{recursive:true});await writeFile(path,content,{flag:'wx'});}
+ await writeFile(resolve(output,'schematic-references.json'),await readFile(new URL('./reference-record.json',import.meta.url)),{flag:'wx'});
  console.log(JSON.stringify({output,report:result.report},null,2));
 }

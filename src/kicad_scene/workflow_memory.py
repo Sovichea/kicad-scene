@@ -104,7 +104,7 @@ def evidence(project, names):
     return result
 
 
-def complete(project, stage, revision, paths, approval=None):
+def complete(project, stage, revision, paths, approval=None, schematic=None):
     state = load(project)
     if status(project)['stale_evidence']:
         raise ValueError('earlier recorded evidence changed; reopen the affected gate first')
@@ -117,10 +117,36 @@ def complete(project, stage, revision, paths, approval=None):
         raise ValueError('explicit human approval of exact candidate required; record the actual user wording')
     if not item['human'] and approval:
         raise ValueError('this is an internal gate, not a human approval gate')
-    # A record of reviewed evidence, not a new test or a proof of approval.
+    native_sources = []
+    if stage == 'M2':
+        from . import schematic_audit
+        if not schematic:
+            raise ValueError('M2 requires --schematic PROJECT_RELATIVE_NATIVE_FILE and a passing schematic audit before approval')
+        native = safe(project, schematic)
+        references = safe(project, 'docs/schematic-references.json')
+        report = safe(project, 'docs/schematic-audit.json')
+        if not report.is_file():
+            raise ValueError('run schematic-audit with -o docs/schematic-audit.json before requesting M2 approval')
+        fresh = schematic_audit.audit(native, references)
+        if fresh['status'] != 'pass':
+            raise ValueError(f"M2 schematic audit failed: {len(fresh['findings'])} blocking findings; correct and re-audit before requesting approval")
+        if read(report) != fresh:
+            raise ValueError('M2 schematic audit report is stale or altered; regenerate and review the exact candidate')
+        root_file, _, _, _ = schematic_audit.native(native)
+        for name, digest_value in fresh['sources'].items():
+            source = safe(project, (root_file.parent / name).relative_to(project).as_posix())
+            relative = source.relative_to(project).as_posix()
+            if relative.split('/')[0] in ('outputs','build','.kicad-scene','.git','dist'):
+                raise ValueError('M2 requires authoritative native schematic sources outside generated/managed directories')
+            native_sources.append({'path':relative,'sha256':digest_value})
+        paths = [*paths,'docs/schematic-references.json','docs/schematic-audit.json']
+    # Other gates record reviewed evidence; M2 additionally re-runs native checks.
     reports = evidence(project, [*paths, *item['evidence']])
-    state['events'].append({'event':'complete','stage':stage,'revision':revision,
-                            'evidence':reports,'approval':approval,'time':now()})
+    event = {'event':'complete','stage':stage,'revision':revision,
+             'evidence':reports,'approval':approval,'time':now()}
+    if native_sources:
+        event['native_sources'] = native_sources
+    state['events'].append(event)
     state['stage'] = IDS[IDS.index(stage)+1] if stage != IDS[-1] else 'complete'
     state.pop('checkpoint',None)
     write(safe(project, 'docs/workflow.json'), state)
@@ -259,7 +285,9 @@ def status(project):
             accepted = {k:v for k,v in accepted.items() if IDS.index(k)<IDS.index(event['stage'])}
     stale = []
     for stage, event in accepted.items():
-        for ref in event['evidence']:
+        if stage=='M2' and not event.get('native_sources'):
+            stale.append({'stage':'M2','path':'docs/schematic-audit.json','reason':'legacy M2 record lacks native qualification; reopen M2'})
+        for ref in [*event['evidence'], *event.get('native_sources',[])]:
             file = safe(project, ref['path'])
             if not file.is_file() or digest(file)!=ref['sha256']:
                 stale.append({'stage':stage,'path':ref['path']})
@@ -346,7 +374,7 @@ def cli(args):
                 write(safe(project,'docs/workflow.json'),state)
                 return output(state['checkpoint'])
             if op=='complete':
-                return output({'stage':complete(project,args.stage,args.revision,args.evidence,args.approval)})
+                return output({'stage':complete(project,args.stage,args.revision,args.evidence,args.approval,args.schematic)})
             if op=='reopen':
                 reopen(project,args.stage,args.reason)
                 return output(status(project))
@@ -416,8 +444,8 @@ def add_parsers(sub):
     p = action(g,'instructions','read only the current stage'); p.add_argument('--checklist',action='store_true',help='print the exact current gate checklist')
     action(g,'next','show current stage instructions without advancing')
     p=action(g,'checkpoint','save resumable progress without accepting a gate'); p.add_argument('--summary',required=True); p.add_argument('--next',required=True); p.add_argument('--blocker',default='')
-    p = action(g,'complete','record checked milestone; does not execute verification')
-    p.add_argument('stage',choices=IDS); p.add_argument('--revision',required=True); p.add_argument('--evidence',action='append',required=True); p.add_argument('--approval',help='actual human approval wording, required at human gates')
+    p = action(g,'complete','record reviewed milestone; M2 independently rechecks native schematic')
+    p.add_argument('stage',choices=IDS); p.add_argument('--revision',required=True); p.add_argument('--evidence',action='append',required=True); p.add_argument('--approval',help='actual human approval wording, required at human gates'); p.add_argument('--schematic',help='project-relative authoritative native root/project, required at M2')
     p = action(g,'reopen','invalidate this and later stage acceptances'); p.add_argument('stage',choices=IDS); p.add_argument('--reason',required=True)
     g = group('memory','persistent project decisions and optional OpenViking integration')
     p = action(g,'add','record one decision or correction before design changes')

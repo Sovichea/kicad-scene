@@ -205,6 +205,12 @@ at the end.
 
 ### G2a. Repeat for each functional block
 
+- [ ] Applicable exact manufacturer reference schematic and layout inspected;
+  preserve functional pin groups/order, component arrangement and direct local
+  wiring. Record sources, applicability and necessary deviations in
+  `docs/schematic-references.json`. A graphical netlist is not acceptable.
+  See [manufacturer-led schematic composition](../../../docs/SCHEMATIC-REFERENCES.md).
+
 - [ ] Circuit topology is immediately recognizable; pins and symbol
   orientations support conventional signal and power flow.
 - [ ] Custom multiplexed-pin symbols show both canonical pin identity and
@@ -263,6 +269,14 @@ avoidable long wiring and unjustified local label substitution fail G2a
 regardless of ERC. Do not rely on segment counts or metrics alone.
 
 ### G2b. Complete schematic gate
+
+- [ ] Run `kicad-scene schematic-audit source/board.kicad_pro --references
+  docs/schematic-references.json -o docs/schematic-audit.json` against the
+  authoritative native root. Resolve all blockers before requesting approval;
+  explain only narrowly scoped legitimate exceptions. Audit passing does not
+  establish reference fidelity or replace visual review and intended netlist
+  comparison. Complete M2 with `--schematic` so the workflow rechecks the
+  saved report and binds actual source hashes.
 
 - [ ] Multi-function designs have a root with functional child sheets and explicit interface mapping; a single sheet is justified by a small coherent circuit. Deterministic composition reports and independent native-file lint reviewed.
 - [ ] Appropriate paper size/hierarchy; coherent block arrangement, compact

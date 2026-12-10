@@ -2,7 +2,7 @@
 
 Symbols are transformed with KiCad's screen-space convention: library
 coordinates are y-up, the sheet is y-down, and a placed symbol applies an
-optional mirror followed by its rotation.
+rotation followed by the native mirror in screen space.
 """
 
 from __future__ import annotations
@@ -14,7 +14,8 @@ from pathlib import Path
 
 from . import pagelayout, sexpr
 from .font import SCHEMATIC_BOLD_THICKNESS, SCHEMATIC_THICKNESS, layout_text, metrics
-from .geom import Box, Poly, Seg, circle_poly, rotate, transform_point
+from .geom import Box, Poly, Seg, circle_poly, rotate
+from .connectivity import symbol_point
 from .scene import Document, Item, Scene
 
 PAPER = {
@@ -575,7 +576,7 @@ class SchematicLoader:
                         )
                     )
             for points, closed, width in graphics:
-                global_points = [transform_point(point, origin, angle, mirror) for point in points]
+                global_points = [symbol_point((point[0], -point[1]), origin, angle, mirror) for point in points]
                 prim = Poly(tuple(global_points), closed=closed, width=width)
                 body = prim.box if body is None else body.union(prim.box)
                 items.append(Item(f"{uid}:g{len(items)}", "graphic", doc, prim.box, layer="schematic", parent=uid, prims=[prim], meta={"shape": "symbol"}))
@@ -709,8 +710,8 @@ class SchematicLoader:
         # library space is y-up; convert both endpoints to screen-local space
         start = (x, -y)
         end = (x + length * math.cos(math.radians(direction)), -y - length * math.sin(math.radians(direction)))
-        p0 = transform_point(start, origin, angle, mirror)
-        p1 = transform_point(end, origin, angle, mirror)
+        p0 = symbol_point((start[0], -start[1]), origin, angle, mirror)
+        p1 = symbol_point((end[0], -end[1]), origin, angle, mirror)
         return p0, p1
 
     def _self_check(self) -> None:

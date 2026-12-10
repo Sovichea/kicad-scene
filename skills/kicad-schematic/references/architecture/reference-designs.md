@@ -95,6 +95,17 @@ form factor with the actual footprint inventory, routing demand, constraints
 and approved anchor poses. Inspect relevant patterns again before critical
 routing; no automatic copying of source geometry.
 
+## Exact manufacturer subsystem reference (M1 through M4)
+
+After selecting the exact part, inspect its manufacturer's application schematic,
+reference/evaluation-board native files or actual PDF figures, and PCB layout.
+Follow the [manufacturer-led composition guide](../../../../docs/SCHEMATIC-REFERENCES.md):
+reuse exact functional symbol pin groups/order, visible local schematic wiring
+and critical relative PCB geometry. Document changes only where justified by
+requirements, package, band, supply, stackup or physical constraints. Reference
+research is not complete merely because component values were copied; record
+actual pages/figures, conditions and deviations in `docs/schematic-references.json`.
+
 ## Inspection and acceptance
 
 Document deviations and revalidate changed conditions; inspect native files

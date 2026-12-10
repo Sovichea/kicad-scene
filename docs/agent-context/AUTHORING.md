@@ -34,6 +34,14 @@ pad dimensions before committing parts. Pair checks only compare pin/pad IDs.
 
 ## 2. Schematic composition
 
+Use the [manufacturer-led schematic composition guide](docs/SCHEMATIC-REFERENCES.md)
+first: inspect exact manufacturer pin grouping, application schematic and layout,
+follow the functional drawing arrangement, and record sources/deviations. Use
+`schematic-reference` for actual local native reference geometry. Before M2
+approval independently run `schematic-audit` on the native root; label-only
+local networks are not acceptable. Do not use geometry helpers to invent a
+new arrangement when a suitable manufacturer reference exists.
+
 ```js
 import * as api from '../.kicad-scene/packages/authoring/schematic.mjs';
 import {verifyNative} from '../.kicad-scene/packages/authoring/verify.mjs';

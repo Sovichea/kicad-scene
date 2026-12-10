@@ -118,7 +118,15 @@ def test_checkpoint_and_milestone_evidence_order(project,monkeypatch,capsys):
     assert wm.complete(project,'G0','test-rev2',['docs/g0.md'],'approved fixture')=='M1'
     for stage in ('M1','M2','M3'):
         f=project/f'docs/{stage}.md';f.write_text('fixture evidence for '+stage)
-        wm.complete(project,stage,'test-rev2',[f'docs/{stage}.md'],'approved fixture')
+        if stage=='M2':
+            from test_schematic_audit import pair_fixture, reference_fixture
+            from kicad_scene import schematic_audit
+            native=pair_fixture(project/'source')
+            refs=reference_fixture(native,project/'docs/schematic-references.json')
+            (project/'docs/schematic-audit.json').write_text(json.dumps(schematic_audit.audit(native,refs)))
+            wm.complete(project,stage,'test-rev2',[f'docs/{stage}.md'],'approved fixture','source/pair.kicad_sch')
+        else:
+            wm.complete(project,stage,'test-rev2',[f'docs/{stage}.md'],'approved fixture')
     assert wm.status(project)['stage']=='M4'
     assert '### G4c.' not in wm.instruction(project,True)
     f=project/'docs/M4.md';f.write_text('fixture internal check')

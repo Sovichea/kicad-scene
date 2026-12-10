@@ -1,0 +1,167 @@
+"""Native independent audit: electrical correctness is not drawing quality."""
+import json
+import uuid
+
+import pytest
+
+from kicad_scene import erc, schematic_audit as audit
+from kicad_scene.cli import main
+from kicad_scene import workflow_memory as wm
+
+
+def uid():
+    return str(uuid.uuid4())
+
+
+def pair_fixture(directory, *, fragmented=False, inward=False):
+    directory.mkdir(parents=True,exist_ok=True)
+    root = directory/'pair.kicad_sch'
+    library = '''(symbol "Test:R" (pin_names (hide yes)) (pin_numbers (hide yes))
+      (property "Reference" "R" (at 0 0 0) (effects (font (size 1 1))))
+      (property "Value" "R" (at 0 0 0) (effects (font (size 1 1))))
+      (symbol "R_0_1" (rectangle (start -1.016 -2.54) (end 1.016 2.54) (stroke (width 0.254) (type default)) (fill (type none))))
+      (symbol "R_1_1"
+        (pin passive line (at 0 3.81 270) (length 1.27) (name "~" (effects (font (size 1 1)))) (number "1" (effects (font (size 1 1)))))
+        (pin passive line (at 0 -3.81 90) (length 1.27) (name "~" (effects (font (size 1 1)))) (number "2" (effects (font (size 1 1)))))))'''
+    lines=[f'(kicad_sch (version 20260306) (generator "test") (uuid "{uid()}") (paper "A4") (title_block (title "Parallel test")) (lib_symbols {library})']
+    for ref,x,field_x,anchor in [('R1',60,57,'right'),('R2',65.08,68.08,'left')]:
+        lines.append(f'''(symbol (lib_id "Test:R") (at {x} 60 0) (unit 1) (uuid "{uid()}")
+          (property "Reference" "{ref}" (at {field_x} 59 0) (effects (font (size 1 1)) (justify {anchor})))
+          (property "Value" "1k" (at {field_x} 61 0) (effects (font (size 1 1)) (justify {anchor}))))''')
+    def wire(a,b):
+        lines.append(f'(wire (pts (xy {a[0]} {a[1]}) (xy {b[0]} {b[1]})) (stroke (width 0) (type default)) (uuid "{uid()}"))')
+    def label(name,at,anchor):
+        lines.append(f'(label "{name}" (at {at[0]} {at[1]} 0) (effects (font (size 1 1)) (justify {anchor} bottom)) (uuid "{uid()}"))')
+    for name,y,end in [('TOP',56.19,54.92),('BOTTOM',63.81,65.08)]:
+        if inward and name=='TOP': end=57.46
+        wire((60,y),(60,end));wire((65.08,y),(65.08,end))
+        if fragmented:
+            label(name,(60,end),'right');label(name,(65.08,end),'left')
+        else:
+            wire((60,end),(65.08,end))
+    lines.append(f'(text "Two parallel resistors: qualification fixture." (at 42 42 0) (effects (font (size 1 1)) (justify left)) (uuid "{uid()}"))')
+    lines.append('(embedded_fonts no))');root.write_text('\n'.join(lines))
+    return root
+
+
+def reference_fixture(root, path):
+    record=audit.template(root)
+    for b in record['blocks']:
+        b.update(title='Parallel test',basis='native-reference',sources=[{'kind':'native-reference','uri':'file:test_schematic_audit.py','locator':'pair_fixture','revision':'test fixture'}],applicability='Qualification only; same symbols',symbol_arrangement='Vertical exact pins',schematic_arrangement='Two parallel branches with visible common wires',pcb_arrangement='No PCB in fixture')
+    path.parent.mkdir(parents=True,exist_ok=True);path.write_text(json.dumps(record));return path
+
+
+def test_audit_accepts_direct_circuit_and_rejects_erc_clean_label_islands(tmp_path):
+    root=pair_fixture(tmp_path/'direct');refs=reference_fixture(root,tmp_path/'refs.json')
+    assert erc.exit_code(erc.check(root),True)==0
+    result=audit.audit(root,refs)
+    assert result['status']=='pass',result['findings']
+    assert result['sheets'][0]['fragmented_local_signal_nets']==0
+    bad=pair_fixture(tmp_path/'bad',fragmented=True)
+    assert erc.exit_code(erc.check(bad),True)==0
+    result=audit.audit(bad,refs)
+    assert result['status']=='fail'
+    split=[f for f in result['findings'] if f['code']=='LOCAL_LABEL_ISLAND']
+    assert len(split)==2
+    assert all(len(f['islands'])==2 for f in split)
+    assert main(['schematic-audit',str(bad),'--references',str(refs),'-o',str(tmp_path/'bad.json')])==1
+    assert main(['schematic-audit',str(root),'--references',str(refs)])==0
+
+
+def test_reference_coverage_notes_and_exact_exceptions(tmp_path):
+    root=pair_fixture(tmp_path/'bad',fragmented=True);refs=reference_fixture(root,tmp_path/'refs.json')
+    data=json.loads(refs.read_text());data['blocks'][0]['refs']=['R1'];refs.write_text(json.dumps(data))
+    assert 'REFERENCE_COVERAGE' in {f['code'] for f in audit.audit(root,refs)['findings']}
+    refs=reference_fixture(root,refs);data=json.loads(refs.read_text())
+    targets=[f['target'] for f in audit.audit(root,refs)['findings'] if f['code']=='LOCAL_LABEL_ISLAND']
+    data['exceptions']=[{'code':'LOCAL_LABEL_ISLAND','sheet':root.name,'target':targets[0],'reason':'Specific documented exception fixture','source':'file:test'}]
+    refs.write_text(json.dumps(data));report=audit.audit(root,refs)
+    assert {f['target'] for f in report['exceptions']}=={targets[0]}
+    assert any(f.get('target')==targets[1] for f in report['findings'])
+    data['exceptions'][0]['target']='MISSING';refs.write_text(json.dumps(data))
+    assert 'STALE_EXCEPTION' in {f['code'] for f in audit.audit(root,refs)['findings']}
+    data['exceptions'][0]['code']='WIRE_BODY';refs.write_text(json.dumps(data))
+    assert 'REFERENCE_RECORD' in {f['code'] for f in audit.audit(root,refs)['findings']}
+    reference_fixture(root,refs);root.write_text(root.read_text().replace('Two parallel resistors: qualification fixture.',''))
+    assert 'BLOCK_NOTE' in {f['code'] for f in audit.audit(root,refs)['findings']}
+
+
+def test_reference_extraction_and_inward_pin(tmp_path):
+    root=pair_fixture(tmp_path/'direct');report=audit.inspect_reference(root,refs=['R1'])
+    assert len(report['symbols'])==1
+    assert report['symbols'][0]['library_pin_arrangement_y_up'][0]['at']==(0.0,3.81,270.0)
+    assert report['symbols'][0]['placed_pins'][0]['at_mm']==[60.,56.19]
+    assert len(report['nets'])==2
+    bad=pair_fixture(tmp_path/'bad',inward=True);refs=reference_fixture(bad,tmp_path/'refs.json')
+    codes={f['code'] for f in audit.audit(bad,refs)['findings']}
+    assert 'PIN_BACKWARD' in codes
+
+
+def test_m2_recomputes_and_binds_native_sources(tmp_path):
+    project=tmp_path/'project';project.mkdir();(project/'.kicad-scene.json').write_text('{"schema":"kicad-scene-workspace/1"}')
+    wm.initialize(project);docs=project/'docs';(docs/'reference-research.md').write_text('fixture');(docs/'review.md').write_text('fixture review')
+    wm.complete(project,'G0','a',['docs/review.md'],'fixture approval');wm.complete(project,'M1','b',['docs/review.md'],'fixture approval')
+    root=pair_fixture(project/'source');refs=reference_fixture(root,docs/'schematic-references.json');name='source/pair.kicad_sch'
+    with pytest.raises(ValueError,match='requires --schematic'):
+        wm.complete(project,'M2','c',['docs/review.md'],'fixture approval')
+    with pytest.raises(ValueError,match='run schematic-audit'):
+        wm.complete(project,'M2','c',['docs/review.md'],'fixture approval',name)
+    report=docs/'schematic-audit.json';report.write_text(json.dumps(audit.audit(root,refs)))
+    root.write_text(root.read_text()+'\n')
+    with pytest.raises(ValueError,match='stale or altered'):
+        wm.complete(project,'M2','c',['docs/review.md'],'fixture approval',name)
+    report.write_text(json.dumps(audit.audit(root,refs)))
+    assert wm.complete(project,'M2','c',['docs/review.md'],'fixture approval',name)=='M3'
+    root.write_text(root.read_text()+'\n')
+    assert {'stage':'M2','path':name} in wm.status(project)['stale_evidence']
+
+
+def hierarchy_fixture(tmp_path, *, fragmented=False, hidden=False):
+    """Two functional subsystems, connected directly or by labels only."""
+    root=tmp_path/'root.kicad_sch'
+    sheets=[]
+    for i,(name,shape,ref_base,x,port_x) in enumerate([('source','output',1,30,50),('sink','input',3,85,85)]):
+        folder=tmp_path/name
+        child=pair_fixture(folder)
+        text=child.read_text()
+        if ref_base==3: text=text.replace('"R1"','"R3"').replace('"R2"','"R4"')
+        if hidden:
+            label=f'(global_label "SIG" (shape passive) (at 60 54.92 0) (effects (font (size 1 1)) (justify right)) (uuid "{uid()}"))'
+        else:
+            label=f'(hierarchical_label "SIG" (shape {shape}) (at 60 54.92 0) (effects (font (size 1 1)) (justify right)) (uuid "{uid()}"))'
+        child.write_text(text.replace('(embedded_fonts no))',label+' (embedded_fonts no))'))
+        pin='' if hidden else f'(pin "SIG" {shape} (at {port_x} 33 {0 if i==0 else 180}) (effects (font (size 1 1)) (justify {"right" if i==0 else "left"})) (uuid "{uid()}"))'
+        sheets.append(f'(sheet (at {x} 30) (size 20 15) (uuid "{uid()}") (property "Sheetname" "{name}" (at {x} 28 0) (effects (font (size 1 1)))) (property "Sheetfile" "{name}/pair.kicad_sch" (at {x} 47 0) (effects (font (size 1 1)))) {pin})')
+    def wire(x1,x2): return f'(wire (pts (xy {x1} 33) (xy {x2} 33)) (stroke (width 0) (type default)) (uuid "{uid()}"))'
+    def label(x): return f'(label "LINK" (at {x} 33 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "{uid()}"))'
+    interconnect='' if hidden else (wire(50,55)+label(55)+wire(80,85)+label(80) if fragmented else wire(50,85))
+    root.write_text(f'(kicad_sch (version 20260306) (uuid "{uid()}") (paper "A4") (lib_symbols) '+interconnect+' '.join(sheets)+')')
+    return root
+
+
+def test_root_signal_interconnects_are_visible(tmp_path):
+    for mode in ('direct','fragmented','hidden'):
+        folder=tmp_path/mode
+        root=hierarchy_fixture(folder,fragmented=mode=='fragmented',hidden=mode=='hidden')
+        refs=reference_fixture(root,folder/'refs.json')
+        assert erc.exit_code(erc.check(root),True)==0,erc.check(root)['findings']
+        report=audit.audit(root,refs)
+        codes={f['code'] for f in report['findings']}
+        if mode=='direct':
+            assert 'ROOT_LABEL_ISLAND' not in codes and 'ROOT_HIDDEN_INTERFACE' not in codes
+        elif mode=='fragmented':
+            assert 'ROOT_LABEL_ISLAND' in codes,report
+        else:
+            assert 'ROOT_HIDDEN_INTERFACE' in codes and 'ROOT_NO_PORTS' in codes,report
+
+
+def test_native_scene_pin_transform_agrees_with_erc(tmp_path):
+    from kicad_scene import connectivity, sch
+    root=pair_fixture(tmp_path/'direct')
+    root.write_text(root.read_text().replace('(at 60 60 0) (unit 1)', '(at 60 60 90) (mirror x) (unit 1)'))
+    resolved=connectivity.resolve(root)
+    scene=sch.load(root)
+    reference={s.uuid:s.reference for s in resolved.symbols}
+    expected={(p.reference,p.number):p.at for p in resolved.pins}
+    actual={(reference[p.parent],p.pin):connectivity.point(*p.meta['endpoint']) for p in scene.by_kind('pin')}
+    assert actual==expected

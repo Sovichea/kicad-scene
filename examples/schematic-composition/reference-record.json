@@ -1,0 +1,70 @@
+{
+  "schema": "kicad-scene-schematic-references/1",
+  "blocks": [
+    {
+      "sheet": "input.kicad_sch",
+      "title": "Input interface",
+      "refs": [
+        "J1",
+        "R1"
+      ],
+      "basis": "native-reference",
+      "sources": [
+        {
+          "kind": "native-reference",
+          "uri": "file:examples/schematic-composition/multi-sheet.mjs",
+          "locator": "buildFixture",
+          "revision": "fixture"
+        }
+      ],
+      "applicability": "Qualification fixture, not a product",
+      "symbol_arrangement": "Exact catalog pin arrangement",
+      "schematic_arrangement": "Direct signal chain",
+      "pcb_arrangement": "No PCB in this fixture",
+      "deviations": []
+    },
+    {
+      "sheet": "output.kicad_sch",
+      "title": "Output interface",
+      "refs": [
+        "J2"
+      ],
+      "basis": "native-reference",
+      "sources": [
+        {
+          "kind": "native-reference",
+          "uri": "file:examples/schematic-composition/multi-sheet.mjs",
+          "locator": "buildFixture",
+          "revision": "fixture"
+        }
+      ],
+      "applicability": "Qualification fixture, not a product",
+      "symbol_arrangement": "Exact catalog pin arrangement",
+      "schematic_arrangement": "Direct signal chain",
+      "pcb_arrangement": "No PCB in this fixture",
+      "deviations": []
+    },
+    {
+      "sheet": "signal.kicad_sch",
+      "title": "Signal conditioning",
+      "refs": [
+        "R2"
+      ],
+      "basis": "native-reference",
+      "sources": [
+        {
+          "kind": "native-reference",
+          "uri": "file:examples/schematic-composition/multi-sheet.mjs",
+          "locator": "buildFixture",
+          "revision": "fixture"
+        }
+      ],
+      "applicability": "Qualification fixture, not a product",
+      "symbol_arrangement": "Exact catalog pin arrangement",
+      "schematic_arrangement": "Direct signal chain",
+      "pcb_arrangement": "No PCB in this fixture",
+      "deviations": []
+    }
+  ],
+  "exceptions": []
+}

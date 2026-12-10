@@ -9,6 +9,8 @@
 
 ### Added
 
+- Manufacturer-led subsystem reference records, targeted native reference geometry extraction, and mandatory independent schematic composition audit before M2. Detect labelled circuit islands, missing functional context and native geometry defects even when ERC is clean; bind approved native schematic hashes. Preserve manufacturer symbol arrangement and critical PCB geometry unless justified.
+
 - Stage-aware agent context with compact onboarding, Git-tracked workflow and decision history, resumable checkpoints and evidence hashes; local cross-project lessons and version-aware procedure retrieval. Optional OpenViking plugin configuration, explicitly consented capture, versioned framework-resource import and an engineering-experience extraction template.
 
 - Complete post-routing delivery via `generate delivery`: strict native-file checks, qualified DC PDN, native 3D renders and self-contained review HTML, required before M6 readiness.
