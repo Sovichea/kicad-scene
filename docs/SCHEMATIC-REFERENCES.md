@@ -121,8 +121,10 @@ regardless of pin count. `deviations: []` means no known material deviation.
 
 Each block requires a native descriptive title and useful engineering note.
 An entire coherent child sheet can be a single block; when a sheet contains
-several distinct blocks, use separate fitted native frames enclosing symbols,
-titles and notes. Do not pretend that an arbitrary grid is one circuit.
+several distinct blocks, each must have its own fitted native rectangle with
+`dash` stroke and `none` fill, enclosing its symbols, title and notes without
+including another declared block's components. Leave whitespace between frames.
+The native audit rejects missing, shared or incorrectly styled frames. Do not pretend that an arbitrary grid is one circuit.
 
 ## Mandatory qualification before M2 approval
 

@@ -110,6 +110,32 @@ def test_block_aware_interfaces_and_mixed_local_fragmentation(tmp_path):
         assert len([f for f in findings if f['code']=='LOCAL_LABEL_ISLAND'])==2
 
 
+def test_distinct_blocks_require_unfilled_dashed_frames(tmp_path):
+    from kicad_scene import sch
+    root=pair_fixture(tmp_path/'frames',third=True)
+    blocks=[
+        {'sheet':root.name,'title':'Local circuit','refs':['R1','R2']},
+        {'sheet':root.name,'title':'Remote branch','refs':['R3']},
+    ]
+    original=root.read_text()
+    def frame(x1,x2,stroke='dash',fill='none'):
+        return f'(rectangle (start {x1} 40) (end {x2} 75) (stroke (width 0.15) (type {stroke})) (fill (type {fill})) (uuid "{uid()}"))'
+    def text(value,x,y):
+        return f'(text "{value}" (at {x} {y} 0) (effects (font (size 1 1)) (justify left)) (uuid "{uid()}"))'
+    annotations=text('Local circuit',53,45)+text('Local note',53,48)+text('Remote branch',92,45)+text('Remote note',92,48)
+    for first,second,expected in [
+        (frame(50,80),frame(90,115),None),
+        (frame(50,80,'solid'),frame(90,115),'BLOCK_FRAME_STYLE'),
+        (frame(50,80,fill='background'),frame(90,115),'BLOCK_FRAME_STYLE'),
+        (frame(50,115),'','BLOCK_FRAME'),
+    ]:
+        root.write_text(original.replace('(embedded_fonts no))',first+second+annotations+' (embedded_fonts no))'))
+        findings=[]
+        audit.geometry_findings(sch.load(root),root,blocks,lambda code,sheet,message,**kw: findings.append(code))
+        frame_codes={c for c in findings if c.startswith('BLOCK_FRAME')}
+        assert frame_codes==({expected} if expected else set()),findings
+
+
 def test_reference_coverage_notes_and_exact_exceptions(tmp_path):
     root=pair_fixture(tmp_path/'bad',fragmented=True);refs=reference_fixture(root,tmp_path/'refs.json')
     data=json.loads(refs.read_text());data['blocks'][0]['refs']=['R1'];refs.write_text(json.dumps(data))

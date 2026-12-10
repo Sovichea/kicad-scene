@@ -251,7 +251,11 @@ def _graphic_items(node: list, doc: str, uid: str, parent: str | None = None) ->
             x1, y1 = end[:2]
             pts = ((x0, y0), (x1, y0), (x1, y1), (x0, y1))
             prim = Poly(pts, closed=True, width=width)
-            items.append(Item(uid, "graphic", doc, prim.box, layer="schematic", parent=parent, prims=[prim], meta={"shape": tag}))
+            items.append(Item(uid, "graphic", doc, prim.box, layer="schematic", parent=parent, prims=[prim], meta={
+                "shape": tag,
+                "stroke_type": sexpr.value(stroke, "type", "default") if stroke else "default",
+                "fill_type": sexpr.value(sexpr.child(node, "fill"), "type", "none") if sexpr.child(node, "fill") else "none",
+            }))
     elif tag == "circle":
         center = sexpr.floats(node, "center")
         radius = float(sexpr.value(node, "radius", 0.0))

@@ -393,6 +393,7 @@ def geometry_findings(scene, root, blocks, add):
         candidates=[b for b in blocks if b['sheet']==sheet]
         free=[i for i in doc.items if i.kind=='text' and not i.parent and not i.hidden and nonempty(i.text)]
         frames=[i for i in doc.items if i.kind=='graphic' and not i.parent and i.meta.get('shape')=='rectangle']
+        used_frames = set()
         for b in candidates:
             title=b.get('title')
             if not nonempty(title): continue
@@ -404,10 +405,22 @@ def geometry_findings(scene, root, blocks, add):
                     add('BLOCK_NOTE',sheet,f'Add a concise native engineering note for {title}.')
                 continue
             members=[i for i in doc.items if i.kind=='symbol' and i.ref in b['refs']]
-            matches=[f for f in frames if members and all(f.box.contains(i.box) for i in members) and any(f.box.contains(t.box) for t in titles)]
+            foreign=[i for i in doc.items if i.kind=='symbol' and i.ref not in b['refs']
+                     and any(i.ref in other['refs'] for other in candidates if other is not b)]
+            matches=[f for f in frames if members and all(f.box.contains(i.box) for i in members)
+                     and any(f.box.contains(t.box) for t in titles)]
             if not matches:
                 add('BLOCK_FRAME',sheet,f'{title}: distinct groups need a native fitted frame enclosing their symbols and title.'); continue
-            if not any(i.text!=title and any(f.box.contains(i.box) for f in matches) for i in free):
+            dashed=[f for f in matches if f.meta.get('stroke_type')=='dash' and f.meta.get('fill_type')=='none']
+            if not dashed:
+                add('BLOCK_FRAME_STYLE',sheet,f'{title}: use an unfilled rectangle with dashed stroke.'); continue
+            separate=[f for f in dashed if f.uid not in used_frames and not any(f.box.intersects(i.box) for i in foreign)]
+            if len(separate)!=1:
+                add('BLOCK_FRAME',sheet,f'{title}: require one distinct dashed frame without other blocks\' components.'); continue
+            frame=separate[0]
+            used_frames.add(frame.uid)
+            if not any(i.text!=title and i.text not in {other.get('title') for other in candidates}
+                       and frame.box.contains(i.box) for i in free):
                 add('BLOCK_NOTE',sheet,f'{title}: add a native note inside its frame.')
 
 
