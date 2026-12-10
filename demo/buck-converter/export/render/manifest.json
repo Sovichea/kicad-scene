@@ -1,5 +1,5 @@
 {
-  "status": "complete",
+  "status": "schematic-only-refresh",
   "kicad_version": "10.0.8",
   "native_verification_required": false,
   "include_inner_layers": true,
@@ -38,7 +38,8 @@
   "notes": [
     "All 2D PCB layer plots use the same top-view orientation; bottom 3D is the physical underside.",
     "All-layer plot overlays copper; use individual layers to inspect obscured traces.",
-    "3D previews depend on installed component models; not mechanical fit evidence."
+    "3D previews depend on installed component models; not mechanical fit evidence.",
+    "Schematic PNGs refreshed independently from the source hashes in schematic_refresh; other source hashes and PCB render evidence are historical. This is not a complete native-project render verification."
   ],
   "files": {
     "pcb-all-layers.png": {
@@ -91,18 +92,27 @@
       ]
     },
     "schematic-sheets/buck.png": {
-      "sha256": "c86a35fc0224ba128d79de5767fde21a0d02282a9c01961115de376155a275aa",
+      "sha256": "acc378d9e040bc2b24a94091deb3b4041d0b766d108733524c4ea7a20b8fee02",
       "pixels": [
         2800,
         1980
       ]
     },
     "schematic.png": {
-      "sha256": "c86a35fc0224ba128d79de5767fde21a0d02282a9c01961115de376155a275aa",
+      "sha256": "acc378d9e040bc2b24a94091deb3b4041d0b766d108733524c4ea7a20b8fee02",
       "pixels": [
         2800,
         1980
       ]
     }
+  },
+  "schematic_refresh": {
+    "kicad_version": "10.0.8",
+    "sources": {
+      "buck.kicad_sch": "a241a8ec8137db81f03d9e5298c427f3403788800d3cf0883e76bd060900fa37"
+    },
+    "config_sha256": null,
+    "sheet_count": 1,
+    "pcb_renders": "historical, unchanged"
   }
 }

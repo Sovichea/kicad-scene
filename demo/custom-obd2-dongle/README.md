@@ -18,6 +18,8 @@ The native builder copies the authored KiCad project, child sheets and local lib
 
 ## Schematic and layout reference
 
+[Native KiCad root preview](export/render/schematic.png) and [child sheet previews](export/render/schematic-sheets/) are rendered from the compact wired root and existing child sheets. PCB artwork is unchanged.
+
 - [Root schematic](source/custom-obd2-dongle.kicad_sch) and [automotive power](source/automotive-power.kicad_sch): hierarchy, buck converter and battery-sense topology.
 - [Status and test points](source/status-test.kicad_sch): compact reset, LED, USB protection and termination with local engineering notes.
 - [CAN](source/obd-can.kicad_sch), [MCU](source/esp32h2-ble.kicad_sch), [GNSS](source/gnss.kicad_sch), [TPMS](source/tpms.kicad_sch): interface labels and recognizable local circuitry.

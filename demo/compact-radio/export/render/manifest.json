@@ -1,5 +1,5 @@
 {
-  "status": "complete",
+  "status": "schematic-only-refresh",
   "kicad_version": "10.0.8",
   "native_verification_required": false,
   "include_inner_layers": true,
@@ -61,7 +61,8 @@
   "notes": [
     "All 2D PCB layer plots use the same top-view orientation; bottom 3D is the physical underside.",
     "All-layer plot overlays copper; use individual layers to inspect obscured traces.",
-    "3D previews depend on installed component models; not mechanical fit evidence."
+    "3D previews depend on installed component models; not mechanical fit evidence.",
+    "Schematic PNGs refreshed independently from the source hashes in schematic_refresh; other source hashes and PCB render evidence are historical. This is not a complete native-project render verification."
   ],
   "files": {
     "pcb-all-layers.png": {
@@ -114,60 +115,75 @@
       ]
     },
     "schematic-sheets/radio-915 MHz differential matching and antenna.png": {
-      "sha256": "25775d851165a6117e63a68c4b5de1a6f99e66a826fb6c01f09e073b447646d3",
+      "sha256": "84ad47b5917ebbff45735191a5957033a66ecf5e14efba1cb98a5caee70718d8",
       "pixels": [
         2800,
         1980
       ]
     },
     "schematic-sheets/radio-Clock oscillators and reset.png": {
-      "sha256": "04eba9817fc0cbb2bb9620f2628b0968122cf48b81c8335dfac4363543db379b",
+      "sha256": "4c69195e6d8377668f3dd348ec5ae03c1b2f3f19803c9f93df7d7d51e331ab35",
       "pixels": [
         2800,
         1980
       ]
     },
     "schematic-sheets/radio-GPIO and debug headers.png": {
-      "sha256": "c2df18c3461e9a775ce4c7c90d4b788ec230bba87264ae7e19728ddc7ea71969",
+      "sha256": "60da8988a2c60879b2909015970a4fb25f8c5ae1d181f426a185ee4467e0dfea",
       "pixels": [
         2800,
         1980
       ]
     },
     "schematic-sheets/radio-MCU direct supply and pin-local bypass.png": {
-      "sha256": "70149a6cb9c0576aec2964e691784b33962be87b83edc8427e0cccb22ed89c90",
+      "sha256": "3255f7755f5c04f3131ecfdde4efd13e809eb051894d08c76810a8caef68949f",
       "pixels": [
         2800,
         1980
       ]
     },
     "schematic-sheets/radio-SPI flash memory.png": {
-      "sha256": "18ca6b159a45ed908dcd60d6942892241752c24e661250ee208d53c473e88620",
+      "sha256": "143b13ba7fe0e74c01fb8d04337819253329d12fe83746dcf3cdfbaf4f61004c",
       "pixels": [
         2800,
         1980
       ]
     },
     "schematic-sheets/radio-USB 5 V input and 3.3 V regulator.png": {
-      "sha256": "536368e100508b640ceb57f0bb49bbeb595426db8b71f7deadfa69ed9ac07d36",
+      "sha256": "9f49ef52a80fa30b99a1584f2efd333fff9cf63a0cd08bdae029d2115658a6e7",
       "pixels": [
         2800,
         1980
       ]
     },
     "schematic-sheets/radio.png": {
-      "sha256": "1870a6105aa7410abe62c50951c294b6a213f902f4583fdce4f57dac7a7788b0",
+      "sha256": "23af93b43b8284932dbf19fffebd9508bda3ad152e7fd5009d96199e105e097c",
       "pixels": [
         2800,
         1980
       ]
     },
     "schematic.png": {
-      "sha256": "1870a6105aa7410abe62c50951c294b6a213f902f4583fdce4f57dac7a7788b0",
+      "sha256": "23af93b43b8284932dbf19fffebd9508bda3ad152e7fd5009d96199e105e097c",
       "pixels": [
         2800,
         1980
       ]
     }
+  },
+  "schematic_refresh": {
+    "kicad_version": "10.0.8",
+    "sources": {
+      "clock.kicad_sch": "4e13630c588d90da447641487e129ea8b4dd306b2be809383c43882d50eb1211",
+      "flash.kicad_sch": "6d7527f2ebb946451e1e5c2a4ab54933e01cc023f59676654dc4c63b8b5839df",
+      "io.kicad_sch": "ddf51f11aeafdf9ac3decb1f78e361ced6f1282da9b02753e8008b3be836a943",
+      "radio.kicad_sch": "e4136d14dc1f5677271a18941ac0307da69c3829fd754e0b49d0f7101af7f1c0",
+      "rf.kicad_sch": "4b0574c53a41ce038cb2a4a693ba17a1beb4977e0cb09f63f001c655f274ccbc",
+      "supply.kicad_sch": "ba37ece9ea640070981d80ae9122e33a7f509051c35757f668673c55cc65944b",
+      "usb.kicad_sch": "6fab3803d587d62813abb3b330a393ea05c3f389935494472d58d8b697b30818"
+    },
+    "config_sha256": "318d0929d85e4906507ff05ec0137c2d79971a48df0300d74c6bfbd4e215c8ca",
+    "sheet_count": 7,
+    "pcb_renders": "historical, unchanged"
   }
 }

@@ -1,5 +1,5 @@
 {
-  "status": "complete",
+  "status": "schematic-only-refresh",
   "kicad_version": "10.0.8",
   "native_verification_required": false,
   "include_inner_layers": true,
@@ -34,7 +34,8 @@
   "notes": [
     "All 2D PCB layer plots use the same top-view orientation; bottom 3D is the physical underside.",
     "All-layer plot overlays copper; use individual layers to inspect obscured traces.",
-    "3D previews depend on installed component models; not mechanical fit evidence."
+    "3D previews depend on installed component models; not mechanical fit evidence.",
+    "Schematic PNGs refreshed independently from the source hashes in schematic_refresh; other source hashes and PCB render evidence are historical. This is not a complete native-project render verification."
   ],
   "files": {
     "pcb-all-layers.png": {
@@ -87,18 +88,27 @@
       ]
     },
     "schematic-sheets/sensor-filter.png": {
-      "sha256": "055fd299b8a1f80368ee8992a4d7b928e4f5411cd89f22028791af1e05686f78",
+      "sha256": "3cb0558549db4edb03d6df966530e138ec0fcc7dd69b21c87d255f733c134f53",
       "pixels": [
         2800,
         1980
       ]
     },
     "schematic.png": {
-      "sha256": "055fd299b8a1f80368ee8992a4d7b928e4f5411cd89f22028791af1e05686f78",
+      "sha256": "3cb0558549db4edb03d6df966530e138ec0fcc7dd69b21c87d255f733c134f53",
       "pixels": [
         2800,
         1980
       ]
     }
+  },
+  "schematic_refresh": {
+    "kicad_version": "10.0.8",
+    "sources": {
+      "sensor-filter.kicad_sch": "30498c463f40ef283546a0b86255ce58acf8150fc12600c7a580258ec221175e"
+    },
+    "config_sha256": null,
+    "sheet_count": 1,
+    "pcb_renders": "historical, unchanged"
   }
 }
