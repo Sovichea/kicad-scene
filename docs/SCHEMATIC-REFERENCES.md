@@ -144,11 +144,12 @@ plus non-clean strict ERC. Global power symbols and actual bus connections
 are recognized. Same-sheet labels at genuine interfaces between coherent
 functional blocks are normal and often preferable to long wires; they are not
 an electrical or drafting defect. They must not substitute for the topology
-inside a local circuit. The current audit can flag such legitimate interfaces
-because its physical-island heuristic is sheet-wide. Use the narrowly scoped
-`LOCAL_LABEL_ISLAND` exception below for that case, identifying the actual
-blocks and interface net and explaining why separation improves readability.
-Do not force long wires simply to satisfy the heuristic. The thresholds are
+inside a local circuit. The audit evaluates physical islands within declared functional blocks,
+including the local portion of a net that also connects other blocks.
+Inter-block labels do not require exceptions. Remove obsolete exceptions
+and regenerate the audit report after upgrading. Incomplete or ambiguous
+block membership falls back to sheet-level checking and remains a reference
+record error. Do not partition arbitrary components to evade local checks. The thresholds are
 drawing heuristics, not electrical limits.
 
 Where a named heuristic really has a legitimate exception, record it explicitly

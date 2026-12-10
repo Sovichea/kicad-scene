@@ -13,7 +13,7 @@ def uid():
     return str(uuid.uuid4())
 
 
-def pair_fixture(directory, *, fragmented=False, inward=False):
+def pair_fixture(directory, *, fragmented=False, inward=False, third=False):
     directory.mkdir(parents=True,exist_ok=True)
     root = directory/'pair.kicad_sch'
     library = '''(symbol "Test:R" (pin_names (hide yes)) (pin_numbers (hide yes))
@@ -24,7 +24,10 @@ def pair_fixture(directory, *, fragmented=False, inward=False):
         (pin passive line (at 0 3.81 270) (length 1.27) (name "~" (effects (font (size 1 1)))) (number "1" (effects (font (size 1 1)))))
         (pin passive line (at 0 -3.81 90) (length 1.27) (name "~" (effects (font (size 1 1)))) (number "2" (effects (font (size 1 1)))))))'''
     lines=[f'(kicad_sch (version 20260306) (generator "test") (uuid "{uid()}") (paper "A4") (title_block (title "Parallel test")) (lib_symbols {library})']
-    for ref,x,field_x,anchor in [('R1',60,57,'right'),('R2',65.08,68.08,'left')]:
+    placements=[('R1',60,57,'right'),('R2',65.08,68.08,'left')]
+    if third:
+        placements.append(('R3',100,103,'left'))
+    for ref,x,field_x,anchor in placements:
         lines.append(f'''(symbol (lib_id "Test:R") (at {x} 60 0) (unit 1) (uuid "{uid()}")
           (property "Reference" "{ref}" (at {field_x} 59 0) (effects (font (size 1 1)) (justify {anchor})))
           (property "Value" "1k" (at {field_x} 61 0) (effects (font (size 1 1)) (justify {anchor}))))''')
@@ -39,6 +42,11 @@ def pair_fixture(directory, *, fragmented=False, inward=False):
             label(name,(60,end),'right');label(name,(65.08,end),'left')
         else:
             wire((60,end),(65.08,end))
+            if third:
+                label(name,(60,end),'right')
+        if third:
+            wire((100,y),(100,end))
+            label(name,(100,end),'left')
     lines.append(f'(text "Two parallel resistors: qualification fixture." (at 42 42 0) (effects (font (size 1 1)) (justify left)) (uuid "{uid()}"))')
     lines.append('(embedded_fonts no))');root.write_text('\n'.join(lines))
     return root
@@ -66,6 +74,40 @@ def test_audit_accepts_direct_circuit_and_rejects_erc_clean_label_islands(tmp_pa
     assert all(len(f['islands'])==2 for f in split)
     assert main(['schematic-audit',str(bad),'--references',str(refs),'-o',str(tmp_path/'bad.json')])==1
     assert main(['schematic-audit',str(root),'--references',str(refs)])==0
+
+
+def test_block_aware_interfaces_and_mixed_local_fragmentation(tmp_path):
+    # Native electrical graph: R1/R2 form a coherent local parallel
+    # circuit, R3 belongs to another block and shares both nets by labels.
+    # Test the graph independently of title/frame geometry requirements.
+    for fragmented in (False, True):
+        root=pair_fixture(tmp_path/str(fragmented),fragmented=fragmented,third=True)
+        assert erc.exit_code(erc.check(root),True)==0
+        native_root,_,resolved,scopes=audit.native(root)
+        blocks=[
+            {'sheet':root.name,'title':'Local circuit','refs':['R1','R2']},
+            {'sheet':root.name,'title':'Remote branch','refs':['R3']},
+        ]
+        findings=[]
+        def add(code,sheet,message,**details):
+            findings.append({'code':code,**details})
+        stats=audit.graph_findings(native_root,resolved,scopes,add,blocks)
+        sheet_stats=stats[resolved.root_scope]
+        assert sheet_stats['inter_block_signal_nets']==2
+        assert sheet_stats['local_signal_nets']==2
+        splits=[f for f in findings if f['code']=='LOCAL_LABEL_ISLAND']
+        assert len(splits)==(2 if fragmented else 0)
+        assert sheet_stats['fragmented_local_signal_nets']==len(splits)
+        assert all(f['blocks'][0]['title']=='Local circuit' for f in splits)
+        assert all(not any(pin.startswith('R3') for group in f['islands'] for pin in group) for f in splits)
+
+        # Incomplete or duplicated membership must not hide local defects.
+        findings.clear()
+        audit.graph_findings(native_root,resolved,scopes,add,blocks[:1])
+        assert len([f for f in findings if f['code']=='LOCAL_LABEL_ISLAND'])==2
+        findings.clear()
+        audit.graph_findings(native_root,resolved,scopes,add,[*blocks,blocks[0]])
+        assert len([f for f in findings if f['code']=='LOCAL_LABEL_ISLAND'])==2
 
 
 def test_reference_coverage_notes_and_exact_exceptions(tmp_path):

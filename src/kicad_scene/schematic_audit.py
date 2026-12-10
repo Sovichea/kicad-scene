@@ -205,13 +205,37 @@ def validate_references(data, inv, add):
     return blocks, exceptions
 
 
-def graph_findings(root, resolved, scopes, add):
+def graph_findings(root, resolved, scopes, add, blocks=()):
     graph = physical_graph(resolved)
     symbols = {(s.sheet,s.uuid):s for s in resolved.symbols}
     sheetname = lambda scope: scopes[scope][0].relative_to(root.parent).as_posix()
     bus_islands = {graph.root(e.wire_node) for e in resolved.bus_entries if e.wire_node is not None}
     nets_per_sheet = {scope: {'local_signal_nets':0,'fragmented_local_signal_nets':0} for scope in scopes}
-    split_signals = defaultdict(list)
+    # Membership is by native sheet filename and reference; analysis remains
+    # per instance scope so repeated hierarchical sheets never share islands.
+    members = defaultdict(dict)
+    ambiguous = set()
+    for index, block in enumerate(blocks):
+        for ref in block['refs']:
+            if ref in members[block['sheet']]:
+                ambiguous.add(block['sheet'])
+            members[block['sheet']][ref] = index
+    scope_members = {}
+    block_stats = {}
+    for scope in scopes:
+        refs = {s.reference for s in resolved.symbols if s.sheet == scope and ordinary(s)}
+        sheet = sheetname(scope)
+        mapping = members[sheet]
+        # Incomplete/ambiguous reference records must not suppress findings.
+        if sheet in ambiguous or set(mapping) != refs:
+            mapping = {ref: None for ref in refs}
+        scope_members[scope] = mapping
+        for index in set(mapping.values()):
+            block_stats[scope, index] = {
+                'refs': sum(value == index for value in mapping.values()),
+                'total': 0, 'splits': [],
+            }
+        nets_per_sheet[scope]['inter_block_signal_nets'] = 0
     sheet_ports = [l for l in resolved.labels if l.kind=='sheet']
     bus_ports = [l for l in sheet_ports if l.bus]
     for net in resolved.all_nets:
@@ -243,32 +267,44 @@ def graph_findings(root, resolved, scopes, add):
                 if missing:
                     add('ROOT_HIDDEN_INTERFACE',sheetname(parent),f'{net.name}: non-power signal connects child subsystems without visible parent ports.',target=net.name,scope=parent,missing_children=missing)
         for scope,pins in pins_by_sheet.items():
-            refs = {p.reference for p in pins}
-            if len(refs)<2 or rail:
+            if rail:
                 continue
-            islands = defaultdict(list)
+            by_block = defaultdict(list)
             for p in pins:
-                islands[graph.root(p.node)].append(p)
-            if all(k in bus_islands for k in islands):
-                continue
+                if ordinary(symbols[p.sheet,p.symbol]):
+                    by_block[scope_members[scope].get(p.reference)].append(p)
             stats = nets_per_sheet[scope]
-            stats['local_signal_nets']+=1
-            # A component with a local two-terminal branch is a strong signal
-            # of a physical circuit (RF, reset, divider, protection, feedback).
-            small = any(ordinary(symbols[p.sheet,p.symbol]) and
-                        len(symbols[p.sheet,p.symbol].all_pin_numbers)==2 for p in pins)
-            if len(islands)>1:
-                stats['fragmented_local_signal_nets']+=1
-                groups = [sorted({p.display for p in group}) for group in islands.values()]
-                split_signals[scope].append((net.name, groups, small))
-            elif len(pins)==2 and all(len(symbols[p.sheet,p.symbol].all_pin_numbers)==2 for p in pins):
-                ws = [w for w in net.wires if w.sheet==scope]
-                terminals = [l for l in net.labels if l.sheet==scope and l.kind in ('hier','sheet','global')]
-                length = sum(math.dist(w.a,w.b)/1e6 for w in ws)
-                if not terminals and length > 10.16:
-                    add('LONG_LOCAL_WIRE',sheetname(scope),
-                        f'{net.name}: {length:.2f} mm between two small components; compact or record a specific reason.',
-                        target=net.name,scope=scope,pins=[p.display for p in pins],length_mm=round(length,3))
+            if len(by_block)>1:
+                stats['inter_block_signal_nets']+=1
+            local = fragmented = False
+            for index, local_pins in by_block.items():
+                if len({p.reference for p in local_pins})<2:
+                    continue
+                islands = defaultdict(list)
+                for p in local_pins:
+                    islands[graph.root(p.node)].append(p)
+                if all(k in bus_islands for k in islands):
+                    continue
+                local = True
+                bs = block_stats[scope, index]
+                bs['total']+=1
+                small = any(len(symbols[p.sheet,p.symbol].all_pin_numbers)==2
+                            for p in local_pins)
+                if len(islands)>1:
+                    fragmented = True
+                    groups = [sorted({p.display for p in group}) for group in islands.values()]
+                    bs['splits'].append((net.name, groups, small))
+                elif len(pins)==len(local_pins)==2 and all(
+                        len(symbols[p.sheet,p.symbol].all_pin_numbers)==2 for p in local_pins):
+                    ws = [w for w in net.wires if w.sheet==scope]
+                    terminals = [l for l in net.labels if l.sheet==scope and l.kind in ('hier','sheet','global')]
+                    length = sum(math.dist(w.a,w.b)/1e6 for w in ws)
+                    if not terminals and length > 10.16:
+                        add('LONG_LOCAL_WIRE',sheetname(scope),
+                            f'{net.name}: {length:.2f} mm between two small components; compact or record a specific reason.',
+                            target=net.name,scope=scope,pins=[p.display for p in local_pins],length_mm=round(length,3))
+            stats['local_signal_nets']+=int(local)
+            stats['fragmented_local_signal_nets']+=int(fragmented)
         for scope,ports in ports_by_sheet.items():
             if rail or len({p.child_sheet for p in ports}) < 2:
                 continue
@@ -291,17 +327,25 @@ def graph_findings(root, resolved, scopes, add):
             if child_scope not in port_scopes:
                 name = conn.prop(child,'Sheetname') or conn.prop(child,'Sheetfile')
                 add('ROOT_NO_PORTS',sheetname(scope),f'Subsystem {name} has no visible ports; justify a global-only subsystem or expose its functional interfaces.',target=name,scope=scope)
-    # Catch the grid strategy even on sheets composed only of ICs/connectors.
-    # This is a deliberately high bar (not a universal label-count limit).
-    for scope,stats in nets_per_sheet.items():
-        refs = {s.reference for s in resolved.symbols if s.sheet==scope and ordinary(s)}
-        count=stats['fragmented_local_signal_nets']; total=stats['local_signal_nets']
-        grid = len(refs)>=6 and count>=4 and count/total>=.8
-        for name,groups,small in split_signals[scope]:
+    # Apply the label-grid heuristic within each functional block, not
+    # across valid interfaces. Aggregate findings by net/scope to retain
+    # exact exception identities when several blocks fragment the same net.
+    findings = defaultdict(list)
+    for (scope,index),stats in block_stats.items():
+        count = len(stats['splits'])
+        grid = stats['refs']>=6 and count>=4 and count/stats['total']>=.8
+        for name,groups,small in stats['splits']:
             if small or grid:
-                add('LOCAL_LABEL_ISLAND',sheetname(scope),
-                    f'{name}: local connected components split across {len(groups)} drawing islands; compose direct circuit wiring.' + (' Predominantly label-only sheet.' if grid else ''),
-                    target=name,scope=scope,islands=groups)
+                findings[scope,name].append({
+                    'title': blocks[index].get('title','') if index is not None else '',
+                    'islands': groups, 'label_grid': grid,
+                })
+    for (scope,name),details in findings.items():
+        groups = [group for detail in details for group in detail['islands']]
+        add('LOCAL_LABEL_ISLAND',sheetname(scope),
+            f'{name}: connected components within a functional block are split across drawing islands; compose direct local wiring.'
+            + (' Predominantly label-only block.' if any(d['label_grid'] for d in details) else ''),
+            target=name,scope=scope,islands=groups,blocks=details)
     return nets_per_sheet
 
 
@@ -425,7 +469,7 @@ def audit(input_path, references):
     if not inv:
         add('EMPTY_SCHEMATIC','','No ordinary components in the hierarchy.')
     blocks,exceptions=validate_references(data,inv,add)
-    stats=graph_findings(root,resolved,scopes,add)
+    stats=graph_findings(root,resolved,scopes,add,blocks)
     scene=sch.load(config if config.suffix=='.kicad_pro' else root)
     for error in scene.errors: add('INCOMPLETE_GEOMETRY','',error)
     geometry_findings(scene,root,blocks,add)

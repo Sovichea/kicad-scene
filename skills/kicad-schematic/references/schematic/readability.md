@@ -30,10 +30,10 @@ where those names match the verified nets; use standard power symbols
 for shared rails as appropriate. Arrange blocks for reading order,
 not to maintain a continuous wire across the sheet. Do not insert
 extra hierarchical sheets merely to permit this separation. Verify
-all interface nets and label scope in the native netlist. If the
-current audit flags an otherwise legitimate boundary interface, record
-a specific scoped exception as documented in the manufacturer-led
-composition guide; do not reroute merely to satisfy the heuristic.
+all interface nets and label scope in the native netlist. Declare the
+actual block memberships in the reference record: the native audit
+checks fragmentation within each block, so valid inter-block labels
+need no exception.
 
 ### Native schematic drawing defaults
 
