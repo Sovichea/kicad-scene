@@ -1694,6 +1694,8 @@ def build_parser() -> argparse.ArgumentParser:
     onboarding.add_parsers(sub)
     from . import catalog_cli
     catalog_cli.add_parsers(sub)
+    from . import workflow_memory
+    workflow_memory.add_parsers(sub)
 
     return parser
 

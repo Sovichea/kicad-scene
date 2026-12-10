@@ -10,7 +10,7 @@ import subprocess
 import sys
 from importlib import resources
 
-from . import workspace_context
+from . import workspace_context, workflow_memory, openviking_memory
 
 # User-facing capabilities and their external dependencies. Keep IDs stable for
 # noninteractive setup. A tool can belong to multiple engineering intents.
@@ -170,6 +170,7 @@ def setup(args):
         print("Setup incomplete. Resolve the listed prerequisites and rerun setup.", file=sys.stderr)
         return 1
     print("Selected tools ready. Create a project with: kicad-scene new my-board --start")
+    print("Optional long-term semantic memory: configure OpenViking using docs/AGENT-MEMORY.md; native project memory is built in.")
     return 0
 
 
@@ -217,6 +218,8 @@ def create_project(destination, repo):
             stream.write(content)
     workspace_context.provision(destination, repo)
     workspace_context.attach_instructions(destination)
+    workflow_memory.initialize(destination)
+    openviking_memory.ensure(destination)
     return destination
 
 
@@ -239,6 +242,8 @@ def prepare_context(path, repo=None, *, refresh=False):
         kit = workspace_context.provision(path, source, refresh=refresh)
     workspace_context.attach_instructions(path, refresh=refresh)
     workspace_context.ignore_context(path)
+    workflow_memory.initialize(path)
+    openviking_memory.ensure(path)
     if repo is not None and config["repo"] != str(source):
         config["repo"] = str(source)
         (path / PROJECT_FILE).write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
@@ -248,7 +253,7 @@ def prepare_context(path, repo=None, *, refresh=False):
 def context(args):
     try:
         path, _, kit = prepare_context(args.path, args.repo, refresh=args.refresh)
-        print(f"Agent context ready: {kit}\nOpen {path} in your agent; read .kicad-scene/START-HERE.md.")
+        print(f"Agent context ready: {kit}\nOpen {path} in your agent; run kicad-scene workflow instructions.")
         return 0
     except (OSError, ValueError, KeyError) as exc:
         print(f"context: {exc}", file=sys.stderr)
@@ -288,6 +293,7 @@ def start_project(path, agent=None):
     env = dict(os.environ)
     env["KICAD_SCENE_TOOLCHAIN_ROOT"] = str(root)
     env["KICAD_SCENE_REPO"] = str(kit)
+    openviking_memory.launch_environment(path, env)
     # The agent and its child processes can call the managed simulator directly.
     ngspice = manager.discover_executable("ngspice", root) if manager else None
     if ngspice:

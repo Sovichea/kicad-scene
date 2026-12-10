@@ -4,6 +4,8 @@
 
 ### Added
 
+- Stage-aware agent context with compact onboarding, Git-tracked workflow and decision history, resumable checkpoints and evidence hashes; local cross-project lessons and version-aware procedure retrieval. Optional OpenViking plugin configuration, explicitly consented capture, versioned framework-resource import and an engineering-experience extraction template.
+
 - Complete post-routing delivery via `generate delivery`: strict native-file checks, qualified DC PDN, native 3D renders and self-contained review HTML, required before M6 readiness.
 
 - Reference-first new-board research before component selection and the initial G0/M1 proposal, with internet fallback, recorded design precedents and managed workspace migration.

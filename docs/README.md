@@ -7,7 +7,7 @@
 - [Installation and project onboarding](QUICKSTART.md): interactive setup, prerequisites, project creation and launch.
 - [Toolchain management](TOOLCHAIN.md): selected tools, supported platforms, offline caches and legacy installer commands.
 - [User guide and command reference](USER-GUIDE.md): reviewing boards, running checks, rendering and reproducing demos.
-- [Agent onboarding](AGENT-ONBOARDING.md) and [engineering skills](../skills/README.md).
+- [Agent onboarding](AGENT-ONBOARDING.md), [stage-aware workflow and engineering memory](AGENT-MEMORY.md), and [engineering skills](../skills/README.md).
 - [Native project lifecycle](SCENE-PROJECTS.md): `init`, `generate`, scene builders and reproducible demos.
 
 ## Engineering workflows

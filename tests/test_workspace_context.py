@@ -170,7 +170,7 @@ def test_complete_delivery_guidance_is_provisioned_and_refreshable(tmp_path):
     for path in ("START-HERE.md", "AUTHORING.md", "skills/kicad-scene/references/delivery.md",
                  "skills/kicad-scene/references/checklist.md"):
         assert "generate delivery --force" in (kit / path).read_text()
-    agents.write_text(agents.read_text().replace("For a complete PCB design, after routing and current zone fill, finish all", "Legacy navigation text") + "\nCustom rule: keep approved anchors.\n")
+    agents.write_text(agents.read_text().replace("stage checks and `generate delivery --force` for complete M6 evidence.", "Legacy navigation text") + "\nCustom rule: keep approved anchors.\n")
     assert main(["context", str(project), "--refresh"]) == 0
     assert "Custom rule: keep approved anchors." in agents.read_text()
-    assert "For a complete PCB design, after routing and current zone fill, finish all" in agents.read_text()
+    assert "stage checks and `generate delivery --force` for complete M6 evidence." in agents.read_text()

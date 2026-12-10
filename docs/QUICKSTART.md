@@ -78,8 +78,10 @@ kicad-scene start
 ```
 
 For another agent, open the directory manually and follow `AGENTS.md`.
-It points to `.kicad-scene/START-HERE.md` and `AUTHORING.md`; no external
-checkout permission is needed for ordinary design. Existing workspaces can
+It instructs the agent to run `kicad-scene workflow instructions` and retrieve
+only the current stage and relevant decisions. The full guide remains in the
+kit; no external checkout permission is needed for ordinary design. See
+[engineering memory and optional OpenViking](AGENT-MEMORY.md). Existing workspaces can
 run `kicad-scene context` (or `start`, which provisions missing context).
 After updating the installation, use `kicad-scene context --refresh` to refresh
 an existing verified reference kit without modifying design files.

@@ -1,0 +1,189 @@
+"""Exercise persistence, scope, bounded onboarding and the optional adapter."""
+import json
+from pathlib import Path
+import subprocess
+
+import pytest
+
+from kicad_scene import setup_cli, workflow_memory as wm, openviking_memory as ov, workspace_context
+from kicad_scene.cli import main
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture
+def project(tmp_path, monkeypatch):
+    monkeypatch.setenv('KICAD_SCENE_MEMORY_HOME',str(tmp_path/'shared-memory'))
+    return setup_cli.create_project(tmp_path/'board',ROOT)
+
+
+def record(project, **kwargs):
+    data = dict(kind='correction',stage='M3',text='Place U.FL on top edge',
+                reason='Avoid header interference',source='Move U.FL to top edge so cable clears the headers',
+                authority='user',entities=['U.FL','header','antenna'],supersedes=[])
+    data.update(kwargs)
+    return wm.add(project,**data)
+
+
+def test_startup_context_is_compact_and_reference_first(project,monkeypatch,capsys):
+    monkeypatch.chdir(project/'source')
+    assert main(['workflow','instructions'])==0
+    instructions=capsys.readouterr().out
+    assert instructions.startswith('G0:')
+    assert 'catalog reference search' in instructions
+    assert 'internet' in instructions
+    assert 'generate delivery' not in instructions
+    assert len(instructions.encode()) < 2200
+    assert len((project/'AGENTS.md').read_bytes()) < 2500
+    assert main(['workflow','instructions','--checklist'])==0
+    checklist=capsys.readouterr().out
+    assert '## G0.' in checklist and '## G1.' not in checklist
+    assert 'reference-first research' in checklist
+
+
+def test_decisions_survive_refresh_and_cross_session(project,monkeypatch,capsys):
+    first=record(project)
+    assert record(project)==first
+    with pytest.raises(ValueError,match='cannot supersede'):
+        record(project,authority='agent',supersedes=[first])
+    second=record(project,text='Place U.FL on right edge',source='Use right edge instead',supersedes=[first])
+    assert len(wm.decisions(project,True))==2
+    assert [r['id'] for r in wm.decisions(project)]==[second]
+    state=wm.load(project)
+    assert main(['context',str(project),'--refresh'])==0
+    assert wm.load(project)['project_id']==state['project_id']
+    monkeypatch.chdir(project/'source')
+    capsys.readouterr()
+    assert main(['workflow','instructions'])==0
+    text=capsys.readouterr().out
+    assert 'right edge' in text and 'top edge' not in text
+    assert main(['memory','search','U.FL'])==0
+    assert json.loads(capsys.readouterr().out)[0]['id']==second
+
+
+def test_generalized_knowledge_separate_from_project_corrections(project,tmp_path,monkeypatch,capsys):
+    first=record(project)
+    args=(project,first,'engineering','Prefer accessible board-edge U.FL placement; check cable and header clearance',
+          'When compatible with RF layout and mechanical constraints',['U.FL','header'])
+    with pytest.raises(ValueError,match='--share'):
+        wm.learn(*args,False)
+    lesson=wm.learn(*args,True)
+    assert wm.learn(*args,True)==lesson
+    other=setup_cli.create_project(tmp_path/'other',ROOT)
+    assert wm.decisions(other)==[]
+    monkeypatch.chdir(other)
+    assert main(['knowledge','search','U.FL headers'])==0
+    result=json.loads(capsys.readouterr().out)
+    assert any(r['id']==lesson for r in result)
+    stored=next(r for r in result if r['id']==lesson)
+    assert stored['authority']=='advisory' and 'top edge' not in json.dumps(stored)
+    (other/'requirements.md').write_text('New radio board with U.FL antenna and headers.')
+    initial=wm.instruction(other)
+    assert lesson in initial and 'top edge' not in initial
+    assert main(['knowledge','retire',lesson,'--reason','Replaced by improved guidance'])==0
+    assert not wm.lessons(other)
+
+
+def test_procedure_recipe_invalidates_when_kit_changes(project):
+    first=record(project,kind='decision',authority='verified',text='Used facing pins',source='docs/verified-composition.md')
+    lesson=wm.learn(project,first,'procedure','Use placeFacing for aligned pins','When composing supported symbols',['placeFacing'],True)
+    assert [r['id'] for r in wm.lessons(project)]==[lesson]
+    # Simulate installation of a new verified kit manifest.
+    path=project/'.kicad-scene/context.json'
+    data=json.loads(path.read_text());data['version']='different-version';path.write_text(json.dumps(data))
+    assert wm.lessons(project)==[]
+
+
+def test_checkpoint_and_milestone_evidence_order(project,monkeypatch,capsys):
+    monkeypatch.chdir(project)
+    assert main(['workflow','checkpoint','--summary','Reviewed reference outline','--next','Compare connector positions'])==0
+    assert wm.status(project)['checkpoint']['next']=='Compare connector positions'
+    capsys.readouterr()
+    assert main(['workflow','next'])==0
+    assert 'Compare connector positions' in capsys.readouterr().out
+    research=project/'docs/reference-research.md';research.write_text('Example test evidence, not real engineering approval.')
+    review=project/'docs/g0.md';review.write_text('Test baseline review')
+    with pytest.raises(ValueError,match='current stage'):
+        wm.complete(project,'M2','test-rev',['docs/g0.md'],'approved fixture')
+    with pytest.raises(ValueError,match='explicit human approval'):
+        wm.complete(project,'G0','test-rev',['docs/g0.md'])
+    assert wm.complete(project,'G0','test-rev',['docs/g0.md'],'approved fixture')=='M1'
+    assert wm.status(project)['checkpoint'] is None
+    review.write_text('modified review')
+    assert wm.status(project)['stale_evidence'][0]['stage']=='G0'
+    with pytest.raises(ValueError,match='reopen'):
+        wm.complete(project,'M1','test-rev',['docs/g0.md'],'approved fixture')
+    wm.reopen(project,'G0','fixture evidence changed')
+    assert wm.status(project)['accepted_records']==[]
+    assert wm.complete(project,'G0','test-rev2',['docs/g0.md'],'approved fixture')=='M1'
+    for stage in ('M1','M2','M3'):
+        f=project/f'docs/{stage}.md';f.write_text('fixture evidence for '+stage)
+        wm.complete(project,stage,'test-rev2',[f'docs/{stage}.md'],'approved fixture')
+    assert wm.status(project)['stage']=='M4'
+    assert '### G4c.' not in wm.instruction(project,True)
+    f=project/'docs/M4.md';f.write_text('fixture internal check')
+    with pytest.raises(ValueError,match='internal gate'):
+        wm.complete(project,'M4','test-rev2',['docs/M4.md'],'not needed')
+    assert wm.complete(project,'M4','test-rev2',['docs/M4.md'])=='M5'
+    assert '### G4c.' in wm.instruction(project,True)
+    assert '### G4a.' not in wm.instruction(project,True)
+    wm.reopen(project,'M2','changed circuit')
+    assert wm.status(project)['accepted_records']==['G0','M1']
+
+
+def test_openviking_local_opt_in_and_peer_isolation(project,tmp_path):
+    peer=ov.status(project)['peer']
+    assert not ov.status(project)['capture'] and not ov.status(project)['recall']
+    env={'OPENVIKING_AUTO_CAPTURE':'true','OPENVIKING_PEER_ID':'wrong'}
+    ov.launch_environment(project,env)
+    assert env['OPENVIKING_AUTO_CAPTURE']=='false' and env['OPENVIKING_PEER_ID']==peer
+    ov.configure(project,True)
+    assert ov.status(project)['recall'] and not ov.status(project)['capture']
+    ov.configure(project,True,True)
+    ov.launch_environment(project,env)
+    assert env['OPENVIKING_AUTO_CAPTURE']=='true' and env['OPENVIKING_RECALL_PEER_SCOPE']=='actor'
+    assert env['OPENVIKING_RECALL_LIMIT']=='6'
+    assert subprocess.run(['git','check-ignore','-q','.openviking/config.local.json'],cwd=project).returncode==0
+    assert subprocess.run(['git','check-ignore','-q','.openviking/config.json'],cwd=project).returncode==1
+    other=setup_cli.create_project(tmp_path/'other',ROOT)
+    assert ov.status(other)['peer']!=peer
+    assert not ov.status(other)['capture']
+    ov.configure(project,False)
+    assert not ov.status(project)['capture']
+
+
+def test_openviking_sync_only_managed_public_docs(project,monkeypatch):
+    (project/'docs/private.md').write_text('confidential project correction')
+    (project/'.kicad-scene/private.md').write_text('not in manifest')
+    with pytest.raises(ValueError,match='enable'):
+        ov.sync_public(project)
+    ov.configure(project,True)
+    monkeypatch.setattr(ov.shutil,'which',lambda name:'/mock/ov')
+    calls=[]
+    def run(cmd,**kwargs):
+        calls.append(cmd)
+        export=Path(cmd[2]);files=list(export.rglob('*'))
+        assert (export/'AUTHORING.md').is_file()
+        assert not any(p.name in ('private.md','workflow.json','context.json') for p in files)
+        assert all(p.suffix=='.md' for p in files if p.is_file())
+        assert cmd[3]=='--to' and cmd[4].startswith('viking://~/resources/kicad-scene/')
+        return subprocess.CompletedProcess(cmd,0)
+    monkeypatch.setattr(ov.subprocess,'run',run)
+    assert ov.sync_public(project)['status']=='import_command_succeeded'
+    assert len(calls)==1
+    (project/'.kicad-scene/AUTHORING.md').write_text('modified')
+    with pytest.raises(ValueError,match='modified framework'):
+        ov.sync_public(project)
+    assert len(calls)==1
+
+
+def test_exact_legacy_generated_body_migrates_without_losing_custom_rules(project):
+    path=project/'AGENTS.md'
+    legacy=(ROOT/'src/kicad_scene/data/project-agents-legacy.md').read_text()
+    compact=(ROOT/'src/kicad_scene/data/project-agents.md').read_text()
+    path.write_text(path.read_text().replace(compact,legacy)+'\nCustom rule: maintain 50 mm outline.\n')
+    assert 'capabilities --format json' in path.read_text()
+    workspace_context.attach_instructions(project,refresh=True)
+    assert legacy not in path.read_text()
+    assert compact in path.read_text()
+    assert 'Custom rule: maintain 50 mm outline.' in path.read_text()

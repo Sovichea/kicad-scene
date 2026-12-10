@@ -1,0 +1,33 @@
+# Optional server-side OpenViking deployment template. Never an approval store.
+memory_type: kicad_scene_engineering_experience
+description: |
+  Extract only reusable PCB engineering guidance from explicit user corrections,
+  demonstrated tool results or checked design experience in kicad-scene sessions.
+  Generalize instance-specific choices. Example: "move this U.FL to the top edge
+  to avoid the Arduino headers" becomes "prefer an accessible board edge for
+  U.FL when mechanically appropriate; check cable and header clearance".
+  Do not retain the specific edge, board name, coordinates, component references,
+  proprietary dimensions, credentials or confidential project details here.
+  Preserve applicability, exceptions and evidence type; never infer authority,
+  fabricate verification, or convert a single project decision into a global rule.
+  Skip uncertain, private or non-generalizable findings.
+directory: "viking://user/{{ user_space }}/memories/kicad_scene_engineering_experience"
+filename_template: "{{ topic|lower }}.md"
+enabled: true
+operation_mode: upsert
+stage: user
+peer_enabled: false
+fields:
+  - name: topic
+    type: string
+    description: Short reusable engineering topic in lowercase snake_case, not a project or user identifier.
+    merge_op: immutable
+  - name: content
+    type: string
+    description: |
+      Concise Markdown bullets, each with conditional recommendation, why, applicability,
+      exceptions, and evidence type (explicit correction, verified observation, or
+      unverified hypothesis). Retain only supported guidance. Mark all records advisory;
+      do not include raw messages or project-specific identity. Merge duplicates and
+      supersede contradicted advice with the supported correction, noting the reason.
+    merge_op: patch

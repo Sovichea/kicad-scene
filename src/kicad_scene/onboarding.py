@@ -143,7 +143,7 @@ def capabilities(commands, repo=None, probe_routing=False):
         "project_lifecycle": {
             "schema": "kicad-scene-project/1",
             "manifest": "scene-project.json",
-            "commands": ["new", "start", "context", "init", "generate all", "generate project",
+            "commands": ["new", "start", "context", "workflow instructions", "memory status", "knowledge search", "init", "generate all", "generate project",
                          "generate render", "generate pdn", "generate preview", "generate delivery"],
             "complete_delivery": {"command": "generate delivery",
                                   "stages": ["project", "verify", "pdn", "render", "preview"],

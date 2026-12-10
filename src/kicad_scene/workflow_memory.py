@@ -1,0 +1,434 @@
+"""Portable, bounded project context and evidence-backed advisory experience.
+
+This records human/agent attestations; it does not replace engineering solvers
+or authenticate an approval supplied by a caller.
+"""
+from __future__ import annotations
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import uuid
+from datetime import datetime, timezone
+from importlib import resources
+
+STAGES = json.loads(resources.files('kicad_scene').joinpath('data/workflow-stages.json').read_text(encoding='utf-8'))
+IDS = [s['id'] for s in STAGES]
+KINDS = ('requirement', 'correction', 'decision', 'preference', 'failure')
+LESSON_KINDS = ('engineering', 'preference', 'procedure', 'failure')
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def root(path=None):
+    p = Path(path or Path.cwd()).resolve()
+    for d in (p, *p.parents):
+        f = d / '.kicad-scene.json'
+        if f.is_file():
+            if json.loads(f.read_text(encoding='utf-8')).get('schema') == 'kicad-scene-workspace/1':
+                return d
+            raise ValueError('unsupported project configuration')
+    raise ValueError('run inside a kicad-scene project or use --project PATH')
+
+
+def safe(project, name):
+    p = Path(name)
+    if p.is_absolute() or '..' in p.parts:
+        raise ValueError('use a project-relative path without ..')
+    result = project / p
+    for d in (result, *result.parents):
+        if d == project:
+            break
+        if d.is_symlink():
+            raise ValueError(f'refusing symlink: {d}')
+    if not result.resolve().is_relative_to(project.resolve()):
+        raise ValueError('path escapes project')
+    return result
+
+
+def read(path):
+    return json.loads(path.read_text(encoding='utf-8'))
+
+
+def write(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=path.parent, delete=False) as stream:
+        tmp = Path(stream.name)
+        json.dump(value, stream, ensure_ascii=False, indent=2)
+        stream.write('\n')
+    try:
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def initialize(project):
+    path = safe(project, 'docs/workflow.json')
+    if not path.exists():
+        write(path, {'schema':'kicad-scene-workflow/1', 'project_id':uuid.uuid4().hex,
+                     'stage':'G0', 'events':[]})
+    return load(project)
+
+
+def load(project):
+    path = safe(project, 'docs/workflow.json')
+    if not path.is_file():
+        raise ValueError('workflow not initialized; run kicad-scene context --refresh')
+    state = read(path)
+    if (state.get('schema') != 'kicad-scene-workflow/1' or
+        state.get('stage') not in [*IDS, 'complete'] or
+        not re.fullmatch(r'[a-f0-9]{32}', state.get('project_id','')) or
+        not isinstance(state.get('events'), list)):
+        raise ValueError('invalid project workflow state')
+    return state
+
+
+def evidence(project, names):
+    result = []
+    for name in dict.fromkeys(names):
+        file = safe(project, name)
+        if not file.is_file() or file.stat().st_size == 0:
+            raise ValueError(f'missing or empty evidence: {name}')
+        if not file.relative_to(project).as_posix().startswith('docs/'):
+            raise ValueError('copy review evidence to tracked docs/ first')
+        result.append({'path': file.relative_to(project).as_posix(), 'sha256':digest(file)})
+    return result
+
+
+def complete(project, stage, revision, paths, approval=None):
+    state = load(project)
+    if status(project)['stale_evidence']:
+        raise ValueError('earlier recorded evidence changed; reopen the affected gate first')
+    if stage != state['stage'] or stage not in IDS:
+        raise ValueError(f'current stage is {state["stage"]}; cannot complete {stage}')
+    item = STAGES[IDS.index(stage)]
+    if not revision.strip() or not paths:
+        raise ValueError('candidate revision and tracked review evidence required')
+    if item['human'] and not (approval or '').strip():
+        raise ValueError('explicit human approval of exact candidate required; record the actual user wording')
+    if not item['human'] and approval:
+        raise ValueError('this is an internal gate, not a human approval gate')
+    # A record of reviewed evidence, not a new test or a proof of approval.
+    reports = evidence(project, [*paths, *item['evidence']])
+    state['events'].append({'event':'complete','stage':stage,'revision':revision,
+                            'evidence':reports,'approval':approval,'time':now()})
+    state['stage'] = IDS[IDS.index(stage)+1] if stage != IDS[-1] else 'complete'
+    state.pop('checkpoint',None)
+    write(safe(project, 'docs/workflow.json'), state)
+    return state['stage']
+
+
+def reopen(project, stage, reason):
+    state = load(project)
+    if IDS.index(stage) > (IDS.index(state['stage']) if state['stage'] in IDS else len(IDS)):
+        raise ValueError('cannot reopen a future stage')
+    if not reason.strip():
+        raise ValueError('reason required')
+    state['events'].append({'event':'reopen','stage':stage,'reason':reason,'time':now()})
+    state['stage'] = stage
+    state.pop('checkpoint',None)
+    write(safe(project, 'docs/workflow.json'), state)
+
+
+def records(directory):
+    if not directory.exists():
+        return []
+    if directory.is_symlink():
+        raise ValueError('refusing symlink memory directory')
+    result = []
+    for path in sorted(directory.glob('*.json')):
+        if path.is_symlink():
+            raise ValueError('refusing symlink memory record')
+        item = read(path)
+        if item.get('id') != path.stem:
+            raise ValueError(f'invalid memory id in {path.name}')
+        result.append(item)
+    return sorted(result, key=lambda r:(r['time'],r['id']))
+
+
+def active(items):
+    replaced = {i for r in items for i in r.get('supersedes', [])}
+    return [r for r in items if r['id'] not in replaced]
+
+
+def decisions(project, history=False):
+    items = records(safe(project, 'docs/decisions'))
+    return items if history else active(items)
+
+
+def add(project, kind, stage, text, reason, source, authority, entities, supersedes):
+    if not all(s.strip() for s in (text, reason, source)):
+        raise ValueError('decision, reason and source are required')
+    if authority == 'user' and not source.strip():
+        raise ValueError('actual user wording required')
+    if len(text) > 1800 or len(reason) > 1200 or len(source) > 4000:
+        raise ValueError('store concise atomic decisions; keep extensive evidence in docs/')
+    before = {r['id']:r for r in decisions(project)}
+    for key in supersedes:
+        if key not in before:
+            raise ValueError(f'not an active decision: {key}')
+        if before[key]['authority'] == 'user' and authority != 'user':
+            raise ValueError('agent inference cannot supersede user authority')
+    for r in before.values():
+        if (r['kind'],r['stage'],r['text'],r['reason'],r['source'],r['authority'],r['entities']) == (kind,stage,text.strip(),reason.strip(),source.strip(),authority,entities) and not supersedes:
+            return r['id']
+    identifier = 'D-' + uuid.uuid4().hex[:16]
+    record = {'schema':'kicad-scene-decision/1','id':identifier,'time':now(),
+              'kind':kind,'stage':stage,'text':text.strip(),'reason':reason.strip(),
+              'source':source.strip(),'authority':authority,'entities':entities,
+              'supersedes':supersedes}
+    write(safe(project, f'docs/decisions/{identifier}.json'), record)
+    return identifier
+
+
+def knowledge_dir():
+    base = Path(os.environ.get('KICAD_SCENE_MEMORY_HOME') or Path.home()/'.kicad-scene/memory').expanduser()
+    return base / 'lessons'
+
+
+def learn(project, source_id, kind, text, applies, entities, share):
+    # Explicit promotion, never copy the project quote, coordinates or filenames.
+    source = next((r for r in decisions(project) if r['id'] == source_id), None)
+    if source is None:
+        raise ValueError('source must be an active project decision')
+    if not share:
+        raise ValueError('explicit --share required for cross-project knowledge')
+    if not text.strip() or not applies.strip() or len(text) > 1200 or len(applies) > 800:
+        raise ValueError('concise generalized lesson and applicability required')
+    fingerprint = framework_id(project) if kind == 'procedure' else None
+    normalized = ' '.join(text.casefold().split())
+    key = 'L-' + hashlib.sha256(json.dumps([kind,normalized,' '.join(applies.casefold().split()),fingerprint]).encode()).hexdigest()[:20]
+    directory = knowledge_dir()
+    if directory.is_symlink():
+        raise ValueError('refusing symlink knowledge directory')
+    file = directory / (key+'.json')
+    if file.is_symlink():
+        raise ValueError('refusing symlink lesson')
+    if not file.exists():
+        write(file, {'schema':'kicad-scene-lesson/1','id':key,'time':now(),'kind':kind,
+                     'text':text.strip(),'applies':applies.strip(),'entities':entities,
+                     'authority':'advisory','source':{'project_id':load(project)['project_id'],'decision':source_id,
+                     'authority':source['authority']}, 'framework':fingerprint})
+    return key
+
+
+def framework_id(project):
+    # Content identity, not only the package version (which may stay unchanged).
+    return digest(safe(project, '.kicad-scene/context.json'))[:20]
+
+
+STOP_WORDS = set('a an and are as at be before by can do for from have if in is it of on or that the their then this to use with when will should check ensure project board design'.split())
+
+def words(text):
+    return {w for w in re.findall(r'[\w]+', text.casefold()) if w not in STOP_WORDS}
+
+
+def search(items, query, limit):
+    tokens = words(query)
+    if not tokens:
+        raise ValueError('nonempty search query required')
+    ranked = []
+    for item in items:
+        match = tokens & words(' '.join([item.get('text',''),item.get('reason',''),item.get('applies',''),
+                                        ' '.join(item.get('entities',[])),item.get('title',''),item.get('kind','')]))
+        if match:
+            ranked.append((len(match),item))
+    return [r for _,r in sorted(ranked,key=lambda x:(-x[0],x[1]['id']))[:limit]]
+
+
+def lessons(project):
+    return [r for r in active(records(knowledge_dir())) if not r.get('retired') and (not r.get('framework') or r['framework']==framework_id(project))]
+
+
+def status(project):
+    state = load(project)
+    accepted = {}
+    for event in state['events']:
+        if event['event']=='complete':
+            accepted[event['stage']] = event
+        else:
+            accepted = {k:v for k,v in accepted.items() if IDS.index(k)<IDS.index(event['stage'])}
+    stale = []
+    for stage, event in accepted.items():
+        for ref in event['evidence']:
+            file = safe(project, ref['path'])
+            if not file.is_file() or digest(file)!=ref['sha256']:
+                stale.append({'stage':stage,'path':ref['path']})
+    return {'project_id':state['project_id'],'stage':state['stage'],
+            'accepted_records':list(accepted),'stale_evidence':stale,
+            'active_decisions':len(decisions(project)), 'checkpoint':state.get('checkpoint'), 'note':'Recorded attestations, not independent verification.'}
+
+
+def instruction(project, checklist=False):
+    state = status(project)
+    if state['stage']=='complete':
+        return 'Recorded M6 complete. Reopen affected stage before material changes. Check evidence freshness and active decisions.\n'+json.dumps(state)
+    stage = next(s for s in STAGES if s['id']==state['stage'])
+    if checklist:
+        full = safe(project,'.kicad-scene/skills/kicad-scene/references/checklist.md').read_text(encoding='utf-8')
+        start = full.index('## '+stage['gate'])
+        end = full.find('\n## ', start+3)
+        section = full[start:end if end!=-1 else len(full)]
+        if stage['id'] in ('M4','M5'):
+            cut = section.index('### G4c.')
+            section = section[:cut] if stage['id']=='M4' else section[cut:]
+        return section
+    relevant = [r for r in decisions(project) if r['stage'] in ('all',stage['id']) or r['authority']=='user']
+    lines = [f"{stage['id']}: {stage['title']}",stage['instructions'],
+             'Human approval required.' if stage['human'] else 'Internal engineering acceptance; no human routing stop.',
+             'Before completion: `kicad-scene workflow instructions --checklist` (current gate only); use full checklist operating rules when needed.',
+             'Read only as needed: '+', '.join('.kicad-scene/'+p for p in stage['read']),
+             'Record exact candidate and checked evidence: `kicad-scene workflow complete --help`.',
+             'Active decisions (user constraints across stages, plus current-stage decisions):']
+    if state.get('checkpoint'):
+        lines.insert(2,'Saved progress (not approval): '+json.dumps(state['checkpoint'],ensure_ascii=False))
+    used = 0
+    for r in relevant:
+        line = f"{r['id']} [{r['authority']}/{r['stage']}] {r['text']} Reason: {r['reason']}"
+        if used + len(line)>6000:
+            lines.append('Additional active decisions omitted from this bounded view. Run `kicad-scene memory decisions` before changing design; do not treat omitted decisions as waived.')
+            break
+        used+=len(line)
+        lines.append(line)
+    if not relevant:
+        lines.append('(none recorded)')
+    if state['stale_evidence']:
+        lines.append('WARNING: recorded evidence changed; inspect `workflow status` and reopen affected gates.')
+    # Match current stage and the requirements/decision entities against local, shared
+    # advisory memory. A small result budget is separate from mandatory decisions.
+    requirements = safe(project, 'requirements.md')
+    req_text = requirements.read_text(encoding='utf-8')[:12000] if requirements.is_file() else ''
+    query = ' '.join([stage['title'], stage['instructions'], req_text,
+                      *[r['text']+' '+' '.join(r.get('entities',[])) for r in relevant]])
+    recalled = search(lessons(project),query,3) if words(query) else []
+    if recalled:
+        lines.append('Relevant shared lessons (advisory, recheck applicability):')
+        size = 0
+        for r in recalled:
+            line = f"{r['id']} [{r['kind']}] {r['text']} Applies: {r['applies']}"
+            if size + len(line) > 2000:
+                break
+            lines.append(line)
+            size += len(line)
+    lines.append('Search `kicad-scene knowledge search QUERY` for relevant reusable lessons; advice never overrides current requirements.')
+    return '\n'.join(lines)
+
+
+def output(value):
+    print(json.dumps(value, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cli(args):
+    try:
+        project = root(args.project)
+        op = args.operation
+        if args.command=='workflow':
+            if op=='status':
+                return output(status(project))
+            if op in ('instructions','next'):
+                print(instruction(project, getattr(args,'checklist',False)))
+                return 0
+            if op=='checkpoint':
+                state=load(project)
+                if len(args.summary)+len(args.next)+len(args.blocker)>2000 or not args.summary.strip() or not args.next.strip():
+                    raise ValueError('checkpoint requires concise summary and next action (combined <=2000 characters)')
+                state['checkpoint']={'stage':state['stage'],'summary':args.summary,'next':args.next,'blocker':args.blocker,'time':now()}
+                write(safe(project,'docs/workflow.json'),state)
+                return output(state['checkpoint'])
+            if op=='complete':
+                return output({'stage':complete(project,args.stage,args.revision,args.evidence,args.approval)})
+            if op=='reopen':
+                reopen(project,args.stage,args.reason)
+                return output(status(project))
+        if args.command=='memory':
+            if op=='add':
+                return output({'id':add(project,args.kind,args.stage,args.text,args.reason,args.source,args.authority,args.entity,args.supersedes)})
+            if op=='decisions':
+                return output(decisions(project,args.history))
+            if op=='search':
+                return output(search(decisions(project),args.query,args.limit))
+            if op=='learn':
+                return output({'id':learn(project,args.source,args.kind,args.text,args.applies,args.entity,args.share)})
+            if op=='status':
+                from . import openviking_memory as ov
+                return output({'project':status(project),'shared_lessons':len(lessons(project)), 'openviking':ov.status(project)})
+            if op=='openviking':
+                from . import openviking_memory as ov
+                if args.action=='enable':
+                    return output(ov.configure(project,True,args.capture))
+                if args.capture:
+                    raise ValueError('--capture applies only to enable')
+                if args.action=='disable':
+                    return output(ov.configure(project,False))
+                if args.action=='sync':
+                    return output(ov.sync_public(project))
+                return output(ov.status(project))
+        if args.command=='knowledge':
+            if op=='search':
+                guides = [{'id':'guide:'+s['id'],'title':s['title'],'kind':'framework','text':s['instructions'],
+                           'entities':s['commands'],'read':s['read']} for s in STAGES]
+                return output(search([*lessons(project),*guides],args.query,args.limit))
+            if op=='retire':
+                directory = knowledge_dir()
+                if not re.fullmatch(r'L-[a-f0-9]{20}',args.id):
+                    raise ValueError('invalid lesson ID')
+                file = directory/(args.id+'.json')
+                if not file.is_file() or file.is_symlink():
+                    raise ValueError('lesson not found')
+                value = read(file)
+                value['retired'] = {'reason':args.reason,'time':now()}
+                write(file,value)
+                return output({'retired':args.id})
+        raise ValueError('unsupported operation')
+    except (OSError, ValueError, KeyError, subprocess.TimeoutExpired) as exc:
+        print(f'{args.command}: {exc}',file=__import__('sys').stderr)
+        return 2
+
+
+def limit(value):
+    result = int(value)
+    if not 1<=result<=20:
+        raise ValueError('limit must be 1–20')
+    return result
+
+
+def add_parsers(sub):
+    def group(name,help):
+        p = sub.add_parser(name,help=help)
+        p.set_defaults(func=cli)
+        return p.add_subparsers(dest='operation',required=True)
+    def action(g,name,help):
+        p = g.add_parser(name,help=help)
+        p.add_argument('--project',help='project directory (default: nearest workspace)')
+        return p
+    g = group('workflow','stage-specific engineering instructions and reviewed milestone records')
+    action(g,'status','show stage, accepted records and stale evidence')
+    p = action(g,'instructions','read only the current stage'); p.add_argument('--checklist',action='store_true',help='print the exact current gate checklist')
+    action(g,'next','show current stage instructions without advancing')
+    p=action(g,'checkpoint','save resumable progress without accepting a gate'); p.add_argument('--summary',required=True); p.add_argument('--next',required=True); p.add_argument('--blocker',default='')
+    p = action(g,'complete','record checked milestone; does not execute verification')
+    p.add_argument('stage',choices=IDS); p.add_argument('--revision',required=True); p.add_argument('--evidence',action='append',required=True); p.add_argument('--approval',help='actual human approval wording, required at human gates')
+    p = action(g,'reopen','invalidate this and later stage acceptances'); p.add_argument('stage',choices=IDS); p.add_argument('--reason',required=True)
+    g = group('memory','persistent project decisions and optional OpenViking integration')
+    p = action(g,'add','record one decision or correction before design changes')
+    p.add_argument('--kind',choices=KINDS,required=True); p.add_argument('--stage',choices=['all',*IDS],default='all')
+    p.add_argument('--text',required=True); p.add_argument('--reason',required=True); p.add_argument('--source',required=True,help='actual user wording or evidence reference; no secrets'); p.add_argument('--authority',choices=['user','agent','verified'],required=True); p.add_argument('--entity',action='append',default=[]); p.add_argument('--supersedes',action='append',default=[])
+    p = action(g,'decisions','list active decisions'); p.add_argument('--history',action='store_true')
+    p = action(g,'search','search active project decisions'); p.add_argument('query'); p.add_argument('--limit',type=limit,default=5)
+    p = action(g,'learn','promote a de-identified conditional lesson to shared local memory')
+    p.add_argument('--source',required=True,help='active decision ID'); p.add_argument('--kind',choices=LESSON_KINDS,required=True); p.add_argument('--text',required=True); p.add_argument('--applies',required=True); p.add_argument('--entity',action='append',default=[]); p.add_argument('--share',action='store_true',help='explicitly allow cross-project storage on this machine')
+    action(g,'status','show local and optional backend configuration')
+    p = action(g,'openviking','configure installed upstream plugins, or sync public framework docs'); p.add_argument('action',choices=['enable','disable','status','sync']); p.add_argument('--capture',action='store_true',help='opt in to sending conversation turns to the configured server')
+    g = group('knowledge','search reusable engineering experience and version-aware framework recipes')
+    p = action(g,'search','retrieve bounded advisory knowledge'); p.add_argument('query'); p.add_argument('--limit',type=limit,default=5)
+    p = action(g,'retire','retire inaccurate or outdated local lesson'); p.add_argument('id'); p.add_argument('--reason',required=True)

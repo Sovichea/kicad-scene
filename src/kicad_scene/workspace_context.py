@@ -22,6 +22,7 @@ PROJECT_IGNORE = f"""{IGNORE_START}
 /dist/
 /*.review.html
 /source/**/*.review.html
+/.openviking/config.local.json
 
 # KiCad local session state, locks and automatic backups
 *.kicad_prl
@@ -52,62 +53,25 @@ Thumbs.db
 {IGNORE_END}
 """
 ENTRY = f"""{START}
-## How to use kicad-scene
-
-Your project-local reference kit is at `{DIRECTORY}/`. Read
-`{DIRECTORY}/START-HERE.md` first. It maps each design stage to the actual
-commands, public API contracts, required inputs and runnable examples.
-Read `{DIRECTORY}/CATALOGS.md`. For new PCB designs and substantial redesigns,
-search the engineering reference catalog FIRST, before selecting components or
-presenting a design proposal. Use `kicad-scene catalog reference search`, then
-`board`, `placement`, `routing` and relevant `patterns` to assess similar
-boards, their shape, anchors and layout. If no suitable whole-board match is
-found, or catalog retrieval fails, search the internet for comparable real
-boards and manufacturer reference designs using available approved tools.
-Record evidence and limitations in `docs/reference-research.md`; follow
-`{DIRECTORY}/skills/kicad-schematic/references/architecture/reference-designs.md`.
-Use the evidence in the first G0/M1 proposal; do not invent dimensions or
-copy unverified geometry. If research is unavailable, disclose it and distinguish
-provisional assumptions from evidence. Then use `kicad-scene catalog library
-search` / `symbol` / `footprint` / `pair` for exact components, not raw library
-scans. Revisit references for actual target placement and critical routing.
-Both catalogs have pinned public defaults; `catalog status` shows sources.
-Read `{DIRECTORY}/AUTHORING.md` before writing schematic or PCB composition code.
-For multi-function boards plan a wired root system overview and directional
-functional child sheets; common verified global power rails may remain implicit. Use
-`{DIRECTORY}/examples/schematic-composition/multi-sheet.mjs` and the public
-`composeHierarchy` API rather than reconstructing native hierarchy manually.
-Use `pinGeometry`, `placeFacing`, `connectFacing`, `autoFields`, `fitBlock`
-and `readabilityReport` for schematic drawing geometry. Resolve findings and
-run independent native-file lint and strict ERC on the entire root project.
-Load only the relevant skills from `{DIRECTORY}/skills/`, beginning with
-`{DIRECTORY}/skills/kicad-scene/SKILL.md` and its linked checklist.
-The local `docs/`, `demo/`, `schemas/` and JavaScript runtime are under the
-same kit. Paths in those references are relative to the kit root unless
-explicitly stated otherwise. Keep authored design files in `source/` and
-verification evidence in project `docs/` and `outputs/`, not in the kit.
-Use Git for authored sources, native designs, libraries, simulation intent and
-reviewed milestone evidence in `docs/`. Raw generated outputs and the managed
-kit are ignored; copy the evidence needed to reproduce or audit an accepted
-revision into `docs/` before committing it. Do not force-add caches or secrets.
-Commit coherent checked milestones; configure a remote or push only when
-requested. Do not treat a Git commit as human engineering approval.
-For a complete PCB design, after routing and current zone fill, finish all
-M5/M6 delivery work autonomously. Prepare a native source manifest and real
-PDN intent, then run `kicad-scene generate delivery --force` as described in
-`{DIRECTORY}/skills/kicad-scene/references/delivery.md`. Deliver the editable
-KiCad project, qualified current DC PDN results, actual top/bottom 3D renders
-and self-contained review HTML embedding both PDN and 3D. Verify and inspect
-all artifacts before presenting M6; missing prerequisites or failed stages
-mean incomplete, not complete. KiCad 10 CLI and a rasterizer are needed for
-full delivery (not standalone checks). Do not invent PDN loads or models.
-Run `kicad-scene capabilities --format json` and command-specific `--help`
-from the project. Use the installed CLI and documented authoring interfaces;
-do not inspect the implementation or request access to the external
-kicad-scene repository for ordinary design work. If a documented interface
-is missing or fails, report the exact command, input and error; do not
-invent an API or bypass verification. Reference demos are examples, not
-approved designs for this project. The kit is managed; do not edit it.
+## Agent entry point
+Read `requirements.md` and run `kicad-scene workflow instructions` first on every
+new session and after compaction. It returns the current stage, active decisions
+and only the relevant guides. Do not read all skills, the full checklist, or run
+full capability discovery at startup. Use `workflow instructions --checklist`
+before completing the current gate; see `{DIRECTORY}/START-HERE.md` for navigation.
+For new boards, `catalog reference search` precedes `catalog library search`;
+if no suitable board exists, research the internet. Record evidence and
+provisional assumptions in `docs/reference-research.md`.
+Use `memory search` before edits and `knowledge search` for reusable experience.
+Record explicit corrections, reasons and supersessions before editing; record
+conditional de-identified lessons separately. Do not share confidential content.
+Persist progress with `workflow checkpoint`; reopen affected gates when changes
+invalidate approvals. Explicit human approval is required at G0, M1, M2, M3 and
+M6. The internal M4/M5 are agent gates, not extra human approval stops. Follow current
+stage checks and `generate delivery --force` for complete M6 evidence.
+Use `{DIRECTORY}/AUTHORING.md` only for the relevant authoring section. Installed
+CLI `--help` and the local kit are the public interface; no framework source
+checkout exploration. Report missing interfaces or failed checks honestly.
 {END}
 """
 
@@ -158,7 +122,7 @@ def _copy_public(repo, target):
     data.mkdir(parents=True)
     for name in ("page_layouts.json", "font_metrics.json"):
         shutil.copy2(repo / "src/kicad_scene/data" / name, data)
-    for name in ("START-HERE.md", "AUTHORING.md", "CATALOGS.md"):
+    for name in ("START-HERE.md", "AUTHORING.md", "CATALOGS.md", "OPERATING-MANUAL.md"):
         shutil.copy2(repo / "docs/agent-context" / name, target / name)
     for name in ("LICENSE", "README.md"):
         shutil.copy2(repo / name, target / name)
@@ -233,6 +197,13 @@ def attach_instructions(project, *, refresh=False):
             start, end = original.index(START), original.index(END) + len(END)
             updated = (original[:start] + ENTRY.rstrip("\n") + original[end:]).replace(
                 LEGACY_CATALOG_GUIDANCE, REFERENCE_FIRST_GUIDANCE)
+            # Replace only the exact previously generated instructions. If users
+            # edited that body, preserve their words instead of guessing.
+            from importlib import resources
+            data = resources.files("kicad_scene").joinpath("data")
+            legacy = data.joinpath("project-agents-legacy.md").read_text(encoding="utf-8")
+            compact = data.joinpath("project-agents.md").read_text(encoding="utf-8")
+            updated = updated.replace(legacy, compact)
             path.write_text(updated, encoding="utf-8")
         return
     # Supersede legacy generated navigation, not engineering requirements.
@@ -273,7 +244,10 @@ def ignore_context(project):
         if (text.count(IGNORE_START) != 1 or text.count(IGNORE_END) != 1 or
                 text.index(IGNORE_START) > text.index(IGNORE_END)):
             raise ValueError("malformed managed section in .gitignore")
-        # Preserve deliberate local edits and additional rules.
+        # Add only the new default; preserve deliberate custom rules after the block.
+        rule = "/.openviking/config.local.json"
+        if rule not in text.splitlines():
+            path.write_text(text.replace(IGNORE_END, rule + "\n" + IGNORE_END, 1), encoding="utf-8")
         return
     # User rules follow the defaults, so explicit negations still take precedence.
     path.write_text(PROJECT_IGNORE + ("\n" + text if text else ""), encoding="utf-8")

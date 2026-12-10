@@ -1,7 +1,9 @@
 # Agent onboarding
 
 Install from a compatible checkout with `python -m pip install .` or use a
-wheel built from that revision. Run:
+wheel built from that revision. In a PCB workspace, begin with
+`kicad-scene workflow instructions`. The commands below are diagnostic or
+manual discovery tools, not a startup reading list:
 
 ```sh
 kicad-scene capabilities --format json
@@ -38,6 +40,8 @@ remain untested until exercised.
 reference demos, schemas, the actual JavaScript authoring runtime and the
 stage-based [operating manual](agent-context/START-HERE.md), [catalog commands](agent-context/CATALOGS.md) and [API recipes](agent-context/AUTHORING.md).
 The agent needs only project access and the installed CLI/Node to use it.
+The compact entry point loads stage guidance and active decisions, not the full
+manual; see [stage-aware workflow and memory](AGENT-MEMORY.md).
 The external checkout is a provisioning source, not the agent's manual.
 Existing workspaces run `kicad-scene context [path]` or `kicad-scene start`.
 A managed section is added to existing AGENTS.md without discarding project
@@ -46,7 +50,8 @@ is versioned by a file-hash manifest and ignored by Git in new projects.
 For an intentional upgrade, run `kicad-scene context --refresh` using the
 matching updated checkout. It verifies existing managed files, archives the
 old kit under `outputs/context-backup-*/` and replaces the managed navigation section in AGENTS.md and migrates the exact
-previously generated catalog-order paragraph, preserving custom instructions. Modified managed files must first be
+previously generated catalog-order paragraph and exact legacy instruction body,
+preserving custom instructions. Existing project progress is not inferred. Modified managed files must first be
 archived/reconciled manually. Do not edit the
 managed copy; record project-specific findings in project docs/.
 
