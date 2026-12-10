@@ -433,7 +433,7 @@ def terminal_geometry_findings(doc, sheet, add, clearance_warnings=None):
                 if not direct and not any(wire.distance(p)<.08 for p in contacts):
                     warn(uid,w,shape,wire)
         from shapely.geometry import box as shape_box
-        for field in (i for i in doc.items if i.kind=='field' and not i.hidden and i.text):
+        for field in (i for i in doc.items if i.kind in ('field','text') and i.parent in symbols and i.meta.get('field') and not i.hidden and i.text):
             shape=shape_box(*field.box.rounded(6))
             for w,wire in wires:
                 warn(field.uid,w,shape,wire)
@@ -523,7 +523,7 @@ def drafting_geometry_findings(doc, sheet, add):
         interior=rect(frame).buffer(-clearance)
         for parent,graphics in bodies.items():
             if not graphics or not all(interior.covers(rect(g)) for g in graphics): continue
-            for field in (i for i in texts if i.parent==parent and i.kind=='field'):
+            for field in (i for i in texts if i.parent==parent and i.kind in ('field','text') and i.meta.get('field')):
                 if not interior.covers(rect(field)):
                     add('FIELD_OUTSIDE_BLOCK',sheet,'A component field must remain inside the frame containing its symbol.',items=[field.uid,frame.uid])
     

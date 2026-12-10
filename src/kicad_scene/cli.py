@@ -1700,6 +1700,8 @@ def build_parser() -> argparse.ArgumentParser:
     workflow_memory.add_parsers(sub)
     from . import schematic_audit
     schematic_audit.add_parsers(sub)
+    from . import schematic_review
+    schematic_review.add_parsers(sub)
 
     return parser
 

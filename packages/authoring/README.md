@@ -79,3 +79,22 @@ drills preserve both axis dimensions and board rotation in drill_slot.
 The scalar drill_mm is the smaller dimension. Offset drills and other
 unsupported geometry fail explicitly. Slot export requires the original
 native footprint. The independent geometry audit is required. No automatic routing or native PCB export is provided.
+
+## Native review and compose reproduction
+
+After SVG planning, use KiCad 10 native plots to inspect and adjust the actual
+schematic. Keep the original compose script and deterministic UUID generation.
+`captureNativeCorrections(baselineFiles, finalizedFiles, rootName, intended,
+expectedNC)` from `native-corrections.mjs` captures exact top-level native node
+changes, additions, deletions, order and formatting while referencing unchanged
+baseline nodes by hash. Persist its returned JSON alongside the compose source.
+On reproduction, run the original composition, then
+`replayNativeCorrections(result.files, corrections, intended, expectedNC)`.
+The replay fails on a stale baseline, verifies unchanged intended pin
+partitions and reproduces exact finalized sheet bytes. It discards stale SVGs
+and the composition report; render the reproduced native project anew.
+This is a lossless correction layer, not a reverse compiler into individual
+`Sheet` calls. Changes to the child-file inventory, unsupported verifier
+geometry or electrical intent require updating the underlying composition first.
+Use the native `schematic-render` and `schematic-reproduction` CLI evidence
+before M2. See docs/SCHEMATIC-REFERENCES.md.

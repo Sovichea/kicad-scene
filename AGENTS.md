@@ -253,13 +253,21 @@ view of the authoring model, never an independently drawn plan to reconstruct.
 Complete and visually refine each block in this model before native
 serialization; do not invoke native KiCad plotting, full schematic audit,
 or project-wide ERC for every intermediate placement edit. Once the sheet
-composition is satisfactory, serialize the native candidate, inspect the
-actual KiCad render when available, correct remaining discrepancies in the
-shared source, then run independent native-file audit, lint, strict ERC
-and connectivity/parity checks required for M2. Repeat affected final checks
-after corrections. Native verification is not a composition engine.
-If the preview capability is unavailable or materially inaccurate, disclose
-the limitation and use a verified native rendering fallback.
+composition is satisfactory, serialize the native candidate and render every
+root/child sheet using actual KiCad 10 plotting. Inspect all native plots at
+page and block scale. From this point, correct residual drawing defects directly
+in the authoritative native KiCad sheets (GUI or targeted native edit), NOT by
+returning to SVG composition or regenerating over human edits. Replot and
+inspect after each adjustment. Reconcile finalized native changes into the
+original reproducible compose workflow using explicit source updates or
+`captureNativeCorrections` / `replayNativeCorrections`. Regenerate into a
+separate directory and require exact native sheet reproduction, not visual
+similarity. Run `schematic-render`, complete per-sheet review observations,
+and run `schematic-reproduction` with persistent compose inputs. Then run
+independent native audit, lint, strict ERC and connectivity/parity checks.
+M2 requires current native plot/review and reproduction evidence; no authoring
+SVG fallback or stale composition report can substitute. If actual native
+plotting or reproduction is unavailable, report the blocker, not approval.
 
 Before drawing, follow the schematic [readability reference](skills/kicad-schematic/references/schematic/readability.md), including the Custom OBD2 dongle examples. Place and orient each local circuit for short direct connections before choosing wire paths. Move symbols rather than drawing avoidable long wires around them. Partition the sheet into coherent functional subsystems before routing. Draw direct wires within each subsystem to explain its local topology; prefer short, descriptive local net labels at same-sheet subsystem interfaces when continuous wires would reduce clarity. Do not force all blocks into one wire-connected drawing. A correctly scoped inter-subsystem label is normal design practice, not a drafting defect. Do not replace local circuit topology with per-pin labels. Each functional block must have a descriptive title and concise, relevant engineering notes in the actual schematic. On any sheet with multiple functional blocks, enclose each block in its own fitted, unfilled dashed rectangle with its title and engineering notes inside; leave whitespace between frames. A single-purpose sheet may omit its redundant outer frame. At G2a, reject avoidable long wiring, fragmented local circuits, oversized blocks and missing notes even if ERC passes. Correct and re-render before progressing. Schematic drawing distances are not PCB layout constraints.
 

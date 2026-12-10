@@ -179,6 +179,28 @@ def test_m2_recomputes_and_binds_native_sources(tmp_path):
     with pytest.raises(ValueError,match='stale or altered'):
         wm.complete(project,'M2','c',['docs/review.md'],'fixture approval',name)
     report.write_text(json.dumps(audit.audit(root,refs)))
+    with pytest.raises(ValueError,match='requires current native schematic-render'):
+        wm.complete(project,'M2','c',['docs/review.md'],'fixture approval',name)
+    # Synthetic plot exercises the evidence gate only, not KiCad plotting.
+    from kicad_scene import schematic_review as sr
+    render=docs/'schematic-render';render.mkdir()
+    svg=render/'pair.svg';svg.write_text('<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0 L1 1"/></svg>')
+    _,snapshot=sr.snapshot(root)
+    manifest={'schema':sr.RENDER,'kicad_version':'10.0.8',**snapshot,'plots':{'pair.svg':audit.hash_file(svg)}}
+    sr.write(render/'manifest.json',manifest)
+    review={'manifest_sha256':audit.hash_file(render/'manifest.json'),'sheets':{'pair.svg':{'sha256':audit.hash_file(svg),'observations':''}}}
+    sr.write(render/'review.json',review)
+    replay=project/'outputs'/'reproduced'/root.name;replay.parent.mkdir(parents=True);replay.write_bytes(root.read_bytes())
+    compose=project/'source'/'compose.mjs';compose.write_text('// test evidence fixture')
+    sr.write(docs/'schematic-reproduction.json',sr.reproduction(project,root,replay,[compose]))
+    with pytest.raises(ValueError,match='actual visual inspection'):
+        wm.complete(project,'M2','c',['docs/review.md'],'fixture approval',name)
+    review['sheets']['pair.svg']['observations']='Synthetic test fixture review.'
+    sr.write(render/'review.json',review)
+    replay.write_text(replay.read_text()+'\n')
+    with pytest.raises(ValueError,match='reproduction differs'):
+        wm.complete(project,'M2','c',['docs/review.md'],'fixture approval',name)
+    replay.write_bytes(root.read_bytes())
     assert wm.complete(project,'M2','c',['docs/review.md'],'fixture approval',name)=='M3'
     root.write_text(root.read_text()+'\n')
     assert {'stage':'M2','path':name} in wm.status(project)['stale_evidence']

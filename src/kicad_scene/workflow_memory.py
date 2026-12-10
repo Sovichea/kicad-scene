@@ -139,7 +139,25 @@ def complete(project, stage, revision, paths, approval=None, schematic=None):
             if relative.split('/')[0] in ('outputs','build','.kicad-scene','.git','dist'):
                 raise ValueError('M2 requires authoritative native schematic sources outside generated/managed directories')
             native_sources.append({'path':relative,'sha256':digest_value})
-        paths = [*paths,'docs/schematic-references.json','docs/schematic-audit.json']
+        from . import schematic_review
+        render_dir=safe(project,'docs/schematic-render')
+        replay_report=safe(project,'docs/schematic-reproduction.json')
+        if not (render_dir/'manifest.json').is_file() or not (render_dir/'review.json').is_file():
+            raise ValueError('M2 requires current native schematic-render plots and per-sheet visual review')
+        if not replay_report.is_file():
+            raise ValueError('M2 requires a verified compose reproduction record')
+        try:
+            render_paths=schematic_review.verify_render(native,render_dir)
+            compose_paths=schematic_review.verify_reproduction(project,native,read(replay_report))
+        except OSError as e:
+            raise ValueError(f'M2 review evidence missing or unreadable: {e}') from e
+        native_sources.extend({'path':p.relative_to(project).as_posix(),'sha256':digest(p)} for p in compose_paths)
+        if fresh.get('config_sha256'):
+            snapshot_config=fresh['config_sha256']
+            config=schematic_audit.native(native)[1]
+            native_sources.append({'path':config.relative_to(project).as_posix(),'sha256':snapshot_config})
+        paths = [*paths,'docs/schematic-references.json','docs/schematic-audit.json',
+                 'docs/schematic-reproduction.json',*[p.relative_to(project).as_posix() for p in render_paths]]
     # Other gates record reviewed evidence; M2 additionally re-runs native checks.
     reports = evidence(project, [*paths, *item['evidence']])
     event = {'event':'complete','stage':stage,'revision':revision,

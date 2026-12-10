@@ -5,6 +5,7 @@ import {composeHierarchy} from './hierarchy.mjs';
 import {openCatalogSource} from './catalog-node.mjs';
 import {measureSymbolGeometry,renderLibraryObject} from '../renderer/dist/index.js';
 import {verifyNative,parse} from './verify.mjs';
+import {captureNativeCorrections,replayNativeCorrections} from './native-corrections.mjs';
 import {routeRoot} from './hierarchy-routing.mjs';
 import {buildFixture} from '../../examples/schematic-composition/multi-sheet.mjs';
 
@@ -161,4 +162,18 @@ test('automatic hierarchy evaluates a bounded set of routed layout candidates',a
  assert.ok(report.rootOrganization.feasibleCandidates>=1);
  assert.equal(report.connectivity.status,'pass');
  assert.equal(report.rootInterconnect.crossings,0);
+});
+
+test('native corrections replay exact adjusted sheets and reject stale baselines',async()=>{
+ const {files,root}=await buildFixture(catalog);
+ const intent={RAW:['J1.1','R1.1'],SIG_A:['R1.2','R2.1'],SIG_B:['R2.2','J2.1'],GND:['J1.2','J2.2']};
+ const nc=['J1','J2'].flatMap(ref=>[3,4,5,6].map(pin=>`${ref}.${pin}`));
+ const final={...files,[root]:files[root].replace('Three-stage signal chain','Final inspected signal chain')};
+ assert.notEqual(final[root],files[root]);
+ const delta=captureNativeCorrections(files,final,root,intent,nc);
+ const out=replayNativeCorrections(files,JSON.parse(JSON.stringify(delta)),intent,nc);
+ for(const name of Object.keys(delta.sheets))assert.equal(out.files[name],final[name]);
+ assert.equal(out.report.status,'pass');
+ assert.equal(Object.keys(out.files).some(n=>n.startsWith('render/')),false);
+ assert.throws(()=>replayNativeCorrections({...files,[root]:files[root]+'\n'},delta,intent,nc),/stale compose baseline/);
 });

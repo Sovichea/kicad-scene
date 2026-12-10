@@ -128,7 +128,30 @@ The native audit rejects missing, shared or incorrectly styled frames. Do not pr
 
 ## Mandatory qualification before M2 approval
 
-During composition, use exact catalog symbol geometry and the shared JS authoring model. Review its block SVGs and local readability/composition reports, correcting defects before serializing the complete candidate. Do not run full native qualification on each intermediate geometry edit. Inspect the final native KiCad render when available, correct residual discrepancies in the source, and for final review run an independent audit of the authoritative native root/project:
+During composition, use exact catalog symbol geometry and the shared JS authoring model. Review its block SVGs and local readability/composition reports, correcting defects before serializing the complete candidate. Do not run full native qualification on each intermediate geometry edit. After serialization, mandatory native KiCad 10 rendering is the visual authority.
+Adjust native files directly; do not regenerate from an approximate SVG.
+Repeat native plotting and inspection after every adjustment. Once finalized,
+reconcile the original compose workflow with native changes (source edits or
+the exact-node correction replay API). Generate independently in a separate
+directory, never over the inspected native project.
+
+```sh
+kicad-scene schematic-render source/board.kicad_pro -o docs/schematic-render
+# Open every actual KiCad SVG at readable scale and complete review.json
+# observations for every plot. After any edit, generate a fresh plot directory
+# and replace docs/schematic-render only with the current reviewed evidence.
+# Run your compose script plus its reconciled corrections into outputs/reproduced.
+kicad-scene schematic-reproduction source/board.kicad_pro outputs/reproduced/board.kicad_sch --compose-source source/compose.mjs --compose-source source/native-corrections.json -o docs/schematic-reproduction.json
+```
+
+Omit the corrections-file argument only if the compose script directly reproduces
+the finalized sheets. Include all persistent composition inputs. The reproduction
+check compares the exact bytes of every native schematic sheet, and M2 rechecks
+the separate reproduced files, source hashes, all plot hashes and completed
+per-sheet review observations. It does not independently execute arbitrary
+project scripts or authenticate visual inspection claims. If native plotting
+or reproduction is unavailable, M2 is blocked. Then run an independent audit
+of the authoritative native root/project:
 
 ```sh
 kicad-scene schematic-audit source/board.kicad_pro --references docs/schematic-references.json -o docs/schematic-audit.json

@@ -281,9 +281,16 @@ regardless of ERC. Do not rely on segment counts or metrics alone.
   circuitry and intentional inter-block whitespace; all block titles and
   notes, sheet interfaces and instance paths correct. No oversized sheet
   or stretched circuitry used to fill page space or hide poor layout.
-- [ ] Opened each actual complete sheet and reviewed at page and block scale.
-  No clipped/overlapping fields, wires, labels, titles or sheet boundaries;
-  actual native plots when available show every intended wire and symbol.
+- [ ] After SVG composition, rendered all actual native root/child sheets using
+  `schematic-render`. Opened every plot at page and block scale. Corrected
+  residual discrepancies directly in the KiCad sheets, not by redoing SVG
+  composition. Replotted and reinspected after adjustments. No clipped or
+  overlapping fields, wires, labels, titles or sheet boundaries.
+- [ ] Reconciled finalized native adjustments into persistent compose sources
+  or exact native correction replay; independently regenerated in a separate
+  directory. `schematic-reproduction` confirms exact native sheet bytes.
+  Current plots, per-sheet observations and reproduction evidence are required
+  for M2; no SVG-only fallback.
 - [ ] Independent serialized netlist agrees with G1 pin/net intent including
   intentional no-connects and hierarchy. Strict standalone ERC passed.
 - [ ] Native load/ERC/netlist verification passed when required; report

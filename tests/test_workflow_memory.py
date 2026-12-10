@@ -128,6 +128,15 @@ def test_checkpoint_and_milestone_evidence_order(project,monkeypatch,capsys):
             native=pair_fixture(project/'source')
             refs=reference_fixture(native,project/'docs/schematic-references.json')
             (project/'docs/schematic-audit.json').write_text(json.dumps(schematic_audit.audit(native,refs)))
+            from kicad_scene import schematic_review as sr
+            folder=project/'docs/schematic-render';folder.mkdir()
+            plot=folder/'pair.svg';plot.write_text('<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0 L1 1"/></svg>')
+            _,snap=sr.snapshot(native);h=schematic_audit.hash_file(plot)
+            sr.write(folder/'manifest.json',{'schema':sr.RENDER,'kicad_version':'10.0.8',**snap,'plots':{'pair.svg':h}})
+            sr.write(folder/'review.json',{'manifest_sha256':schematic_audit.hash_file(folder/'manifest.json'),'sheets':{'pair.svg':{'sha256':h,'observations':'Synthetic fixture review'}}})
+            replay=project/'outputs/reproduced/pair.kicad_sch';replay.parent.mkdir(parents=True);replay.write_bytes(native.read_bytes())
+            compose=project/'source/compose.mjs';compose.write_text('// synthetic fixture')
+            sr.write(project/'docs/schematic-reproduction.json',sr.reproduction(project,native,replay,[compose]))
             wm.complete(project,stage,'test-rev2',[f'docs/{stage}.md'],'approved fixture','source/pair.kicad_sch')
         else:
             wm.complete(project,stage,'test-rev2',[f'docs/{stage}.md'],'approved fixture')
