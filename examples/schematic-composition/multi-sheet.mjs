@@ -7,7 +7,7 @@ import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import {dirname,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
-export async function buildFixture(catalog,{positions=null}={}){
+export async function buildFixture(catalog,{positions=null,overview=null,outputRow=null}={}){
  const objects={},definitions={};
  for(const [key,id] of Object.entries({r:'Device:R',j:'Connector_Generic:Conn_01x06'})){const entry=await catalog.symbol(id);objects[key]=entry.object;definitions[id]=entry.definition;}
  const uuid=uuidFactory(),rootId=uuid(),project='multi-sheet',refPin=(ref,k,value,pins)=>({ref,k,unit:1,value,footprint:k==='r'?'Resistor_SMD:R_0603_1608Metric':'Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical',pins});
@@ -28,7 +28,7 @@ export async function buildFixture(catalog,{positions=null}={}){
  const output=sheet('output','Output interface',[connector('J2','SIGNAL')],['SIGNAL']);
  output.placeSymbol('J2',45,38).pinLabel('J2',1,'port',3);const g2=output.pinGeometry('J2',2),g2end=g2.at.map((v,i)=>v+3*g2.outward[i]);output.connect('GND',g2.at,g2end).powerSymbol('GND',g2end);for(let p=3;p<=6;p++)output.noConnect('J2',p);
  finish(output,'Output interface','Signal and return to external load.',[25,49]);
- return composeHierarchy({project,rootId,uuid,title:'Multi-sheet signal chain',children:[{sheet:input,at:positions?.[0]??null,ports:{SIGNAL:{net:'SIG_A',direction:'output'}}},{sheet:signal,at:positions?.[1]??null,ports:{IN:{net:'SIG_A',direction:'input'},OUT:{net:'SIG_B',direction:'output'}}},{sheet:output,at:positions?.[2]??null,ports:{SIGNAL:{net:'SIG_B',direction:'input'}}}],intended:{RAW:['J1.1','R1.1'],SIG_A:['R1.2','R2.1'],SIG_B:['R2.2','J2.1'],GND:['J1.2','J2.2']},expectedNC:['J1','J2'].flatMap(ref=>[3,4,5,6].map(pin=>`${ref}.${pin}`))});
+ return composeHierarchy({project,rootId,uuid,title:'Multi-sheet signal chain',overview,children:[{sheet:input,at:positions?.[0]??null,ports:{SIGNAL:{net:'SIG_A',direction:'output'}}},{sheet:signal,at:positions?.[1]??null,ports:{IN:{net:'SIG_A',direction:'input'},OUT:{net:'SIG_B',direction:'output'}}},{sheet:output,at:positions?.[2]??null,ports:{SIGNAL:{net:'SIG_B',direction:'input',row:outputRow}}}],intended:{RAW:['J1.1','R1.1'],SIG_A:['R1.2','R2.1'],SIG_B:['R2.2','J2.1'],GND:['J1.2','J2.2']},expectedNC:['J1','J2'].flatMap(ref=>[3,4,5,6].map(pin=>`${ref}.${pin}`))});
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
  const output=resolve(process.argv[2]||'outputs/multi-sheet'),catalog=await openLibraryCatalog(),result=await buildFixture(catalog);

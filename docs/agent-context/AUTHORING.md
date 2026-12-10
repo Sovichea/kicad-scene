@@ -192,8 +192,7 @@ stub and reported for review. Specify port `direction` as `input`, `output`,
 `bidirectional`, `tri_state` or `passive`; root sheet pins and child hierarchical
 labels use the same native direction. `side: 'L' | 'R'` overrides the default
 edge. Legacy string mappings are bidirectional, not inferred inputs/outputs.
-If a topology needs a different arrangement, pass `at:[x,y]` in integer 50 mil
-grid units for **every** child to select subsystem positions. The composer
+For a finished root, prefer `at:[x,y]` in integer 50 mil grid units for **every** child to select intentional subsystem positions. Use optional `row:0,1,...` in port mappings to align facing rows (same-side row numbers must be unique); unassigned rows fill unused slots. Start with A4. Pass `overview:{at:[x,y],lines:['Short project description','Verified specification ...']}` to place the native project title and text at the chosen grid anchor. The measured overview region is reserved from sheet placement and routing; standard worksheet remains unchanged. Inspect `rootOrganization` wire length/crossings and the whole SVG; optimize the layout rather than enlarging paper to hide avoidable detours. The composer
 checks page, title block, labels and reserved sheet extents. On routing failure
 change root placement, port ordering/sides or paper; it never silently replaces
 failed wires with matching labels. Shared global symbols or global labels are

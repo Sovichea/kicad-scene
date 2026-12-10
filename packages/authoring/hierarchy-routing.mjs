@@ -11,10 +11,11 @@ class Heap {
  pop(){let a=this.items,first=a[0],v=a.pop();if(a.length){let i=0;while(2*i+1<a.length){let c=2*i+1;if(c+1<a.length&&a[c+1].score<a[c].score)c++;if(a[c].score>=v.score)break;a[i]=a[c];i=c;}a[i]=v;}return first;}
  get length(){return this.items.length;}
 }
-export function routeRoot(records,L,netGroups){
+export function routeRoot(records,L,netGroups,reserved=[]){
  const nodes=new Map(),graphs=new Map(),labels=[],blocked=new Set(),ports=new Set();
  const reserve=(x1,y1,x2,y2)=>{for(let x=x1;x<=x2;x++)for(let y=y1;y<=y2;y++)blocked.add(key([x,y]));};
  for(const r of records)reserve(r.x,r.y-3,r.x+r.width,r.y+r.height+3);
+ for(const b of reserved)reserve(...b);
  const allowed=p=>L.contains(p,p)&&!(p[0]>=L.titleBlock.a[0]&&p[0]<=L.titleBlock.b[0]&&p[1]>=L.titleBlock.a[1]&&p[1]<=L.titleBlock.b[1]);
  const graph=n=>{if(!graphs.has(n))graphs.set(n,new Map());return graphs.get(n);};
  const addEdge=(n,a,b)=>{const g=graph(n);for(const [u,v] of [[a,b],[b,a]]){const k=key(u),other=key(v);if(!g.has(k))g.set(k,new Set());g.get(k).add(other);if(!nodes.has(k))nodes.set(k,new Set());nodes.get(k).add(n);}};

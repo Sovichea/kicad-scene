@@ -276,6 +276,7 @@ regardless of ERC. Do not rely on segment counts or metrics alone.
   saved report and binds actual source hashes.
 
 - [ ] Multi-function designs have a root with functional child sheets and explicit interface mapping; a single sheet is justified by a small coherent circuit. Deterministic composition reports and independent native-file lint reviewed.
+- [ ] Root overview starts at A4 landscape; any larger page has a specific justification (especially A2). Actual root SVG/native render shows aligned functional groups and facing port rows, short orderly direct signal wires, no avoidable crossings or sprawling detours, and a prominent native project title, concise description and verified key specifications in reserved whitespace. Standard title block is completed with known metadata; no custom worksheet required.
 - [ ] Appropriate paper size/hierarchy; coherent block arrangement, compact
   circuitry and intentional inter-block whitespace; all block titles and
   notes, sheet interfaces and instance paths correct. No oversized sheet

@@ -137,3 +137,19 @@ test('explicit subsystem placement preserves net partitions and rejects overlapp
  assert.ok(report.rootInterconnect.segments.some(s=>s.a[0]===s.b[0]));
  await assert.rejects(()=>buildFixture(catalog,{positions:[[22,20],[24,20],[140,20]]}),/overlaps or is outside page/);
 });
+
+test('root overview is editable native text and reserved from routing; explicit port rows align',async()=>{
+ const positions=[[22,20],[80,20],[140,17]];
+ const overview={at:[22,95],lines:['Three-stage signal chain','100R input series resistor; 1k conditioning stage']};
+ const {files,root,report}=await buildFixture(catalog,{positions,overview,outputRow:1});
+ assert.equal(report.paper,'A4');
+ assert.equal(report.rootOrganization.placement,'explicit');
+ assert.equal(report.rootOrganization.crossings,0);
+ assert.ok(report.rootOrganization.wireLengthMm>0);
+ assert.equal(report.rootLayout[1].ports.find(p=>p.name==='OUT').at[1],report.rootLayout[2].ports[0].at[1]);
+ const texts=parse(files[root]).filter(n=>Array.isArray(n)&&n[0]==='text');
+ assert.deepEqual(texts.map(n=>n[1]),['Multi-sheet signal chain',...overview.lines]);
+ assert.ok(files['render/multi-sheet.svg'].includes(overview.lines[0]));
+ assert.equal(report.connectivity.status,'pass');
+ await assert.rejects(()=>buildFixture(catalog,{positions,overview:{at:[22,20],lines:['Overlapping text']}}),/overlap/);
+});
