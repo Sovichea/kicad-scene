@@ -128,9 +128,7 @@ The native audit rejects missing, shared or incorrectly styled frames. Do not pr
 
 ## Mandatory qualification before M2 approval
 
-After completing each block, run the JS readability and composition reports,
-inspect its actual render at readable scale, and fix defects. For final review
-run an independent audit of the authoritative native root/project:
+During composition, use exact catalog symbol geometry and the shared JS authoring model. Review its block SVGs and local readability/composition reports, correcting defects before serializing the complete candidate. Do not run full native qualification on each intermediate geometry edit. Inspect the final native KiCad render when available, correct residual discrepancies in the source, and for final review run an independent audit of the authoritative native root/project:
 
 ```sh
 kicad-scene schematic-audit source/board.kicad_pro --references docs/schematic-references.json -o docs/schematic-audit.json

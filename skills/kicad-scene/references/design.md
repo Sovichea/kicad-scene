@@ -29,7 +29,7 @@ mechanical geometry. This is part of G0, not a new human approval gate.
    Use the local kit's `AUTHORING.md` and `packages/authoring/README.md`.
    Compose recognizable blocks and short local wires using the preferred
    [wiring conventions](../../kicad-schematic/references/schematic/readability.md#preferred-wire-topology-and-junction-style), inspect
-   each rendered block and validate serialized connectivity. Follow the
+   each rendered block using the catalog-backed authoring SVG before native serialization. Refine in the shared model with local reports, then serialize the visually satisfactory candidate, inspect the native render when available, correct residual differences and validate serialized connectivity. Follow the
    [compact composition rules](../../kicad-schematic/references/schematic/readability.md): orient and align parts before wiring; compact each circuit and add a descriptive title and engineering notes in the native sheet. Do not substitute
    a similarly named footprint without verifying the pin map and land pattern.
    Follow the [native net-class policy](../../kicad-schematic/references/schematic/net-classes.md):

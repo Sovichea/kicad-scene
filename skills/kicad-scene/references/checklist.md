@@ -199,9 +199,7 @@ qualification claim.
 ## G2. Schematic composition
 
 Use the [readability reference](../../kicad-schematic/references/schematic/readability.md)
-before drawing each circuit. Compose one functional block, review it,
-correct it, then draw the next. Do not generate all blocks and only inspect
-at the end.
+before drawing each circuit. Use exact catalog symbol objects and definitions in the shared authoring model. Compose one functional block, inspect its SVG preview and local reports, correct it, then draw the next. Do not generate all blocks and only inspect at the end. Keep this fast iteration in the authoring model; serialize the visually refined candidate for native render review and independent G2 qualification, rather than running project-wide audits for each intermediate edit.
 
 ### G2a. Repeat for each functional block
 
@@ -244,7 +242,7 @@ at the end.
   symbol/text sizes. Do not replace local wiring with labels to game length.
 - [ ] Each functional block has a descriptive title and at least one concise,
   useful engineering note in the final native schematic. Distinct groups
-  have clear boundaries where useful. Notes explain behavior, assumptions,
+  each have a separate fitted unfilled dashed rectangle on multi-block sheets, with title and note inside. Notes explain behavior, assumptions,
   implementation constraints or verification, not just repeat values;
   qualifiers and pending checks are preserved. Inspect notes for legibility
   and association with the correct block.
@@ -255,8 +253,7 @@ at the end.
   wires have been visually inspected. Fields are adjacent to their own
   bodies, upright, compact and readable; no collisions, misleading
   association, unrelated body crossings or ambiguous junctions.
-- [ ] Rendered this exact block; opened and inspected it at readable scale;
-  fixed visible defects and re-rendered any changed block.
+- [ ] Rendered this exact block from the shared authoring model; opened and inspected its SVG at readable scale; fixed visible defects and re-rendered any changed block. Final native render review and independent audit remain required at the completed candidate.
 
 When using the native authoring API, use `connectPins()` for aligned matching pin endpoints and `note()` for engineering annotations. Run `compositionReport()` on the completed sheet and reconcile its long simple paths and missing block notes with G2a evidence. Review branched and labelled paths visually; the report does not establish acceptance.
 

@@ -34,6 +34,25 @@ pad dimensions before committing parts. Pair checks only compare pin/pad IDs.
 
 ## 2. Schematic composition
 
+Use the catalog-backed SVG authoring workflow as the primary schematic
+composition loop. Retrieve the exact selected symbol objects and native
+definitions once; cache/reuse them and render selected units with
+`renderLibraryObject`. Use the same actual geometry in the `Sheet` authoring
+model for placement, wiring, fields, labels, notes and frames. Preview with
+`sheet.svg(renderLibraryObject,{crop:"content"})` and use local geometry
+helpers and `readabilityReport()` for fast corrections. The SVG is a derived
+view of the authoring model, never an independently drawn plan to reconstruct.
+Complete and visually refine each block in this model before native
+serialization; do not invoke native KiCad plotting, full schematic audit,
+or project-wide ERC for every intermediate placement edit. Once the sheet
+composition is satisfactory, serialize the native candidate, inspect the
+actual KiCad render when available, correct remaining discrepancies in the
+shared source, then run independent native-file audit, lint, strict ERC
+and connectivity/parity checks required for M2. Repeat affected final checks
+after corrections. Native verification is not a composition engine.
+If the preview capability is unavailable or materially inaccurate, disclose
+the limitation and use a verified native rendering fallback.
+
 Use the [manufacturer-led schematic composition guide](docs/SCHEMATIC-REFERENCES.md)
 first: inspect exact manufacturer pin grouping, application schematic and layout,
 follow the functional drawing arrangement, and record sources/deviations. Use

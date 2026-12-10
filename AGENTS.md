@@ -207,11 +207,30 @@ retain their port names. Verify the exact device mux and project assignment;
 never guess functions or rely solely on external net labels. For reusable
 symbols preserve canonical identities and use supported native alternates;
 keep project-specific mappings local. Group pins by function, size the body
-for readable names, and inspect every actual rendered unit before acceptance.
+for readable names. Preview custom units from their actual geometry using the catalog renderer when supported, refine before embedding, and inspect every actual rendered unit before acceptance. Reuse verified stock symbols without redrawing them.
 Follow `skills/kicad-library/references/library/symbol-pins.md` and
 `skills/kicad-library/references/library/symbol-geometry.md`.
 
-## Schematic composition: mandatory compact, annotated circuits
+## Schematic composition: SVG-first, compact, annotated circuits
+
+Use the catalog-backed SVG authoring workflow as the primary schematic
+composition loop. Retrieve the exact selected symbol objects and native
+definitions once; cache/reuse them and render selected units with
+`renderLibraryObject`. Use the same actual geometry in the `Sheet` authoring
+model for placement, wiring, fields, labels, notes and frames. Preview with
+`sheet.svg(renderLibraryObject,{crop:"content"})` and use local geometry
+helpers and `readabilityReport()` for fast corrections. The SVG is a derived
+view of the authoring model, never an independently drawn plan to reconstruct.
+Complete and visually refine each block in this model before native
+serialization; do not invoke native KiCad plotting, full schematic audit,
+or project-wide ERC for every intermediate placement edit. Once the sheet
+composition is satisfactory, serialize the native candidate, inspect the
+actual KiCad render when available, correct remaining discrepancies in the
+shared source, then run independent native-file audit, lint, strict ERC
+and connectivity/parity checks required for M2. Repeat affected final checks
+after corrections. Native verification is not a composition engine.
+If the preview capability is unavailable or materially inaccurate, disclose
+the limitation and use a verified native rendering fallback.
 
 Before drawing, follow the schematic [readability reference](skills/kicad-schematic/references/schematic/readability.md), including the Custom OBD2 dongle examples. Place and orient each local circuit for short direct connections before choosing wire paths. Move symbols rather than drawing avoidable long wires around them. Partition the sheet into coherent functional subsystems before routing. Draw direct wires within each subsystem to explain its local topology; prefer short, descriptive local net labels at same-sheet subsystem interfaces when continuous wires would reduce clarity. Do not force all blocks into one wire-connected drawing. A correctly scoped inter-subsystem label is normal design practice, not a drafting defect. Do not replace local circuit topology with per-pin labels. Each functional block must have a descriptive title and concise, relevant engineering notes in the actual schematic. On any sheet with multiple functional blocks, enclose each block in its own fitted, unfilled dashed rectangle with its title and engineering notes inside; leave whitespace between frames. A single-purpose sheet may omit its redundant outer frame. At G2a, reject avoidable long wiring, fragmented local circuits, oversized blocks and missing notes even if ERC passes. Correct and re-render before progressing. Schematic drawing distances are not PCB layout constraints.
 
@@ -258,7 +277,7 @@ request changes; the agent is responsible for resolving any resulting defects.
   support for native features or aggregate classes that the installed tools
   cannot author, resolve or verify.
 
-- **M2 is compact schematic composition.** Place actual symbols, align
+- **M2 is SVG-first schematic composition.** Use the catalog-backed authoring model and fast SVG review loop above; reserve native serialization and independent qualification for a visually refined candidate. Place actual symbols, align
   connected pin endpoints, draw short direct local wires using the preferred
   wiring conventions (separate T-junctions, intentional short 45-degree
   branch transitions and signal crossovers where supported), and

@@ -139,7 +139,9 @@ examples and independently verify its native netlist.
 
 **Authoring capability:** current `Sheet.connect()` supports horizontal, vertical and 45-degree segments with native serialization and independent connectivity regression tests for diagonal crossovers and branches. Use `Sheet.connectPins([ref, pin], [ref, pin])` for an aligned direct connection on a matching intended net; use explicit `connect()` for branches, bends and diagonals. Do not introduce diagonal segments merely to shorten a straight connection. Older checkouts without diagonal support should use verified compact orthogonal equivalents and disclose that style fallback.
 
-### Mandatory block composition sequence
+### Mandatory SVG-first block composition sequence
+
+Retrieve exact catalog objects and native definitions once and reuse them. Inspect selected units with `renderLibraryObject`, compose with the shared `Sheet` model, and review `sheet.svg(renderLibraryObject,{crop:"content"})` plus local geometry reports. Iterate placement, wires, text and frames here rather than repeatedly serializing the project or running the full native audit. After the complete sheet looks satisfactory, serialize it and inspect the final native KiCad render when available; fix any residual discrepancies in the source and rerun affected independent checks. The preview is actual authored geometry, not a separate illustration.
 
 1. Retrieve the actual symbol units and transform their body, pin endpoints
    and text geometry to the proposed orientations. Start with the principal

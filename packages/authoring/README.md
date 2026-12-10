@@ -21,7 +21,7 @@ A dependency-light authoring layer outside the read-only scene engine. The agent
 | block | Name a functional circuit region. |
 | note | Add editable non-electrical engineering text, optionally associated with a named block. |
 | compositionReport | Report drawn wire lengths, simple pin-to-pin paths and block note coverage; advisory review evidence. |
-| svg / native | Render and serialize the authored geometry. |
+| svg / native | Render and serialize the same authored geometry. Prefer `sheet.svg(renderLibraryObject,{crop:"content"})` for iterative composition; call native serialization and independent qualification on the visually refined candidate. |
 | pageLayout | Return the stored A4/A3/A2 frame, content area and title-block reservation. |
 | projectFiles | Emit `.kicad_pro`, `sym-lib-table` and exact `libraries/symbols/` files from the serialized embedded definitions. |
 | validate | Check terminal coverage, net continuity, grid, crossing geometry and page-layout reservations. |
