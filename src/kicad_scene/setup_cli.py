@@ -247,6 +247,14 @@ def prepare_context(path, repo=None, *, refresh=False):
 
 def context(args):
     try:
+        if args.apply and not args.prune_backups:
+            raise ValueError('--apply requires --prune-backups')
+        if args.prune_backups:
+            if args.refresh or args.repo:
+                raise ValueError('--prune-backups is separate from context refresh')
+            path, _ = _workspace(args.path)
+            print(json.dumps(workspace_context.prune_backups(path, apply=args.apply), indent=2))
+            return 0
         path, _, kit = prepare_context(args.path, args.repo, refresh=args.refresh)
         print(f"Agent context ready: {kit}\nOpen {path} in your agent; run kicad-scene workflow instructions.")
         return 0
@@ -335,7 +343,9 @@ def add_parsers(sub):
     command = sub.add_parser("context", help="provision project-local agent skills, docs, examples and authoring runtime")
     command.add_argument("path", nargs="?", default=".", help="existing workspace (default: current directory)")
     command.add_argument("--repo", help="explicit developer runtime source override")
-    command.add_argument("--refresh", action="store_true", help="verify and archive the old managed kit, then provision the current version")
+    command.add_argument("--refresh", action="store_true", help="verify and replace only changed managed context; preserve untracked files")
+    command.add_argument("--prune-backups", action="store_true", help="list redundant legacy context backups; preserve modified or untracked data")
+    command.add_argument("--apply", action="store_true", help="actually remove verified redundant backups (requires --prune-backups)")
     command.set_defaults(func=context)
     command = sub.add_parser("start", help="start an installed coding agent in a project")
     command.add_argument("path", nargs="?", default=".", help="project directory (default: current directory)")

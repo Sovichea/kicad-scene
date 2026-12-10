@@ -55,7 +55,8 @@ Thumbs.db
 ENTRY = f"""{START}
 ## Agent entry point
 Read `requirements.md`; run `kicad-scene workflow instructions` on startup and
-after compaction for stage guidance and decisions. Load only relevant guides. Use `workflow instructions --checklist`
+after compaction for stage guidance and decisions. Refresh context only after an
+intentional installation update, not as routine startup. Use `workflow instructions --checklist`
 before completing the current gate; see `{DIRECTORY}/START-HERE.md` for navigation.
 For new boards, `catalog reference search` precedes `catalog library search`;
 if no suitable board exists, research the internet. Record evidence and
@@ -137,29 +138,71 @@ def _hashes(root):
             for p in sorted(root.rglob("*")) if p.is_file() and p != root / MANIFEST}
 
 
+def _link(path):
+    return path.is_symlink() or getattr(path, "is_junction", lambda: False)()
+
+
+def _inventory(root):
+    """Reject links instead of following them during copy or cleanup."""
+    if _link(root):
+        raise ValueError(f"refusing linked context directory: {root}")
+    paths = sorted(root.rglob("*"))
+    if any(_link(p) for p in paths):
+        raise ValueError(f"linked files in context; reconcile manually: {root}")
+    if any(not p.is_file() and not p.is_dir() for p in paths):
+        raise ValueError(f"unsupported context file type: {root}")
+    return paths
+
+
+def _verify_managed(root):
+    if _link(root) or not (root / MANIFEST).is_file() or _link(root / MANIFEST):
+        raise ValueError(f"refusing unmanaged or linked context directory: {root}")
+    manifest = json.loads((root / MANIFEST).read_text(encoding="utf-8"))
+    if not isinstance(manifest, dict) or manifest.get("schema") != "kicad-scene-agent-context/1":
+        raise ValueError(f"unsupported context manifest: {root}")
+    files = manifest.get("files")
+    if not isinstance(files, dict) or not files:
+        raise ValueError(f"missing context file manifest: {root}")
+    for name, digest in files.items():
+        rel = Path(name)
+        file = root / rel
+        if (rel.is_absolute() or ".." in rel.parts or rel.as_posix() != name or
+                name == MANIFEST or _link(file) or
+                not file.resolve().is_relative_to(root.resolve()) or
+                not file.is_file() or hashlib.sha256(file.read_bytes()).hexdigest() != digest):
+            raise ValueError(f"modified or missing context file: {name}; archive the kit and reprovision")
+    return manifest
+
+
+def _preserve_extras(target, staging, old):
+    """Keep non-managed data in the new kit, or refuse conflicting upgrades."""
+    managed = old["files"]
+    for file in _inventory(target):
+        name = file.relative_to(target).as_posix()
+        if name == MANIFEST or name in managed:
+            continue
+        dest = staging / name
+        if file.is_dir():
+            if dest.exists() and not dest.is_dir():
+                raise ValueError(f"untracked context directory conflicts with upgrade: {name}")
+            dest.mkdir(parents=True, exist_ok=True)
+        else:
+            if dest.exists():
+                raise ValueError(f"untracked context file conflicts with upgrade: {name}; move it first")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(file, dest)
+
+
 def provision(project, repo, *, refresh=False):
-    """Create or explicitly refresh the kit; preserve modified files and old snapshots."""
+    """Refresh only changed kit content; retain untracked data and rollback on error."""
     project = Path(project)
     repo = Path(repo) if repo is not None else None
     target = project / DIRECTORY
-    if target.is_symlink():
+    if _link(target):
         raise ValueError(f"refusing symlink context: {target}")
+    old = None
     if target.exists():
-        if not (target / MANIFEST).is_file():
-            raise ValueError(f"refusing to replace existing context directory: {target}")
-        manifest = json.loads((target / MANIFEST).read_text(encoding="utf-8"))
-        if manifest.get("schema") != "kicad-scene-agent-context/1":
-            raise ValueError(f"unsupported context manifest: {target}")
-        files = manifest.get("files")
-        if not isinstance(files, dict) or not files:
-            raise ValueError(f"missing context file manifest: {target}")
-        # Validate the provisioned snapshot, but permit generated reference builds
-        # or other untracked files alongside it. Never repair by overwriting data.
-        for name, digest in files.items():
-            file = target / name
-            if (not file.resolve().is_relative_to(target.resolve()) or
-                    not file.is_file() or hashlib.sha256(file.read_bytes()).hexdigest() != digest):
-                raise ValueError(f"modified or missing context file: {name}; archive the kit and reprovision")
+        old = _verify_managed(target)
         if not refresh:
             return target
     with tempfile.TemporaryDirectory(prefix=".kicad-scene-stage-", dir=project) as stage:
@@ -172,23 +215,78 @@ def provision(project, repo, *, refresh=False):
         manifest = {"schema": "kicad-scene-agent-context/1", "version": __version__,
                     "files": _hashes(staging)}
         (staging / MANIFEST).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-        if target.exists() or target.is_symlink():
-            if not refresh or target.is_symlink():
-                raise ValueError(f"context appeared during provisioning: {target}")
-            output = project / "outputs"
-            if output.is_symlink():
-                raise ValueError(f"refusing symlink backup directory: {output}")
-            output.mkdir(exist_ok=True)
-            backup = Path(tempfile.mkdtemp(prefix="context-backup-", dir=output)) / DIRECTORY
-            target.rename(backup)
+        if old is not None:
+            # An unchanged refresh must not rename the existing directory or
+            # create a backup; AGENTS.md migration still occurs in the caller.
+            if _verify_managed(target) != old:
+                raise ValueError("context changed during refresh; retry after other writers stop")
+            if old == manifest:
+                return target
+            _inventory(target)
+            before = _hashes(target)
+            _preserve_extras(target, staging, old)
+            if _verify_managed(target) != old or _hashes(target) != before:
+                raise ValueError("context changed during staging; retry after other writers stop")
+            # Use a separate temporary rollback location: if restoration fails,
+            # it must survive cleanup of the staging TemporaryDirectory.
+            rollback = Path(tempfile.mkdtemp(prefix=".kicad-scene-stage-rollback-", dir=project))
+            backup = rollback / DIRECTORY
+            try:
+                target.rename(backup)
+            except OSError:
+                rollback.rmdir()
+                raise
             try:
                 staging.rename(target)
             except OSError:
-                backup.rename(target)
+                try:
+                    backup.rename(target)
+                except OSError as exc:
+                    raise ValueError(f"context restore failed; original kit retained at {backup}") from exc
+                rollback.rmdir()
                 raise
+            # A verified old kit is reproducible, and untracked data has been
+            # copied above. Keep no permanent duplicate after a successful swap.
+            shutil.rmtree(rollback)
         else:
+            if target.exists() or _link(target):
+                raise ValueError(f"context appeared during provisioning: {target}")
             staging.rename(target)
     return target
+
+
+def prune_backups(project, *, apply=False):
+    """List or explicitly remove only complete, unchanged legacy kit backups."""
+    project = Path(project)
+    # Never discard historical kits without a verified active replacement.
+    _verify_managed(project / DIRECTORY)
+    output = project / "outputs"
+    if _link(output):
+        raise ValueError(f"refusing linked backup directory: {output}")
+    results = []
+    for folder in sorted(output.glob("context-backup-*")):
+        result = {"path": folder.relative_to(project).as_posix()}
+        try:
+            if _link(folder) or not folder.is_dir():
+                raise ValueError("not a regular backup directory")
+            kit = folder / DIRECTORY
+            if set(folder.iterdir()) != {kit}:
+                raise ValueError("backup contains other data")
+            manifest = _verify_managed(kit)
+            paths = _inventory(kit)
+            actual = {p.relative_to(kit).as_posix() for p in paths if p.is_file()}
+            if actual != set(manifest["files"]) | {MANIFEST}:
+                raise ValueError("backup contains untracked files")
+            result["bytes"] = sum(p.stat().st_size for p in paths if p.is_file())
+        except (OSError, ValueError, TypeError, KeyError) as exc:
+            result.update(status="preserved", reason=str(exc))
+        else:
+            result["status"] = "eligible"
+            if apply:
+                shutil.rmtree(folder)
+                result["status"] = "removed"
+        results.append(result)
+    return results
 
 
 def attach_instructions(project, *, refresh=False):

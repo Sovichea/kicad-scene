@@ -49,12 +49,33 @@ A managed section is added to existing AGENTS.md without discarding project
 instructions. Existing kit files are never silently overwritten. The kit
 is versioned by a file-hash manifest and ignored by Git in new projects.
 For an intentional upgrade, run `kicad-scene context --refresh` using the
-updated installed package. It verifies existing managed files, archives the
-old kit under `outputs/context-backup-*/` and replaces the managed navigation section in AGENTS.md and migrates the exact
-previously generated catalog-order paragraph and exact legacy instruction body,
-preserving custom instructions. Existing project progress is not inferred. Modified managed files must first be
-archived/reconciled manually. Do not edit the
-managed copy; record project-specific findings in project docs/.
+updated installed package. An identical kit is a no-op. A changed kit is
+staged, verified and swapped with temporary rollback protection; no permanent
+full-kit backup is created. Untracked files are retained in place across the
+upgrade unless their paths conflict with new managed content, in which case
+refresh stops without replacing the old kit. Modified managed files still
+require manual reconciliation. The command updates the managed AGENTS.md
+navigation and exact legacy text while preserving custom instructions and
+project progress. Do not refresh routinely on session start, and do not edit
+the managed kit; record project-specific findings in project docs/.
+
+For accumulated legacy `outputs/context-backup-*/` directories, preview cleanup:
+
+```sh
+kicad-scene context --prune-backups
+```
+
+After reviewing the list, explicitly authorize removal of verified clean
+backups:
+
+```sh
+kicad-scene context --prune-backups --apply
+```
+
+Cleanup first requires a verified active kit. It preserves any backup with modified/missing managed files, additional
+files, links, or an invalid manifest. It does not touch the active kit,
+design sources, reports or other output directories. Stop other project
+writers before refreshing or pruning.
 
 ## Fresh-agent evaluation protocol
 

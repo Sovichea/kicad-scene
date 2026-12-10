@@ -106,16 +106,18 @@ def test_context_refuses_modified_managed_file(tmp_path):
     assert manual.read_text() == "local edits"
 
 
-def test_refresh_archives_context_and_preserves_project(tmp_path):
+def test_refresh_noop_preserves_project(tmp_path):
     project = setup_cli.create_project(tmp_path / "board", ROOT)
     kit = project / ".kicad-scene"
     instructions = project / "AGENTS.md"
     instructions.write_text(instructions.read_text() + "\nCustom rule: 4 layers.\n")
     (kit / "untracked-evidence.json").write_text("{}")
     (project / "source/board.mjs").write_text("// board")
+    before = (kit / "context.json").stat().st_mtime_ns
     assert main(["context", str(project), "--refresh"]) == 0
-    backups = list((project / "outputs").glob("context-backup-*/.kicad-scene"))
-    assert len(backups) == 1 and (backups[0] / "untracked-evidence.json").is_file()
+    assert (kit / "context.json").stat().st_mtime_ns == before
+    assert not list((project / "outputs").glob("context-backup-*"))
+    assert (kit / "untracked-evidence.json").is_file()
     assert (kit / "CATALOGS.md").is_file()
     assert "Custom rule: 4 layers." in instructions.read_text()
     assert instructions.read_text().count(workspace_context.START) == 1
@@ -186,3 +188,60 @@ def test_refresh_legacy_missing_checkout_uses_current_installation(tmp_path):
     assert main(["context", str(project), "--refresh"]) == 0
     updated = json.loads(config_path.read_text())
     assert "repo" not in updated and updated["custom"] == "preserve"
+
+def test_changed_refresh_preserves_extra_files_and_rollback(tmp_path, monkeypatch):
+    project = tmp_path / "board"; project.mkdir()
+    version = {"value": "old"}
+    def populate(repo, dest):
+        (dest / "managed.md").write_text(version["value"])
+    monkeypatch.setattr(workspace_context, "_copy_public", populate)
+    kit = workspace_context.provision(project, ROOT)
+    (kit / "custom.json").write_text("user evidence")
+    version["value"] = "new"
+    workspace_context.provision(project, ROOT, refresh=True)
+    assert (kit / "managed.md").read_text() == "new"
+    assert (kit / "custom.json").read_text() == "user evidence"
+    assert not list(project.glob(".kicad-scene-stage-*"))
+    assert not list((project / "outputs").glob("context-backup-*"))
+    def conflict(repo, dest):
+        populate(repo, dest)
+        (dest / "custom.json").write_text("new managed content")
+    monkeypatch.setattr(workspace_context, "_copy_public", conflict)
+    with pytest.raises(ValueError, match="untracked context file conflicts"):
+        workspace_context.provision(project, ROOT, refresh=True)
+    assert (kit / "custom.json").read_text() == "user evidence"
+    monkeypatch.setattr(workspace_context, "_copy_public", populate)
+    version["value"] = "third"
+    original = Path.rename
+    def fail_stage_swap(self, dest):
+        if self.name == "kit":
+            raise OSError("simulated swap failure")
+        return original(self, dest)
+    monkeypatch.setattr(Path, "rename", fail_stage_swap)
+    with pytest.raises(OSError, match="simulated swap failure"):
+        workspace_context.provision(project, ROOT, refresh=True)
+    assert (kit / "managed.md").read_text() == "new"
+    assert (kit / "custom.json").read_text() == "user evidence"
+
+
+def test_prune_only_clean_legacy_backups(tmp_path, monkeypatch):
+    project = tmp_path / "board"; project.mkdir()
+    monkeypatch.setattr(workspace_context, "_copy_public",
+                        lambda repo, dest: (dest / "managed.md").write_text("managed"))
+    kit = workspace_context.provision(project, ROOT)
+    output = project / "outputs"; output.mkdir()
+    for name in ("clean", "extra", "edited"):
+        shutil.copytree(kit, output / ("context-backup-"+name) / ".kicad-scene")
+    (output / "context-backup-extra/.kicad-scene/user.txt").write_text("keep")
+    (output / "context-backup-edited/.kicad-scene/managed.md").write_text("keep")
+    (output / "other.txt").write_text("keep")
+    preview = workspace_context.prune_backups(project)
+    assert [r["status"] for r in preview] == ["eligible", "preserved", "preserved"]
+    assert (output / "context-backup-clean").is_dir()
+    result = workspace_context.prune_backups(project, apply=True)
+    assert [r["status"] for r in result] == ["removed", "preserved", "preserved"]
+    assert not (output / "context-backup-clean").exists()
+    assert (output / "context-backup-extra/.kicad-scene/user.txt").read_text() == "keep"
+    assert (output / "context-backup-edited/.kicad-scene/managed.md").read_text() == "keep"
+    assert (output / "other.txt").read_text() == "keep"
+    assert (kit / "managed.md").read_text() == "managed"
