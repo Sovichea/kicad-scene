@@ -75,10 +75,10 @@ function geometry(sheet,{titles=true}={}) {
   const [x,y]=t.at,id=`terminal:${i}`,addText=(p,v,size,anchor)=>items.push(boxId('label',id,textBox(p,v,size,anchor),{id,text:v}));
   if(t.kind==='power'||t.kind==='flag'){
    const ground=t.kind==='power'&&t.net==='GND',flag=t.kind==='flag';
-   items.push(boxId('terminal',id,ground?[x-1,y,x+1,y+2]:[x-1,y-(flag?3:2),x+1,y],{id,at:t.at}));
+   items.push(boxId('terminal',id,ground?[x-1,y,x+1,y+2]:[x-1,y-(flag?3:2),x+1,y],{id,at:t.at,net:t.net,terminalKind:t.kind}));
    addText([x,y+(ground?3:flag?-3.8:-3)],flag?'PWR_FLAG':t.net,1.27,'middle');
   }else if(t.kind==='local')items.push(boxId('label',id,textBox(t.at,t.net,1,t.side==='L'?'end':'start',{mode:'label',vertical:'bottom'}),{id,text:t.net}));
-  else {const d=t.side==='L'?-1:1,w=Math.max(3.2,t.net.length*.59+2.2);const box=textBox(t.at,t.net,1,d<0?'end':'start',{mode:'hier',axisOffset:1.15});items.push(boxId('terminal',id,union([[Math.min(x,x+d*w),y-.78,Math.max(x,x+d*w),y+.78],expand(box,.2)]),{id,at:t.at}));items.push(boxId('label',id,box,{id,text:t.net}));}
+  else {const d=t.side==='L'?-1:1,w=Math.max(3.2,t.net.length*.59+2.2);const box=textBox(t.at,t.net,1,d<0?'end':'start',{mode:'hier',axisOffset:1.15});items.push(boxId('terminal',id,union([[Math.min(x,x+d*w),y-.78,Math.max(x,x+d*w),y+.78],expand(box,.2)]),{id,at:t.at,net:t.net,terminalKind:t.kind}));items.push(boxId('label',id,box,{id,text:t.net}));}
  }
  for(const [i,n] of sheet.notes.entries())n.text.split('\n').forEach((t,j)=>{if(t.trim())items.push(boxId('note',`note:${i}`,textBox([n.at[0],n.at[1]+j*n.size/G*1.5],t,n.size,n.anchor,{mode:'free'}),{id:`note:${i}:${j}`,text:t,block:n.block}));});
  for(const [i,d] of [...sheet.ruleAreas,...sheet.directives].entries())d.classes.forEach((n,j)=>items.push(boxId('directive',`directive:${i}`,textBox([d.anchor[0]+.5,d.anchor[1]-2-j],n,1.27,'start'),{id:`directive:${i}:${j}`,text:n})));
@@ -105,7 +105,7 @@ export function pinDirectionReport(sheet){
 
 // Report-only. No automatic waivers or changes to electrical state.
 export function readabilityReport(sheet,layout){
- const {items,wires,warnings}=geometry(sheet),findings=[];
+ const {items,wires,warnings}=geometry(sheet),findings=[],clearanceWarnings=[];
  const add=(code,a,b,extra={})=>findings.push({code,items:[a.id,b?.id].filter(Boolean),bounds:a.box,...extra});
  const texts=items.filter(a=>textKinds.has(a.kind));
  for(let i=0;i<texts.length;i++){
@@ -129,10 +129,36 @@ export function readabilityReport(sheet,layout){
   for(const b of bodies.slice(i+1))if(a.owner!==b.owner&&overlap(a.box,b.box))add('BODY_BODY',a,b);
   for(const w of wires)if(wireHits(w,a.box))add('WIRE_BODY',a,w);
  }
+ // Terminals are visible graphics, not just electrically valid anchors.
+ // Open-envelope intersection permits a wire to end at the anchor or run
+ // along its boundary, but never through the interior (even on the same net).
+ const terminals=items.filter(x=>x.kind==='terminal');
+ const near=(a,b)=>Math.hypot(Math.max(a[0]-b[2],b[0]-a[2],0),Math.max(a[1]-b[3],b[1]-a[3],0));
+ const clearance=(a,b)=>{
+  const d=near(a.box,b.box);
+  if(d>0.025&&d<1)clearanceWarnings.push({code:'VISUAL_CLEARANCE',items:[a.id,b.id],bounds:a.box,clearanceMm:Number((d*G).toFixed(3)),targetMm:G});
+ };
+ for(let i=0;i<terminals.length;i++){
+  const a=terminals[i];
+  for(const b of terminals.slice(i+1)){
+   if(overlap(a.box,b.box))add('TERMINAL_TERMINAL',a,b);
+   else clearance(a,b);
+  }
+  for(const b of items.filter(x=>['body','pin','marker'].includes(x.kind))){
+   if(overlap(a.box,b.box))add(b.kind==='body'?'TERMINAL_BODY':b.kind==='pin'?'TERMINAL_PIN':'TERMINAL_MARKER',a,b);
+   else if(b.kind==='body')clearance(a,b);
+  }
+  for(const w of wires)if(wireHits(w,a.box))add('WIRE_TERMINAL',a,w,{terminalNet:a.net,wireNet:w.net});
+  for(const [j,b] of sheet.blocks.entries())if(borders(b).some(w=>wireHits(w,a.box)))add('TERMINAL_BLOCK_BORDER',a,{id:`block:${j}`});
+  if(!pageOK(sheet,a.box,layout))add('TERMINAL_PAGE',a);
+ }
+ // The one-grid visual gap is a review target, not an electrical rule:
+ // associated pins, fields and deliberate wire junctions may be closer.
+ for(let i=0;i<bodies.length;i++)for(const b of bodies.slice(i+1))if(bodies[i].owner!==b.owner&&!overlap(bodies[i].box,b.box))clearance(bodies[i],b);
  const blocks=sheet.blocks.map((b,i)=>({id:`block:${i}`,title:b.title,box:[...b.a,...b.b]}));
  for(let i=0;i<blocks.length;i++)for(const b of blocks.slice(i+1))if(overlap(blocks[i].box,b.box))add('BLOCK_OVERLAP',blocks[i],b);
  for(const f of pinDirectionReport(sheet))findings.push(f);
- return {schema:'kicad-scene-schematic-readability/1',sheet:sheet.id,units:'50 mil grid',status:findings.length||warnings.length?'review':'clear-estimate',findings,warnings,coverage:'primitive envelopes and measured native font metrics; native lint and rendered review required'};
+ return {schema:'kicad-scene-schematic-readability/1',sheet:sheet.id,units:'50 mil grid',status:findings.length||warnings.length||clearanceWarnings.length?'review':'clear-estimate',findings,warnings,clearanceWarnings,coverage:'primitive envelopes and measured native font metrics; native lint and rendered review required'};
 }
 
 // Try compact aligned reference/value pairs near the visible body, avoiding

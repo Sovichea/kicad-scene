@@ -233,3 +233,25 @@ def test_native_scene_pin_transform_agrees_with_erc(tmp_path):
     expected={(p.reference,p.number):p.at for p in resolved.pins}
     actual={(reference[p.parent],p.pin):connectivity.point(*p.meta['endpoint']) for p in scene.by_kind('pin')}
     assert actual==expected
+
+def test_native_power_graphics_collisions(tmp_path):
+    from kicad_scene import sch
+    root=pair_fixture(tmp_path/'terminal')
+    source=root.read_text()
+    # Native open power graphics and a hidden zero-length pin.
+    definition='''(symbol "power:TEST" (power) (pin_names (hide yes)) (pin_numbers (hide yes))
+      (symbol "TEST_0_1" (polyline (pts (xy 0 0) (xy 0 -1.27) (xy -1.27 -1.27) (xy 0 -2.54) (xy 1.27 -1.27) (xy 0 -1.27)) (stroke (width 0.15) (type default)) (fill (type none))))
+      (symbol "TEST_1_1" (pin power_in line (at 0 0 270) (length 0) (hide yes) (name "TEST" (effects (font (size 1 1)))) (number "1" (effects (font (size 1 1)))))))'''
+    source=source.replace('(lib_symbols ', '(lib_symbols '+definition+' ',1)
+    def power(ref,x,y):
+        return f'(symbol (lib_id "power:TEST") (at {x} {y} 0) (unit 1) (uuid "{uid()}") (property "Reference" "{ref}" (at {x} {y} 0) (hide yes) (effects (font (size 1 1)))))'
+    def wire(x,y1,y2):
+        return f'(wire (pts (xy {x} {y1}) (xy {x} {y2})) (stroke (width 0.15) (type default)) (uuid "{uid()}"))'
+    additions=power('#PWR01',60,58)+power('#PWR02',90,50)+power('#PWR03',90,51)+power('#PWR04',100,50)+wire(100,50,54)+power('#PWR05',110,50)+wire(110,46,50)
+    root.write_text(source.replace('(embedded_fonts no))',additions+' (embedded_fonts no))'))
+    doc=sch.load(root).docs[0]
+    findings=[]
+    audit.terminal_geometry_findings(doc,root.name,lambda code,sheet,message,**kw:findings.append((code,kw)))
+    assert {'TERMINAL_BODY','TERMINAL_TERMINAL','WIRE_TERMINAL'} <= {code for code,_ in findings},findings
+    legal=next(i.uid for i in doc.items if i.kind=='symbol' and i.ref=='#PWR05')
+    assert not any(legal in kw['items'] for _,kw in findings),findings

@@ -154,3 +154,19 @@ test('note bounds reserve page and title block; missing block association is rej
  const c=blankSheet(api.pageLayout('A4'));c.note('wrong group',[30,30],{block:'missing'});assert.throws(()=>c.validate(),/unknown or ambiguous note block/);
  const d=blankSheet(api.pageLayout('A4'));d.block('Local',20,20,60,50);d.note('Inside',[23,30]);assert.deepEqual(d.compositionReport().missingBlockNotes,[]);
 });
+
+test('readability detects terminal collisions and permits outward connection',async()=>{
+ const s=await compactPair();
+ s.powerSymbol('GND',[30,29]); // overlaps horizontal resistor body
+ s.powerFlag('N',[45,45]);s.powerFlag('N',[45,44]);
+ s.powerSymbol('+3V3',[60,60]);s.connect('+3V3',[60,60],[60,57]); // enters glyph
+ s.powerSymbol('GND',[70,70]);s.connect('GND',[70,68],[70,70]); // legal
+ s.block('Boundary',80,30,100,50);s.powerSymbol('GND',[90,49]);
+ const r=s.readabilityReport();
+ assert.ok(r.findings.some(f=>f.code==='TERMINAL_BODY'),JSON.stringify(r));
+ assert.ok(r.findings.some(f=>f.code==='TERMINAL_TERMINAL'));
+ assert.ok(r.findings.some(f=>f.code==='WIRE_TERMINAL'&&f.terminalNet==='+3V3'));
+ assert.ok(!r.findings.some(f=>f.code==='WIRE_TERMINAL'&&f.items.includes('terminal:4')));
+ assert.ok(r.findings.some(f=>f.code==='TERMINAL_BLOCK_BORDER'));
+ assert.ok(Array.isArray(r.clearanceWarnings));
+});

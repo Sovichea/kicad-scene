@@ -349,6 +349,78 @@ def graph_findings(root, resolved, scopes, add, blocks=()):
     return nets_per_sheet
 
 
+def terminal_geometry_findings(doc, sheet, add):
+    """Check actual visible native strokes, including open power glyphs.
+    
+    Electrical contact at the anchor is allowed; a wire entering the glyph
+    beyond the anchor is not. Use closed ordinary body interiors as occupied
+    space and open strokes (e.g. capacitor plates) as visible geometry.
+    """
+    from shapely.geometry import LineString, Point, Polygon
+    from shapely.ops import unary_union
+    def ink(item, *, occupied=False):
+        shapes = []
+        for p in item.prims:
+            width = max(float(getattr(p, 'width', 0) or 0), .1524)
+            points = list(p.points) if hasattr(p, 'points') else [p.a,p.b]
+            if len(points)<2 or len(set(points))<2:
+                continue
+            if occupied and getattr(p,'closed',False) and len(points)>=3:
+                area = Polygon(points)
+                if area.is_valid and area.area>0:
+                    shapes.append(area.buffer(width/2))
+                    continue
+            if getattr(p,'closed',False) and points[0]!=points[-1]:
+                points.append(points[0])
+            shapes.append(LineString(points).buffer(width/2))
+        return unary_union(shapes)
+    symbols={i.uid:i for i in doc.items if i.kind=='symbol'}
+    powers={uid for uid,s in symbols.items() if (s.ref or '').startswith(('#PWR','#FLG'))
+            or str(s.meta.get('lib_id','')).startswith('power:')}
+    if not powers:
+        return
+    graphics=[i for i in doc.items if i.kind=='graphic' and i.parent in symbols and not i.hidden]
+    visible_pins=[i for i in doc.items if i.kind=='pin' and not i.hidden]
+    by_parent=defaultdict(list)
+    for g in graphics:
+        by_parent[g.parent].append(ink(g,occupied=g.parent not in powers))
+    shapes={uid:unary_union(parts) for uid,parts in by_parent.items()}
+    anchors={uid:Point(symbols[uid].meta['origin']) for uid in powers if symbols[uid].meta.get('origin')}
+    # Native library power terminals generally have zero-length hidden pins.
+    # Prefer the actual pin endpoint when available rather than the origin.
+    for p in doc.items:
+        if p.kind=='pin' and p.parent in powers and p.meta.get('endpoint'):
+            anchors[p.parent]=Point(p.meta['endpoint'])
+    wires=[(w,ink(w)) for w in doc.items if w.kind=='wire' and not w.hidden]
+    pins=[(p,ink(p)) for p in visible_pins if p.parent not in powers]
+    borders=[(g,ink(g)) for g in doc.items if g.kind=='graphic' and not g.parent
+             and g.meta.get('shape')=='rectangle' and not g.hidden]
+    # Remove a small contact disk only for the actual terminal anchor.
+    # The radius allows line thickness, not a grid-sized geometric waiver.
+    for uid in sorted(powers):
+        shape=shapes.get(uid)
+        if shape is None or shape.is_empty:
+            continue
+        anchor=anchors.get(uid)
+        glyph=shape.difference(anchor.buffer(.23)) if anchor is not None else shape
+        for other,body in shapes.items():
+            if uid==other or (other in powers and other<uid):
+                continue
+            # Do not suppress overlapping power glyphs even when they share a net.
+            if glyph.intersection(body).area>.002:
+                code='TERMINAL_TERMINAL' if other in powers else 'TERMINAL_BODY'
+                add(code,sheet,'Power/ground/flag graphics overlap another symbol.',items=[uid,other])
+        for p,body in pins:
+            if glyph.intersection(body).area>.002:
+                add('TERMINAL_PIN',sheet,'Power/ground/flag graphics overlap a pin away from the contact.',items=[uid,p.uid])
+        for w,body in wires:
+            if glyph.intersection(body).area>.002:
+                add('WIRE_TERMINAL',sheet,'Wire traverses power/ground/flag graphics beyond its contact.',items=[uid,w.uid])
+        for border,body in borders:
+            if shape.intersection(body).area>.002:
+                add('TERMINAL_BLOCK_BORDER',sheet,'Power/ground/flag graphics cross a drawing rectangle.',items=[uid,border.uid])
+
+
 def geometry_findings(scene, root, blocks, add):
     """Use measured native lint and actual symbol primitives, not SVG claims."""
     from shapely.geometry import LineString, Polygon, box as shape_box
@@ -361,6 +433,7 @@ def geometry_findings(scene, root, blocks, add):
             add(f.rule,doc_paths.get(f.doc,f.doc),f.message,items=f.uids,box=list(f.box.rounded(3)))
     for doc in scene.docs:
         sheet=doc_paths[doc.name]
+        terminal_geometry_findings(doc,sheet,add)
         wire_segments=[(w,p) for w in doc.items if w.kind=='wire' for p in w.prims]
         for pin in [p for p in doc.items if p.kind=='pin' and not p.hidden]:
             from .geom import dist_point_seg
