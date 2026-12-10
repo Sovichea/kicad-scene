@@ -3,7 +3,7 @@
 
 This helper manages KiCad, FreeCAD, ngspice, openEMS, Gmsh, CalculiX,
 Freerouting and a slicer. It is standard-library only, idempotent and keeps
-project-local installations under ``outputs/toolchain`` unless ``--root`` is
+user-local installations under the platform data directory unless ``--root`` is
 given.
 
 Examples::
@@ -37,14 +37,15 @@ from pathlib import Path
 from typing import Iterable
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_ROOT = ROOT / "outputs" / "toolchain"
 LOCK_PATH = ROOT / "tools" / "em_toolchain.lock.json"
 SKILLS_SOURCE = ROOT / "skills"
 SCHEMA = "em-toolchain/1"
 SKILL_SCHEMA = "em-skills/1"
 # Load the same standard-library discovery code as the runtime without requiring
 # the package to be installed (or changing Python import discovery for doctor).
-_discover_freerouting = runpy.run_path(str(ROOT / "src/kicad_scene/toolchain_paths.py"))["discover_freerouting"]
+_paths = runpy.run_path(str(ROOT / "src/kicad_scene/toolchain_paths.py"))
+_discover_freerouting = _paths["discover_freerouting"]
+DEFAULT_ROOT = _paths["default_toolchain_root"]()
 
 PROFILES = {
     "review": ("python", "kicad-scene"),

@@ -8,6 +8,27 @@ for the current cycle is saved at
 [DEVELOPMENT-INSTRUCTIONS.md](DEVELOPMENT-INSTRUCTIONS.md). Live
 status is in [CHECKPOINT.md](CHECKPOINT.md).
 
+## Developer installation and release
+
+Normal users install from PyPI. Contributors use an editable checkout:
+
+```sh
+git clone https://github.com/Sovichea/kicad-scene.git
+cd kicad-scene
+python -m pip install -e '.[dev]'
+python -m pytest -q
+python -m build
+python -m twine check dist/*
+```
+
+The wheel embeds public runtime assets; the source distribution includes the
+inputs needed to reproduce that wheel. `tools/smoke_installed.py` must run with
+an installed distribution (not an editable install). The release workflow builds
+from the sdist, tests outside the checkout and publishes only after validation.
+Keep `pyproject.toml` and `src/kicad_scene/version.py` in sync with the release
+tag. Configure PyPI Trusted Publishing for `.github/workflows/publish.yml` and
+the `pypi` environment before publishing a GitHub release.
+
 ## Architecture
 
 | module | responsibility |
@@ -35,10 +56,10 @@ status is in [CHECKPOINT.md](CHECKPOINT.md).
 ## Constraints
 
 - KiCad files are the source of truth; the engine is read-only.
-- Runtime is dependency-free Python 3.10–3.13; KiCad is optional for core work.
+- Runtime supports Python 3.10–3.13 with Shapely, NumPy and SciPy; Node 22 is required for authoring and catalogs. KiCad is optional for core work.
 - Standalone schematic ERC is an independent profile for agent workflows;
   native KiCad remains an optional differential oracle and full-parity target,
-  not a runtime dependency. DRC remains native-only for now.
+  not a runtime dependency. Standalone DRC is also available; native validation and rendering require KiCad.
 - Geometry is deterministic. Approximations and unsupported objects must be
   identifiable.
 - Agent-facing output is compact by default. Full scene JSON is a cache.

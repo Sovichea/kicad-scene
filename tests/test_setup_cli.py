@@ -89,7 +89,7 @@ def test_new_workspace_and_reject_overwrite(tmp_path):
     project = tmp_path / "new board"
     assert main(["new", str(project)]) == 0
     meta = json.loads((project / setup_cli.PROJECT_FILE).read_text())
-    assert meta == {"schema": "kicad-scene-workspace/1", "name": "new board", "repo": str(ROOT)}
+    assert meta == {"schema": "kicad-scene-workspace/1", "name": "new board"}
     instructions = (project / "AGENTS.md").read_text()
     assert "internal M4" in instructions and "human approval" in instructions
     assert "requirements.md" in instructions and str(ROOT) not in instructions

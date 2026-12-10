@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
+
+### Distribution
+
+- Self-contained wheel and source distribution with the public authoring runtime, renderer, tool installer, documentation, schemas and examples. New projects and context refresh no longer require a framework checkout. Managed tools use a writable user-level data directory.
+- Portable workspace configuration; refresh removes the obsolete absolute checkout reference.
 
 ### Added
 

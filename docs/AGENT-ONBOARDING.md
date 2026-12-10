@@ -1,7 +1,7 @@
 # Agent onboarding
 
-Install from a compatible checkout with `python -m pip install .` or use a
-wheel built from that revision. In a PCB workspace, begin with
+Install with `python -m pip install kicad-scene` or use a wheel built from
+the matching revision. In a PCB workspace, begin with
 `kicad-scene workflow instructions`. The commands below are diagnostic or
 manual discovery tools, not a startup reading list:
 
@@ -25,9 +25,8 @@ directory or reconcile changed files explicitly; export does not manage
 uninstall or overwrite. No agent platform is modified automatically.
 
 `doctor` is an alias for capability discovery, not an installation command.
-`--repo PATH` checks the compatible JavaScript authoring checkout and Node
-path. The Python wheel does not ship the JavaScript authoring runtime;
-use the same source revision for that API. `--probe-routing` explicitly
+The wheel ships the version-matched JavaScript authoring runtime. `--repo PATH`
+is an optional developer override; Node is discovered on PATH. `--probe-routing` explicitly
 permits native kernel loading or local compilation. Ordinary discovery
 does not run KiCad, retrieve a catalog or compile anything. Detected executable
 paths are not successful execution checks. Catalog access and client activation
@@ -42,13 +41,13 @@ stage-based [operating manual](agent-context/START-HERE.md), [catalog commands](
 The agent needs only project access and the installed CLI/Node to use it.
 The compact entry point loads stage guidance and active decisions, not the full
 manual; see [stage-aware workflow and memory](AGENT-MEMORY.md).
-The external checkout is a provisioning source, not the agent's manual.
+The installed package is the provisioning source; no external checkout is needed.
 Existing workspaces run `kicad-scene context [path]` or `kicad-scene start`.
 A managed section is added to existing AGENTS.md without discarding project
 instructions. Existing kit files are never silently overwritten. The kit
 is versioned by a file-hash manifest and ignored by Git in new projects.
 For an intentional upgrade, run `kicad-scene context --refresh` using the
-matching updated checkout. It verifies existing managed files, archives the
+updated installed package. It verifies existing managed files, archives the
 old kit under `outputs/context-backup-*/` and replaces the managed navigation section in AGENTS.md and migrates the exact
 previously generated catalog-order paragraph and exact legacy instruction body,
 preserving custom instructions. Existing project progress is not inferred. Modified managed files must first be

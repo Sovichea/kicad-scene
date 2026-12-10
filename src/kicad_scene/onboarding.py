@@ -98,7 +98,11 @@ def export_skills(destination, root=None):
 
 
 def _authoring(repo):
-    candidate = Path(repo).expanduser().resolve() if repo else (find_context() or Path(__file__).resolve().parents[2])
+    from .runtime import runtime_root
+    try:
+        candidate = runtime_root(repo) if repo else (find_context() or runtime_root())
+    except ValueError:
+        candidate = Path(repo).expanduser().resolve() if repo else Path(__file__).resolve().parent / "runtime"
     required = ("packages/authoring/schematic.mjs", "packages/authoring/pcb.mjs",
                 "packages/authoring/catalog-node.mjs", "packages/authoring/composition.mjs",
                 "packages/authoring/hierarchy.mjs", "packages/authoring/text-metrics.mjs",
@@ -109,7 +113,7 @@ def _authoring(repo):
             "node": node, "source_root": str(candidate) if not missing else None,
             "missing_files": missing, "execution": "not_tested",
             "note": "Use Node and the project-local authoring runtime created by new/context. "
-                    "Outside a workspace, a compatible checkout is needed."}
+                    "Outside a workspace, use the bundled runtime."}
 
 
 def capabilities(commands, repo=None, probe_routing=False):
@@ -221,7 +225,7 @@ def add_parsers(sub):
     for name in ("capabilities", "doctor"):
         command = sub.add_parser(name, help="discover available agent workflows and dependencies")
         command.add_argument("--format", choices=("text", "json"), default="text")
-        command.add_argument("--repo", help="compatible source checkout for JavaScript authoring")
+        command.add_argument("--repo", help="explicit developer runtime source override for JavaScript authoring")
         command.add_argument("--probe-routing", action="store_true",
                              help="explicitly load or build the native routing kernel")
         command.set_defaults(func=_discover)

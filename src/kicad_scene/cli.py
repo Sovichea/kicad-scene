@@ -1359,7 +1359,9 @@ def cmd_layout(args) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="kicad-scene", description="KiCad design geometry as text and findings.")
+    from .version import TOOL_VERSION
+    parser = argparse.ArgumentParser(prog="kicad-scene", description="Agent-native PCB engineering for KiCad.")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {TOOL_VERSION}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     def common(command):

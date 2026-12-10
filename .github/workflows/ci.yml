@@ -97,6 +97,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Build wheel
         run: |
           python -m pip install --upgrade pip build
@@ -123,6 +126,11 @@ jobs:
           wheel-venv/bin/python -m pip install dist/*.whl numpy
           wheel-venv/bin/python -c "import importlib.util; assert importlib.util.find_spec('pcbnew') is None"
           wheel-venv/bin/python -c "from kicad_scene.routing import kernel_info; print(kernel_info())"
+      - name: Standalone workflow smoke test
+        run: |
+          cp tools/smoke_installed.py "$RUNNER_TEMP/smoke_installed.py"
+          cd "$RUNNER_TEMP"
+          "$GITHUB_WORKSPACE/wheel-venv/bin/python" smoke_installed.py
       - name: Smoke test the wheel
         run: |
           wheel-venv/bin/python -m kicad_scene --help

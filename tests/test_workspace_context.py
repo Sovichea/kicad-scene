@@ -174,3 +174,15 @@ def test_complete_delivery_guidance_is_provisioned_and_refreshable(tmp_path):
     assert main(["context", str(project), "--refresh"]) == 0
     assert "Custom rule: keep approved anchors." in agents.read_text()
     assert "stage checks and `generate delivery --force` for complete M6 evidence." in agents.read_text()
+
+
+def test_refresh_legacy_missing_checkout_uses_current_installation(tmp_path):
+    project = setup_cli.create_project(tmp_path / "board", ROOT)
+    config_path = project / setup_cli.PROJECT_FILE
+    config = json.loads(config_path.read_text())
+    config["repo"] = str(tmp_path / "deleted-checkout")
+    config["custom"] = "preserve"
+    config_path.write_text(json.dumps(config))
+    assert main(["context", str(project), "--refresh"]) == 0
+    updated = json.loads(config_path.read_text())
+    assert "repo" not in updated and updated["custom"] == "preserve"

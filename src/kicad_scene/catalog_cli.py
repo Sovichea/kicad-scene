@@ -9,6 +9,7 @@ import subprocess
 import sys
 
 from .workspace_context import find_context
+from .runtime import runtime_root
 
 LIBRARY_SOURCE = "https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/"
 REFERENCE_SOURCE = "https://raw.githubusercontent.com/Sovichea/kicad-scene-reference/2d8bf94ee2e8ce9b8dffe72c4ff7414b171726e2/catalog/v1/expanded-2026-12-r2/"
@@ -37,11 +38,15 @@ def _status(_args):
 
 
 def _run(args):
-    root = find_context() or Path(__file__).resolve().parents[2]
+    try:
+        root = find_context() or runtime_root()
+    except ValueError as exc:
+        print(f"catalog: {exc}", file=sys.stderr)
+        return 2
     script = root / "packages/authoring/catalog-cli.mjs"
     node = shutil.which("node")
     if not node or not script.is_file():
-        print("catalog: Node 22 and the project-local catalog runtime are required; run kicad-scene context --refresh from the installed checkout", file=sys.stderr)
+        print("catalog: Node 22 and the project-local catalog runtime are required; run kicad-scene context --refresh from the installed package", file=sys.stderr)
         return 2
     payload = {k: v for k, v in vars(args).items() if k not in {"func", "command"}}
     try:

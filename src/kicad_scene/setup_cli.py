@@ -11,6 +11,7 @@ import sys
 from importlib import resources
 
 from . import workspace_context, workflow_memory, openviking_memory
+from .runtime import runtime_root
 
 # User-facing capabilities and their external dependencies. Keep IDs stable for
 # noninteractive setup. A tool can belong to multiple engineering intents.
@@ -51,11 +52,8 @@ PROJECT_FILE = ".kicad-scene.json"
 
 
 def checkout(repo=None):
-    candidates = [Path(repo).expanduser()] if repo else [Path(__file__).resolve().parents[2], *[p for p in (Path.cwd(), *Path.cwd().parents)]]
-    for candidate in candidates:
-        if all((candidate / f).is_file() for f in ("tools/em_toolchain.py", "tools/em_toolchain.lock.json", "packages/authoring/schematic.mjs")):
-            return candidate.resolve()
-    raise ValueError("a compatible kicad-scene checkout is required; use --repo PATH (see docs/QUICKSTART.md)")
+    """Compatibility name for installed resource discovery and explicit overrides."""
+    return runtime_root(repo)
 
 
 def toolchain(repo):
@@ -201,7 +199,7 @@ def create_project(destination, repo):
                     "Read `requirements.md` and obtain missing requirements before designing.\n"
                     "Record evidence and milestone decisions under `docs/`.\n\n" + instructions)
     files = {
-        PROJECT_FILE: json.dumps({"schema": "kicad-scene-workspace/1", "name": destination.name, "repo": str(repo)}, indent=2) + "\n",
+        PROJECT_FILE: json.dumps({"schema": "kicad-scene-workspace/1", "name": destination.name}, indent=2) + "\n",
         "AGENTS.md": instructions,
         "CLAUDE.md": "@AGENTS.md\n",
         "requirements.md": "# Design requirements\n\nDescribe the circuit's purpose, interfaces, power supplies, mechanical constraints and manufacturing requirements here.\n\nStatus: requirements pending; no design or milestone has been approved.\n",
@@ -233,19 +231,16 @@ def _workspace(path):
 
 def prepare_context(path, repo=None, *, refresh=False):
     path, config = _workspace(path)
-    # Existing local kits are usable without looking at the framework checkout.
-    if refresh or repo is not None or not (path / workspace_context.DIRECTORY / workspace_context.MANIFEST).is_file():
-        source = checkout(repo or config["repo"])
-        kit = workspace_context.provision(path, source, refresh=refresh)
-    else:
-        source = Path(config["repo"])
-        kit = workspace_context.provision(path, source, refresh=refresh)
+    # Existing verified kits remain usable without the framework installation.
+    needs_source = refresh or repo is not None or not (path / workspace_context.DIRECTORY / workspace_context.MANIFEST).is_file()
+    source = checkout(repo) if needs_source else None
+    kit = workspace_context.provision(path, source, refresh=refresh)
     workspace_context.attach_instructions(path, refresh=refresh)
     workspace_context.ignore_context(path)
     workflow_memory.initialize(path)
     openviking_memory.ensure(path)
-    if repo is not None and config["repo"] != str(source):
-        config["repo"] = str(source)
+    if refresh and "repo" in config:
+        del config["repo"]
         (path / PROJECT_FILE).write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
     return path, config, kit
 
@@ -283,13 +278,8 @@ def start_project(path, agent=None):
     if agent not in available:
         missing = f"{agent} not found" if agent else "no supported coding agent found"
         raise ValueError(f"{missing} on PATH; install Codex, Claude Code or OpenCode, or open the project directory in your own agent: {path}")
-    repo = Path(config["repo"])
-    # Only the launcher, outside the agent, may consult the installation.
-    # A provisioned workspace also starts if that checkout was moved, provided
-    # the CLI, Node and necessary executables are still installed.
-    manager = toolchain(repo) if (repo / "tools/em_toolchain.py").is_file() else None
-    default_root = manager.DEFAULT_ROOT if manager else repo / "outputs/toolchain"
-    root = Path(os.environ.get("KICAD_SCENE_TOOLCHAIN_ROOT") or default_root).expanduser().resolve()
+    manager = toolchain(checkout())
+    root = Path(os.environ.get("KICAD_SCENE_TOOLCHAIN_ROOT") or manager.DEFAULT_ROOT).expanduser().resolve()
     env = dict(os.environ)
     env["KICAD_SCENE_TOOLCHAIN_ROOT"] = str(root)
     env["KICAD_SCENE_REPO"] = str(kit)
@@ -333,18 +323,18 @@ def add_parsers(sub):
     command.add_argument("--intent", choices=[key for key, _, _, required in INTENTS if not required], action="append", help="additional engineering capability with --yes (repeatable; pdn is embedded)")
     command.add_argument("--tool", choices=[key for key in TOOL_NAMES if key not in REQUIRED], action="append", help="advanced: additional individual dependency with --yes")
     command.add_argument("--offline", action="store_true", help="use existing checksum-verified archives only")
-    command.add_argument("--repo", help="compatible source checkout")
+    command.add_argument("--repo", help="explicit developer runtime source override")
     command.add_argument("--root", help="custom tool installation directory")
     command.set_defaults(func=setup)
     command = sub.add_parser("new", help="create a PCB engineering project as a Git repository")
     command.add_argument("path", help="new project directory")
-    command.add_argument("--repo", help="compatible source checkout")
+    command.add_argument("--repo", help="explicit developer runtime source override")
     command.add_argument("--start", action="store_true", help="launch an installed coding agent after creation")
     command.add_argument("--agent", choices=AGENTS, help="agent to launch with --start")
     command.set_defaults(func=new)
     command = sub.add_parser("context", help="provision project-local agent skills, docs, examples and authoring runtime")
     command.add_argument("path", nargs="?", default=".", help="existing workspace (default: current directory)")
-    command.add_argument("--repo", help="compatible source checkout if the original was moved")
+    command.add_argument("--repo", help="explicit developer runtime source override")
     command.add_argument("--refresh", action="store_true", help="verify and archive the old managed kit, then provision the current version")
     command.set_defaults(func=context)
     command = sub.add_parser("start", help="start an installed coding agent in a project")

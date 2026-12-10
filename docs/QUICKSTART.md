@@ -7,15 +7,13 @@ For native generation and existing source projects, see the [KiCad Scene project
 
 ## 1. Install
 
-Install Git, Python 3.10–3.13 and Node.js 22. Clone the repository and install
-from the checkout. A virtual environment is recommended (`python -m venv .venv`,
+Install Git, Python 3.10–3.13 and Node.js 22. Install the published Python
+package; no framework checkout is needed. A virtual environment is recommended (`python -m venv .venv`,
 then `source .venv/bin/activate` on Linux/macOS or `.\.venv\Scripts\Activate.ps1`
 in PowerShell).
 
 ```sh
-git clone https://github.com/Sovichea/kicad-scene.git
-cd kicad-scene
-python -m pip install -e .
+python -m pip install kicad-scene
 kicad-scene setup
 ```
 
@@ -36,7 +34,6 @@ Install and authenticate an agent client separately (Codex, Claude Code or
 OpenCode), then:
 
 ```sh
-cd ..
 kicad-scene new my-board --start
 ```
 
@@ -50,7 +47,7 @@ engineering requirements, not to generate an unapproved PCB.
 
 The workspace contains `AGENTS.md` (engineering and milestone instructions),
 `CLAUDE.md` (imports those instructions), `requirements.md`, `.kicad-scene.json`
-(checkout reference), `.gitignore`, and `source/`, `simulation/`, `docs/` and
+(portable workspace identity/configuration), `.gitignore`, and `source/`, `simulation/`, `docs/` and
 `outputs/` directories, plus the managed `.kicad-scene/` reference kit
 (skills, docs, demos and local JavaScript authoring runtime). No circuit,
 fabricated design or approval is invented.
@@ -87,9 +84,10 @@ After updating the installation, use `kicad-scene context --refresh` to refresh
 an existing verified reference kit without modifying design files.
 The project-local [catalog guide](agent-context/CATALOGS.md) explains component
 and real-board lookup, pinned public defaults, cached data and offline sources.
-The compatible checkout is needed by the user-facing installer and to
-provision a new kit, not by the agent. Use `--repo PATH` with `setup`, `new`
-or `context` if the checkout was moved. A custom tool installation root is
+The installed distribution supplies all public runtime resources, including the installer,
+so neither setup nor kit provisioning needs a checkout. `--repo PATH` remains an
+explicit developer override. Refresh removes obsolete checkout references from
+existing workspace metadata without changing design files. A custom tool installation root is
 selected via `KICAD_SCENE_TOOLCHAIN_ROOT`. The kit is excluded from new
 project Git history; reprovision it from the matching tool revision when
 restoring a project.
@@ -100,4 +98,4 @@ See the [user guide](USER-GUIDE.md) for native project review, demo builds,
 verification, PDN, routing and viewer commands. See [agent onboarding](AGENT-ONBOARDING.md)
 for portable skills and other clients.
 
-For a worked example, run `kicad-scene generate all demo/sensor-filter` from the checkout. See [the project lifecycle](SCENE-PROJECTS.md) for `init`, `generate`, native builders and optional `--full` / `--pdn` stages.
+For a worked example, copy the complete `.kicad-scene/` kit to a separate writable directory (the demos use relative imports into its `packages/` directory). From that copy, run `kicad-scene generate all demo/sensor-filter` with an accessible catalog and fabrication dataset. Do not change the managed kit itself. See [the project lifecycle](SCENE-PROJECTS.md) for `init`, `generate`, native builders and optional `--full` / `--pdn` stages.

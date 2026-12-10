@@ -50,8 +50,12 @@ kicad-scene setup --yes --offline               # cached archives only
 kicad-scene setup --yes --tool openems
 ```
 
-The compatible source checkout owns `outputs/toolchain/` by default. Downloads
-are cached in `outputs/toolchain/cache/`. The [lock file](../tools/em_toolchain.lock.json)
+Managed tools use a writable user-level root: `$XDG_DATA_HOME/kicad-scene/toolchain`
+(default `~/.local/share/kicad-scene/toolchain`) on Unix, or
+`%LOCALAPPDATA%/kicad-scene/toolchain` on Windows. Downloads are cached in its
+`cache/` directory. To reuse an older checkout-local installation, set
+`KICAD_SCENE_TOOLCHAIN_ROOT` to its `outputs/toolchain` directory before setup
+and launch; existing archives are not moved automatically. The [lock file](../tools/em_toolchain.lock.json)
 pins archive versions and SHA-256 hashes. Set `KICAD_SCENE_TOOLCHAIN_ROOT` to use
 a shared or alternate root; `setup --root PATH` is a one-command override.
 The managed Freerouting path is automatically discovered by routing. The

@@ -21,6 +21,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Verify release version
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
@@ -70,12 +73,23 @@ jobs:
           assert any(name.endswith("kicad_scene/data/font_metrics.json") for name in names), names
           assert any("licenses/LICENSE" in name for name in names), names
           assert any(name.endswith("kicad_scene_skills/kicad-scene/SKILL.md") for name in names), names
+          for asset in ("tools/em_toolchain.py", "tools/em_toolchain.lock.json",
+                        "packages/authoring/schematic.mjs", "packages/renderer/dist/index.js",
+                        "docs/agent-context/START-HERE.md", "examples/schematic-composition/multi-sheet.mjs"):
+              assert "kicad_scene/runtime/" + asset in names, asset
           with tarfile.open(sdists[0]) as archive:
               names = archive.getnames()
           assert any(name.endswith("LICENSE") for name in names), names
           assert any(name.endswith("skills/kicad-scene/SKILL.md") for name in names), names
           print(f"verified {Path(wheels[0]).name} and {Path(sdists[0]).name}")
           PY
+      - name: Qualify installed distribution outside checkout
+        run: |
+          python -m venv "$RUNNER_TEMP/kicad-scene-release"
+          "$RUNNER_TEMP/kicad-scene-release/bin/python" -m pip install dist/*.whl
+          cp tools/smoke_installed.py "$RUNNER_TEMP/smoke_installed.py"
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/kicad-scene-release/bin/python" smoke_installed.py
       - uses: actions/upload-artifact@v4
         with:
           name: python-package-distributions

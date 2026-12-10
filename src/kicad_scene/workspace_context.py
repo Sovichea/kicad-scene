@@ -135,7 +135,8 @@ def _hashes(root):
 
 def provision(project, repo, *, refresh=False):
     """Create or explicitly refresh the kit; preserve modified files and old snapshots."""
-    project, repo = Path(project), Path(repo)
+    project = Path(project)
+    repo = Path(repo) if repo is not None else None
     target = project / DIRECTORY
     if target.is_symlink():
         raise ValueError(f"refusing symlink context: {target}")
@@ -160,6 +161,8 @@ def provision(project, repo, *, refresh=False):
     with tempfile.TemporaryDirectory(prefix=".kicad-scene-stage-", dir=project) as stage:
         staging = Path(stage) / "kit"
         staging.mkdir()
+        if repo is None:
+            raise ValueError("runtime source is required to provision a new kit")
         _copy_public(repo, staging)
         from . import __version__
         manifest = {"schema": "kicad-scene-agent-context/1", "version": __version__,

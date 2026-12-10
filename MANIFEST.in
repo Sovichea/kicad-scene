@@ -1,0 +1,17 @@
+include LICENSE README.md CHANGELOG.md
+include tools/em_toolchain.py tools/em_toolchain.lock.json tools/smoke_installed.py
+recursive-include skills *
+recursive-include docs *
+recursive-include demo *
+recursive-include examples *
+recursive-include schemas *
+recursive-include packages/authoring *.mjs README.md
+include packages/renderer/README.md packages/renderer/package.json
+recursive-include packages/renderer/dist *
+prune build
+prune dist
+prune outputs
+prune .git
+prune .venv
+global-exclude *.pyc *.pyo *.kicad_prl ~*.lck
+global-exclude .DS_Store

@@ -7,6 +7,15 @@ from pathlib import Path
 import shutil
 
 
+def default_toolchain_root() -> Path:
+    """Writable user-level installation, shared by CLI and managed tools."""
+    if os.name == "nt":
+        base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
+    else:
+        base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
+    return base / "kicad-scene" / "toolchain"
+
+
 def managed_freerouting(root: Path) -> str | None:
     """Only discover executable paths recorded by the project-local installer."""
     for marker in sorted((root / 'freerouting').glob('*/.em-owned.json'), reverse=True):
@@ -32,7 +41,7 @@ def discover_freerouting(executable=None, root: Path | None = None) -> str | Non
     elif os.environ.get('KICAD_SCENE_TOOLCHAIN_ROOT'):
         roots = [Path(os.environ['KICAD_SCENE_TOOLCHAIN_ROOT']).expanduser()]
     else:
-        roots = []
+        roots = [default_toolchain_root()]
         for start in (Path(__file__).resolve().parent, Path.cwd()):
             for parent in (start, *start.parents):
                 if (parent / 'tools' / 'em_toolchain.lock.json').is_file():
