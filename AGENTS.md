@@ -232,6 +232,10 @@ for readable names. Preview custom units from their actual geometry using the ca
 Follow `skills/kicad-library/references/library/symbol-pins.md` and
 `skills/kicad-library/references/library/symbol-geometry.md`.
 
+## Mandatory drawing geometry
+
+Do not let dashed functional block frames cross any symbol, pin, wire, label or field. Keep every visible component field inside its symbol's frame and at least half a grid (0.635 mm) from the frame, preferably one grid. No label text may overlap another label or a wire, including the same net; use its electrical anchor and a clear stub. Run independent native schematic-audit after edits; these are blocking geometry defects, not discretionary visual preferences.
+
 ## Root schematic organization
 
 Treat the root as the professional system overview. Start with A4 landscape and the standard KiCad worksheet. Try functional placement, facing port sides and aligned port rows before considering A3; use A2 only with a documented demonstrated need. Place related sheets in tidy rows/columns around the functional hub, with compact straight parallel signal wires and minimal crossings. Use explicit root positions and port ordering rather than accepting automatic shelf packing as finished work. Include a prominent native project title, concise description and verified key specifications in a reserved clear area; complete the standard title block using known metadata. Omit redundant actually-global supply wiring, not required signal connections. Review the complete root SVG, correct avoidable detours and whitespace, then independently verify the native hierarchy. See `skills/kicad-schematic/references/schematic/hierarchy.md`.

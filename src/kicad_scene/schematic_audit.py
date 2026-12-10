@@ -417,7 +417,20 @@ def terminal_geometry_findings(doc, sheet, add, clearance_warnings=None):
                 continue
             contacts=[anchors[uid]] if uid in anchors else zero_contacts[uid]
             for w,wire in wires:
-                if not any(wire.distance(p)<.08 for p in contacts):
+                # A straight outward escape from the actual connected pin
+                # is valid even if the native pin is shorter than one grid.
+                direct=False
+                for pin in visible_pins:
+                    a=pin.meta.get('endpoint'); b=pin.meta.get('body_end')
+                    if pin.parent!=uid or not a or not b or math.dist(a,b)<1e-6: continue
+                    out=(a[0]-b[0],a[1]-b[1])
+                    for seg in w.prims:
+                        if not hasattr(seg,'a'): continue
+                        for start,end in ((seg.a,seg.b),(seg.b,seg.a)):
+                            if math.dist(start,a)>1e-5: continue
+                            v=(end[0]-a[0],end[1]-a[1])
+                            if v[0]*out[0]+v[1]*out[1]>0 and abs(v[0]*out[1]-v[1]*out[0])<1e-5: direct=True
+                if not direct and not any(wire.distance(p)<.08 for p in contacts):
                     warn(uid,w,shape,wire)
         from shapely.geometry import box as shape_box
         for field in (i for i in doc.items if i.kind=='field' and not i.hidden and i.text):
@@ -450,6 +463,71 @@ def terminal_geometry_findings(doc, sheet, add, clearance_warnings=None):
                 add('TERMINAL_BLOCK_BORDER',sheet,'Power/ground/flag graphics cross a drawing rectangle.',items=[uid,border.uid])
 
 
+def drafting_geometry_findings(doc, sheet, add):
+    """Blocking, native visible geometry rules, independent of block records."""
+    from shapely.geometry import LineString, box as shape_box
+    from shapely.ops import unary_union
+    def rect(item):
+        return shape_box(*item.box.rounded(6))
+    def strokes(item):
+        parts=[]
+        for p in item.prims:
+            pts=list(p.points) if hasattr(p,'points') else [p.a,p.b]
+            if len(set(pts))<2: continue
+            if getattr(p,'closed',False) and pts[0]!=pts[-1]: pts.append(pts[0])
+            parts.append(LineString(pts).buffer(max(float(getattr(p,'width',0) or 0),.1524)/2))
+        return unary_union(parts)
+    visible=[i for i in doc.items if not i.hidden]
+    frames=[i for i in visible if i.kind=='graphic' and not i.parent
+            and i.meta.get('shape')=='rectangle' and i.meta.get('stroke_type')=='dash'
+            and i.meta.get('fill_type')=='none']
+    texts=[i for i in visible if i.kind in rules.TEXT_KINDS and i.text]
+    labels=[i for i in texts if i.kind in ('label','global_label','hierarchical_label')]
+    wires=[(i,strokes(i)) for i in visible if i.kind in ('wire','bus')]
+    for i,label in enumerate(labels):
+        ink=rect(label)
+        for wire,stroke in wires:
+            # The electrical anchor may touch the wire, but the text itself
+            # must never be traversed, including by the label's own net.
+            if ink.intersection(stroke).area>.002:
+                add('LABEL_WIRE_COLLISION',sheet,'Wire stroke covers visible label text; move the label to a clear stub.',items=[label.uid,wire.uid])
+        for other in labels[i+1:]:
+            if ink.intersection(rect(other)).area>.002:
+                add('LABEL_LABEL_COLLISION',sheet,'Visible net label text overlaps another label.',items=[label.uid,other.uid])
+    bodies=defaultdict(list)
+    for i in visible:
+        if i.kind=='graphic' and i.parent: bodies[i.parent].append(i)
+    for frame in frames:
+        outline=rect(frame).boundary
+        # Include the actual frame stroke and half a grid of clear whitespace.
+        # The one-grid margin remains a preferred drafting target.
+        clearance=.635
+        border=outline.buffer(clearance)
+        for item in visible:
+            if item.uid==frame.uid or item.kind=='symbol': continue
+            if item.kind=='graphic' and not item.parent: continue
+            if item.kind in rules.TEXT_KINDS and item.text:
+                if border.intersects(rect(item)):
+                    add('TEXT_BLOCK_CLEARANCE',sheet,'Text/field is too close to or crosses a functional block frame.',items=[item.uid,frame.uid],target_mm=clearance)
+            elif item.kind=='graphic' and item.parent:
+                # Closed bodies cannot straddle the boundary, including
+                # when the boundary passes through the empty fill interior.
+                if border.intersects(rect(item)):
+                    add('SYMBOL_BLOCK_CLEARANCE',sheet,'Symbol body crosses or crowds a functional block frame.',items=[item.parent,frame.uid],target_mm=clearance)
+            elif item.kind in ('pin','wire','bus','junction','no_connect'):
+                # Functional blocks on the same sheet communicate by labels;
+                # visible routed geometry must stay clear of the frame.
+                ink=strokes(item) if item.prims else rect(item)
+                if border.intersects(ink):
+                    add('GEOMETRY_BLOCK_CLEARANCE',sheet,'Pin, wire or marker crosses or crowds a functional block frame.',items=[item.uid,frame.uid],target_mm=clearance)
+        interior=rect(frame).buffer(-clearance)
+        for parent,graphics in bodies.items():
+            if not graphics or not all(interior.covers(rect(g)) for g in graphics): continue
+            for field in (i for i in texts if i.parent==parent and i.kind=='field'):
+                if not interior.covers(rect(field)):
+                    add('FIELD_OUTSIDE_BLOCK',sheet,'A component field must remain inside the frame containing its symbol.',items=[field.uid,frame.uid])
+    
+
 def geometry_findings(scene, root, blocks, add, clearance_warnings=None):
     """Use measured native lint and actual symbol primitives, not SVG claims."""
     from shapely.geometry import LineString, Polygon, box as shape_box
@@ -463,6 +541,7 @@ def geometry_findings(scene, root, blocks, add, clearance_warnings=None):
     for doc in scene.docs:
         sheet=doc_paths[doc.name]
         terminal_geometry_findings(doc,sheet,add,clearance_warnings)
+        drafting_geometry_findings(doc,sheet,add)
         wire_segments=[(w,p) for w in doc.items if w.kind=='wire' for p in w.prims]
         for pin in [p for p in doc.items if p.kind=='pin' and not p.hidden]:
             from .geom import dist_point_seg

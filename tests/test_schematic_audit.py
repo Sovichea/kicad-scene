@@ -288,3 +288,17 @@ def test_root_quality_gate_from_native_geometry(tmp_path):
     assert 'ROOT_PAPER' in {f['code'] for f in audit.audit(root,refs)['findings']}
     root.write_text(source.replace('(xy 50 33) (xy 85 33)','(xy 50 33) (xy 85 33)')[:-1]+f'(wire (pts (xy 60 33) (xy 60 80)) (stroke (width 0) (type default)) (uuid "{uid()}")))')
     assert 'ROOT_WIRE_DETOUR' in {f['code'] for f in audit.audit(root,refs)['findings']}
+
+def test_native_drafting_frame_and_label_collisions_even_single_block(tmp_path):
+    from kicad_scene import sch
+    root=pair_fixture(tmp_path/'drafting')
+    source=root.read_text()
+    frame=f'(rectangle (start 60 40) (end 85 75) (stroke (width 0.15) (type dash)) (fill (type none)) (uuid "{uid()}"))'
+    def label(name,x,y):
+        return f'(hierarchical_label "{name}" (shape passive) (at {x} {y} 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "{uid()}"))'
+    wire=f'(wire (pts (xy 100 90) (xy 125 90)) (stroke (width 0) (type default)) (uuid "{uid()}"))'
+    field=source.replace('(at 68.08 59 0)','(at 86 59 0)')
+    root.write_text(field.replace('(embedded_fonts no))',frame+label('USB_VBUS_SENSE',100,90)+label('USB_DP',101,90)+wire+' (embedded_fonts no))'))
+    findings=[]
+    audit.drafting_geometry_findings(sch.load(root).docs[0],root.name,lambda code,sheet,message,**kw: findings.append(code))
+    assert {'SYMBOL_BLOCK_CLEARANCE','FIELD_OUTSIDE_BLOCK','LABEL_WIRE_COLLISION','LABEL_LABEL_COLLISION'} <= set(findings),findings

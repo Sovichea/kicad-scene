@@ -157,7 +157,11 @@ export function readabilityReport(sheet,layout){
   if(wireHits(w,a.box))continue; // existing blocking WIRE_BODY
   if(!segmentInRect(w.a,w.b,expand(a.box,1.06).slice(0,2),expand(a.box,1.06).slice(2)))continue;
   const contact=sheet.pins.some(p=>p.id===a.owner&&p.net===w.net&&!p.hidden&&p.lengthMm===0&&pointOnSegment(p.at,w.a,w.b)&&inside([...p.at,...p.at],a.box));
-  if(!contact)clearance(a,w,wireDistance(w,a.box),true);
+  // Native pin lengths can be shorter than one grid. Exempt only
+  // the directly attached straight outward segment, never nearby same-net jogs.
+  const escape=sheet.pins.some(p=>p.id===a.owner&&p.net===w.net&&!p.hidden&&p.lengthMm>0&&
+   [w.a,w.b].some((q,i)=>eq(q,p.at)&&dot(sub([w.b,w.a][i],q),p.out)>0&&dot(sub([w.b,w.a][i],q),[-p.out[1],p.out[0]])===0));
+  if(!contact&&!escape)clearance(a,w,wireDistance(w,a.box),true);
  }
  // Fields are visible parts of the connected symbol too; their net's
  // wiring must leave room for them. Ordinary net labels are excluded here
@@ -186,6 +190,24 @@ export function readabilityReport(sheet,layout){
  // associated pins, fields and deliberate wire junctions may be closer.
  for(let i=0;i<bodies.length;i++)for(const b of bodies.slice(i+1))if(bodies[i].owner!==b.owner&&!overlap(bodies[i].box,b.box))clearance(bodies[i],b);
  const blocks=sheet.blocks.map((b,i)=>({id:`block:${i}`,title:b.title,box:[...b.a,...b.b]}));
+ // Half-grid minimum around actual functional frames, including a field
+ // wholly outside the frame of its component. Check even a single block.
+ for(const [i,b] of sheet.blocks.entries()){
+  const frame=blocks[i],edges=borders(b);
+  for(const a of items){
+   if(a.kind==='title'&&a.owner===frame.id)continue;
+   if(edges.some(w=>wireHits(w,expand(a.box,.5))))add('BLOCK_CLEARANCE',a,frame);
+  }
+  for(const w of wires){
+   if(edges.some(e=>segmentInRect(w.a,w.b,expand(bounds([e.a,e.b]),.5).slice(0,2),expand(bounds([e.a,e.b]),.5).slice(2))))add('WIRE_BLOCK_CLEARANCE',w,frame);
+  }
+  for(const a of bodies.filter(a=>inside(a.box,expand(frame.box,-.5)))){
+   const own=bodies.filter(q=>q.owner===a.owner);
+   if(!own.every(q=>inside(q.box,expand(frame.box,-.5))))continue;
+   for(const f of texts.filter(t=>t.kind==='field'&&t.owner===a.owner))
+    if(!inside(f.box,expand(frame.box,-.5))&&!findings.some(x=>x.code==='FIELD_OUTSIDE_BLOCK'&&x.items[0]===f.id&&x.items[1]===frame.id))add('FIELD_OUTSIDE_BLOCK',f,frame);
+  }
+ }
  for(let i=0;i<blocks.length;i++)for(const b of blocks.slice(i+1))if(overlap(blocks[i].box,b.box))add('BLOCK_OVERLAP',blocks[i],b);
  for(const f of pinDirectionReport(sheet))findings.push(f);
  return {schema:'kicad-scene-schematic-readability/1',sheet:sheet.id,units:'50 mil grid',status:findings.length||warnings.length||clearanceWarnings.length?'review':'clear-estimate',findings,warnings,clearanceWarnings,coverage:'primitive envelopes and measured native font metrics; native lint and rendered review required'};

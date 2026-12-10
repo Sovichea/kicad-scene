@@ -225,3 +225,17 @@ Clean drawing does not prove circuit correctness. Use exact component/interface 
 
 ## References
 - [C](https://docs.kicad.org/10.0/en/eeschema/eeschema.html)
+
+## Blocking frame and label geometry
+
+Every unfilled dashed functional frame, even a single-block sheet, must
+enclose complete symbol bodies and associated visible fields. Maintain at
+least half a 50 mil grid (0.635 mm) between the frame and visible geometry,
+including pin text, fields, notes, terminals and wiring; prefer one grid.
+Do not let a frame cross a symbol, wire or label. Separate functional blocks
+with labels instead of wires crossing their frames. Label glyph/text must
+remain clear of all wires, including its own net; connect at the electrical
+anchor and route away from the text. Never overlap labels. The native audit
+blocks these defects even when ERC passes. A directly attached straight
+outward pin escape is legitimate; other nearby same-net routes still require
+clearance.
