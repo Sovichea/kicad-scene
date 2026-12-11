@@ -53,3 +53,42 @@ def test_worker_rejects_protocol_errors(tmp_path, messages, error):
     mock.write_text('import json,sys\nsys.stdin.read()\nfor r in '+repr(messages)+': print(json.dumps(r))\n')
     with pytest.raises(RuntimeError,match=error):
         probe.call_worker(sys.executable,mock,[probe.cmd('first')],tmp_path/'bad')
+
+
+def test_label_adapter_preserves_native_bytes(tmp_path):
+    expected, native, _ = probe.prepare_schematic(tmp_path/'sch')
+    for name in ('left','right'):
+        path = expected/(name+'.kicad_sch')
+        raw = path.read_text()
+        at = raw.index('(hierarchical_label')
+        altered = raw[:at]+raw[at:].replace('(size 1 1)','(size 1.27 1.27)',1)
+        (native/path.name).write_text(altered)
+    before = {p.name:p.read_bytes() for p in native.glob('*.kicad_sch')}
+    hybrid = tmp_path/'hybrid'
+    changes = probe.adapt_label_effects(expected,native,hybrid)
+    assert len(changes)==2
+    for name in ('left','right'):
+        file = name+'.kicad_sch'
+        assert (native/file).read_bytes()==before[file]
+        assert (hybrid/file).read_bytes()==(expected/file).read_bytes()
+    assert (hybrid/'probe.kicad_pro').is_file()
+    assert (hybrid/'fp-lib-table').is_file()
+    assert (hybrid/'Test.pretty/R.kicad_mod').is_file()
+
+
+@pytest.mark.parametrize('defect', ['anchor','wire','label_name','duplicate'])
+def test_label_adapter_rejects_unrelated_changes(tmp_path,defect):
+    expected,native,_=probe.prepare_schematic(tmp_path/'sch')
+    for name in ('left','right'):
+        raw=(expected/(name+'.kicad_sch')).read_text()
+        if name=='left':
+            if defect=='anchor': raw=raw.replace('(at 62.23 57.15 180)','(at 63.5 57.15 180)')
+            elif defect=='wire': raw=raw.replace('(wire (pts','(wire_changed (pts',1)
+            elif defect=='label_name': raw=raw.replace('(hierarchical_label "LINK"','(hierarchical_label "OTHER"',1)
+            else:
+                node=next(raw[a:b] for a,b in probe.pcb_export._direct_children(raw,raw.index('(')) if raw[a:b].startswith('(hierarchical_label'))
+                raw=raw.rstrip()[:-1]+node+'\n)\n'
+        (native/(name+'.kicad_sch')).write_text(raw)
+    hybrid=tmp_path/'hybrid'
+    with pytest.raises(ValueError):probe.adapt_label_effects(expected,native,hybrid)
+    assert not hybrid.exists()

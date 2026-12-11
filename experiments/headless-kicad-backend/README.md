@@ -49,3 +49,18 @@ Its environment omits desktop display variables, user HOME and credentials;
 this is process hygiene, not a security sandbox. Do not run against real
 project data. Report files, native files and worker logs are CI artifacts.
 No production authoring API or milestone policy is changed by this probe.
+
+## First real worker run and follow-up
+
+Run [48760025528](https://github.com/Sovichea/kicad-scene/actions/runs/48760025528)
+confirmed all upstream operations, native and Scene pin partitions, three plots,
+and PCB placement/copper parity. The raw schematic was not qualified: the
+worker hardcodes hierarchical label size/justification, and native ERC reported
+six missing fixture library warnings (no electrical errors). The follow-up
+installs the fixture's project and footprint library rather than suppressing ERC.
+It preserves raw worker output and results, then tests an explicitly separate
+hybrid candidate with only hierarchical label effects replaced by reviewed
+effects. Any unexpected geometry, ambiguous label identity, worker failure,
+remaining ERC violation or connectivity mismatch still fails. A successful
+hybrid run is reported as `passed_with_adapter`, never as raw backend parity.
+The scope remains the synthetic fixture, not production qualification.

@@ -51,6 +51,7 @@ jobs:
             ${{ runner.temp }}/headless-probe/schematic/commands.json
             ${{ runner.temp }}/headless-probe/schematic/expected/
             ${{ runner.temp }}/headless-probe/schematic/native/
+            ${{ runner.temp }}/headless-probe/schematic/hybrid/
             ${{ runner.temp }}/headless-probe/schematic/worker/*.json*
             ${{ runner.temp }}/headless-probe/schematic/worker/*.log
             ${{ runner.temp }}/headless-probe/pcb/*.json

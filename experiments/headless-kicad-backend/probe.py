@@ -172,12 +172,95 @@ def geometry(path):
                 no_connects=order([at(j) for j in sexpr.child_all(t,'no_connect')]),sheets=order(sheets))
 
 
+def install_fixture_libraries(directory):
+    """Make the synthetic symbol/footprint libraries visible to native ERC.
+
+    A loose schematic does not load its project-local library tables reliably.
+    Do not disable library checks or suppress their warnings.
+    """
+    project = directory / 'probe.kicad_pro'
+    if not project.exists():
+        project.write_text('{}\n', encoding='utf-8')
+    pretty = directory / 'Test.pretty'
+    pretty.mkdir(exist_ok=True)
+    (pretty / 'R.kicad_mod').write_text(FOOTPRINT+'\n', encoding='utf-8')
+    (directory / 'fp-lib-table').write_text(
+        '(fp_lib_table (version 7) (lib (name "Test") (type "KiCad") '
+        '(uri "${KIPRJMOD}/Test.pretty") (options "") (descr "fixture")))\n', encoding='utf-8')
+
+
+def adapt_label_effects(expected, native, output):
+    """Experiment-only, exact formatting repair, never an electrical repair.
+
+    Preserve the raw worker candidate. Reject changes to any reviewed geometry
+    other than hierarchical label effects, and reject ambiguous identities.
+    Replace only the effects node from the reviewed native-shaped plan, leaving
+    all other bytes (including UUIDs and electrical anchors) untouched.
+    """
+    candidates = {}
+    changes = []
+    for name in ('left', 'right'):
+        want_path = expected / (name+'.kicad_sch')
+        got_path = native / (name+'.kicad_sch')
+        want, got = geometry(want_path), geometry(got_path)
+        if any(want[k] != got[k] for k in want if k != 'labels'):
+            raise ValueError(f'{name}: unrelated geometry differs; refusing formatting adapter')
+        def labels(path):
+            text = path.read_text(encoding='utf-8')
+            result = {}
+            for a,b in pcb_export._direct_children(text, text.index('(')):
+                node = sexpr.parse(text[a:b])
+                if sexpr.tag(node) not in ('label','global_label','hierarchical_label'):
+                    continue
+                key = (node[0], node[1], sexpr.floats(node,'at'), sexpr.value(node,'shape'))
+                if key in result:
+                    raise ValueError(f'{name}: ambiguous label identity {key}')
+                spans = [(u,v) for u,v in pcb_export._direct_children(text,a)
+                         if sexpr.tag(sexpr.parse(text[u:v]))=='effects']
+                if len(spans)!=1:
+                    raise ValueError(f'{name}: label requires exactly one effects node')
+                u,v=spans[0]
+                result[key]=(u,v,text[u:v])
+            return text,result
+        _, desired = labels(want_path)
+        raw, observed = labels(got_path)
+        if desired.keys()!=observed.keys():
+            raise ValueError(f'{name}: label identity/anchor/shape differs')
+        edits=[]
+        for key,(a,b,effects) in observed.items():
+            replacement = desired[key][2]
+            if sexpr.parse(effects)==sexpr.parse(replacement):
+                continue
+            if key[0]!='hierarchical_label':
+                raise ValueError(f'{name}: non-hierarchical label effects differ')
+            edits.append((a,b,replacement))
+            changes.append(dict(sheet=name,label=key[1],at=key[2],before=effects,after=replacement))
+        for a,b,replacement in sorted(edits,reverse=True):
+            raw=raw[:a]+replacement+raw[b:]
+        candidates[name]=raw
+    # Copy only native source/config files, not stale qualification artifacts.
+    output.mkdir(parents=True,exist_ok=False)
+    for path in native.iterdir():
+        if path.is_file() and (path.suffix in ('.kicad_sch','.kicad_pro','.kicad_sym') or path.name in ('sym-lib-table','fp-lib-table')):
+            shutil.copy2(path,output/path.name)
+        elif path.is_dir() and path.suffix=='.pretty':
+            shutil.copytree(path,output/path.name)
+    for name,raw in candidates.items():
+        target=output/(name+'.kicad_sch')
+        target.write_text(raw,encoding='utf-8')
+        if geometry(target)!=geometry(expected/target.name):
+            raise ValueError(f'{name}: geometry still differs after formatting adapter')
+    write_json(output/'adapter-changes.json',changes)
+    return changes
+
+
 def prepare_schematic(directory):
     directory.mkdir(parents=True)
     expected=directory/'expected';expected.mkdir()
     native=directory/'native';native.mkdir()
     (native/'Test.kicad_sym').write_text('(kicad_symbol_lib (version 20241209) (generator "kicad_scene_fixture")\n'+SYMBOL.replace('(symbol "Test:R"','(symbol "R"',1)+'\n)\n')
     (native/'sym-lib-table').write_text('(sym_lib_table (version 7) (lib (name "Test") (type "KiCad") (uri "${KIPRJMOD}/Test.kicad_sym") (options "") (descr "fixture")))\n')
+    install_fixture_libraries(native)
     root=native/'probe.kicad_sch'
     commands=[cmd('create_schematic',name='probe',path=str(native),paper='A4')]
     for plan in plans():
@@ -245,7 +328,9 @@ def inspect_schematic(expected,native,cli):
     native_groups=[]
     if rc_net==0:
         native_groups=sorted(sorted((n.attrib['ref'],n.attrib['pin']) for n in net.findall('node')) for net in ET.parse(xml).findall('.//nets/net') if len(net.findall('node'))>1)
-    return dict(geometry_differences=details,root_geometry_ok=root_ok,scene_groups=groups,no_connects=nc,
+    erc_findings = [dict(type=v.get('type'),severity=v.get('severity'),description=v.get('description'))
+                    for sheet in json.loads(erc.read_text()).get('sheets',[]) for v in sheet.get('violations',[])] if erc.is_file() else None
+    return dict(geometry_differences=details,root_geometry_ok=root_ok,scene_groups=groups,no_connects=nc,erc_findings=erc_findings,
                 scene_connectivity_ok=groups==expected_group and nc==expected_nc,native_groups=native_groups,
                 native_connectivity_ok=rc_net==0 and native_groups==expected_group,
                 native_erc_exit=rc_erc,native_plot_exit=rc_plot,plot_count=len(list(plots.glob('*.svg'))),
@@ -300,7 +385,22 @@ def main():
             try:
                 if name=='schematic':
                     worker=call_worker(python,entry,commands,work/'worker')
-                    result=inspect_schematic(expected,native,cli)
+                    # Preserve raw qualification and a distinct hybrid candidate.
+                    # Never call a formatting-adapted result a raw backend pass.
+                    raw=inspect_schematic(expected,native,cli)
+                    result=dict(qualified=False,raw_backend=raw,raw_backend_qualified=raw['qualified'])
+                    if not worker['failed']:
+                        try:
+                            if raw['qualified']:
+                                result.update(qualified=True,mode='raw_backend')
+                            else:
+                                hybrid=work/'hybrid'
+                                changes=adapt_label_effects(expected,native,hybrid)
+                                checked=inspect_schematic(expected,hybrid,cli)
+                                result.update(qualified=checked['qualified'],mode='backend_plus_label_adapter',
+                                              label_adapter_changes=changes,hybrid=checked)
+                        except Exception as exc:
+                            result['adapter_error']=f'{type(exc).__name__}: {exc}'
                 else:
                     # Map reviewed native angle, not planning clockwise angle.
                     node=next(n for n in sexpr.child_all(sexpr.parse_file(target),'footprint') if any(p[1:3]==['Reference','R1'] for p in sexpr.child_all(n,'property')))
@@ -313,8 +413,8 @@ def main():
                 result=dict(qualified=False,error=f'{type(exc).__name__}: {exc}');
                 if (work/'worker/worker-report.json').exists():result['worker_failures']=json.loads((work/'worker/worker-report.json').read_text())['failed']
             report['checks'][name]=result;write_json(out/'report.json',report)
-        report['status']='passed' if all(r['qualified'] for r in report['checks'].values()) else 'not_qualified'
+        report['status']=('passed_with_adapter' if report['checks']['schematic'].get('mode')=='backend_plus_label_adapter' else 'passed') if all(r['qualified'] for r in report['checks'].values()) else 'not_qualified'
     write_json(out/'report.json',report);print(json.dumps(report,indent=2))
-    return 0 if args.prepare_only or report['status']=='passed' else 1
+    return 0 if args.prepare_only or report['status'] in ('passed','passed_with_adapter') else 1
 
 if __name__=='__main__':raise SystemExit(main())
