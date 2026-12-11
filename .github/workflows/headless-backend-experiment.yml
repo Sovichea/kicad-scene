@@ -1,0 +1,61 @@
+name: Headless KiCad backend experiment
+
+on:
+  push:
+    branches: [experiment/headless-kicad-backend]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/experiment/headless-kicad-backend'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: mixelpixx/KiCAD-MCP-Server
+          ref: efb5ad6bfc19a165d156dc3615525d3f474d4acd
+          path: _upstream
+          persist-credentials: false
+      - name: Install headless KiCad and matching Python bindings
+        run: |
+          sudo add-apt-repository --yes --no-update ppa:kicad/kicad-10.0-releases
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends kicad kicad-symbols kicad-footprints kicad-templates python3-venv
+          if ! /usr/bin/python3 -c 'import pcbnew'; then
+            mapfile -t packages < <(apt-cache search 'kicad|pcbnew' | awk 'tolower($0) ~ /python/ && $1 !~ /nightly/ && $1 ~ /kicad|pcbnew/ {print $1}')
+            if [ "${#packages[@]}" -gt 0 ]; then sudo apt-get install -y --no-install-recommends "${packages[@]}"; fi
+          fi
+          /usr/bin/python3 -c 'import pcbnew; print(pcbnew.Version())'
+          kicad-cli version
+      - name: Install experiment dependencies (no Node)
+        run: |
+          /usr/bin/python3 -m venv --system-site-packages .probe-venv
+          .probe-venv/bin/python -m pip install -e '.[dev]' -r _upstream/requirements.txt
+      - name: Test harness and run pinned worker
+        run: |
+          .probe-venv/bin/python -m pytest -q experiments/headless-kicad-backend/test_probe.py
+          .probe-venv/bin/python experiments/headless-kicad-backend/probe.py --upstream _upstream --worker-python "$PWD/.probe-venv/bin/python" --output "$RUNNER_TEMP/headless-probe"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: headless-backend-probe
+          path: |
+            ${{ runner.temp }}/headless-probe/report.json
+            ${{ runner.temp }}/headless-probe/schematic/commands.json
+            ${{ runner.temp }}/headless-probe/schematic/expected/
+            ${{ runner.temp }}/headless-probe/schematic/native/
+            ${{ runner.temp }}/headless-probe/schematic/worker/*.json*
+            ${{ runner.temp }}/headless-probe/schematic/worker/*.log
+            ${{ runner.temp }}/headless-probe/pcb/*.json
+            ${{ runner.temp }}/headless-probe/pcb/*.kicad_pcb
+            ${{ runner.temp }}/headless-probe/pcb/*.log
+            ${{ runner.temp }}/headless-probe/pcb/worker/*.json*
+            ${{ runner.temp }}/headless-probe/pcb/worker/*.log
+          if-no-files-found: warn
