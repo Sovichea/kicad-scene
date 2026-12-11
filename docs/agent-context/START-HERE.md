@@ -4,7 +4,7 @@ Read project `requirements.md`, then run `kicad-scene workflow instructions`.
 Do not load all skills, guides or source code. Follow the current-stage links;
 run `workflow instructions --checklist` before recording gate acceptance.
 
-For substantial work, launch independent ready tasks concurrently using actual host subagents; see [parallel engineering execution](docs/AGENT-PARALLEL.md) for scope isolation, integration and honest fallback. No extra approval gates.
+Use actual host subagents whenever possible for independent research, parts/catalogs, sheets/blocks, PCB layout, verification and other tasks. Dispatch concurrently; see [parallel engineering execution](docs/AGENT-PARALLEL.md) for scope isolation, integration and honest fallback. No extra approval gates.
 
 For new boards, `catalog reference search` comes before `catalog library search`.
 If no suitable match, research the internet; save evidence in `docs/reference-research.md`.

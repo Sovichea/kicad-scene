@@ -34,6 +34,12 @@ def test_startup_context_is_compact_and_reference_first(project,monkeypatch,caps
     assert 'internet' in instructions
     assert 'Each user turn' in instructions and 'memory add' in instructions
     assert 'subagents' in instructions and 'AGENT-PARALLEL.md' in instructions
+
+    assert 'subagents whenever possible' in instructions
+    assert 'parts/catalogs' in instructions and 'PCB layout' in instructions
+    assert 'Delegate independent reference and manufacturing research' in instructions
+    for stage in wm.STAGES:
+        assert ('Delegate' in stage['instructions'] or 'actual host subagents' in stage['instructions']), stage['id']
     assert 'generate delivery' not in instructions
     assert len(instructions.encode()) < 2200
     agent_text=(project/'AGENTS.md').read_text(encoding='utf-8')

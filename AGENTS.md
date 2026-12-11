@@ -9,7 +9,19 @@ geometry and verification.
 
 ## Parallel engineering execution
 
-For every substantial task, identify dependencies and dispatch independent ready work to actual host subagents concurrently when supported; do not default to serial execution. Parallelize subsystem research, independent sheets/blocks, demo projects and read-only checks. Freeze shared interfaces and give workers disjoint write ownership or isolated candidates; the lead integrates and independently verifies the exact result. Preserve all approval boundaries. Record actual dispatch/results or the dependency/capability reason for serial work; never claim a worker was launched if unavailable. Use parallel tool/process execution as a fallback. Follow [parallel engineering execution](docs/AGENT-PARALLEL.md).
+**Use actual host subagents whenever useful independent work is available.**
+Delegation is the default across research, component sourcing/catalog lookup,
+engineering, schematic design, PCB layout, simulation, manufacturing review,
+documentation and repository development. At each task or stage, identify
+ready work and dispatch independent packages concurrently instead of doing
+all work yourself. Delegate datasheet/reference research, exact parts and
+symbol/footprint searches, independent sheets or functional blocks, PCB
+placement studies and isolated routing groups, and independent verification.
+Freeze interfaces and shared constraints; give workers disjoint write ownership
+or isolated candidates. The lead integrates and verifies the exact result.
+Preserve approval gates. Record actual dispatch/results or the dependency or
+capability reason for serial work; never invent worker launches. Use parallel
+tools/processes as a fallback. Follow [parallel engineering execution](docs/AGENT-PARALLEL.md).
 
 ## Engineering ownership and manager interaction
 

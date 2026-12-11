@@ -2,15 +2,18 @@
 
 The lead agent owns engineering integration, verification, memory and human
 milestone approval. Use the host's actual subagent/task-delegation capability
-whenever independent substantial work is ready. Do not serialize independent
-work just because the checklist is written in order. This is a scheduling
+whenever useful independent work is ready, across all project and repository
+tasks. Delegation is the default, not an optional last resort. Do not serialize
+independent work just because the checklist is written in order. This is a scheduling
 rule, not a waiver of prerequisites or approval gates.
 
 ## Dispatch and join
 
-At the start of each substantial task or stage, identify dependency boundaries,
-ready independent work and the integration point. Dispatch at least two
-independent ready work packages concurrently when the host supports it.
+At the start of each task or stage, identify dependency boundaries, ready
+independent work and the integration point. Delegate useful independent work
+while the lead proceeds with its own work. Dispatch two or more ready packages
+concurrently when available and supported; delegate even one useful package
+when that is all that is independent.
 Choose useful scopes; do not delegate trivial tasks or spawn agents just to
 increase counts. A practical initial concurrency budget is two to four workers,
 adjusted to host limits, task size, latency and available context. While workers
@@ -30,6 +33,29 @@ uncoordinated edits to shared geometry. The lead reconciles results and checks
 interface names, component references, UUID allocation, electrical intent,
 design constraints and source revision. Reject stale or conflicting results;
 verify the merged candidate independently. Workers cannot grant human approval.
+
+## Delegation examples across disciplines
+
+- Research and sourcing: split manufacturer/reference research, datasheets,
+  alternative MPN searches, availability and catalog symbol/footprint/pair
+  lookups by device or subsystem. Return exact IDs, revisions, sources,
+  compatibility and limitations; keep the reference-first approval sequence.
+- Schematic: assign separate sheets or independent functional blocks with
+  frozen ports, net names and reference allocations. Workers plan using actual
+  catalog SVGs before authoring. The lead joins the native hierarchy and checks
+  electrical intent, composition, reproduction and ERC.
+- PCB: delegate mechanical/thermal studies, reference layout research, placement
+  alternatives, pad escapes, stackup/impedance calculations, critical routing
+  analysis or disjoint routing candidates. Use immutable baselines and isolated candidates
+  for native board edits; a single owner integrates into the shared PCB, respecting
+  anchors, keepouts, layer permissions, critical copper and return paths.
+- Other work: delegate library validation, SI/PI/EMC and simulation studies,
+  enclosure/DFM analysis, BOM, documentation, independent audit investigations,
+  regression testing and unrelated implementation files when useful.
+
+Workers return concise results, source/artifact paths, assumptions, blockers and
+actual verification evidence. The lead resolves shared engineering decisions
+and rejects stale or conflicting results. Do not spawn trivial or duplicate work.
 
 ## Ready work by stage
 

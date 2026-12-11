@@ -1,5 +1,10 @@
 # Catalogs: find first, retrieve second
 
+Use actual host subagents whenever possible to search independent device groups,
+manufacturer/reference designs, MPNs and catalog symbol/footprint pairs. Return
+exact IDs, revisions and applicability to the lead; retain reference-first
+sequencing and do not treat catalog matches as approval.
+
 The two public catalogs are the standard discovery path, not optional source
 code examples. Use the installed CLI from the project root. No repository
 checkout, KiCad library directory, catalog client installation or catalog

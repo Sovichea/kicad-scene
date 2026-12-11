@@ -5,6 +5,12 @@ description: Design, inspect, modify and verify KiCad schematics, PCB layouts, s
 
 # KiCad engineering
 
+Use actual host subagents whenever possible across independent electrical,
+mechanical, research, simulation, SI/PI/EMC, manufacturing and verification tasks.
+Dispatch concurrently with frozen shared requirements and isolated write scopes;
+lead integration and final evidence remain mandatory. See
+[parallel engineering execution](../../docs/AGENT-PARALLEL.md).
+
 Start with [kicad-scene](../kicad-scene/SKILL.md) or `kicad-scene guide start`. Existing native files are the authority for imported projects; authored intent and frozen component definitions are authoritative during new design. kicad-scene review commands are non-destructive; explicit netlist, erc, parity, drc, fill, constraints and export-native commands provide standalone checks and generated artifacts. It is not an electrical, signal-integrity, thermal or electromagnetic solver. Never claim that passing ERC/DRC proves circuit function, signal integrity, thermal safety, EMC compliance or manufacturing readiness.
 
 ## Standalone capability map

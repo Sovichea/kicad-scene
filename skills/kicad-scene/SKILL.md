@@ -5,6 +5,12 @@ description: Use kicad-scene for agent-native electronic design, catalog discove
 
 # kicad-scene
 
+**Delegate by default:** use actual host subagents whenever possible for
+independent research, parts/catalog searches, sheets/blocks, PCB layout,
+verification and other tasks. Dispatch concurrently, isolate writes and verify
+integration. Report capability/dependency fallback honestly. See
+[parallel engineering execution](../../docs/AGENT-PARALLEL.md).
+
 Start with `kicad-scene capabilities --format json` and the applicable
 `kicad-scene guide <topic>`. Discover actual installed commands with
 `<command> --help`. If using an older release without discovery, read its

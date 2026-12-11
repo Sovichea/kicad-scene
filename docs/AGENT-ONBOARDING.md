@@ -34,6 +34,12 @@ remain untested until exercised.
 
 ## Project-level instruction template
 
+The startup guidance requires actual host subagents whenever useful independent
+work is available, including research, catalogs, schematic and PCB design, and
+verification. See [parallel engineering execution](AGENT-PARALLEL.md). The
+CLI does not launch host workers; agents use the host capability and report
+honest fallback when unavailable.
+
 `kicad-scene new` generates `AGENTS.md`, `CLAUDE.md` and a project-local
 `.kicad-scene/` kit. The kit includes all skills and linked public docs,
 reference demos, schemas, the actual JavaScript authoring runtime and the

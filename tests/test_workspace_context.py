@@ -38,6 +38,14 @@ def test_new_provisions_runtime_and_linked_public_assets(tmp_path, monkeypatch):
     assert "Plan in SVG first, implement in the schematic engine second" in authoring
     assert "Standalone catalog SVG planning recipe" in authoring
     assert "never an independently drawn plan" not in authoring
+
+    for entry in (project / "AGENTS.md", kit / "START-HERE.md"):
+        guidance = entry.read_text()
+        assert "subagents whenever possible" in guidance
+        assert "parts/catalogs" in guidance and "PCB layout" in guidance
+    for name in ("kicad-scene", "kicad-schematic", "kicad-layout", "kicad-library", "kicad-engineering"):
+        assert "subagents whenever possible" in (kit / f"skills/{name}/SKILL.md").read_text()
+    assert "isolated candidates" in (kit / "docs/AGENT-PARALLEL.md").read_text()
     assert [p.name for p in (project / "source").iterdir()] == [".gitkeep"]
     assert ".kicad-scene/" in (project / ".gitignore").read_text()
     monkeypatch.chdir(project / "source")

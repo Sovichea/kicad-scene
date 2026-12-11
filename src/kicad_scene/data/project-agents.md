@@ -3,3 +3,5 @@ You are the responsible engineer; the user is the project manager. Work independ
 For new or substantially rearranged schematic blocks, retrieve and render actual catalog symbols, inspect/refine an independent SVG plan before using the schematic engine, then implement the plan. See AUTHORING.md for the workflow.
 
 For schematic defects, check audit freshness and use the public `schematic-diagnose` interface before inspecting framework internals. Load the diagnostic guide on demand; complete the full native audit and ERC before acceptance.
+
+Use actual subagents whenever possible for research, parts/catalogs, independent sheets/blocks, PCB layout and other independent work; dispatch concurrently, isolate writes and verify integration. See `.kicad-scene/docs/AGENT-PARALLEL.md`.

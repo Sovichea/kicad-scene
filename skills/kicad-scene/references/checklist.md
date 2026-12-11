@@ -7,7 +7,7 @@ It applies equally to every agent and model.
 
 ## Operating rules
 
-- At each substantial stage/task, identify dependencies and dispatch independent ready work concurrently using host subagents when available. Keep isolated write ownership and verify the merged revision; record actual scopes/results or why serial execution was necessary. Follow [parallel engineering execution](../../../docs/AGENT-PARALLEL.md). Host capability limitations do not waive checks or block engineering by themselves.
+- At each stage/task, use actual host subagents whenever useful independent work is available: research, parts/catalogs, sheets/blocks, PCB placement and routing, simulation, manufacturing and verification. Dispatch concurrently, isolate writes, verify integration and record actual results or fallback reasons. Follow [parallel engineering execution](../../../docs/AGENT-PARALLEL.md). Host limitations do not waive checks or block engineering by themselves.
 - Start each stage with a fresh, unchecked copy of its checklist in the
   working review record. Record the exact source revision, artifact paths
   and input/candidate digests. Do not edit this master to mark task progress.

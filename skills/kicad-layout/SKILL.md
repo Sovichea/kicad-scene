@@ -10,6 +10,14 @@ Use applicable exact manufacturer subsystem PCB references from `docs/schematic-
 
 ## Workflow
 
+Use actual host subagents whenever possible for reference layout research,
+mechanical/stackup studies, independent functional-cluster placement, escape and
+routing candidates, critical-path checks and verification. Work on immutable
+baselines with isolated candidates; never allow concurrent writes to a shared
+PCB. The lead coordinates shared layers, corridors, anchors and return paths,
+integrates changes and verifies global connectivity/DRC. Preserve approval gates. See
+[parallel engineering execution](../../docs/AGENT-PARALLEL.md).
+
 Classify signals and current loops before choosing layers. Complete the
 [manual mechanical placement gate](references/placement/mechanical.md)
 before automatic placement or routing: all connectors and mounting holes

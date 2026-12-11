@@ -67,8 +67,9 @@ using the schematic engine; then implement the reviewed plans. Pass
 `schematic-audit` before requesting schematic approval. Check report freshness
 with `schematic-audit --check-report` and use `schematic-diagnose` before
 inspecting framework internals; see `{DIRECTORY}/docs/SCHEMATIC-DIAGNOSTICS.md`.
-Delegate independent ready work concurrently to actual subagents when supported;
-see `{DIRECTORY}/docs/AGENT-PARALLEL.md`. Report serial fallback honestly.
+Use actual subagents whenever possible for independent research, parts/catalogs,
+sheets/blocks, PCB layout, and other tasks. Dispatch concurrently; isolate edits,
+verify integration and report fallback. See `{DIRECTORY}/docs/AGENT-PARALLEL.md`.
 Use `memory search` before edits and `knowledge search` for reusable experience.
 Every user turn: use `memory add` for new requirements, corrections, preferences
 and decisions before edits or replying, even chat-only. Confirm ID; supersede

@@ -7,6 +7,13 @@ description: Design electronic circuit architecture and native KiCad schematics;
 
 ## Workflow
 
+Use actual host subagents whenever possible for independent datasheet/part/catalog
+research, subsystem design, catalog SVG planning and native child-sheet or
+functional-block work. Freeze interfaces and reference allocations; isolate
+block artifacts and assign a single owner to each shared sheet. The lead
+integrates the hierarchy and verifies the exact native candidate. See
+[parallel engineering execution](../../docs/AGENT-PARALLEL.md).
+
 Before schematic capture, specify requirements, rails, states, fault behavior, endpoint levels and exact MPNs. During capture, verify each pin map and intended net; make design intent explicit for layout. After capture, inspect scene readability and standalone netlist/ERC; preserve unresolved functional checks.
 
 Start with [kicad-scene](../kicad-scene/SKILL.md) and the relevant installed guide. Existing native files are the authority for imported projects; authored intent and exact catalog definitions are authoritative during new design. kicad-scene review commands are read-only by default; explicit netlist, erc, parity, drc, fill and export-native commands provide standalone checks and generated artifacts. Discover installed capabilities and check command help/version. Obtain authorization for system-wide tool changes. For existing projects record baseline, scope edits, preserve unrelated objects and compare new/worsened findings. Run applicable standalone ERC/DRC/parity, including physical connectivity. Native KiCad is optional independent validation; record unavailable or not-run checks separately. For geometry use targeted index, lint, zoom, nearest, distance, space, supported probe/suggest and review rather than loading all scene JSON. Inspect actual native filled copper, connectivity, stackup and rule settings when not represented in scene. Keep observed geometry, calculations, circuit/field simulations and physical measurements distinct.
