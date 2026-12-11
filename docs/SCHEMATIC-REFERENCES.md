@@ -157,7 +157,7 @@ of the authoritative native root/project:
 kicad-scene schematic-audit source/board.kicad_pro --references docs/schematic-references.json -o docs/schematic-audit.json
 ```
 
-This exits nonzero for blocking findings. It checks the native electrical graph
+This exits nonzero for blocking findings. Before correcting a saved report, check source freshness with `schematic-audit --check-report`; inspect focused native identities and corrective geometry with `schematic-diagnose`. See [Actionable native schematic diagnostics](SCHEMATIC-DIAGNOSTICS.md). It checks the native electrical graph
 **and the physical wire-island graph** separately. It rejects local
 passive-connected signal nets split across labelled islands, predominantly
 label-only component grids, hidden interconnections between child subsystems,

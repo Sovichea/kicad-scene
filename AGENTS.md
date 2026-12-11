@@ -240,7 +240,7 @@ Follow `skills/kicad-library/references/library/symbol-pins.md` and
 
 Only horizontal rectangular resistor Values may be placed inside their own symbol body, with the entire text clear of the outline and pins. References and vertical resistor fields remain outside. Schematic wiring is horizontal/vertical except short symmetric unjoined TX/RX crossovers; no diagonal branch fanout. These restrictions do not change PCB routing rules.
 
-Do not let dashed functional block frames cross any symbol, pin, wire, label or field. Keep every visible component field inside its symbol's frame and at least half a grid (0.635 mm) from the frame, preferably one grid. No label text may overlap another label or a wire, including the same net; use its electrical anchor and a clear stub. Run independent native schematic-audit after edits; these are blocking geometry defects, not discretionary visual preferences.
+Do not let dashed functional block frames cross any symbol, pin, wire, label or field. Keep every visible component field inside its symbol's frame and at least half a grid (0.635 mm) from the frame, preferably one grid. No label text may overlap another label or a wire, including the same net; use its electrical anchor and a clear stub. Run independent native schematic-audit after edits; these are blocking geometry defects, not discretionary visual preferences. Check saved audit freshness with `schematic-audit --check-report` before fixing findings; use `schematic-diagnose` with sheet/ref/pin filters before reading framework internals. See `docs/SCHEMATIC-DIAGNOSTICS.md`; escalate suspected framework defects only after checking native geometry. Local diagnosis never substitutes for the full audit.
 
 ## Root schematic organization
 

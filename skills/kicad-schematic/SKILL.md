@@ -42,7 +42,7 @@ plotting or reproduction is unavailable, report the blocker, not approval.
 
 ## Native composition
 
-**Start from the exact manufacturer application schematic and PCB/layout reference for each major device.** Preserve functional symbol units, pin order/sides, local component orientation and direct wiring; adapt only when requirements or constraints require it. Follow the [manufacturer-led composition guide](../../docs/SCHEMATIC-REFERENCES.md) and record applicability/deviations. At M2 require the native `schematic-audit` to pass before requesting human approval. A label-connected component grid fails even when ERC passes.
+**Start from the exact manufacturer application schematic and PCB/layout reference for each major device.** Preserve functional symbol units, pin order/sides, local component orientation and direct wiring; adapt only when requirements or constraints require it. Follow the [manufacturer-led composition guide](../../docs/SCHEMATIC-REFERENCES.md) and record applicability/deviations. At M2 require the native `schematic-audit` to pass before requesting human approval. A label-connected component grid fails even when ERC passes. Check report freshness with `schematic-audit --check-report` and use `schematic-diagnose --sheet ... --ref ... --local` for actionable geometry before inspecting framework source; load the [diagnostic guide](../../docs/SCHEMATIC-DIAGNOSTICS.md) on demand. Escalate only after checking native geometry and record verified reusable lessons.
 
 For new projects use the [native schematic drawing defaults](references/schematic/readability.md#native-schematic-drawing-defaults): 6 mil wires, 12 mil buses, 40 mil junction diameter. Keep preview and native geometry consistent; preserve existing approved settings.
 

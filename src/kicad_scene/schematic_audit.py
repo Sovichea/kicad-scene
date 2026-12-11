@@ -12,10 +12,12 @@ from hashlib import sha256
 import json
 import math
 import re
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
 from . import connectivity as conn, erc, project, rules, sch, sexpr
+from . import schematic_diagnostics as diag
 
 SCHEMA = 'kicad-scene-schematic-references/1'
 REPORT = 'kicad-scene-schematic-audit/1'
@@ -30,7 +32,7 @@ def nonempty(value):
     return isinstance(value, str) and bool(value.strip())
 
 
-def native(input_path):
+def native_paths(input_path):
     path = Path(input_path).resolve()
     if not path.is_file():
         raise ValueError(f'missing schematic input: {path}')
@@ -51,8 +53,6 @@ def native(input_path):
                 raise ValueError('input is not the native project root; audit the .kicad_pro instead')
     else:
         raise ValueError('schematic audit requires native .kicad_pro or .kicad_sch')
-    config = erc.config_for(config_path, config_path.stem)
-    resolved = conn.resolve(root, config_path.stem, config.variables)
     scopes = {}
     base = root.parent
 
@@ -68,7 +68,16 @@ def native(input_path):
             if not uid or not name or '${' in name:
                 raise ValueError('unresolved schematic child path; use explicit local sheet filenames')
             visit(file.parent / name, f'{scope}/{uid}', (*ancestors, file))
-    visit(root, resolved.root_scope, ())
+    # Root scope is the native root UUID, exactly as in connectivity.
+    root_scope = "/" + str(sexpr.value(sexpr.parse_file(root), "uuid", "") or config_path.stem)
+    visit(root, root_scope, ())
+    return root, config_path, scopes
+
+
+def native(input_path):
+    root, config_path, scopes = native_paths(input_path)
+    config = erc.config_for(config_path, config_path.stem)
+    resolved = conn.resolve(root, config_path.stem, config.variables)
     return root, config_path, resolved, scopes
 
 
@@ -306,7 +315,7 @@ def graph_findings(root, resolved, scopes, add, blocks=()):
                     if not terminals and length > 10.16:
                         add('LONG_LOCAL_WIRE',sheetname(scope),
                             f'{net.name}: {length:.2f} mm between two small components; compact or record a specific reason.',
-                            target=net.name,scope=scope,pins=[p.display for p in local_pins],length_mm=round(length,3))
+                            target=net.name,scope=scope,pins=[p.display for p in local_pins],length_mm=round(length,3),maximum_length_mm=10.16,items=[w.uuid for w in ws])
             stats['local_signal_nets']+=int(local)
             stats['fragmented_local_signal_nets']+=int(fragmented)
         for scope,ports in ports_by_sheet.items():
@@ -321,7 +330,7 @@ def graph_findings(root, resolved, scopes, add, blocks=()):
             else:
                 continue
             if len(islands) > 1:
-                add('ROOT_LABEL_ISLAND',sheetname(scope),f'{net.name}: subsystem ports are electrically linked but lack visible continuous interconnects.',target=net.name,scope=scope,ports=[p.name for p in ports])
+                add('ROOT_LABEL_ISLAND',sheetname(scope),f'{net.name}: subsystem ports are electrically linked but lack visible continuous interconnects.',target=net.name,scope=scope,ports=[p.name for p in ports],items=[p.uuid for p in ports])
     # A root child with no interface may be a global-only power subsystem.
     # Require an explicit rationale, not a fake signal port or a global rail.
     port_scopes = {label.child_sheet for label in resolved.labels if label.kind=='sheet'}
@@ -330,7 +339,7 @@ def graph_findings(root, resolved, scopes, add, blocks=()):
             child_scope = f'{scope}/{sexpr.value(child,"uuid","")}'
             if child_scope not in port_scopes:
                 name = conn.prop(child,'Sheetname') or conn.prop(child,'Sheetfile')
-                add('ROOT_NO_PORTS',sheetname(scope),f'Subsystem {name} has no visible ports; justify a global-only subsystem or expose its functional interfaces.',target=name,scope=scope)
+                add('ROOT_NO_PORTS',sheetname(scope),f'Subsystem {name} has no visible ports; justify a global-only subsystem or expose its functional interfaces.',target=name,scope=scope,items=[str(sexpr.value(child,'uuid',''))])
     # Apply the label-grid heuristic within each functional block, not
     # across valid interfaces. Aggregate findings by net/scope to retain
     # exact exception identities when several blocks fragment the same net.
@@ -361,7 +370,7 @@ def terminal_geometry_findings(doc, sheet, add, clearance_warnings=None):
     space and open strokes (e.g. capacitor plates) as visible geometry.
     """
     from shapely.geometry import LineString, Point, Polygon
-    from shapely.ops import unary_union
+    from shapely.ops import unary_union, nearest_points
     def ink(item, *, occupied=False):
         shapes = []
         for p in item.prims:
@@ -412,7 +421,7 @@ def terminal_geometry_findings(doc, sheet, add, clearance_warnings=None):
             d=shape.distance(wire)
             if d<1.27:
                 clearance_warnings.append({'code':'VISUAL_CLEARANCE','sheet':sheet,
-                    'items':[uid,w.uid],'clearance_mm':round(d,3),'target_mm':1.27})
+                    'items':[uid,w.uid],'clearance_mm':round(d,3),'target_mm':1.27, 'message':'Insufficient preferred visual clearance.', 'geometry_basis':'buffered wire stroke versus body or text bounds', 'nearest_points_mm':[diag.mm(p.coords[0]) for p in nearest_points(shape,wire)]})
         for uid,shape in shapes.items():
             if shape.is_empty:
                 continue
@@ -452,16 +461,16 @@ def terminal_geometry_findings(doc, sheet, add, clearance_warnings=None):
             # Do not suppress overlapping power glyphs even when they share a net.
             if glyph.intersection(body).area>.002:
                 code='TERMINAL_TERMINAL' if other in powers else 'TERMINAL_BODY'
-                add(code,sheet,'Power/ground/flag graphics overlap another symbol.',items=[uid,other])
+                add(code,sheet,'Power/ground/flag graphics overlap another symbol.',items=[uid,other], geometry_basis='buffered glyph strokes and occupied bodies', **diag.intersection_details(glyph.intersection(body)))
         for p,body in pins:
             if glyph.intersection(body).area>.002:
-                add('TERMINAL_PIN',sheet,'Power/ground/flag graphics overlap a pin away from the contact.',items=[uid,p.uid])
+                add('TERMINAL_PIN',sheet,'Power/ground/flag graphics overlap a pin away from the contact.',items=[uid,p.uid], geometry_basis='buffered strokes', **diag.intersection_details(glyph.intersection(body)))
         for w,body in wires:
             if glyph.intersection(body).area>.002:
-                add('WIRE_TERMINAL',sheet,'Wire traverses power/ground/flag graphics beyond its contact.',items=[uid,w.uid])
+                add('WIRE_TERMINAL',sheet,'Wire traverses power/ground/flag graphics beyond its contact.',items=[uid,w.uid], geometry_basis='buffered strokes', **diag.intersection_details(glyph.intersection(body)))
         for border,body in borders:
             if shape.intersection(body).area>.002:
-                add('TERMINAL_BLOCK_BORDER',sheet,'Power/ground/flag graphics cross a drawing rectangle.',items=[uid,border.uid])
+                add('TERMINAL_BLOCK_BORDER',sheet,'Power/ground/flag graphics cross a drawing rectangle.',items=[uid,border.uid], geometry_basis='buffered strokes', **diag.intersection_details(shape.intersection(body)))
 
 
 def drafting_geometry_findings(doc, sheet, add):
@@ -491,10 +500,10 @@ def drafting_geometry_findings(doc, sheet, add):
             # The electrical anchor may touch the wire, but the text itself
             # must never be traversed, including by the label's own net.
             if ink.intersection(stroke).area>.002:
-                add('LABEL_WIRE_COLLISION',sheet,'Wire stroke covers visible label text; move the label to a clear stub.',items=[label.uid,wire.uid])
+                add('LABEL_WIRE_COLLISION',sheet,'Wire stroke covers visible label text; move the label to a clear stub.',items=[label.uid,wire.uid], geometry_basis='text bounding box versus buffered wire stroke', **diag.intersection_details(ink.intersection(stroke)))
         for other in labels[i+1:]:
             if ink.intersection(rect(other)).area>.002:
-                add('LABEL_LABEL_COLLISION',sheet,'Visible net label text overlaps another label.',items=[label.uid,other.uid])
+                add('LABEL_LABEL_COLLISION',sheet,'Visible net label text overlaps another label.',items=[label.uid,other.uid], geometry_basis='text bounding boxes', **diag.intersection_details(ink.intersection(rect(other))))
     bodies=defaultdict(list)
     for i in visible:
         if i.kind=='graphic' and i.parent: bodies[i.parent].append(i)
@@ -509,27 +518,27 @@ def drafting_geometry_findings(doc, sheet, add):
             if item.kind=='graphic' and not item.parent: continue
             if item.kind in rules.TEXT_KINDS and item.text:
                 if border.intersects(rect(item)):
-                    add('TEXT_BLOCK_CLEARANCE',sheet,'Text/field is too close to or crosses a functional block frame.',items=[item.uid,frame.uid],target_mm=clearance)
+                    add('TEXT_BLOCK_CLEARANCE',sheet,'Text/field is too close to or crosses a functional block frame.',items=[item.uid,frame.uid],target_mm=clearance, clearance_mm=round(outline.distance(rect(item)),6), geometry_basis='text bounds versus frame clearance band', **diag.intersection_details(border.intersection(rect(item))))
             elif item.kind=='graphic' and item.parent:
                 # Closed bodies cannot straddle the boundary, including
                 # when the boundary passes through the empty fill interior.
                 if border.intersects(rect(item)):
-                    add('SYMBOL_BLOCK_CLEARANCE',sheet,'Symbol body crosses or crowds a functional block frame.',items=[item.parent,frame.uid],target_mm=clearance)
+                    add('SYMBOL_BLOCK_CLEARANCE',sheet,'Symbol body crosses or crowds a functional block frame.',items=[item.parent,frame.uid],target_mm=clearance, clearance_mm=round(outline.distance(rect(item)),6), geometry_basis='body bounds versus frame clearance band', **diag.intersection_details(border.intersection(rect(item))))
             elif item.kind in ('pin','wire','bus','junction','no_connect'):
                 # Functional blocks on the same sheet communicate by labels;
                 # visible routed geometry must stay clear of the frame.
                 ink=strokes(item) if item.prims else rect(item)
                 if border.intersects(ink):
-                    add('GEOMETRY_BLOCK_CLEARANCE',sheet,'Pin, wire or marker crosses or crowds a functional block frame.',items=[item.uid,frame.uid],target_mm=clearance)
+                    add('GEOMETRY_BLOCK_CLEARANCE',sheet,'Pin, wire or marker crosses or crowds a functional block frame.',items=[item.uid,frame.uid],target_mm=clearance, clearance_mm=round(outline.distance(ink),6), geometry_basis='strokes versus frame clearance band', **diag.intersection_details(border.intersection(ink)))
         interior=rect(frame).buffer(-clearance)
         for parent,graphics in bodies.items():
             if not graphics or not all(interior.covers(rect(g)) for g in graphics): continue
             for field in (i for i in texts if i.parent==parent and i.kind in ('field','text') and i.meta.get('field')):
                 if not interior.covers(rect(field)):
-                    add('FIELD_OUTSIDE_BLOCK',sheet,'A component field must remain inside the frame containing its symbol.',items=[field.uid,frame.uid])
+                    add('FIELD_OUTSIDE_BLOCK',sheet,'A component field must remain inside the frame containing its symbol.',items=[field.uid,frame.uid], target_mm=clearance, geometry_basis='field bounds versus inset frame interior', **diag.intersection_details(rect(field).difference(interior)))
     
 
-def diagonal_wiring_findings(root, resolved, scopes, add):
+def diagonal_wiring_findings(root, resolved, scopes, add, *, selected_scopes=None):
     """Allow only a compact, unjoined, complementary TX/RX X."""
     from shapely.geometry import LineString, Point
     def serial_name(name):
@@ -545,7 +554,8 @@ def diagonal_wiring_findings(root, resolved, scopes, add):
             nets[w.sheet,w.uuid]=(net.root,names)
     by_scope=defaultdict(list)
     for w in resolved.wires:
-        if not w.bus: by_scope[w.sheet].append(w)
+        if not w.bus and (selected_scopes is None or w.sheet in selected_scopes):
+            by_scope[w.sheet].append(w)
     for scope,ws in by_scope.items():
         sheet=scopes[scope][0].relative_to(root.parent).as_posix()
         lines=[LineString([w.a,w.b]) for w in ws]
@@ -569,15 +579,18 @@ def diagonal_wiring_findings(root, resolved, scopes, add):
 def geometry_findings(scene, root, blocks, add, clearance_warnings=None):
     """Use measured native lint and actual symbol primitives, not SVG claims."""
     from shapely.geometry import LineString, Polygon, box as shape_box
-    doc_paths = {doc.name: Path(doc.path).resolve().relative_to(root.parent).as_posix() for doc in scene.docs}
-    if len(doc_paths)!=len(scene.docs):
+    from .scene import Scene
+    if len({doc.name for doc in scene.docs})!=len(scene.docs):
         add('INCOMPLETE_GEOMETRY','','Duplicate native sheet display names; use distinct names for unambiguous review.')
-    rules.lint(scene, rules.Options(max_findings=100000))
-    for f in scene.findings:
-        if f.severity=='error' or f.rule in ('SCH-TEXT-TEXT','SCH-TEXT-GRAPHIC','SCH-TEXT-PIN','SCH-TEXT-SHEET','SCH-SYMBOL-SYMBOL'):
-            add(f.rule,doc_paths.get(f.doc,f.doc),f.message,items=f.uids,box=list(f.box.rounded(3)))
     for doc in scene.docs:
-        sheet=doc_paths[doc.name]
+        sheet=Path(doc.path).resolve().relative_to(root.parent).as_posix()
+        # The display name is not a unique native sheet identity. Lint each
+        # native document separately before attaching its authoritative path.
+        local=Scene(project=scene.project,docs=[doc])
+        rules.lint(local, rules.Options(max_findings=100000))
+        for f in local.findings:
+            if f.severity=='error' or f.rule in ('SCH-TEXT-TEXT','SCH-TEXT-GRAPHIC','SCH-TEXT-PIN','SCH-TEXT-SHEET','SCH-SYMBOL-SYMBOL'):
+                add(f.rule,sheet,f.message,items=f.uids,box=list(f.box.rounded(3)), measured=f.measured, hint=f.hint, geometry_basis='lint measurement')
         terminal_geometry_findings(doc,sheet,add,clearance_warnings)
         drafting_geometry_findings(doc,sheet,add)
         wire_segments=[(w,p) for w in doc.items if w.kind=='wire' for p in w.prims]
@@ -592,9 +605,9 @@ def geometry_findings(scene, root, blocks, add, clearance_warnings=None):
                     arms.extend((w,(q[0]-a[0],q[1]-a[1])) for q in (seg.a,seg.b) if math.dist(a,q)>1e-5)
             if not arms: continue
             if any(v[0]*out[0]+v[1]*out[1]<-1e-5 for _,v in arms):
-                add('PIN_BACKWARD',sheet,'Wire leaves a pin toward its body.',items=[pin.uid,*[w.uid for w,v in arms if v[0]*out[0]+v[1]*out[1]<-1e-5]])
+                add('PIN_BACKWARD',sheet,'Wire leaves a pin toward its body.',items=[pin.uid,*[w.uid for w,v in arms if v[0]*out[0]+v[1]*out[1]<-1e-5]], escape=diag.pin_escape(pin, [(w,v) for w,v in arms if v[0]*out[0]+v[1]*out[1]<-1e-5]))
             elif not any(v[0]*out[0]+v[1]*out[1]>1e-5 and abs(v[0]*out[1]-v[1]*out[0])<1e-5 for _,v in arms):
-                add('PIN_NO_STRAIGHT_ESCAPE',sheet,'Wire has no straight outward pin escape.',items=[pin.uid])
+                add('PIN_NO_STRAIGHT_ESCAPE',sheet,'Wire has no straight outward pin escape.',items=[pin.uid,*[w.uid for w,v in arms]], escape=diag.pin_escape(pin, arms))
         texts=[i for i in doc.items if i.kind in rules.TEXT_KINDS and not i.hidden and i.text]
         symbols={i.uid:i for i in doc.items if i.kind=='symbol'}
         for graphic in [g for g in doc.items if g.kind=='graphic' and g.parent]:
@@ -606,7 +619,7 @@ def geometry_findings(scene, root, blocks, add, clearance_warnings=None):
                 if interior.is_empty: continue
                 for text in texts:
                     if text.parent != graphic.parent and graphic.box.intersects(text.box) and interior.intersection(shape_box(*text.box.rounded(6))).area > .04:
-                        add('TEXT_FOREIGN_BODY',sheet,'Text overlaps the body of another symbol.',items=[text.uid,graphic.parent])
+                        add('TEXT_FOREIGN_BODY',sheet,'Text overlaps the body of another symbol.',items=[text.uid,graphic.parent], geometry_basis='text bounding box versus closed body interior', **diag.intersection_details(interior.intersection(shape_box(*text.box.rounded(6)))))
                     if text.parent==graphic.parent and text.meta.get('field') in ('Reference','Value') and interior.intersection(shape_box(*text.box.rounded(6))).area>.04:
                         symbol=symbols.get(graphic.parent)
                         x0,y0,x1,y1=body.bounds
@@ -616,10 +629,10 @@ def geometry_findings(scene, root, blocks, add, clearance_warnings=None):
                                  body.equals(shape_box(*body.bounds)) and
                                  body.buffer(-max(.06,float(poly.width or 0)/2+.03)).covers(shape_box(*text.box.rounded(6))))
                         if not allowed:
-                            add('TEXT_OWN_BODY',sheet,'Keep fields outside the symbol except a fully contained horizontal resistor value.',items=[text.uid,graphic.parent])
+                            add('TEXT_OWN_BODY',sheet,'Keep fields outside the symbol except a fully contained horizontal resistor value.',items=[text.uid,graphic.parent], geometry_basis='text bounding box versus closed body interior', **diag.intersection_details(interior.intersection(shape_box(*text.box.rounded(6)))))
                 for w,seg in wire_segments:
                     if graphic.box.intersects(seg.box) and interior.intersection(LineString([seg.a,seg.b])).length>.04:
-                        add('WIRE_BODY',sheet,'Wire traverses the interior of symbol graphics.',items=[w.uid,graphic.parent])
+                        add('WIRE_BODY',sheet,'Wire traverses the interior of symbol graphics.',items=[w.uid,graphic.parent], body_polygon_mm=[diag.mm(p) for p in poly.points], geometry_basis='closed body interior, inset 0.04 mm', **diag.intersection_details(interior.intersection(LineString([seg.a,seg.b]))))
         candidates=[b for b in blocks if b['sheet']==sheet]
         free=[i for i in doc.items if i.kind=='text' and not i.parent and not i.hidden and nonempty(i.text)]
         frames=[i for i in doc.items if i.kind=='graphic' and not i.parent and i.meta.get('shape')=='rectangle']
@@ -640,18 +653,18 @@ def geometry_findings(scene, root, blocks, add, clearance_warnings=None):
             matches=[f for f in frames if members and all(f.box.contains(i.box) for i in members)
                      and any(f.box.contains(t.box) for t in titles)]
             if not matches:
-                add('BLOCK_FRAME',sheet,f'{title}: distinct groups need a native fitted frame enclosing their symbols and title.'); continue
+                add('BLOCK_FRAME',sheet,f'{title}: distinct groups need a native fitted frame enclosing their symbols and title.',items=[i.uid for i in members+titles],refs=b['refs']); continue
             dashed=[f for f in matches if f.meta.get('stroke_type')=='dash' and f.meta.get('fill_type')=='none']
             if not dashed:
-                add('BLOCK_FRAME_STYLE',sheet,f'{title}: use an unfilled rectangle with dashed stroke.'); continue
+                add('BLOCK_FRAME_STYLE',sheet,f'{title}: use an unfilled rectangle with dashed stroke.',items=[i.uid for i in matches],refs=b['refs']); continue
             separate=[f for f in dashed if f.uid not in used_frames and not any(f.box.intersects(i.box) for i in foreign)]
             if len(separate)!=1:
-                add('BLOCK_FRAME',sheet,f'{title}: require one distinct dashed frame without other blocks\' components.'); continue
+                add('BLOCK_FRAME',sheet,f'{title}: require one distinct dashed frame without other blocks\' components.',items=[i.uid for i in dashed+members],refs=b['refs']); continue
             frame=separate[0]
             used_frames.add(frame.uid)
             if not any(i.text!=title and i.text not in {other.get('title') for other in candidates}
                        and frame.box.contains(i.box) for i in free):
-                add('BLOCK_NOTE',sheet,f'{title}: add a native note inside its frame.')
+                add('BLOCK_NOTE',sheet,f'{title}: add a native note inside its frame.',items=[frame.uid],refs=b['refs'])
 
 
 def inspect_reference(input_path, sheet=None, refs=()):
@@ -742,13 +755,13 @@ def root_quality(root, resolved, scopes, data, add):
         others=[b for j,(_,_,b) in enumerate(rects) if i!=j]
         for other,other_name,b in rects[i+1:]:
             if box(*a).intersection(box(*b)).area>0:
-                add('ROOT_SHEET_OVERLAP',root.name,'Root subsystem boxes overlap.',items=[uid,other])
+                add('ROOT_SHEET_OVERLAP',root.name,'Root subsystem boxes overlap.',items=[uid,other], geometry_basis='sheet rectangles', **diag.intersection_details(box(*a).intersection(box(*b))))
         if len(rects)>=3 and others:
             if not any(aligned(a,b) for b in others):
                 add('ROOT_SHEET_ALIGNMENT',root.name,f'{name}: align a sheet edge or centerline with a related row/column.',target=name,items=[uid])
             gap=min(box(*a).distance(box(*b)) for b in others)
             if gap>45:
-                add('ROOT_SHEET_SPACING',root.name,f'{name}: isolated subsystem; reduce avoidable whitespace.',target=name,items=[uid],gap_mm=round(gap,3))
+                add('ROOT_SHEET_SPACING',root.name,f'{name}: isolated subsystem; reduce avoidable whitespace.',target=name,items=[uid],gap_mm=round(gap,3), maximum_gap_mm=45)
     segments=[]; detours=[]; direct_lengths=[]; bends=0; linked=0
     for net in resolved.all_nets:
         ports=[l for l in net.labels if l.kind=='sheet' and l.sheet==scope and not l.bus]
@@ -765,9 +778,9 @@ def root_quality(root, resolved, scopes, data, add):
         # Length vs Manhattan baseline; splitting segments cannot game it.
         if length>direct*1.5 and length-direct>15:
             detours.append(net.name)
-            add('ROOT_WIRE_DETOUR',root.name,f'{net.name}: excessive routed length; reorder ports or rearrange subsystems.',target=net.name,length_mm=round(length,3),direct_mm=round(direct,3))
+            add('ROOT_WIRE_DETOUR',root.name,f'{net.name}: excessive routed length; reorder ports or rearrange subsystems.',target=net.name,length_mm=round(length,3),direct_mm=round(direct,3),items=[p.uuid for p in ports]+[w.uuid for w in ws], maximum_ratio=1.5, excess_threshold_mm=15)
         if direct>75:
-            add('ROOT_LONG_INTERFACE',root.name,f'{net.name}: distant subsystem ports; try a more compact arrangement.',target=net.name,direct_mm=round(direct,3))
+            add('ROOT_LONG_INTERFACE',root.name,f'{net.name}: distant subsystem ports; try a more compact arrangement.',target=net.name,direct_mm=round(direct,3),maximum_direct_mm=75,items=[p.uuid for p in ports])
         arms=defaultdict(set)
         for w in ws:
             if w.a==w.b: continue
@@ -775,25 +788,69 @@ def root_quality(root, resolved, scopes, data, add):
             for p in (w.a,w.b): arms[p].add(direction)
         n=sum(len(d)>1 for d in arms.values()); bends+=n
         if n>4:
-            add('ROOT_WIRE_BENDS',root.name,f'{net.name}: simplify the interface route.',target=net.name,bends=n)
-    crossings=set()
+            add('ROOT_WIRE_BENDS',root.name,f'{net.name}: simplify the interface route.',target=net.name,bends=n,maximum_bends=4,items=[w.uuid for w in ws])
+    crossings=set(); crossing_items=set()
     for i,(name,w,a) in enumerate(segments):
         for other,v,b in segments[i+1:]:
             if name==other: continue
             if a.crosses(b):
                 p=a.intersection(b)
-                crossings.add((round(p.x,6),round(p.y,6)))
+                crossings.add((round(p.x,6),round(p.y,6))); crossing_items.update((w.uuid,v.uuid))
     limit=max(1,linked//4)
     if len(crossings)>limit:
-        add('ROOT_WIRE_CROSSINGS',root.name,'Too many interconnect crossings; reorder facing ports and place related sheets closer.',count=len(crossings),limit=limit,points_mm=sorted([list(p) for p in crossings]))
+        add('ROOT_WIRE_CROSSINGS',root.name,'Too many interconnect crossings; reorder facing ports and place related sheets closer.',count=len(crossings),limit=limit,points_mm=sorted([list(p) for p in crossings]),items=sorted(crossing_items))
     return {'applicable':True,'paper':paper,'child_sheets':len(children),'wire_length_mm':round(sum(l.length for _,_,l in segments),3),'crossings':len(crossings),'crossing_limit':limit,'two_port_bends':bends,'detours':sorted(detours),'longest_direct_mm':round(max(direct_lengths,default=0),3)}
 
 
-def audit(input_path, references):
-    root,config,resolved,scopes=native(input_path)
+def revision(root, config, scopes, refs):
+    import shapely
+    from importlib.metadata import version, PackageNotFoundError
+    try: package_version = version('kicad-scene')
+    except PackageNotFoundError: package_version = 'source'
+    # Hash the installed Python implementation rather than relying on a release
+    # version that can remain unchanged during development.
+    package = Path(__file__).parent
+    digest = sha256()
+    for path in sorted([*package.rglob('*.py'), *package.rglob('*.json')]):
+        digest.update(path.relative_to(package).as_posix().encode())
+        digest.update(hash_file(path).encode())
+    return {'root': root.name, 'sources': {p.relative_to(root.parent).as_posix():hash_file(p) for p in sorted({f for f,_ in scopes.values()})},
+            'config_sha256':hash_file(config) if config!=root else None,
+            'references_sha256':hash_file(refs) if refs.is_file() else None,
+            'auditor': {'version':package_version, 'implementation_sha256':digest.hexdigest(), 'shapely':shapely.__version__, 'geos':shapely.geos_version_string}}
+
+
+def freshness(input_path, references, report):
+    if not isinstance(report, dict):
+        raise ValueError("audit report must be a JSON object")
+    root, config, scopes = native_paths(input_path)
+    current = revision(root, config, scopes, Path(references))
+    changed = [key for key, value in current.items() if report.get(key) != value]
+    if report.get('schema') != REPORT: changed.append('schema')
+    return {'status':'stale' if changed else 'fresh', 'changed':changed, 'current':current}
+
+
+def comparable_report(report):
+    return {k:v for k,v in report.items() if k != 'generated_at'}
+
+
+def audit(input_path, references, *, context=False, local_sheet=None, local_scope=None):
+    root,config,source_scopes=native_paths(input_path)
+    start_revision=revision(root,config,source_scopes,Path(references))
+    config_data=erc.config_for(config,config.stem)
+    resolved=conn.resolve(root,config.stem,config_data.variables)
+    scopes=source_scopes
+    local=local_sheet is not None or local_scope is not None
+    selected_scopes={scope for scope,(file,_) in scopes.items()
+                     if (local_sheet is None or file.relative_to(root.parent).as_posix()==local_sheet)
+                     and (local_scope is None or scope==local_scope)}
+    if not selected_scopes:
+        raise ValueError('no matching native sheet or hierarchical instance')
+    selected_files={scopes[scope][0].relative_to(root.parent).as_posix() for scope in selected_scopes}
     findings=[]
     def add(code,sheet,message,**details):
-        findings.append({'code':code,'sheet':sheet,'message':message,**details})
+        if not local or (sheet in selected_files and (not details.get('scope') or details['scope'] in selected_scopes)):
+            findings.append({'code':code,'sheet':sheet,'message':message,**details})
     refs=Path(references)
     if refs.is_file():
         try: data=json.loads(refs.read_text(encoding='utf-8'))
@@ -803,15 +860,19 @@ def audit(input_path, references):
     if not inv:
         add('EMPTY_SCHEMATIC','','No ordinary components in the hierarchy.')
     blocks,exceptions=validate_references(data,inv,add)
-    stats=graph_findings(root,resolved,scopes,add,blocks)
-    organization=root_quality(root,resolved,scopes,data,add)
-    diagonal_wiring_findings(root,resolved,scopes,add)
+    stats={} if local else graph_findings(root,resolved,scopes,add,blocks)
+    organization=(root_quality(root,resolved,scopes,data,add) if resolved.root_scope in selected_scopes else {'applicable':False})
+    diagonal_wiring_findings(root,resolved,scopes,add,selected_scopes=selected_scopes if local else None)
     scene=sch.load(config if config.suffix=='.kicad_pro' else root)
     for error in scene.errors: add('INCOMPLETE_GEOMETRY','',error)
     clearance_warnings=[]
+    if local:
+        # Native electrical resolution remains hierarchy-wide, but geometry
+        # lint and collision checks are limited to the requested native files.
+        scene.docs=[doc for doc in scene.docs if Path(doc.path).resolve().relative_to(root.parent).as_posix() in selected_files]
     geometry_findings(scene,root,blocks,add,clearance_warnings)
-    electrical=erc.check(config if config.suffix=='.kicad_pro' else root)
-    if erc.exit_code(electrical,True):
+    electrical={'status':'not_run','findings':[]} if local else erc.check(config if config.suffix=='.kicad_pro' else root)
+    if not local and erc.exit_code(electrical,True):
         add('ERC_FAILED','','Strict native-file ERC is not clear.',status=electrical['status'],findings=len(electrical['findings']),unsupported=electrical['unsupported'])
     accepted=[]; remaining=[]; used=set()
     instance_counts=defaultdict(int)
@@ -823,16 +884,23 @@ def audit(input_path, references):
         if key in exceptions:
             accepted.append({**f,'exception':exceptions[key]});used.add(key)
         else: remaining.append(f)
-    for key in sorted(set(exceptions)-used):
+    for key in ([] if local else sorted(set(exceptions)-used)):
         remaining.append({'code':'STALE_EXCEPTION','sheet':key[1],'message':f'Exception no longer matches a finding: {key[0]} {key[2]}'})
-    files=sorted({file for file,_ in scopes.values()})
-    return {'schema':REPORT,'status':'pass' if not remaining else 'fail','root':root.name,
-            'sources':{p.relative_to(root.parent).as_posix():hash_file(p) for p in files},
-            'config_sha256':hash_file(config) if config!=root else None,
-            'references_sha256':hash_file(refs) if refs.is_file() else None,
+    index=diag.DiagnosticIndex(root,resolved,scopes,scene)
+    for f in [*remaining,*accepted,*clearance_warnings]: index.enrich(f)
+    after_root,after_config,after_scopes=native_paths(input_path)
+    if start_revision != revision(after_root,after_config,after_scopes,refs):
+        raise ValueError('native inputs changed during audit; retry on a stable revision')
+    result = {'schema':REPORT,'status':('not_run' if local else 'pass' if not remaining else 'fail'), **start_revision,
+            'generated_at':datetime.now(timezone.utc).isoformat(),
             'sheets':[{'sheet':scopes[scope][0].relative_to(root.parent).as_posix(),'scope':scope,**value} for scope,value in sorted(stats.items())],
             'root_quality':organization,'findings':remaining,'exceptions':accepted,'clearance_warnings':clearance_warnings,'erc':{'status':electrical['status'],'findings':len(electrical['findings'])},
             'limitations':'Structural reference attestations and conservative native geometry/topology checks; not proof of reference fidelity, circuit function, or human visual approval.'}
+    if local:
+        # A local result is never a qualification report.
+        result.update(schema='kicad-scene-local-diagnostics/1',mode='local',
+                      limitations='Local geometry only; full topology, strict ERC and qualification were not run.')
+    return (result,index) if context else result
 
 
 def emit(value,output=None):
@@ -844,12 +912,18 @@ def emit(value,output=None):
 
 def cli(args):
     try:
+        if args.command=='schematic-diagnose':
+            return diagnose_cli(args)
         if args.command=='schematic-reference':
             if args.output and Path(args.output).suffix.lower()!='.json':
                 raise ValueError('reference output must be a .json file')
             emit(inspect_reference(args.input,args.sheet,args.ref),args.output);return 0
         if args.output and Path(args.output).suffix.lower()!='.json':
             raise ValueError('schematic audit output must be a .json file')
+        if args.check_report:
+            result=freshness(args.input,args.references,json.loads(Path(args.check_report).read_text(encoding='utf-8')))
+            emit(result,args.output)
+            return 0 if result['status']=='fresh' else 1
         if args.template:
             if args.output and Path(args.output).exists():
                 raise ValueError('refusing to overwrite an existing reference record')
@@ -869,8 +943,47 @@ def cli(args):
 def add_parsers(sub):
     p=sub.add_parser('schematic-audit',help='independent reference-aware native schematic composition approval check')
     p.add_argument('input');p.add_argument('--references',default='docs/schematic-references.json')
-    p.add_argument('--template',action='store_true',help='generate empty reference-record template (does not qualify design)')
+    mode=p.add_mutually_exclusive_group()
+    mode.add_argument('--template',action='store_true',help='generate empty reference-record template (does not qualify design)')
+    mode.add_argument('--check-report',help='check native source and auditor fingerprints without running geometry or ERC')
     p.add_argument('-o','--output');p.set_defaults(func=cli)
     p=sub.add_parser('schematic-reference',help='inspect actual native reference pin arrangement and local wire geometry')
     p.add_argument('input');p.add_argument('--sheet',help='native sheet path relative to root');p.add_argument('--ref',action='append',default=[])
     p.add_argument('-o','--output');p.set_defaults(func=cli)
+
+    p=sub.add_parser('schematic-diagnose',help='inspect scoped native geometry and actionable findings (read-only)')
+    p.add_argument('input');p.add_argument('--references',default='docs/schematic-references.json')
+    p.add_argument('--sheet',help='sheet filename relative to root');p.add_argument('--scope',help='exact hierarchical instance path')
+    p.add_argument('--ref',help='component reference');p.add_argument('--pin',help='physical pin number (not a pin index)')
+    p.add_argument('--net',help='exact resolved net name');p.add_argument('--code',help='finding code');p.add_argument('--uuid',help='native UUID or diagnostic item ID')
+    p.add_argument('--local',action='store_true',help='check geometry on selected sheet/instance only; omit full topology and ERC')
+    p.add_argument('--radius',type=float,default=5.0,help='nearby object radius in mm')
+    p.add_argument('--limit',type=int,default=30,help='maximum findings and selected objects per query')
+    p.add_argument('--json',action='store_true',help='structured JSON instead of human-readable text')
+    p.add_argument('--svg',help='optional focused diagnostic SVG path (use ignored outputs/)')
+    p.add_argument('-o','--output',help='write structured JSON to file');p.set_defaults(func=cli)
+
+
+def diagnose_cli(args):
+    if not any((args.ref,args.pin,args.net,args.code,args.uuid)):
+        raise ValueError('select --ref, --pin, --net, --code or --uuid to bound diagnostic output')
+    if not 0 <= args.radius <= 25 or not 1 <= args.limit <= 200:
+        raise ValueError('radius must be 0..25 mm and limit 1..200')
+    if args.output and Path(args.output).suffix.lower()!='.json':
+        raise ValueError('diagnostic output must be .json')
+    if args.svg and Path(args.svg).suffix.lower()!='.svg':
+        raise ValueError('diagnostic visualization must be .svg')
+    if args.local and not (args.sheet or args.scope):
+        raise ValueError('--local requires --sheet or --scope')
+    report,index=audit(args.input,args.references,context=True,
+                       local_sheet=args.sheet if args.local else None,
+                       local_scope=args.scope if args.local else None)
+    result=diag.query(report,index,sheet=args.sheet,scope=args.scope,ref=args.ref,pin=args.pin,
+                      net=args.net,code=args.code,uid=args.uuid,radius=args.radius,limit=args.limit)
+    if args.svg:
+        diag.render_svg(result,index,args.svg)
+    if args.json or args.output:
+        emit(result,args.output)
+    else:
+        print(diag.human_text(result))
+    return 0

@@ -130,7 +130,7 @@ def complete(project, stage, revision, paths, approval=None, schematic=None):
         fresh = schematic_audit.audit(native, references)
         if fresh['status'] != 'pass':
             raise ValueError(f"M2 schematic audit failed: {len(fresh['findings'])} blocking findings; correct and re-audit before requesting approval")
-        if read(report) != fresh:
+        if schematic_audit.comparable_report(read(report)) != schematic_audit.comparable_report(fresh):
             raise ValueError('M2 schematic audit report is stale or altered; regenerate and review the exact candidate')
         root_file, _, _, _ = schematic_audit.native(native)
         for name, digest_value in fresh['sources'].items():

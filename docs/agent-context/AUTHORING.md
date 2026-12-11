@@ -64,7 +64,7 @@ plotting or reproduction is unavailable, report the blocker, not approval.
 Use the [manufacturer-led schematic composition guide](docs/SCHEMATIC-REFERENCES.md)
 first: inspect exact manufacturer pin grouping, application schematic and layout,
 follow the functional drawing arrangement, and record sources/deviations. Use
-`schematic-reference` for actual local native reference geometry. Before M2
+`schematic-reference` for actual local native reference geometry. Check audit freshness and use `schematic-diagnose` for targeted correction before reading framework internals; see [native diagnostics](../SCHEMATIC-DIAGNOSTICS.md). Before M2
 approval independently run `schematic-audit` on the native root; label-only
 local networks are not acceptable. Do not use geometry helpers to invent a
 new arrangement when a suitable manufacturer reference exists.

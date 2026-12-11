@@ -711,11 +711,12 @@ class SchematicLoader:
         x, y = at[0], at[1]
         direction = at[2] if len(at) > 2 else 0.0
         length = float(sexpr.value(pin, "length", 0.0))
-        # library space is y-up; convert both endpoints to screen-local space
-        start = (x, -y)
-        end = (x + length * math.cos(math.radians(direction)), -y - length * math.sin(math.radians(direction)))
-        p0 = symbol_point((start[0], -start[1]), origin, angle, mirror)
-        p1 = symbol_point((end[0], -end[1]), origin, angle, mirror)
+        # Both points are in library y-up coordinates. The shared native
+        # transform handles the y flip, rotation and mirror exactly once.
+        start = (x, y)
+        end = (x + length * math.cos(math.radians(direction)), y + length * math.sin(math.radians(direction)))
+        p0 = symbol_point(start, origin, angle, mirror)
+        p1 = symbol_point(end, origin, angle, mirror)
         return p0, p1
 
     def _self_check(self) -> None:

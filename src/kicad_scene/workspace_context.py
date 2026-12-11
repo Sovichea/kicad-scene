@@ -62,7 +62,9 @@ For new boards, `catalog reference search` precedes `catalog library search`;
 if no suitable board exists, research the internet. Record evidence and
 provisional assumptions in `docs/reference-research.md`.
 At M1/M2 preserve manufacturer symbol arrangement and circuit wiring; pass
-`schematic-audit` before requesting schematic approval.
+`schematic-audit` before requesting schematic approval. Check report freshness
+with `schematic-audit --check-report` and use `schematic-diagnose` before
+inspecting framework internals; see `{DIRECTORY}/docs/SCHEMATIC-DIAGNOSTICS.md`.
 Delegate independent ready work concurrently to actual subagents when supported;
 see `{DIRECTORY}/docs/AGENT-PARALLEL.md`. Report serial fallback honestly.
 Use `memory search` before edits and `knowledge search` for reusable experience.
