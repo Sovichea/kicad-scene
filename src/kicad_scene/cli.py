@@ -1702,6 +1702,9 @@ def build_parser() -> argparse.ArgumentParser:
     schematic_audit.add_parsers(sub)
     from . import schematic_review
     schematic_review.add_parsers(sub)
+    from . import electrical_assertions, pcb_diagnostics
+    electrical_assertions.add_parsers(sub)
+    pcb_diagnostics.add_parsers(sub)
 
     return parser
 

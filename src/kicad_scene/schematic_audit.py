@@ -18,6 +18,7 @@ from urllib.parse import urlparse
 
 from . import connectivity as conn, erc, project, rules, sch, sexpr
 from . import schematic_diagnostics as diag
+from . import electrical_assertions, netlist
 
 SCHEMA = 'kicad-scene-schematic-references/1'
 REPORT = 'kicad-scene-schematic-audit/1'
@@ -837,6 +838,7 @@ def revision(root, config, scopes, refs):
     return {'root': root.name, 'sources': {p.relative_to(root.parent).as_posix():hash_file(p) for p in sorted({f for f,_ in scopes.values()})},
             'config_sha256':hash_file(config) if config!=root else None,
             'references_sha256':hash_file(refs) if refs.is_file() else None,
+            'assertions_sha256':hash_file(refs.with_name('electrical-assertions.json')) if refs.with_name('electrical-assertions.json').is_file() else None,
             'auditor': {'version':package_version, 'implementation_sha256':digest.hexdigest(), 'shapely':shapely.__version__, 'geos':shapely.geos_version_string}}
 
 
@@ -894,6 +896,18 @@ def audit(input_path, references, *, context=False, local_sheet=None, local_scop
     electrical={'status':'not_run','findings':[]} if local else erc.check(config if config.suffix=='.kicad_pro' else root)
     if not local and erc.exit_code(electrical,True):
         add('ERC_FAILED','','Strict native-file ERC is not clear.',status=electrical['status'],findings=len(electrical['findings']),unsupported=electrical['unsupported'])
+    assertions={'status':'not_run' if local else 'not_provided'}
+    assertion_path=refs.with_name('electrical-assertions.json')
+    if not local and assertion_path.is_file():
+        try:
+            assertions=electrical_assertions.evaluate(netlist.build(config if config.suffix=='.kicad_pro' else root),json.loads(assertion_path.read_text(encoding='utf-8')))
+            assertions['status']='pass' if not (assertions['summary']['fail'] or assertions['summary']['unknown']) else 'fail'
+            for check in assertions['results']:
+                if check['status']!='pass':
+                    add('ELECTRICAL_ASSERTION_FAILED',root.name,f"Electrical assertion {check['id']} is {check['status']}.",assertion=check)
+        except (ValueError,OSError) as exc:
+            assertions={'status':'fail','reason':str(exc)}
+            add('ELECTRICAL_ASSERTION_INVALID',root.name,'Electrical assertion specification could not be verified.',reason=str(exc))
     accepted=[]; remaining=[]; used=set()
     instance_counts=defaultdict(int)
     for file,_ in scopes.values(): instance_counts[file.relative_to(root.parent).as_posix()]+=1
@@ -915,6 +929,7 @@ def audit(input_path, references, *, context=False, local_sheet=None, local_scop
             'generated_at':datetime.now(timezone.utc).isoformat(),
             'sheets':[{'sheet':scopes[scope][0].relative_to(root.parent).as_posix(),'scope':scope,**value} for scope,value in sorted(stats.items())],
             'root_quality':organization,'findings':remaining,'exceptions':accepted,'clearance_warnings':clearance_warnings,'erc':{'status':electrical['status'],'findings':len(electrical['findings'])},
+            'electrical_assertions':assertions,
             'limitations':'Structural reference attestations and conservative native geometry/topology checks; not proof of reference fidelity, circuit function, or human visual approval.'}
     if local:
         # A local result is never a qualification report.

@@ -200,7 +200,7 @@ qualification claim.
 ## G2. Schematic composition
 
 Use the [readability reference](../../kicad-schematic/references/schematic/readability.md)
-before drawing each circuit. Retrieve actual catalog symbols and create independent SVG plans from their real renderings, at a common physical scale. Open and refine each block plan before invoking the schematic engine; integrate and review the sheet plan before implementation. Dispatch independent child sheets or isolated blocks concurrently when supported. Implement the visually reviewed plan in the shared authoring model and compare its rendered SVG and local reports against the plan. Serialize the refined candidate for native render review and independent G2 qualification, rather than running project-wide audits for each intermediate edit.
+before drawing each circuit. Use `SchematicPlan` with actual catalog symbols; open and refine each block SVG, inspect geometry, persist resolved block snapshots and assemble the sheet before native serialization. Dispatch independent child sheets or isolated blocks concurrently when supported. Materialize the reviewed plan without translating coordinates; review root geometry using `planHierarchy`. Serialize the refined candidate for native render review and independent G2 qualification, rather than running project-wide audits for each intermediate edit.
 
 ### G2a. Repeat for each functional block
 
@@ -249,7 +249,7 @@ before drawing each circuit. Retrieve actual catalog symbols and create independ
   wires have been visually inspected. Fields are adjacent to their own
   bodies, upright, compact and readable; no collisions, misleading
   association, unrelated body crossings or ambiguous junctions.
-- [ ] Before writing placement/wiring calls, opened and refined the standalone SVG plan made with the actual catalog symbol renderings. Recorded its path under `outputs/` and concrete visual observations.
+- [ ] Opened and refined the `SchematicPlan` SVG made with actual catalog symbols, checked preflight and recorded the resolved geometry under `source/`, SVG under `outputs/` and concrete visual observations.
 - [ ] Implemented the inspected plan in the shared authoring model; opened the authored SVG at readable scale, checked it against the plan, and corrected discrepancies. Final native render review and independent audit remain required.
 
 When using the native authoring API, use `connectPins()` for aligned matching pin endpoints and `note()` for engineering annotations. Run `compositionReport()` on the completed sheet and reconcile its long simple paths and missing block notes with G2a evidence. Review branched and labelled paths visually; the report does not establish acceptance.

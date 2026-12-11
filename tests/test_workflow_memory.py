@@ -161,6 +161,25 @@ def test_checkpoint_and_milestone_evidence_order(project,monkeypatch,capsys):
     assert wm.status(project)['accepted_records']==['G0','M1']
 
 
+def test_m1_assertions_are_revision_bound_and_recorded(project):
+    from kicad_scene.electrical_assertions import SCHEMA
+    (project/'docs/reference-research.md').write_text('fixture research')
+    (project/'docs/review.md').write_text('fixture evidence')
+    wm.complete(project,'G0','g0',['docs/review.md'],'approved fixture')
+    spec = project/'docs/electrical-assertions.json'
+    specification = {'schema':SCHEMA,'intent_revision':'different','assertions':[
+        {'id':'power','type':'pin_on_net','pin':{'ref':'U1','pin':'1'},'net':'VCC'}]}
+    spec.write_text(json.dumps(specification))
+    with pytest.raises(ValueError,match='exact M1 revision'):
+        wm.complete(project,'M1','m1',['docs/review.md'],'approved fixture')
+    specification['intent_revision']='m1'
+    spec.write_text(json.dumps(specification))
+    assert wm.complete(project,'M1','m1',['docs/review.md'],'approved fixture')=='M2'
+    assert any(e['path']=='docs/electrical-assertions.json' for e in wm.load(project)['events'][-1]['evidence'])
+    spec.write_text('{}')
+    assert wm.status(project)['stale_evidence'][0]['stage']=='M1'
+
+
 def test_openviking_local_opt_in_and_peer_isolation(project,tmp_path):
     peer=ov.status(project)['peer']
     assert not ov.status(project)['capture'] and not ov.status(project)['recall']

@@ -260,26 +260,24 @@ Treat the root as the professional system overview. Start with A4 landscape and 
 
 ## Schematic composition: SVG-first, compact, annotated circuits
 
-**Plan in SVG first, implement in the schematic engine second.** Retrieve
-and cache exact catalog symbol objects and native definitions; render the
-selected units/styles with `renderLibraryObject`. Before writing `Sheet`
-placement or wiring calls for a new or substantially rearranged block,
-assemble an independent SVG plan from those actual symbol renderings at a
-common physical scale. Arrange the symbols visually, using real pin endpoints
-and orientations, then sketch direct wires, fields, labels, notes and fitted
-frames. Open the SVG at readable scale and refine it until the local topology
-and spacing are satisfactory. Do not guess coordinates in prose, draw generic
-placeholder symbols, or use repeated schematic-engine calls as the planning
-loop. Plan each block before allocating its sheet region; inspect the assembled
-sheet plan before implementation. Retain the plan in ignored `outputs/`.
-
-Translate the visually reviewed plan into the `Sheet` authoring model using
-its actual catalog geometry, grid coordinates and pin helpers. Use
-`sheet.svg(renderLibraryObject,{crop:"content"})` and `readabilityReport()`
-to check implementation against the plan and correct discrepancies. The plan
-is a temporary visual design aid, not an electrical source or acceptance
-artifact; do not infer connectivity from SVG paths. Small targeted corrections
-to existing schematics need not recreate a complete plan. Reserve full native
+**Plan in SVG first, materialize native geometry second.** Use the public
+`SchematicPlan` API (`packages/authoring/schematic-plan.mjs`) with the approved
+M1 part/pin/net mapping and pinned catalog definitions. It shares the `Sheet`
+geometry model; do not write a separate SVG drawing script or manually
+translate reviewed coordinates. Compose and visually inspect compact local
+circuits first with `renderSVG()` and `inspectGeometry()`. Prefer relative
+pin alignment, facing placement, deliberate wire paths and measured fields;
+use diagnostic overlays to refine, not to chase microscopic imperfections.
+Save each resolved `snapshot()` in tracked compose inputs under `source/`;
+keep draft SVGs in `outputs/`. Subagents return independent block snapshots
+with frozen interfaces and identical M1/catalog revision identities; the lead
+assembles them with `appendBlock`, then reviews the entire sheet. Use
+`planHierarchy` for root layout and port ordering before native serialization.
+Materialize the reviewed plan with `toSheet()` and pass the reviewed root
+geometry to `composeHierarchy`. Do not rerun field placement over reviewed
+geometry. The SVG is a review artifact, not an electrical source. See the
+public AUTHORING.md and schematic planning guide for the API and limits.
+Small targeted corrections to existing schematics need not recreate a complete plan. Reserve full native
 plotting, audit and ERC for the completed candidate, not each planning edit. Once the sheet
 composition is satisfactory, serialize the native candidate and render every
 root/child sheet using actual KiCad 10 plotting. Inspect all native plots at
@@ -342,7 +340,7 @@ request changes; the agent is responsible for resolving any resulting defects.
   support for native features or aggregate classes that the installed tools
   cannot author, resolve or verify.
 
-- **M2 is SVG-first schematic composition.** Visually plan each block with actual catalog symbol SVGs before calling the schematic authoring engine. Implement the inspected plan; reserve native serialization and independent qualification for a visually refined candidate. Place actual symbols, align
+- **M2 is SVG-first schematic composition.** Visually plan each block using `SchematicPlan`, inspect its SVG and materialize its reviewed geometry; reserve native serialization and independent qualification for a visually refined candidate. Place actual symbols, align
   connected pin endpoints, draw short direct local wires using the preferred
   wiring conventions (orthogonal only, except short unjoined TX/RX X crossings), and
   inspect and correct each block SVG independently; compose disjoint blocks and sheets concurrently when supported. Start passive-to-passive

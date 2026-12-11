@@ -4,7 +4,7 @@
 import layoutContract from '../../src/kicad_scene/data/page_layouts.json' with { type: 'json' };
 import {pointOnSegment as on,isOctilinear,interiorCrossing,segmentInRect} from './wire-geometry.mjs';
 import {classNames,expectedNets,nativeNetSettings} from './net-classes.mjs';
-import {autoFields,fitBlock,readabilityReport,placementConflicts} from './composition.mjs';
+import {autoFields,fitBlock,readabilityReport,placementConflicts,geometryBounds} from './composition.mjs';
 export const {Sheet,uuidFactory,topNodes,tag,mm,pt,effect,Q,esc,paperSize,pageLayout,stockPower,projectFiles} = (function authoring(){
 const DRAWING={default_wire_thickness:6,default_bus_thickness:12,default_junction_size:40};
 const G=1.27,Q=JSON.stringify,mm=n=>String(Number((n*G).toFixed(6))),pt=p=>p.map(mm).join(" "),key=p=>p.join(","),eq=(a,b)=>key(a)===key(b),add=(a,b)=>[a[0]+b[0],a[1]+b[1]],rotate=(p,a)=>({0:p,90:[-p[1],p[0]],180:[-p[0],-p[1]],270:[p[1],-p[0]]})[a],esc=x=>String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
@@ -225,11 +225,23 @@ class Sheet{
   for(const n of this.notes)for(const r of noteRows(n))out.push(`(text ${Q(r.text)} (exclude_from_sim no) (at ${pt(r.at)} 0) ${effect(n.size,n.anchor==="start"?"left":n.anchor==="end"?"right":"")} (uuid ${Q(u())}))`);
   out.push("(embedded_fonts no))");return out.join("\n")+"\n"
  }
- svg(render,{crop="sheet"}={}){this.validate();
+ svg(render,{crop="sheet",draft=false}={}){
+  // Drafts are explicitly non-qualifying; they can show incomplete placement.
+  if(!draft)this.validate();
+  const edges=draft?this.segments:this.edges;
+  // A preview may show branches before validation; never infer a junction
+  // at a bare interior crossing, and never mark unlike-net branches joined.
+  const draftSites=new Map(edges.flatMap(w=>[[key(w.a),w.a],[key(w.b),w.b]]));
+  const draftJunctions=()=>[...draftSites.values()].filter(p=>{
+   const incident=edges.filter(w=>on(p,w.a,w.b)),nets=new Set(incident.map(w=>w.net));
+   const arms=new Set(incident.flatMap(w=>[w.a,w.b].filter(q=>!eq(p,q)).map(q=>{const d=q.map((v,i)=>v-p[i]);return key(d.map(Math.sign));})));
+   return nets.size===1&&arms.size>=3;
+  });
+  const junctions=draft?[...new Map([...draftJunctions(),...this.explicitJunctions.map(j=>j.at)].map(p=>[key(p),p])).values()]:this.junctions;
   if(!["sheet","content"].includes(crop))throw Error("unknown schematic SVG crop");
   // Content crop preserves the actual drawing scale and native coordinates;
   // only the preview viewport/title are repositioned for readable review.
-  const G=1.27,points=[...(crop==="sheet"?[[0,0],[5+this.title.length*2.5/G*.7,6]]:[]),...this.blocks.flatMap(b=>[b.a,b.b]),...this.pins.map(p=>p.at),...this.edges.flatMap(e=>[e.a,e.b])],renders=new Map();
+  const G=1.27,points=[...(crop==="sheet"?[[0,0],[5+this.title.length*2.5/G*.7,6]]:[]),...this.blocks.flatMap(b=>[b.a,b.b]),...this.pins.map(p=>p.at),...edges.flatMap(e=>[e.a,e.b])],renders=new Map();
   const textBounds=(p,text,size,anchor="middle")=>{let width=String(text).length*size/G*.8,height=size/G;points.push([p[0]-(anchor==="end"?width:anchor==="middle"?width/2:0),p[1]-height],[p[0]+(anchor==="start"?width:anchor==="middle"?width/2:0),p[1]+height])};
   for(const s of this.symbols.values()){const r=render(s.obj,{unit:s.c.unit,style:s.style,padding:0,showFields:false});renders.set(s.id,r);const [a,b,c,d]=r.bounds;for(const p of [[a,b],[a,d],[c,b],[c,d]]){let local=[p[0]/G*(s.mirror==="y"?-1:1),p[1]/G*(s.mirror==="x"?-1:1)];points.push(add(s.pos,rotate(local,s.angle)))}for(const [n,f] of Object.entries(s.fields))textBounds(f.at,n==="Reference"?s.c.ref:s.c.value,1.27,f.anchor)}
   for(const t of this.terminals){const [x,y]=t.at;points.push([x,y]);if(t.kind==="power"){textBounds([x,y+(t.net==="GND"?3:-3)],t.net,1.1);points.push([x-1,y-3],[x+1,y+3])}else {const d=t.side==="L"?-1:1;points.push([x+d*Math.max(3.2,t.net.length*.8+2.2),y-1],[x,y+1])}}
@@ -239,12 +251,13 @@ class Sheet{
   }
   for(const n of this.notes)points.push(...noteBounds(n));
   for(const b of this.blocks)textBounds([b.a[0]+2,b.a[1]+b.titleOffset],b.title,1.5,"start");
+  const measured=geometryBounds(this).bounds;if(measured)points.push(measured.slice(0,2),measured.slice(2));
   if(!points.length)points.push([0,0],[10,10]);
   const x0=Math.floor(Math.min(...points.map(p=>p[0])))-2,y0=Math.floor(Math.min(...points.map(p=>p[1])))-2;
-  const minX=crop==="content"?x0:Math.min(0,x0),minY=crop==="content"?y0-6:Math.min(0,y0),titleAt=crop==="content"?[minX+2,minY+2]:[5,4],w=Math.max(Math.ceil(Math.max(...points.map(p=>p[0])))+4-minX,titleAt[0]-minX+Math.ceil(this.title.length*2.5/G*.8)+2),h=Math.ceil(Math.max(...points.map(p=>p[1])))+4-minY;
+  const minX=crop==="content"?x0:Math.min(0,x0),minY=crop==="content"?y0-6:Math.min(0,y0),titleAt=crop==="content"?[minX+2,minY+2]:[5,4],w=Math.max(Math.ceil(Math.max(...points.map(p=>p[0])))+4-minX,titleAt[0]-minX+Math.ceil((this.title.length+(draft?8:0))*2.5/G*.8)+2),h=Math.ceil(Math.max(...points.map(p=>p[1])))+4-minY;
   const txt=(p,s,size=1.27,anchor="middle",color="#243349",weight="400")=>`<text x="${mm(p[0])}" y="${mm(p[1])}" font-family="Arial,sans-serif" font-size="${size}" text-anchor="${anchor}" dominant-baseline="central" fill="${color}" font-weight="${weight}">${esc(s)}</text>`;
   const line=(a,b,width=DRAWING.default_wire_thickness*.0254,color="#087955")=>`<line x1="${mm(a[0])}" y1="${mm(a[1])}" x2="${mm(b[0])}" y2="${mm(b[1])}" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>`;
-  let o=[`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${mm(minX)} ${mm(minY)} ${mm(w)} ${mm(h)}" width="${w*8}" height="${h*8}"><rect x="${mm(minX)}" y="${mm(minY)}" width="${mm(w)}" height="${mm(h)}" fill="white"/>`,txt(titleAt,this.title,2.5,"start","#12344c","600")];
+  let o=[`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${mm(minX)} ${mm(minY)} ${mm(w)} ${mm(h)}" width="${w*8}" height="${h*8}"><rect x="${mm(minX)}" y="${mm(minY)}" width="${mm(w)}" height="${mm(h)}" fill="white"/>`,txt(titleAt,draft?this.title+" [draft]":this.title,2.5,"start","#12344c","600")];
   for(const b of this.blocks)o.push(`<rect x="${mm(b.a[0])}" y="${mm(b.a[1])}" width="${mm(b.b[0]-b.a[0])}" height="${mm(b.b[1]-b.a[1])}" fill="none" stroke="#9da8b0" stroke-width=".15" stroke-dasharray="1.5 1"/>`,txt([b.a[0]+2,b.a[1]+b.titleOffset],b.title,1.5,"start","#465969","600"));
   for(const d of this.ruleAreas)o.push(`<rect x="${mm(d.a[0])}" y="${mm(d.a[1])}" width="${mm(d.b[0]-d.a[0])}" height="${mm(d.b[1]-d.a[1])}" fill="none" stroke="#b45343" stroke-width=".1524" stroke-dasharray="1.5 1"/>`);
   for(const d of [...this.ruleAreas,...this.directives]){
@@ -252,11 +265,11 @@ class Sheet{
    o.push(line([x,y],[x,y-1.5],.1524,"#555"),`<circle cx="${mm(x)}" cy="${mm(y-1.5)}" r=".38" fill="white" stroke="#555" stroke-width=".1524"/>`);
    d.classes.forEach((name,i)=>o.push(txt([x+.5,y-2-i],name,1.27,"start","#7651a3")));
   }
-  for(const s of this.edges)o.push(line(s.a,s.b));
+  for(const s of edges)o.push(line(s.a,s.b));
   for(const s of this.symbols.values()){let r=renders.get(s.id),[a,b,c,d]=r.bounds;let nested=r.svg.replace(/<rect [^>]*fill="#ffffff"\/>/,"").replace("<svg ",`<svg x="${a}" y="${b}" width="${c-a}" height="${d-b}" `);
    if(s.angle||s.mirror)nested=nested.replace(/<text transform="translate\(([^)]*)\) rotate\((-?[\d.]+)\)" text-anchor="(start|end|middle)"/g,(all,t,angle,anchor)=>{if(!s.mirror){let total=((Number(angle)+s.angle)%360+360)%360;if(total>90&&total<=270)return `<text transform="translate(${t}) rotate(${Number(angle)+180})" text-anchor="${anchor==="start"?"end":anchor==="end"?"start":anchor}"`;return all}const sx=s.mirror==="y"?-1:1,sy=s.mirror==="x"?-1:1;const rad=Number(angle)*Math.PI/180;let screen=Math.atan2(sy*Math.sin(rad),sx*Math.cos(rad))*180/Math.PI+s.angle;let flip=((screen%360+360)%360)>90&&((screen%360+360)%360)<=270;return `<text transform="translate(${t}) scale(${sx} ${sy}) rotate(${screen-s.angle+(flip?180:0)})" text-anchor="${flip?(anchor==="start"?"end":anchor==="end"?"start":anchor):anchor}"`});
    o.push(`<g transform="translate(${mm(s.pos[0])} ${mm(s.pos[1])}) rotate(${s.angle})${s.mirror?` scale(${s.mirror==="y"?-1:1} ${s.mirror==="x"?-1:1})`:""}">${nested}</g>`);for(const [n,f] of Object.entries(s.fields))o.push(txt(f.at,n==="Reference"?s.c.ref:s.c.value,1.27,f.anchor))}
-  for(const p of this.junctions)o.push(`<circle cx="${mm(p[0])}" cy="${mm(p[1])}" r="${DRAWING.default_junction_size*.0254/2}" fill="#087955"/>`);
+  for(const p of junctions)o.push(`<circle cx="${mm(p[0])}" cy="${mm(p[1])}" r="${DRAWING.default_junction_size*.0254/2}" fill="#087955"/>`);
   for(const p of this.markers){o.push(line(add(p,[-.45,-.45]),add(p,[.45,.45]),.19,"#1764a2"),line(add(p,[-.45,.45]),add(p,[.45,-.45]),.19,"#1764a2"))}
   for(const t of this.terminals){let [x,y]=t.at;if(t.kind==="power"){if(t.net==="GND"){o.push(line([x,y],[x,y+1]),`<path d="M ${mm(x-1)} ${mm(y+1)} L ${mm(x+1)} ${mm(y+1)} L ${mm(x)} ${mm(y+2)} Z" stroke="#873c25" stroke-width=".2" fill="none"/>`,txt([x,y+3],t.net,1.0,"middle","#873c25"))}else o.push(line([x,y],[x,y-2]),line([x-.6,y-1],[x,y-2]),line([x+.6,y-1],[x,y-2]),txt([x,y-3],t.net,1.1,"middle","#873c25"))}
    else if(t.kind==="flag")o.push(line([x,y],[x,y-1.5]),`<path d="M ${mm(x)} ${mm(y-1.5)} L ${mm(x-1)} ${mm(y-2.25)} L ${mm(x)} ${mm(y-3)} L ${mm(x+1)} ${mm(y-2.25)} Z" stroke="#873c25" stroke-width=".2" fill="none"/>`,txt([x,y-3.8],"PWR_FLAG",0.9,"middle","#873c25"));

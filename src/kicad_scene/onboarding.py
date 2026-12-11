@@ -106,6 +106,7 @@ def _authoring(repo):
     required = ("packages/authoring/schematic.mjs", "packages/authoring/pcb.mjs",
                 "packages/authoring/catalog-node.mjs", "packages/authoring/composition.mjs",
                 "packages/authoring/hierarchy.mjs", "packages/authoring/text-metrics.mjs",
+                "packages/authoring/schematic-plan.mjs",
                 "packages/renderer/dist/index.js", "src/kicad_scene/data/font_metrics.json")
     missing = [name for name in required if not (candidate / name).is_file()]
     node = shutil.which("node")
@@ -142,7 +143,7 @@ def capabilities(commands, repo=None, probe_routing=False):
     return {
         "schema": "kicad-scene-capabilities/1", "version": __version__,
         "commands": sorted(commands),
-        "standalone": ["netlist", "erc", "parity", "constraints", "drc", "fill", "export-native", "package-check", "pair-audit", "group-audit", "placement-optimize"],
+        "standalone": ["netlist", "electrical-assertions", "pcb-diagnose", "erc", "parity", "constraints", "drc", "fill", "export-native", "package-check", "pair-audit", "group-audit", "placement-optimize"],
         "routing": routing,
         "project_lifecycle": {
             "schema": "kicad-scene-project/1",

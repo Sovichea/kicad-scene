@@ -21,20 +21,20 @@ A dependency-light authoring layer outside the read-only scene engine. The agent
 | block | Name a functional circuit region. |
 | note | Add editable non-electrical engineering text, optionally associated with a named block. |
 | compositionReport | Report drawn wire lengths, simple pin-to-pin paths and block note coverage; advisory review evidence. |
-| svg / native | Render and serialize the same authored geometry. Use `sheet.svg(renderLibraryObject,{crop:"content"})` to check implementation against the independently reviewed actual-catalog SVG plan; serialize and qualify the visually refined candidate. |
+| svg / native | Render and serialize the same authored geometry. Use `SchematicPlan.renderSVG()` for draft review, `toSheet()` to materialize, then serialize and qualify the same resolved geometry. |
 | pageLayout | Return the stored A4/A3/A2 frame, content area and title-block reservation. |
 | projectFiles | Emit `.kicad_pro`, `sym-lib-table` and exact `libraries/symbols/` files from the serialized embedded definitions. |
 | validate | Check terminal coverage, net continuity, grid, crossing geometry and page-layout reservations. |
 
 ## Composition contract
 
-For new or substantially rearranged schematic blocks, plan visually before
-using these primitives: render actual selected catalog symbol units with
-`renderLibraryObject`, assemble and inspect a standalone SVG with real pin
-positions at a common scale, and refine the drawing. Then implement that plan
-using `Sheet`. The planning SVG is not the electrical source. Use the public
-`AUTHORING.md` for the recipe; do not use speculative engine placement calls
-as the planning loop.
+Use `SchematicPlan` from `schematic-plan.mjs` for visual planning of new
+and substantially rearranged functional blocks. It shares the `Sheet`
+geometry model and catalog transforms. Render and refine drafts, persist
+resolved geometry, assemble independent blocks and use `toSheet()` for
+native serialization. No hand-translated coordinates or automatic schematic
+layout are required. See [schematic planning](../../docs/SCHEMATIC-PLANNING.md)
+and the public `AUTHORING.md` recipe. The SVG is not an electrical source.
 
 Electrical coordinates are integer 50 mil grid units. Explicit field coordinates may be multiples of 0.25 grid unit (12.5 mil). Reference and value fields should sit close to the transformed visible body, with a compact aligned pair. Use explicit `placeField` calls when the default pair spacing or anchor is unsuitable. Keep local routes short and recognizable without reducing symbol size or replacing connections with labels. Resolve actual pin endpoints with `pin` and choose `placeSymbol` coordinates/orientations before `connect`; move components rather than accepting avoidable long paths. Prefer direct `connect` for local topology over `pinLabel` for each component. Use `block` for descriptive titles and dashed frames. Use `note` for reproducible native engineering annotations and `compositionReport()` to inspect local spans and block note coverage. Inspect the final native render and reverify connectivity. Do not substitute a title or external README for block notes. Functional block frames and hierarchical sheets are validated against the stored page layout: the 12 mm content frame and the bottom-right title block are reserved before serialization. Electrical endpoints, orthogonal wires and field anchors are also rejected inside the title block. The A4/A3/A2 data comes from the versioned `src/kicad_scene/data/page_layouts.json` contract used by both Python and JavaScript. See the schematic skill's readability reference for visual acceptance criteria.
 

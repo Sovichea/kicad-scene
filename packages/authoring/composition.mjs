@@ -107,7 +107,7 @@ function internalResistorValue(sheet,a,b){
  if(a.kind!=='field'||!a.id.endsWith(':Value')||a.owner!==b.owner||b.kind!=='body')return false;
  const s=sheet.symbols.get(a.owner);
  return s&&/(?:^|:)R(?:_Small)?$/.test(s.obj.id)&&[90,270].includes(s.angle)&&
-   b.box[2]-b.box[0]>b.box[3]-b.box[1]&&inside(a.box,expand(b.box,-.15));
+   b.box[2]-b.box[0]>b.box[3]-b.box[1]&&inside(a.box,expand(b.box,-Math.max(0,(.157-.15)/G)));
 }
 const textKinds=new Set(['field','pin-text','note','label','title','directive']);
 const borders=b=>[[b.a,[b.b[0],b.a[1]]],[[b.b[0],b.a[1]],b.b],[b.b,[b.a[0],b.b[1]]],[[b.a[0],b.b[1]],b.a]].map(([a,b])=>({a,b}));
@@ -125,6 +125,12 @@ export function pinDirectionReport(sheet){
  return out;
 }
 
+// Shared measured envelopes for planning, placement, and visual preflight.
+export function geometryBounds(sheet){
+ const {items,wires,warnings}=geometry(sheet);
+ const boxes=[...items,...wires].map(x=>x.box).concat(sheet.blocks.map(b=>[...b.a,...b.b]),sheet.ruleAreas.map(b=>[...b.a,...b.b]));
+ return {bounds:boxes.length?union(boxes):null,items:structuredClone(items),warnings:structuredClone(warnings)};
+}
 // Report-only. No automatic waivers or changes to electrical state.
 export function readabilityReport(sheet,layout){
  const {items,wires,warnings}=geometry(sheet),findings=[],clearanceWarnings=[];

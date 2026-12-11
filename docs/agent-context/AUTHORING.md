@@ -34,26 +34,24 @@ pad dimensions before committing parts. Pair checks only compare pin/pad IDs.
 
 ## 2. Schematic composition
 
-**Plan in SVG first, implement in the schematic engine second.** Retrieve
-and cache exact catalog symbol objects and native definitions; render the
-selected units/styles with `renderLibraryObject`. Before writing `Sheet`
-placement or wiring calls for a new or substantially rearranged block,
-assemble an independent SVG plan from those actual symbol renderings at a
-common physical scale. Arrange the symbols visually, using real pin endpoints
-and orientations, then sketch direct wires, fields, labels, notes and fitted
-frames. Open the SVG at readable scale and refine it until the local topology
-and spacing are satisfactory. Do not guess coordinates in prose, draw generic
-placeholder symbols, or use repeated schematic-engine calls as the planning
-loop. Plan each block before allocating its sheet region; inspect the assembled
-sheet plan before implementation. Retain the plan in ignored `outputs/`.
-
-Translate the visually reviewed plan into the `Sheet` authoring model using
-its actual catalog geometry, grid coordinates and pin helpers. Use
-`sheet.svg(renderLibraryObject,{crop:"content"})` and `readabilityReport()`
-to check implementation against the plan and correct discrepancies. The plan
-is a temporary visual design aid, not an electrical source or acceptance
-artifact; do not infer connectivity from SVG paths. Small targeted corrections
-to existing schematics need not recreate a complete plan. Reserve full native
+**Plan in SVG first, materialize native geometry second.** Use the public
+`SchematicPlan` API (`packages/authoring/schematic-plan.mjs`) with the approved
+M1 part/pin/net mapping and pinned catalog definitions. It shares the `Sheet`
+geometry model; do not write a separate SVG drawing script or manually
+translate reviewed coordinates. Compose and visually inspect compact local
+circuits first with `renderSVG()` and `inspectGeometry()`. Prefer relative
+pin alignment, facing placement, deliberate wire paths and measured fields;
+use diagnostic overlays to refine, not to chase microscopic imperfections.
+Save each resolved `snapshot()` in tracked compose inputs under `source/`;
+keep draft SVGs in `outputs/`. Subagents return independent block snapshots
+with frozen interfaces and identical M1/catalog revision identities; the lead
+assembles them with `appendBlock`, then reviews the entire sheet. Use
+`planHierarchy` for root layout and port ordering before native serialization.
+Materialize the reviewed plan with `toSheet()` and pass the reviewed root
+geometry to `composeHierarchy`. Do not rerun field placement over reviewed
+geometry. The SVG is a review artifact, not an electrical source. See the
+public AUTHORING.md and schematic planning guide for the API and limits.
+Small targeted corrections to existing schematics need not recreate a complete plan. Reserve full native
 plotting, audit and ERC for the completed candidate, not each planning edit. Once the sheet
 composition is satisfactory, serialize the native candidate and render every
 root/child sheet using actual KiCad 10 plotting. Inspect all native plots at
@@ -71,56 +69,46 @@ M2 requires current native plot/review and reproduction evidence; no authoring
 SVG fallback or stale composition report can substitute. If actual native
 plotting or reproduction is unavailable, report the blocker, not approval.
 
-### Standalone catalog SVG planning recipe (before `Sheet`)
+### Structured SVG planning recipe
 
-Use ordinary SVG groups and the public catalog renderer, not the schematic
-engine, to explore arrangement. The renderer's bounds and viewBox are in mm;
-keep a common scale and retain the library origin (not the bounding-box center).
-For example, from a project-local script in `source/`:
+Use the installed `SchematicPlan`, not a separate geometry script. This small
+example uses stock catalog resistors and an illustrative approved pin map.
+See [schematic planning](docs/SCHEMATIC-PLANNING.md) for the API, block exchange,
+assertions and limitations. Use the actual approved project mapping instead.
 
 ```js
 import {mkdir, writeFile} from 'node:fs/promises';
 import {openLibraryCatalog} from '../.kicad-scene/packages/authoring/catalog-access.mjs';
-import {renderLibraryObject} from '../.kicad-scene/packages/renderer/dist/index.js';
+import {SchematicPlan} from '../.kicad-scene/packages/authoring/schematic-plan.mjs';
+import {uuidFactory} from '../.kicad-scene/packages/authoring/schematic.mjs';
 const catalog = await openLibraryCatalog();
-const {object: resistor} = await catalog.symbol('Device:R');
-const {object: led} = await catalog.symbol('Device:LED');
-const G = 1.27; // 50 mil electrical grid, in mm
-const place = (object, gx, gy, angle=0, unit=1, style=1) => {
-  const {svg, bounds, warnings} = renderLibraryObject(object, {unit, style, showFields:false});
-  if (warnings.length) console.warn(object.id, warnings);
-  const [x,y,r,b] = bounds;
-  const nested = svg.replace('<svg ', `<svg x="${x}" y="${y}" width="${r-x}" height="${b-y}" `);
-  return `<g transform="translate(${gx*G} ${gy*G}) rotate(${angle})">${nested}</g>`;
-};
-const pin = (object, number, gx, gy, angle=0, unit=1, style=1) => {
-  const p = object.geometry.groups.filter(g => [0,unit].includes(g.unit) && [0,style].includes(g.style))
-    .flatMap(g => g.pins).find(p => p.number === String(number));
-  if (!p) throw Error(`Missing physical pin ${number}`);
-  const [x,y] = [p.at[0], -p.at[1]]; // catalog y-up to SVG y-down
-  const [u,v] = ({0:[x,y],90:[-y,x],180:[-x,-y],270:[y,-x]})[angle];
-  return [gx*G+u, gy*G+v];
-};
-// Example poses only: inspect the actual selected symbols and refine these.
-const a = pin(led, 2, 8, 10), b = pin(resistor, 1, 18, 10, 270);
-const symbols = place(led,8,10) + place(resistor,18,10,270);
-const wire = `<polyline points="${a.join(',')} ${b.join(',')}" fill="none" stroke="#315b46" stroke-width="0.15"/>`;
-const fields = `<g font-size="1.27" text-anchor="middle" fill="#243349"><text x="${8*G}" y="${7*G}">D1 LED</text><text x="${18*G}" y="${7*G}">R1 100R</text></g>`;
-await mkdir('outputs/plans', {recursive:true});
-await writeFile('outputs/plans/led.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 26">${symbols}${wire}${fields}</svg>`);
+const r = await catalog.symbol('Device:R');
+const uuid = uuidFactory(), rootId = uuid();
+const options = {id:'filter', title:'Series resistors', project:'filter', rootId,
+  fileId:rootId, uuid, powerReference:()=>uuid(),
+  intentRevision:'exact-approved-M1-revision', catalogRevision:'exact-pinned-catalog-id',
+  parts:[{ref:'R1',k:'r',unit:1,value:'100R',footprint:'',pins:{1:'IN',2:'MID'}},
+         {ref:'R2',k:'r',unit:1,value:'100R',footprint:'',pins:{1:'MID',2:'OUT'}}],
+  objects:{r:r.object}, definitions:{[r.object.id]:r.definition}};
+const plan = new SchematicPlan(options);
+plan.placeSymbol('R1',30,30,90);
+plan.placeFacing(['R1',2],['R2',1],{gap:2});
+plan.connectFacing(['R1',2],['R2',1]);
+plan.pinLabel('R1',1).pinLabel('R2',2);
+plan.autoFields();
+await mkdir('outputs/plans',{recursive:true});
+await writeFile('outputs/plans/filter.svg',plan.renderSVG({diagnostics:true}));
+console.log(plan.inspectGeometry());
+// After inspecting and refining the SVG, persist the resolved geometry.
+await writeFile('source/filter-plan.json',JSON.stringify(plan.snapshot(),null,2));
+// In the compose script, restore from the reviewed JSON and same pinned inputs:
+// const sheet = SchematicPlan.fromSnapshot(options, reviewed).toSheet();
+// const native = sheet.native();
 ```
 
-Run the script from the project root and open the resulting SVG (rasterize
-if needed for visual inspection). Use the actual physical pins to align and
-route the intended local circuit; edit the plan and inspect it again. This
-minimal example uses cardinal unmirrored poses, not a qualified circuit;
-for mirrored/multi-unit designs preserve actual unit/style and mirror geometry.
-Rotated preview pin text may need upright adjustment; native field placement
-and exact stroke-font rendering are checked later. Draw wires above the
-embedded symbol SVGs so their preview backgrounds cannot conceal wires.
-Once visually satisfactory, transfer the planned grid positions/orientations
-and topology to `Sheet` and use `pin`/`pinGeometry` to verify endpoints.
-Keep the electrical intent independently authoritative throughout.
+`planHierarchy(options)` returns the root SVG and resolved root plan without
+native writes. Use `composeHierarchy({...options,reviewedRoot:reviewedPlan})`
+for the actual hierarchy. Exact root geometry is checked before serialization.
 
 Use the [manufacturer-led schematic composition guide](docs/SCHEMATIC-REFERENCES.md)
 first: inspect exact manufacturer pin grouping, application schematic and layout,

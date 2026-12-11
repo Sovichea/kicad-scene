@@ -11,7 +11,10 @@ const safeName=s=>typeof s==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.-]*\.kicad_sch$/
 const wire=(a,b,uuid)=>`(wire (pts (xy ${pt(a)}) (xy ${pt(b)})) (stroke (width 0) (type default)) (uuid ${Q(uuid())}))`;
 const textWidth=(s,size=1.27)=>Math.ceil(textAdvance(s,size)/1.27);
 
-export function composeHierarchy({project,rootId,uuid,children,intended,expectedNC=[],title=project,paper='A4',overview=null,netClasses=null,netClassPatterns=[]}) {
+// Preview and native composition share exact root placement and routing.
+// Preview mode never emits native sheets or consumes the UUID allocator.
+export function planHierarchy(options){return composeHierarchy({...options,previewOnly:true,reviewedRoot:null});}
+export function composeHierarchy({project,rootId,uuid,children,intended,expectedNC=[],title=project,paper='A4',overview=null,netClasses=null,netClassPatterns=[],previewOnly=false,reviewedRoot=null}) {
  if(!safeName(project+'.kicad_sch')||typeof rootId!=='string'||typeof uuid!=='function'||!Array.isArray(children)||!children.length||!intended||typeof intended!=='object')throw Error('invalid hierarchy contract');
  const rootName=project+'.kicad_sch',L=pageLayout(paper),files={},ids=new Set([rootId]),names=new Set([rootName]),fileIds=new Set([rootId]),records=[],nets=new Map();
  // Native editable overview text, not a custom worksheet. Reserve its
@@ -29,7 +32,8 @@ export function composeHierarchy({project,rootId,uuid,children,intended,expected
   if(!safeName(file)||names.has(file))throw Error('child files must be distinct safe names; repeated files are unsupported: '+file);
   if(!sheet.sheetId||ids.has(sheet.sheetId)||!sheet.fileId||fileIds.has(sheet.fileId)||sheet.rootId!==rootId||sheet.project!==project)throw Error('child identity/root mismatch '+file);
   ids.add(sheet.sheetId);fileIds.add(sheet.fileId);names.add(file);
-  const {readability,...composition}=sheet.finalizeComposition();
+  const {readability,...composition}=previewOnly||reviewedRoot
+   ? sheet.compositionReport() : sheet.finalizeComposition();
   const actual=[...new Set(sheet.terminals.filter(t=>t.kind==='port').map(t=>t.net))].sort(),declared=[...sheet.ports].sort();
   if(JSON.stringify(actual)!==JSON.stringify(declared))throw Error('declared child ports must be wired '+file);
   const mapping=ports??Object.fromEntries(declared.map(n=>[n,n]));
@@ -121,34 +125,39 @@ export function composeHierarchy({project,rootId,uuid,children,intended,expected
  if(!selected)throw lastError??Error('no feasible root layout; revise partition, port rows or placement');
  records.splice(0,records.length,...selected.rs);
  const {occupied,netGroups,interconnect}=selected;
+ const rootPlan=structuredClone({schema:'kicad-scene-root-plan/1',project,rootId,title,paper,overview:annotation,
+  children:records.map(r=>({file:r.file,sheetId:r.sheet.sheetId,title:r.sheet.title,at:[r.x,r.y],size:[r.width,r.height],ports:r.pins})),interconnect});
+ if(reviewedRoot&&JSON.stringify(rootPlan)!==JSON.stringify(reviewedRoot))throw Error('reviewed root geometry changed; preview and review again');
  const root=[`(kicad_sch (version 20260306) (generator "kicad_scene_author") (generator_version "0.1") (uuid ${Q(rootId)}) (paper ${Q(paper)}) (title_block (title ${Q(title)})) (lib_symbols)`];
  const txt=(p,s,size=1.27,anchor='start')=>`<text x="${mm(p[0])}" y="${mm(p[1])}" font-family="Arial,sans-serif" font-size="${size}" text-anchor="${anchor}" dominant-baseline="central" fill="#243349">${esc(s)}</text>`;
  const render=annotation.length?['']:['',txt([5,4],title,2.5)];
- for(const a of annotation){root.push(`(text ${Q(a.text)} (at ${pt(a.at)} 0) ${effect(a.size,'left')} (uuid ${Q(uuid())}))`);render.push(txt(a.at,a.text,a.size));}
+ for(const a of annotation){if(!previewOnly)root.push(`(text ${Q(a.text)} (at ${pt(a.at)} 0) ${effect(a.size,'left')} (uuid ${Q(uuid())}))`);render.push(txt(a.at,a.text,a.size));}
  const reports={};
  const routedPoints=interconnect.segments.flatMap(s=>[s.a,s.b]);
  render[0]=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${mm(Math.max(...occupied.map(b=>b[2]),...routedPoints.map(p=>p[0]))+4)} ${mm(Math.max(...occupied.map(b=>b[3]),...routedPoints.map(p=>p[1]))+4)}"><rect width="100%" height="100%" fill="white"/>`;
- for(const {a,b} of interconnect.segments){root.push(wire(a,b,uuid));render.push(`<line x1="${mm(a[0])}" y1="${mm(a[1])}" x2="${mm(b[0])}" y2="${mm(b[1])}" stroke="#087955" stroke-width=".1524"/>`);}
- for(const {at} of interconnect.junctions){root.push(`(junction (at ${pt(at)}) (diameter 0) (color 0 0 0 0) (uuid ${Q(uuid())}))`);render.push(`<circle cx="${mm(at[0])}" cy="${mm(at[1])}" r=".508" fill="#087955"/>`);}
- for(const {net,at,side} of interconnect.labels){const left=side==='L';root.push(`(label ${Q(net)} (at ${pt(at)} 0) ${effect(1.0,left?'right bottom':'left bottom')} (uuid ${Q(uuid())}))`);render.push(txt([at[0],at[1]-.8],net,1.0,left?'end':'start'));}
+ for(const {a,b} of interconnect.segments){if(!previewOnly)root.push(wire(a,b,uuid));render.push(`<line x1="${mm(a[0])}" y1="${mm(a[1])}" x2="${mm(b[0])}" y2="${mm(b[1])}" stroke="#087955" stroke-width=".1524"/>`);}
+ for(const {at} of interconnect.junctions){if(!previewOnly)root.push(`(junction (at ${pt(at)}) (diameter 0) (color 0 0 0 0) (uuid ${Q(uuid())}))`);render.push(`<circle cx="${mm(at[0])}" cy="${mm(at[1])}" r=".508" fill="#087955"/>`);}
+ for(const {net,at,side} of interconnect.labels){const left=side==='L';if(!previewOnly)root.push(`(label ${Q(net)} (at ${pt(at)} 0) ${effect(1.0,left?'right bottom':'left bottom')} (uuid ${Q(uuid())}))`);render.push(txt([at[0],at[1]-.8],net,1.0,left?'end':'start'));}
 
  for(const [i,r] of records.entries()){
   const {sheet,file,x,y,width:w,height:h}=r,pinNodes=[];
   render.push(`<rect x="${mm(x)}" y="${mm(y)}" width="${mm(w)}" height="${mm(h)}" fill="#fff2cb" stroke="#873c25" stroke-width=".254"/>`,txt([x,y-1.5],sheet.title),txt([x,y+h+1.5],file));
   for(const p of r.pins){
    const left=p.side==='L',d=left?-1:1,a=p.at;
-   pinNodes.push(`(pin ${Q(p.name)} ${p.direction} (at ${pt(a)} ${left?180:0}) ${effect(1.27,left?'left':'right')} (uuid ${Q(uuid())}))`);
+   if(!previewOnly)pinNodes.push(`(pin ${Q(p.name)} ${p.direction} (at ${pt(a)} ${left?180:0}) ${effect(1.27,left?'left':'right')} (uuid ${Q(uuid())}))`);
    render.push(txt([a[0]-d*.5,a[1]],p.name,1.27,left?'start':'end'));
   }
-  root.push(`(sheet (at ${pt([x,y])}) (size ${pt([w,h])}) (stroke (width 0.254) (type default)) (fill (color 0 0 0 0)) (uuid ${Q(sheet.sheetId)}) (property "Sheetname" ${Q(sheet.title)} (at ${pt([x,y-1])} 0) ${effect(1.27,'left bottom')}) (property "Sheetfile" ${Q(file)} (at ${pt([x,y+h+1])} 0) ${effect(1.27,'left top')}) ${pinNodes.join(' ')} (instances (project ${Q(project)} (path ${Q('/'+rootId)} (page ${Q(String(i+2))})))))`);
-  files[file]=sheet.native({portDirections:Object.fromEntries(r.pins.map(p=>[p.name,p.direction]))});files['render/'+file.replace(/\.kicad_sch$/,'.svg')]=sheet.svg(renderLibraryObject,{crop:"content"});
+  if(!previewOnly)root.push(`(sheet (at ${pt([x,y])}) (size ${pt([w,h])}) (stroke (width 0.254) (type default)) (fill (color 0 0 0 0)) (uuid ${Q(sheet.sheetId)}) (property "Sheetname" ${Q(sheet.title)} (at ${pt([x,y-1])} 0) ${effect(1.27,'left bottom')}) (property "Sheetfile" ${Q(file)} (at ${pt([x,y+h+1])} 0) ${effect(1.27,'left top')}) ${pinNodes.join(' ')} (instances (project ${Q(project)} (path ${Q('/'+rootId)} (page ${Q(String(i+2))})))))`);
+  if(!previewOnly){files[file]=sheet.native({portDirections:Object.fromEntries(r.pins.map(p=>[p.name,p.direction]))});files['render/'+file.replace(/\.kicad_sch$/,'.svg')]=sheet.svg(renderLibraryObject,{crop:"content"});}
   reports[file]={composition:r.composition,readability:r.readability};
  }
- root.push('(sheet_instances (path "/" (page "1"))) (embedded_fonts no))');render.push('</svg>');
+ render.push('</svg>');
+ if(previewOnly)return {plan:rootPlan,svg:render.join('\n')+'\n',planningOnly:true};
+ root.push('(sheet_instances (path "/" (page "1"))) (embedded_fonts no))');
  files[rootName]=root.join('\n')+'\n';files['render/'+project+'.svg']=render.join('\n')+'\n';
  Object.assign(files,projectFiles(files,project,{netClasses,netClassPatterns}));
  const connectivity=verifyNative(files,rootName,intended,expectedNC);
  const report={schema:'kicad-scene-hierarchy-composition/1',root:rootName,paper,overview:annotation,rootOrganization:{placement:manual?'explicit':'optimized',candidatesTried:candidates.length,feasibleCandidates:evaluated,score:Math.round(selected.score*1000)/1000,wireLengthMm:Number((interconnect.segments.reduce((sum,s)=>sum+Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1]),0)*1.27).toFixed(3)),crossings:interconnect.crossings},childSheets:records.length,rootPorts:records.reduce((a,r)=>a+r.pins.length,0),rootLayout:records.map(r=>({file:r.file,at:[r.x,r.y],size:[r.width,r.height],ports:r.pins})),singletonRootNets:[...nets].filter(([,count])=>count===1).map(([n])=>n),rootInterconnect:{...interconnect,nets:[...netGroups].map(([net,ps])=>({net,ports:ps.length,mode:ps.length>1?'wired':'external-stub'})),globalNets:[...globalRails].map(([net,files])=>({net,sheets:[...files]}))},connectivity,sheets:reports,status:([...nets.values()].some(count=>count===1)||Object.values(reports).some(r=>r.readability.status!=='clear-estimate'||r.composition.missingBlockNotes.length))?'review':'clear-estimate'};
  files['composition-report.json']=JSON.stringify(report,null,2)+'\n';
- return {files,root:rootName,report};
+ return {files,root:rootName,report,rootPlan};
 }

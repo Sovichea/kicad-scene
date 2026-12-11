@@ -33,10 +33,12 @@ def test_new_provisions_runtime_and_linked_public_assets(tmp_path, monkeypatch):
         assert not (kit / private).exists()
     # The generated project and its public kit must both teach visual planning
     # before invoking the schematic engine, not only previewing its output.
-    assert "inspect actual-catalog SVG plans before" in (project / "AGENTS.md").read_text()
+    assert "SchematicPlan" in (project / "AGENTS.md").read_text()
     authoring = (kit / "AUTHORING.md").read_text()
-    assert "Plan in SVG first, implement in the schematic engine second" in authoring
-    assert "Standalone catalog SVG planning recipe" in authoring
+    assert "Plan in SVG first, materialize native geometry second" in authoring
+    assert "Structured SVG planning recipe" in authoring
+    assert (kit / "packages/authoring/schematic-plan.mjs").is_file()
+    assert (kit / "docs/SCHEMATIC-PLANNING.md").is_file()
     assert "never an independently drawn plan" not in authoring
 
     for entry in (project / "AGENTS.md", kit / "START-HERE.md"):

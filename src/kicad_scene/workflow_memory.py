@@ -118,6 +118,14 @@ def complete(project, stage, revision, paths, approval=None, schematic=None):
     if not item['human'] and approval:
         raise ValueError('this is an internal gate, not a human approval gate')
     native_sources = []
+    assertion_spec = safe(project, 'docs/electrical-assertions.json')
+    if stage == 'M1' and assertion_spec.is_file():
+        from .electrical_assertions import validate_specification
+        specification = read(assertion_spec)
+        validate_specification(specification)
+        if specification['intent_revision'] != revision:
+            raise ValueError('electrical assertions must identify the exact M1 revision')
+        paths = [*paths, 'docs/electrical-assertions.json']
     if stage == 'M2':
         from . import schematic_audit
         if not schematic:
@@ -127,6 +135,16 @@ def complete(project, stage, revision, paths, approval=None, schematic=None):
         report = safe(project, 'docs/schematic-audit.json')
         if not report.is_file():
             raise ValueError('run schematic-audit with -o docs/schematic-audit.json before requesting M2 approval')
+        if assertion_spec.is_file():
+            # Derived checks for an older approved M1 may be added later, but
+            # must identify the same approved electrical-intent revision.
+            m1_events = [e for e in state['events'] if e.get('event') == 'complete' and e.get('stage') == 'M1']
+            from .electrical_assertions import validate_specification
+            specification = read(assertion_spec)
+            validate_specification(specification)
+            if not m1_events or specification['intent_revision'] != m1_events[-1]['revision']:
+                raise ValueError('electrical assertions do not identify the approved M1 revision')
+            paths = [*paths, 'docs/electrical-assertions.json']
         fresh = schematic_audit.audit(native, references)
         if fresh['status'] != 'pass':
             raise ValueError(f"M2 schematic audit failed: {len(fresh['findings'])} blocking findings; correct and re-audit before requesting approval")

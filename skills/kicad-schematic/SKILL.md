@@ -20,26 +20,24 @@ Start with [kicad-scene](../kicad-scene/SKILL.md) and the relevant installed gui
 
 ## SVG-first composition
 
-**Plan in SVG first, implement in the schematic engine second.** Retrieve
-and cache exact catalog symbol objects and native definitions; render the
-selected units/styles with `renderLibraryObject`. Before writing `Sheet`
-placement or wiring calls for a new or substantially rearranged block,
-assemble an independent SVG plan from those actual symbol renderings at a
-common physical scale. Arrange the symbols visually, using real pin endpoints
-and orientations, then sketch direct wires, fields, labels, notes and fitted
-frames. Open the SVG at readable scale and refine it until the local topology
-and spacing are satisfactory. Do not guess coordinates in prose, draw generic
-placeholder symbols, or use repeated schematic-engine calls as the planning
-loop. Plan each block before allocating its sheet region; inspect the assembled
-sheet plan before implementation. Retain the plan in ignored `outputs/`.
-
-Translate the visually reviewed plan into the `Sheet` authoring model using
-its actual catalog geometry, grid coordinates and pin helpers. Use
-`sheet.svg(renderLibraryObject,{crop:"content"})` and `readabilityReport()`
-to check implementation against the plan and correct discrepancies. The plan
-is a temporary visual design aid, not an electrical source or acceptance
-artifact; do not infer connectivity from SVG paths. Small targeted corrections
-to existing schematics need not recreate a complete plan. Reserve full native
+**Plan in SVG first, materialize native geometry second.** Use the public
+`SchematicPlan` API (`packages/authoring/schematic-plan.mjs`) with the approved
+M1 part/pin/net mapping and pinned catalog definitions. It shares the `Sheet`
+geometry model; do not write a separate SVG drawing script or manually
+translate reviewed coordinates. Compose and visually inspect compact local
+circuits first with `renderSVG()` and `inspectGeometry()`. Prefer relative
+pin alignment, facing placement, deliberate wire paths and measured fields;
+use diagnostic overlays to refine, not to chase microscopic imperfections.
+Save each resolved `snapshot()` in tracked compose inputs under `source/`;
+keep draft SVGs in `outputs/`. Subagents return independent block snapshots
+with frozen interfaces and identical M1/catalog revision identities; the lead
+assembles them with `appendBlock`, then reviews the entire sheet. Use
+`planHierarchy` for root layout and port ordering before native serialization.
+Materialize the reviewed plan with `toSheet()` and pass the reviewed root
+geometry to `composeHierarchy`. Do not rerun field placement over reviewed
+geometry. The SVG is a review artifact, not an electrical source. See the
+public AUTHORING.md and schematic planning guide for the API and limits.
+Small targeted corrections to existing schematics need not recreate a complete plan. Reserve full native
 plotting, audit and ERC for the completed candidate, not each planning edit. Once the sheet
 composition is satisfactory, serialize the native candidate and render every
 root/child sheet using actual KiCad 10 plotting. Inspect all native plots at
@@ -63,13 +61,13 @@ plotting or reproduction is unavailable, report the blocker, not approval.
 
 For new projects use the [native schematic drawing defaults](references/schematic/readability.md#native-schematic-drawing-defaults): 6 mil wires, 12 mil buses, 40 mil junction diameter. Keep preview and native geometry consistent; preserve existing approved settings.
 
-Compose the electrical circuit as a visual explanation, not a packing of symbols. Read [readability](references/schematic/readability.md) before placing components. Where available, use the separate native schematic authoring layer (`packages/authoring/schematic.mjs`); read the public `.kicad-scene/AUTHORING.md` contract first. The agent owns topology, functional partition, anchor positions and engineering intent. During implementation of the reviewed SVG plan, prefer deterministic local helpers (`pinGeometry`, `placeFacing`, `connectFacing`, `autoFields`, `fitBlock`, `readabilityReport`) to mental coordinate calculation. For multi-function boards use a root and functional child sheets via `composeHierarchy` and review the full hierarchy. Follow [hierarchy](references/schematic/hierarchy.md): actual root signal wires between directional subsystem ports, with verified shared global power omitted for clarity where appropriate. Use verified catalog objects and resolved native definitions. For existing files use stale-safe UUID-targeted edits where the transaction verifier supports the hierarchy, and preserve unrelated bytes; never regenerate an existing design merely to move a field. Use an optimizer only for demonstrated geometric needs, not as a substitute for composition.
+Compose the electrical circuit as a visual explanation, not a packing of symbols. Read [readability](references/schematic/readability.md) before placing components. Where available, use the separate native schematic authoring layer (`packages/authoring/schematic.mjs`); read the public `.kicad-scene/AUTHORING.md` contract first. The agent owns topology, functional partition, anchor positions and engineering intent. During SVG planning, prefer deterministic local helpers (`pinGeometry`, `placeFacing`, `connectFacing`, `autoFields`, `fitBlock`, `readabilityReport`) to mental coordinate calculation. For multi-function boards use a root and functional child sheets via `composeHierarchy` and review the full hierarchy. Follow [hierarchy](references/schematic/hierarchy.md): actual root signal wires between directional subsystem ports, with verified shared global power omitted for clarity where appropriate. Use verified catalog objects and resolved native definitions. For existing files use stale-safe UUID-targeted edits where the transaction verifier supports the hierarchy, and preserve unrelated bytes; never regenerate an existing design merely to move a field. Use an optimizer only for demonstrated geometric needs, not as a substitute for composition.
 
-1. Retrieve and render exact library units and pin identities. Open and refine an independent catalog-based SVG plan of recognizable functional circuits before allocating sheet space or composing with `Sheet`.
+1. Retrieve and render exact library units and pin identities. Open and refine a `SchematicPlan` of recognizable functional circuits before allocating sheet space.
 2. Compose local topology first. Resolve transformed pin endpoints, choose symbol orientations and place directly connected parts close together before wiring. Prefer a single straight connection when aligned, then the simplest necessary elbow or branch. Move or rotate parts rather than accepting avoidable detours. Draw short local wires using the [preferred wiring conventions](references/schematic/readability.md#preferred-wire-topology-and-junction-style): orthogonal staggered T-junctions; only short unjoined TX/RX crossovers may use diagonals. A horizontal rectangular resistor Value may be centered inside its own body when readable; minor outline overlap is permitted (0.15 mm fit tolerance); keep Reference outside. Prefer descriptive local net labels between distinct same-sheet functional subsystems whenever continuous wiring would make the sheet less readable. Each subsystem may be a separate drawing island with its own coherent direct wiring; no requirement exists to physically wire all blocks together. Use hierarchical ports for cross-sheet interfaces. Never default to a label on every pin. Reject a collection of individually labelled symbols when the local circuit can be drawn directly. Complete and review each functional circuit before integration; independent child sheets and isolated blocks should proceed concurrently when actual host subagents are available.
 3. Compact the circuit before allocating its page region. Keep local spacing proportional to symbol and field sizes; reserve larger whitespace between blocks. Keep at least one 50 mil grid interval of clear space between unrelated visible objects as the default, increasing it for dense wiring and text. Align series passives, parallel branches and associated supply/ground symbols wherever practical; avoid unrelated wires through bodies, fields or power glyphs. Do not stretch a small circuit to fill a sheet, shrink symbols/text, or replace direct intra-subsystem connections with labels merely to improve length metrics. Legitimate inter-subsystem labels are encouraged for clarity; the native audit checks fragmentation within declared functional blocks. Give every functional block a descriptive title and concise engineering notes in the native schematic, using a separate fitted unfilled dashed rectangle for every functional block on a multi-block sheet. Keep its title and notes inside and leave whitespace between frames. A single-purpose sheet may omit a redundant outer frame. Follow the Custom OBD2 dongle examples and exception rules in the readability reference. Complete, inspect and correct each block before integrating; independent blocks need not wait for one another.
 4. Place references and values immediately beside their actual symbol bodies, with compact aligned pairs and enough clearance to avoid ambiguity or collisions.
-5. Implement the reviewed plan with `Sheet`. Resolve automatic field-placement failures and review `readabilityReport()` findings in the shared authoring model. Render its SVG after substantive composition changes and inspect each changed block and the assembled sheet before serialization. Once visually satisfactory, serialize and independently run `kicad-scene lint` and `schematic-audit` against the exact native candidate. Inspect actual native KiCad plots, correct residual defects directly in native sheets, replot, reconcile the compose source and independently verify reproduction and final evidence. Fix visible defects before claiming visual acceptance. Present actual rendered SVG previews inline when the client supports it (a rasterization of the same SVG is acceptable); provide original SVG links as supplementary access. Do not substitute an illustrative redraw or link-only response for visual review.
+5. Resolve automatic field-placement failures and review `inspectGeometry()` in the plan; materialize the reviewed geometry using `toSheet()` without rearranging fields. Render its SVG after substantive composition changes and inspect each changed block and the assembled sheet before serialization. Once visually satisfactory, serialize and independently run `kicad-scene lint` and `schematic-audit` against the exact native candidate. Inspect actual native KiCad plots, correct residual defects directly in native sheets, replot, reconcile the compose source and independently verify reproduction and final evidence. Fix visible defects before claiming visual acceptance. Present actual rendered SVG previews inline when the client supports it (a rasterization of the same SVG is acceptable); provide original SVG links as supplementary access. Do not substitute an illustrative redraw or link-only response for visual review.
 6. Independently compare serialized connectivity and intentional no-connects against the baseline or approved intent; run native KiCad load, ERC and netlist parity when available. Report any unverified checks explicitly.
 
 
