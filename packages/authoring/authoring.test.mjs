@@ -10,7 +10,7 @@ const catalog=await openCatalogSource(process.env.KICAD_SCENE_TEST_CATALOG), out
 const uid=s=>get(parse(s),'uuid')[1],nodes=(f,kind)=>api.topNodes(f).filter(n=>api.tag(n)===kind);
 const source=out.files[out.root],node=nodes(source,'symbol').find(n=>get(parse(n),'lib_id')[1]==='Device:R');
 test('compiled catalog identity and real footprint parity',async()=>{const pair=await catalog.pair('MCU_Microchip_ATmega:ATmega328P-P','Package_DIP:DIP-28_W7.62mm');assert.deepEqual(pair.parity,{missing:[],extra:[]});assert.equal((await catalog.symbol('Device:R')).object.id,'Device:R');await assert.rejects(async()=>catalog.object('symbols','missing:R'));if(catalog.load){assert.throws(()=>catalog.load({path:'../manifest.json',sha256:'0'.repeat(64)}));const d=catalog.manifest.indexes.symbols;assert.throws(()=>catalog.load({...d,sha256:'0'.repeat(64)}));}});
-test('standalone catalog-backed circuit and mirror pin positions',()=>{assert.equal(out.report.netPartitions,3);assert.equal(out.report.physicalPins,18);assert.equal(out.report.noConnectPins,8);assert.deepEqual(out.sheet.pin('J1',1),[19,20]);assert.deepEqual(out.sheet.pin('J2',1),[60,20]);assert.match(source,/\(mirror y\)/);assert.match(source,/\(lib_id "power:PWR_FLAG"\)/);assert.match(out.files['sensor-filter.svg'],/scale\(-1 1\)/);});
+test('standalone catalog-backed circuit and mirror pin positions',()=>{assert.equal(out.report.netPartitions,3);assert.equal(out.report.physicalPins,18);assert.equal(out.report.noConnectPins,8);const [lx,ly]=out.sheet.symbols.get('J1:1').pos,[rx,ry]=out.sheet.symbols.get('J2:1').pos;assert.deepEqual(out.sheet.pin('J1',1),[lx+4,ly-4]);assert.deepEqual(out.sheet.pin('J2',1),[rx-4,ry-4]);assert.match(source,/\(mirror y\)/);assert.match(source,/\(lib_id "power:PWR_FLAG"\)/);assert.match(out.files['sensor-filter.svg'],/scale\(-1 1\)/);});
 test('emitted project resolves embedded symbols from an exact cache',()=>{assert.match(out.files['sensor-filter.kicad_pro'],/sensor-filter\.kicad_sch/);assert.match(out.files['sym-lib-table'],/Device/);for(const nick of ['Connector_Generic','Device','power'])assert.ok(out.files['libraries/symbols/'+nick+'.kicad_sym']);assert.match(out.files['libraries/symbols/power.kicad_sym'],/\(symbol "PWR_FLAG"/);});
 test('native and SVG schematic drawing defaults agree',()=>{const drawing=JSON.parse(out.files['sensor-filter.kicad_pro']).schematic.drawing;assert.deepEqual(drawing,{default_wire_thickness:6,default_bus_thickness:12,default_junction_size:40});const wires=nodes(source,'wire'),junctions=nodes(source,'junction');assert.ok(wires.length);assert.ok(junctions.length);for(const w of wires)assert.match(w,/\(stroke \(width 0\) \(type default\)\)/);for(const j of junctions)assert.match(j,/\(diameter 0\)/);const svg=out.files['sensor-filter.svg'];assert.match(svg,/stroke-width="0\.1524"/);assert.match(svg,/r="0\.508"/);});
 test('page layout reserves the frame and title block',()=>{const a4=api.pageLayout('A4'),a3=api.pageLayout('A3');assert.deepEqual(a4.frame,{a:[8,8],b:[225,157]});assert.deepEqual(a4.content,{a:[10,10],b:[224,155]});assert.deepEqual(a4.titleBlock,{a:[139,130],b:[225,156]});assert.deepEqual(a3.titleBlock,{a:[236,199],b:[322,225]});const u=api.uuidFactory(),id=u(),s=new api.Sheet({id:'layout',title:'layout',parts:[],objects:{},definitions:{},rootId:id,fileId:id,project:'layout',uuid:u,powerReference:()=>''});s.block('bad',180,140,200,150);assert.throws(()=>s.validate(),/title block/);});
@@ -100,14 +100,18 @@ test('45-degree TX/RX crossover preserves independent native net partitions',asy
 
 test('diagonal geometry supports staggered connected branches and rejects arbitrary angles',async()=>{
  const fixture=await sensor(catalog,api,renderLibraryObject,verifyNative),s=fixture.sheet;
- const pin=s.pin('R2',1);
- // Replace one straight branch with a 45-degree offset, leaving the same net.
- s.segments=s.segments.filter(e=>!(e.net==='OUT'&&e.a[0]===38&&e.a[1]===20&&e.b[0]===pin[0]&&e.b[1]===pin[1]));
- s.connect('OUT',pin,[pin[0],22],[pin[0]+2,20]);
+ const pin=s.pin('R2',1),busY=s.pin('J2',1)[1],branch=[pin[0],busY];
+ const same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
+ // Replace exactly one straight branch, independent of page translation.
+ const count=s.segments.length;
+ s.segments=s.segments.filter(e=>!(e.net==='OUT'&&((same(e.a,branch)&&same(e.b,pin))||(same(e.b,branch)&&same(e.a,pin)))));
+ assert.equal(s.segments.length,count-1);
+ s.connect('OUT',pin,[pin[0],busY+2],[pin[0]+2,busY]);
  assert.throws(()=>s.connect('OUT',[50,40],[52,41]),/45 degrees/);
  const native=s.native();
  assert.equal(verifyNative({[fixture.root]:native},fixture.root,fixture.intended,fixture.nc).netPartitions,3);
- assert.ok(s.junctions.some(p=>p[0]===pin[0]+2&&p[1]===20));
+ assert.ok(s.junctions.some(p=>p[0]===pin[0]+2&&p[1]===busY));
+ assert.ok(!s.junctions.some(p=>same(p,branch)));
 });
 
 
