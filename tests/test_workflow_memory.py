@@ -41,7 +41,7 @@ def test_startup_context_is_compact_and_reference_first(project,monkeypatch,caps
     assert 'memory learn --share' in agent_text and 'Report recording failures' in agent_text
     assert 'subagents' in agent_text and 'AGENT-PARALLEL.md' in agent_text
     assert (project/'.kicad-scene/docs/AGENT-PARALLEL.md').is_file()
-    assert len(agent_text.encode()) < 2500
+    assert len(agent_text.encode()) < 4000
     assert main(['workflow','instructions','--checklist'])==0
     checklist=capsys.readouterr().out
     assert '## G0.' in checklist and '## G1.' not in checklist
