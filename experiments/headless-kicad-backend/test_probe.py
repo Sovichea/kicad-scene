@@ -28,11 +28,28 @@ def test_board_target(tmp_path):
 
 def test_jsonl_protocol(tmp_path,monkeypatch):
     # This intentionally synthetic echo process verifies framing only.
-    mock=tmp_path/'echo.py';mock.write_text('import json,sys,os\nassert os.environ["KICAD_BACKEND"]=="swig"\nassert "DISPLAY" not in os.environ and "TEST_SECRET" not in os.environ\nfor line in sys.stdin:\n r=json.loads(line); print(json.dumps({"success": True, "_requestId":r["requestId"]}),flush=True)\n')
+    mock=tmp_path/'echo.py';mock.write_text('import json,sys,os\nassert os.environ["KICAD_BACKEND"]=="swig"\nassert "DISPLAY" not in os.environ and "TEST_SECRET" not in os.environ\nprint(json.dumps({"type":"ready"}),flush=True)\nfor line in sys.stdin:\n r=json.loads(line); print(json.dumps({"success": True, "_requestId":r["requestId"]}),flush=True)\n')
     monkeypatch.setenv('DISPLAY',':100');monkeypatch.setenv('TEST_SECRET','never-send')
     result=probe.call_worker(sys.executable,mock,[probe.cmd('first'),probe.cmd('second')],tmp_path/'good')
     assert not result['failed'] and len(result['responses'])==2
-    mock.write_text('import json,sys\nfor line in sys.stdin: print(json.dumps({"success": True, "_requestId":"wrong"}))\n')
+    mock.write_text('import json,sys\nprint(json.dumps({"type":"ready"}))\nfor line in sys.stdin: print(json.dumps({"success": True, "_requestId":"wrong"}))\n')
     with pytest.raises(RuntimeError,match='unexpected or duplicate'):probe.call_worker(sys.executable,mock,[probe.cmd('first')],tmp_path/'wrong')
     mock.write_text('import time\ntime.sleep(10)\n')
     with pytest.raises(RuntimeError,match='uncertain; no replay'):probe.call_worker(sys.executable,mock,[probe.cmd('first')],tmp_path/'timeout',timeout=.1)
+
+
+@pytest.mark.parametrize(('messages','error'), [
+    ([{'success': False, 'message': 'import failed'}], 'did not announce readiness'),
+    ([{'type': 'ready'}, {'type': 'ready'}], 'unexpected or duplicate'),
+    ([{'type': 'ready'}, {'success': True}], 'unexpected or duplicate'),
+    ([{'type': 'ready'}, {'success': True, '_requestId': []}], 'unexpected or duplicate'),
+    ([{'type': 'ready'}, {'success': True, '_requestId': 'poc-0000'},
+      {'success': True, '_requestId': 'poc-0000'}], 'unexpected or duplicate'),
+    ([{'type': 'ready'}], 'responses=0/1'),
+    ([], 'ready=False'),
+])
+def test_worker_rejects_protocol_errors(tmp_path, messages, error):
+    mock=tmp_path/'echo.py'
+    mock.write_text('import json,sys\nsys.stdin.read()\nfor r in '+repr(messages)+': print(json.dumps(r))\n')
+    with pytest.raises(RuntimeError,match=error):
+        probe.call_worker(sys.executable,mock,[probe.cmd('first')],tmp_path/'bad')

@@ -77,17 +77,26 @@ def call_worker(python, entry, commands, directory, *, timeout=120):
     (directory / 'stdout.jsonl').write_text(p.stdout, encoding='utf-8')
     (directory / 'stderr.log').write_text(p.stderr, encoding='utf-8')
     responses = {}
+    ready = False
+    expected_ids = {x['requestId'] for x in requests}
     for line in p.stdout.splitlines():
         try:
             r = json.loads(line)
         except json.JSONDecodeError as exc:
             raise RuntimeError(f'non-JSON worker output: {line[:160]}') from exc
+        # The pinned upstream main() emits precisely this startup marker before
+        # reading stdin. Never accept an arbitrary uncorrelated response.
+        if not ready:
+            if r != {'type': 'ready'}:
+                raise RuntimeError(f'worker did not announce readiness; exit={p.returncode}; first message={str(r)[:1000]}; see logs')
+            ready = True
+            continue
         key = r.get('_requestId') if isinstance(r, dict) else None
-        if key not in {x['requestId'] for x in requests} or key in responses:
+        if not isinstance(key, str) or key not in expected_ids or key in responses:
             raise RuntimeError(f'unexpected or duplicate response ID: {key!r}')
         responses[key] = r
-    if p.returncode or len(responses) != len(requests):
-        raise RuntimeError(f'worker exit={p.returncode}; responses={len(responses)}/{len(requests)}; see logs')
+    if p.returncode or not ready or len(responses) != len(requests):
+        raise RuntimeError(f'worker exit={p.returncode}; ready={ready}; responses={len(responses)}/{len(requests)}; see logs')
     ordered = [responses[r['requestId']] for r in requests]
     failed = [{'request': r, 'response': v} for r,v in zip(requests,ordered)
               if v.get('success') is not True or v.get('failed') or v.get('errors')]
