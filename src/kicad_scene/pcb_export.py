@@ -1119,7 +1119,7 @@ def write_native(source, board: pcb_model.Board, output, *, schematic=None,
             + " (pass allow_missing_footprints=True only for a diagnostic "
               "pad-only export)"
         )
-    geometry_parity = _verify_native_geometry(data, text) if data.get("native_source") and not missing_footprints else None
+    geometry_parity = _verify_native_geometry(data, text) if (data.get("native_source") or data.get("authoring_geometry") == "native-footprint-projection/1") and not missing_footprints else None
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(text, encoding="utf-8", newline="\n")
     if place_references:

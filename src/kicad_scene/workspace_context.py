@@ -63,7 +63,9 @@ if no suitable board exists, research the internet. Record evidence and
 provisional assumptions in `docs/reference-research.md`.
 At M1/M2 preserve manufacturer symbol arrangement and circuit wiring. For new
 or substantially rearranged blocks, use `SchematicPlan` with actual catalog
-symbols; review SVGs, save plan JSON and materialize with `toSheet()`. Pass
+symbols; review SVGs and save plan JSON. Prefer installed Python planning APIs
+where supported; use the legacy JS workflow for unported features. See
+`{DIRECTORY}/AUTHORING.md` for exact interfaces and limitations. Pass
 `schematic-audit` before requesting schematic approval. Check report freshness
 with `schematic-audit --check-report` and use `schematic-diagnose` before
 inspecting framework internals; see `{DIRECTORY}/docs/SCHEMATIC-DIAGNOSTICS.md`.

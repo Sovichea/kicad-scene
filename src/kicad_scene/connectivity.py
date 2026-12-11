@@ -392,8 +392,9 @@ def parse_bus_name(text: str, aliases: dict[str, tuple[str, ...]],
 
 
 class Resolver:
-    def __init__(self, path, project_name: str, variables: dict[str, str] | None = None):
+    def __init__(self, path, project_name: str, variables: dict[str, str] | None = None, *, read_tree=None):
         self.path = Path(path)
+        self.read_tree = read_tree or sexpr.parse_file
         self.project_name = project_name
         self.variables = dict(variables or {})
         self.graph = Graph()
@@ -866,7 +867,7 @@ class Resolver:
             self.unsupported_at(scope, f"recursive sheet {path.name}")
             return {}
         try:
-            tree = sexpr.parse_file(path)
+            tree = self.read_tree(path)
         except (OSError, ValueError) as exc:
             self.unsupported_at(scope, f"cannot read sheet {path.name}: {exc}")
             return {}
@@ -1177,7 +1178,7 @@ class Resolver:
             return
         seen.add(path)
         try:
-            tree = sexpr.parse_file(path)
+            tree = self.read_tree(path)
         except (OSError, ValueError):
             return
         if sexpr.tag(tree) != "kicad_sch":
@@ -1191,7 +1192,7 @@ class Resolver:
 
     def run(self) -> Connectivity:
         try:
-            tree = sexpr.parse_file(self.path)
+            tree = self.read_tree(self.path)
         except (OSError, ValueError) as exc:
             raise ValueError(f"cannot read schematic {self.path}: {exc}") from exc
         if sexpr.tag(tree) != "kicad_sch":

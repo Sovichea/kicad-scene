@@ -16,8 +16,10 @@ Start with `kicad-scene capabilities --format json` and the applicable
 `<command> --help`. If using an older release without discovery, read its
 README and command help instead. In a workspace created by `kicad-scene new`, read `.kicad-scene/START-HERE.md`
 and `.kicad-scene/AUTHORING.md`. The project-local kit contains the public
-JavaScript authoring runtime, guides and demos. Use Node and those public APIs;
-there is no need to inspect the framework checkout. Outside such a workspace,
+authoring runtime, guides and demos. Prefer the installed Python catalog,
+schematic and PCB planning APIs for supported operations. Use the legacy Node
+API only for existing projects or unported features; see the migration contract
+in AUTHORING.md. There is no need to inspect the framework checkout. Outside such a workspace,
 use a compatible checkout or run `kicad-scene context` in an existing workspace.
 Native KiCad is optional for supported standalone computation.
 Read `.kicad-scene/CATALOGS.md`. For new PCB designs and substantial redesigns,

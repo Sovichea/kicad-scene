@@ -20,7 +20,9 @@ Start with [kicad-scene](../kicad-scene/SKILL.md) and the relevant installed gui
 
 ## SVG-first composition
 
-**Plan in SVG first, materialize native geometry second.** Use the public
+**Plan in SVG first, materialize native geometry second.** Prefer the installed
+Python `kicad_scene.schematic_plan.SchematicPlan` where supported (see
+AUTHORING.md). For unported hierarchy or other features use the legacy
 `SchematicPlan` API (`packages/authoring/schematic-plan.mjs`) with the approved
 M1 part/pin/net mapping and pinned catalog definitions. It shares the `Sheet`
 geometry model; do not write a separate SVG drawing script or manually

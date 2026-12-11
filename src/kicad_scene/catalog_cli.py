@@ -4,15 +4,12 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-import shutil
-import subprocess
 import sys
 
-from .workspace_context import find_context
-from .runtime import runtime_root
+from .catalog import Catalog, ReferenceCatalog, CATALOGS
 
-LIBRARY_SOURCE = "https://sovichea.github.io/kicad-scene-library/catalog/v1/kicad-10.0.8/"
-REFERENCE_SOURCE = "https://raw.githubusercontent.com/Sovichea/kicad-scene-reference/2d8bf94ee2e8ce9b8dffe72c4ff7414b171726e2/catalog/v1/expanded-2026-12-r2/"
+LIBRARY_SOURCE = CATALOGS["library"][0]
+REFERENCE_SOURCE = CATALOGS["reference"][0]
 
 
 def describe():
@@ -39,19 +36,45 @@ def _status(_args):
 
 def _run(args):
     try:
-        root = find_context() or runtime_root()
-    except ValueError as exc:
-        print(f"catalog: {exc}", file=sys.stderr)
-        return 2
-    script = root / "packages/authoring/catalog-cli.mjs"
-    node = shutil.which("node")
-    if not node or not script.is_file():
-        print("catalog: Node 22 and the project-local catalog runtime are required; run kicad-scene context --refresh from the installed package", file=sys.stderr)
-        return 2
-    payload = {k: v for k, v in vars(args).items() if k not in {"func", "command"}}
-    try:
-        return subprocess.run([node, str(script), json.dumps(payload)], check=False).returncode
-    except OSError as exc:
+        cls = Catalog if args.group == "library" else ReferenceCatalog
+        catalog = cls(args.source, package_id=args.package_id, catalog_id=args.catalog_id)
+        action = args.action
+        if action == "search":
+            options = dict(limit=args.limit, offset=args.offset)
+            if args.group == "library":
+                options.update(kind=args.kind, library=args.library)
+            value = catalog.search(args.query, **options)
+        elif args.group == "library":
+            if action == "symbol":
+                s = catalog.symbol(args.id)
+                o = s["object"]
+                value = s if args.full else dict(id=o["id"], metadata=o["metadata"],
+                    pins=[{"unit": g["unit"], "style": g["style"], **p} for g in o["geometry"]["groups"] for p in g["pins"]],
+                    native_sha256=o["native"]["sha256"])
+            elif action == "footprint":
+                f = catalog.footprint(args.id)
+                value = f if args.full else dict(id=f["id"],metadata=f["metadata"],pads=f["geometry"]["pads"],native_sha256=f["native"]["sha256"])
+            elif action == "pair":
+                p = catalog.pair(args.symbol,args.footprint)
+                value = p if args.full else dict(symbol=p["object"]["id"],footprint=p["footprint"]["id"],parity=p["parity"],
+                    note="Numbered copper-pad parity only; check datasheet, pin functions and land pattern.")
+            else:
+                raise ValueError("unknown library action")
+        elif action == "patterns":
+            value = catalog.patterns(args.id,kind=args.kind,limit=args.limit,offset=args.offset)
+        else:
+            value = catalog.artifact(args.id,"summary" if action == "board" else action)
+        result = dict(catalog_id=catalog.manifest["catalog_id"], package_id=catalog.manifest.get("package_id"), result=value)
+        if args.group == "reference":
+            result["policy"] = "Reference evidence only; verify source applicability, license, target roles, geometry and constraints. Do not copy coordinates/copper blindly."
+        if args.output:
+            with Path(args.output).open("x",encoding="utf-8") as f:
+                json.dump(result,f,indent=2,ensure_ascii=False); f.write("\n")
+            print(json.dumps(dict(output=args.output,catalog_id=result["catalog_id"],package_id=result["package_id"])))
+        else:
+            print(json.dumps(result,indent=2,ensure_ascii=False))
+        return 0
+    except (OSError, ValueError, TypeError, KeyError, ImportError) as exc:
         print(f"catalog: {exc}", file=sys.stderr)
         return 2
 

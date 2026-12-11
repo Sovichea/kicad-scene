@@ -14,7 +14,6 @@ from kicad_scene import catalog_package, library, onboarding, setup_cli
 from test_library_compiler import HEADER, BASE, ALIAS, FOOTPRINT
 
 ROOT = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.skipif(not shutil.which("node"), reason="Node unavailable")
 
 
 def run(project, *args):
@@ -135,6 +134,7 @@ def test_reference_search_and_artifacts(project, reference_source):
     assert result.returncode == 2 and "hash/size mismatch" in result.stderr
 
 
+@pytest.mark.skipif(not shutil.which("node"), reason="legacy Node compatibility test")
 def test_remote_cache_and_lazy_fetch(project, library_source, reference_source):
     script = project / "source/cache-test.mjs"
     script.write_text('''
@@ -166,3 +166,33 @@ await (await openReferenceCatalog({source:'https://example.invalid/ref/'})).sear
 ''')
     result = subprocess.run(["node", str(script), str(library_source), str(reference_source)], cwd=project, text=True, capture_output=True, timeout=30)
     assert result.returncode == 0, result.stderr
+
+
+def test_python_remote_lazy_cache(library_source,reference_source,tmp_path,monkeypatch):
+    from io import BytesIO
+    from urllib.parse import urlsplit
+    from kicad_scene import catalog
+    calls=[]
+    class Response(BytesIO):
+        def geturl(self): return self.url
+    def fetch(url,timeout):
+        calls.append(url)
+        group,rel=urlsplit(url).path.lstrip('/').split('/',1)
+        source=library_source if group=='lib' else reference_source
+        result=Response((source/rel).read_bytes());result.url=url
+        return result
+    monkeypatch.setattr(catalog,'urlopen',fetch)
+    cache=tmp_path/'py-cache'
+    lib=catalog.Catalog('https://example.invalid/lib/',cache=cache)
+    assert lib.search('Alias')['results'][0]['id']=='Packed:Alias'
+    assert [u.rsplit('/',1)[-1] for u in calls]==['manifest.json','search.json.br']
+    ref=catalog.ReferenceCatalog('https://example.invalid/ref/',cache=cache)
+    assert ref.search('DDR5')['results'][0]['id']=='board-a'
+    assert len(calls)==4
+    assert ref.patterns('board-a')['total']==2
+    assert len(calls)==5
+    ref.patterns('board-a');assert len(calls)==5
+    def unavailable(*a,**kw): raise AssertionError('unexpected network access')
+    monkeypatch.setattr(catalog,'urlopen',unavailable)
+    assert catalog.Catalog('https://example.invalid/lib/',cache=cache).search('Alias')['total']
+    assert catalog.ReferenceCatalog('https://example.invalid/ref/',cache=cache).search('DDR5')['total']

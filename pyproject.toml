@@ -12,7 +12,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Sovichea Tep" }]
 keywords = ["kicad", "pcb", "eda", "erc", "drc", "routing", "power-integrity"]
-dependencies = ["shapely>=2,<3", "numpy>=1.26,<3", "scipy>=1.12,<2"]
+dependencies = ["shapely>=2,<3", "numpy>=1.26,<3", "scipy>=1.12,<2", "brotli>=1.1,<2"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",

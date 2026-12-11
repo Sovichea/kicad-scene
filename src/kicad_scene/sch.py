@@ -281,8 +281,9 @@ def _graphic_items(node: list, doc: str, uid: str, parent: str | None = None) ->
 
 
 class SchematicLoader:
-    def __init__(self, root: Path, project: Path | None = None):
+    def __init__(self, root: Path, project: Path | None = None, *, read_tree=None):
         self.root = root
+        self.read_tree = read_tree or sexpr.parse_file
         self.drawing = {
             "default_wire_thickness": 6.0,
             "default_bus_thickness": 12.0,
@@ -317,7 +318,7 @@ class SchematicLoader:
             return
         self.loaded[resolved] = name
         self.page += 1
-        tree = sexpr.parse_file(path)
+        tree = self.read_tree(path)
         paper = paper_size(tree)
         doc = Document(name=name, kind="sheet", path=str(path), paper=paper, layout=pagelayout.default_for_page(paper))
         doc.meta["title"] = self._title(tree)

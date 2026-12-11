@@ -7,6 +7,12 @@ and engineering specialist. The agent owns electrical intent, part selection,
 placement priorities and engineering tradeoffs; deterministic engines own
 geometry and verification.
 
+Consolidate engineering logic into Python. Prefer the public Python APIs for
+supported catalog, schematic and PCB planning tasks. See
+[the migration contract](docs/SCHEMATIC-PLANNING.md#python-migration-first-increment).
+Keep legacy JavaScript only for existing projects and unported functions; do
+not duplicate audit rules or claim full Python-only migration before native parity.
+
 ## Parallel engineering execution
 
 **Use actual host subagents whenever useful independent work is available.**
@@ -260,7 +266,9 @@ Treat the root as the professional system overview. Start with A4 landscape and 
 
 ## Schematic composition: SVG-first, compact, annotated circuits
 
-**Plan in SVG first, materialize native geometry second.** Use the public
+**Plan in SVG first, materialize native geometry second.** Prefer the installed
+Python `kicad_scene.schematic_plan.SchematicPlan` where supported. For unported
+hierarchy and other features, use the legacy
 `SchematicPlan` API (`packages/authoring/schematic-plan.mjs`) with the approved
 M1 part/pin/net mapping and pinned catalog definitions. It shares the `Sheet`
 geometry model; do not write a separate SVG drawing script or manually

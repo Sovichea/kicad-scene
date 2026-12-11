@@ -1,12 +1,85 @@
 # Structured visual schematic planning
 
-Use `packages/authoring/schematic-plan.mjs` through the project-local kit. The
+For legacy projects and unported operations, use `packages/authoring/schematic-plan.mjs` through the project-local kit. The
 planner and native writer share the existing `Sheet` geometry and transforms.
 The agent owns the approved parts, pin/net mapping, functional topology,
 orientations and visual judgment. No native schematic is emitted while editing
 or rendering a draft. The planning JSON is resolved geometry, not a second
 netlist or an SVG reconstruction. Keep actual native review, ERC, independent
 audit and exact compose reproduction as the M2 acceptance authority.
+
+## Python migration first increment
+
+The target architecture is **one Python engineering runtime and one authoritative
+set of rules**. The new Python APIs are supported for a subset of the authoring
+workflow, not a drop-in replacement for all existing JavaScript projects. Keep
+legacy artifacts and their reproducibility until equivalent native validation
+passes. No new independent JavaScript geometry/audit implementation is needed.
+
+| Area | Python entry point | Coverage |
+| --- | --- | --- |
+| Catalog discovery and exact definitions | `kicad_scene.catalog.Catalog`, `ReferenceCatalog`; existing `catalog` CLI | Search, pinned manifests, hash-checked compressed shards, local/HTTPS cache, exact symbol inheritance and footprint/pin parity, reference artifacts. |
+| Schematic planning | `kicad_scene.schematic_plan.SchematicPlan` | Single-sheet approved part placement, pin alignment, orthogonal wires, fields, simple labels/ports, NCs, block assembly, notes, deterministic snapshots, scoped connected moves, preflight and native-shaped serialization. |
+| PCB authoring | `kicad_scene.board_plan.BoardPlan` | Exact native footprint projection, both board sides, cardinal rotation, pad lookup, tracks, through vias, unfilled regions, portable geometry and existing audit/export. |
+| Shared verification | existing `sch`, `connectivity`, `schematic_audit`, `pcb_model`, `routing.geometry` | No second acceptance rule set. Native audit/plot/ERC/DRC and milestone gates unchanged. |
+
+Example using actual catalog definitions and an approved single-sheet part map:
+
+```python
+from kicad_scene.catalog import Catalog
+from kicad_scene.schematic_plan import SchematicPlan
+
+catalog = Catalog()
+resolved = catalog.symbol("Device:R")
+parts = [
+    {"ref": "R1", "lib_id": "Device:R", "value": "100R",
+     "pins": {"1": None, "2": "JOIN"}},
+    {"ref": "R2", "lib_id": "Device:R", "value": "100R",
+     "pins": {"1": "JOIN", "2": None}},
+]
+# Toy example only; use actual approved M1 pins and no-connects in real designs.
+plan = SchematicPlan(parts, {"Device:R": resolved["definition"]},
+                     intent_revision="approved-m1", catalog_revision=catalog.manifest["package_id"])
+plan.place("R1", (50.8, 50.8), angle=90)
+plan.place_facing(("R1", "2"), ("R2", "1"))
+plan.connect(("R1", "2"), ("R2", "1"))
+plan.no_connect("R1", "1").no_connect("R2", "2")
+for ref in ("R1", "R2"):
+    if plan.auto_fields(ref):
+        raise ValueError("Review unresolved fields")
+plan.render_svg("draft.svg")
+plan.save("draft.plan.json")
+print(plan.inspect_geometry())
+# Review the SVG and resolve any findings before writing a candidate.
+# plan.export_native("candidate.kicad_sch")
+```
+
+Coordinates are mm; electrical points use the 1.27 mm grid and field/note
+positions use quarter-grid. The snapshot schema is `kicad-scene-python-plan/1`;
+it is distinct from the legacy JS schema. `from_snapshot` needs the original
+approved inputs and checks every part/definition digest. `append_block` translates
+an isolated block atomically. Connected moves require a clear complete local
+plan and a single wire arm at each connected pin; unsupported moves fail closed.
+`auto_fields` fills absent fields only and checks candidates with the same Python
+geometry rules, including the existing horizontal resistor tolerance. The SVG
+uses the current scene renderer and is not a pixel-identical KiCad plot.
+
+PCB planning saves the existing `pcb-geometry/1` contract and triggers native
+placement geometry parity on export. No new routing or DRC engine is introduced.
+The physical audit reports draft copper connectivity and clearances; it does not
+replace project-level rules or native DRC, manufacturing and electrical signoff.
+
+**Still to port before removing Node:** complete root/child native hierarchy
+composition and project-level instance handling, actual catalog power symbols
+and flags, net-class directives/rule areas, diagonal crossover support,
+label-orientation/diagnostic overlays, native edit transactions and correction
+replay, exact legacy snapshot conversion, and full demo/fixture parity. The
+JavaScript compatibility runtime and its tests remain installed during migration.
+Browser viewer code and optional native routing/simulation executables are not
+engineering-authoring language duplication. Do not treat this increment as a
+completed Python-only migration.
+
+## Legacy JavaScript planning contract
 
 ## Plan and assemble
 

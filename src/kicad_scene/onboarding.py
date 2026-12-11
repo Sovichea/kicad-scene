@@ -113,8 +113,12 @@ def _authoring(repo):
     return {"status": "discoverable" if node and not missing else "unavailable",
             "node": node, "source_root": str(candidate) if not missing else None,
             "missing_files": missing, "execution": "not_tested",
-            "note": "Use Node and the project-local authoring runtime created by new/context. "
-                    "Outside a workspace, use the bundled runtime."}
+            "python": {"status": "discoverable", "migration": "partial", "execution": "not_tested",
+                       "apis": ["kicad_scene.catalog.Catalog", "kicad_scene.catalog.ReferenceCatalog",
+                                "kicad_scene.schematic_plan.SchematicPlan", "kicad_scene.board_plan.BoardPlan"],
+                       "limits": "Single-sheet schematic subset and portable PCB geometry; see AUTHORING.md."},
+            "legacy_js": {"status": "discoverable" if node and not missing else "unavailable", "node": node},
+            "note": "Prefer Python for supported operations. Top-level status describes the legacy JS compatibility runtime; Node remains necessary for unported features."}
 
 
 def capabilities(commands, repo=None, probe_routing=False):

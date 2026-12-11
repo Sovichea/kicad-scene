@@ -1,9 +1,14 @@
 # Public authoring interface and command recipes
 
-Read this before writing code. The project-local runtime is under
-`.kicad-scene/packages/`. Use explicit ESM imports from your design script in
-`source/` (Node 22). No npm build, repository access or Python source inspection
-is needed for these APIs. The Python CLI is installed separately.
+Read this before writing code. The engineering runtime is being consolidated
+into Python. Prefer the installed Python public APIs for supported operations;
+`catalog` CLI commands no longer invoke Node. Do not implement parallel
+geometry/audit logic in project scripts. See the [Python migration contract](docs/SCHEMATIC-PLANNING.md#python-migration-first-increment)
+for the exact supported subset. Legacy project-local JavaScript under
+`.kicad-scene/packages/` is retained for existing projects and features not yet
+ported (notably native hierarchy composition, power symbols, net classes and
+correction replay). Use explicit ESM imports only for that compatibility path.
+Do not mix Python and JavaScript plan schemas or claim full migration.
 
 ## 1. Catalog and exact component definitions
 
@@ -13,6 +18,41 @@ The installed `catalog library search`,
 `symbol`, `footprint` and `pair` commands expose exact pinned catalog data.
 Use the reference catalog for early architecture/form-factor research and later
 placement and critical routing evidence, not as an automatic placement generator. No need to scan raw KiCad library files.
+
+### Python catalog and planning entry points
+
+```python
+from kicad_scene.catalog import Catalog, ReferenceCatalog
+from kicad_scene.schematic_plan import SchematicPlan
+from kicad_scene.board_plan import BoardPlan
+
+catalog = Catalog()  # honors offline source environment and verifies pinned identities
+resistor = catalog.symbol("Device:R")
+footprint = catalog.footprint("Resistor_SMD:R_0603_1608Metric")
+print(catalog.pair("Device:R", footprint["id"])["parity"])
+```
+
+`SchematicPlan` accepts approved `parts` records (`ref`, `unit`, `lib_id`,
+`value`, `footprint`, physical `pins` mapping), resolved native `definitions`,
+and pinned `intent_revision` and `catalog_revision`. Positions and offsets are
+**millimetres**, on the 1.27 mm electrical grid, with native symbol angles.
+Use `place`, `place_facing`, `align_pins`, `place_relative`, `connect`, `wire`,
+`field`, `auto_fields`, `no_connect`, `label`, `block`, `note`, `move`,
+`snapshot`, `append_block`, `inspect_geometry`, `render_svg` and
+`export_native`. Draft checks use the existing Python native loader, auditor
+and connectivity resolver on in-memory native-shaped data. A clear planning
+report does not establish M2 qualification. See the migration contract for a
+complete small single-sheet example and current limitations.
+
+`BoardPlan` accepts a pinned catalog and package identity, board outline, copper
+layers, nets, rules and optional resolved constraints. `place` uses exact
+catalog native footprint text; `pad`, `track`, `via`, `region`, `snapshot`,
+`inspect_geometry`, `render_svg` and `save` use the existing PCB geometry
+contract. Route/audit/export through the Python CLI; region outlines are not
+proof of filled copper. Use the legacy hierarchy API when required by an
+existing project or unsupported Python feature.
+
+### Legacy JavaScript compatibility recipes
 
 ```js
 // source/inspect-parts.mjs
@@ -33,6 +73,10 @@ for advanced usage. Confirm actual MPN, datasheet pin functions, package and
 pad dimensions before committing parts. Pair checks only compare pin/pad IDs.
 
 ## 2. Schematic composition
+
+For the new Python single-sheet API see the entry points above. The following
+recipe describes the legacy JavaScript path, retained for complete hierarchy
+composition and features not yet available in Python.
 
 **Plan in SVG first, materialize native geometry second.** Use the public
 `SchematicPlan` API (`packages/authoring/schematic-plan.mjs`) with the approved
