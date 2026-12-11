@@ -71,6 +71,7 @@ test('45-degree TX/RX crossover preserves independent native net partitions',asy
  for(const ref of ['J1','J2'])for(let i=3;i<=6;i++)s.noConnect(ref,i);
  assert.equal(s.validate().crossings,1);
  assert.equal(s.junctions.length,0);
+ assert.ok(!s.readabilityReport().findings.some(f=>f.code==='DIAGONAL_WIRE'));
  const intended={TX:['J1.1','J2.2'],RX:['J1.2','J2.1']},nc=['J1','J2'].flatMap(ref=>[3,4,5,6].map(i=>`${ref}.${i}`));
  let files={'cross.kicad_sch':s.native()};
  assert.equal(verifyNative(files,'cross.kicad_sch',intended,nc).netPartitions,2);
@@ -98,7 +99,7 @@ test('45-degree TX/RX crossover preserves independent native net partitions',asy
  assert.throws(()=>s.validate(),/membership mismatch/);
 });
 
-test('diagonal geometry supports staggered connected branches and rejects arbitrary angles',async()=>{
+test('diagonal connected branches fail drafting audit; topology remains parseable',async()=>{
  const fixture=await sensor(catalog,api,renderLibraryObject,verifyNative),s=fixture.sheet;
  const pin=s.pin('R2',1),busY=s.pin('J2',1)[1],branch=[pin[0],busY];
  const same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
@@ -112,6 +113,7 @@ test('diagonal geometry supports staggered connected branches and rejects arbitr
  assert.equal(verifyNative({[fixture.root]:native},fixture.root,fixture.intended,fixture.nc).netPartitions,3);
  assert.ok(s.junctions.some(p=>p[0]===pin[0]+2&&p[1]===busY));
  assert.ok(!s.junctions.some(p=>same(p,branch)));
+ assert.ok(s.readabilityReport().findings.some(f=>f.code==='DIAGONAL_WIRE'));
 });
 
 
@@ -184,4 +186,19 @@ test('same-net wire near its connected symbol requires visual clearance',async()
  const clear=await compactPair();
  clear.connectPins(['R1',2],['R2',1]);
  assert.ok(!clear.readabilityReport().clearanceWarnings.some(f=>f.items[0].includes(':body:')&&f.items[1].startsWith('wire:')));
+});
+
+test('only horizontal resistor values may fit inside their own body',async()=>{
+ const o=await catalog.symbol('Device:R');
+ const fresh=angle=>{
+  const u=api.uuidFactory(),id=u(),s=new api.Sheet({id:'rv',title:'Resistor value',parts:[{ref:'R1',k:'r',unit:1,value:'1k',footprint:'',pins:{1:null,2:null}}],objects:{r:o.object},definitions:{[o.object.id]:o.definition},rootId:id,fileId:id,project:'rv',uuid:u,powerReference:()=>''});
+  s.placeSymbol('R1',50,50,angle).placeField('R1','Reference',[50,45]).placeField('R1','Value',[50,50]);return s;
+ };
+ const collision=s=>s.readabilityReport().findings.some(f=>f.code==='TEXT_GEOMETRY'&&f.items.includes('R1:1:Value'));
+ assert.equal(collision(fresh(90)),false);
+ assert.equal(collision(fresh(270)),false);
+ assert.equal(collision(fresh(0)),true);
+ assert.equal(collision(fresh(180)),true);
+ const h=fresh(90);h.placeField('R1','Value',[51.75,50]);assert.equal(collision(h),true);
+ h.placeField('R1','Reference',[50,50]);assert.ok(h.readabilityReport().findings.some(f=>f.code==='TEXT_GEOMETRY'&&f.items.includes('R1:1:Reference')));
 });

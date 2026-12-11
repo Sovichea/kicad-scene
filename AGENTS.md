@@ -238,6 +238,8 @@ Follow `skills/kicad-library/references/library/symbol-pins.md` and
 
 ## Mandatory drawing geometry
 
+Only horizontal rectangular resistor Values may be placed inside their own symbol body, with the entire text clear of the outline and pins. References and vertical resistor fields remain outside. Schematic wiring is horizontal/vertical except short symmetric unjoined TX/RX crossovers; no diagonal branch fanout. These restrictions do not change PCB routing rules.
+
 Do not let dashed functional block frames cross any symbol, pin, wire, label or field. Keep every visible component field inside its symbol's frame and at least half a grid (0.635 mm) from the frame, preferably one grid. No label text may overlap another label or a wire, including the same net; use its electrical anchor and a clear stub. Run independent native schematic-audit after edits; these are blocking geometry defects, not discretionary visual preferences.
 
 ## Root schematic organization
@@ -320,8 +322,7 @@ request changes; the agent is responsible for resolving any resulting defects.
 
 - **M2 is SVG-first schematic composition.** Use the catalog-backed authoring model and fast SVG review loop above; reserve native serialization and independent qualification for a visually refined candidate. Place actual symbols, align
   connected pin endpoints, draw short direct local wires using the preferred
-  wiring conventions (separate T-junctions, intentional short 45-degree
-  branch transitions and signal crossovers where supported), and
+  wiring conventions (orthogonal only, except short unjoined TX/RX X crossings), and
   inspect and correct each block SVG independently; compose disjoint blocks and sheets concurrently when supported. Start passive-to-passive
   free spans at one to two 50 mil grid intervals. Reject avoidable long
   wires, oversized loops and excess internal whitespace; move symbols

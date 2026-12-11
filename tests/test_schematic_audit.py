@@ -324,3 +324,40 @@ def test_native_drafting_frame_and_label_collisions_even_single_block(tmp_path):
     findings=[]
     audit.drafting_geometry_findings(sch.load(root).docs[0],root.name,lambda code,sheet,message,**kw: findings.append(code))
     assert {'SYMBOL_BLOCK_CLEARANCE','FIELD_OUTSIDE_BLOCK','LABEL_WIRE_COLLISION','LABEL_LABEL_COLLISION'} <= set(findings),findings
+
+def test_native_diagonal_wiring_only_uart_crossovers(tmp_path):
+    from types import SimpleNamespace as NS
+    root=tmp_path/'root.kicad_sch';scope='root'
+    def wire(a,b):
+        return NS(sheet=scope,uuid=uid(),a=a,b=b,bus=False)
+    a=wire((0,0),(2540000,2540000));b=wire((0,2540000),(2540000,0))
+    def check(names,ws=(a,b),junctions=()):
+        resolved=NS(wires=list(ws),pins=[],labels=[],no_connects=[],junctions=list(junctions),
+                    all_nets=[NS(root=i,name=n,driver_names=[],wires=[w]) for i,(n,w) in enumerate(zip(names,ws))])
+        findings=[]
+        audit.diagonal_wiring_findings(root,resolved,{scope:(root,None)},lambda code,*args,**kw:findings.append(code))
+        return findings
+    assert not check(['UART0_TX','UART0_RX'])
+    assert check(['DATA_A','DATA_B'])==['DIAGONAL_WIRE']*2
+    assert check(['TX','RX'],junctions=[(scope,(1270000,1270000),None)])==['DIAGONAL_WIRE']*2
+    assert check(['TX'],(a,))==['DIAGONAL_WIRE']
+
+
+def test_native_resistor_internal_value_orientation(tmp_path):
+    from kicad_scene import sch
+    root=pair_fixture(tmp_path)
+    source=root.read_text()
+    def findings(angle,field='Value',x=60,y=60):
+        import re
+        text=source.replace('(at 60 60 0) (unit 1)',f'(at 60 60 {angle}) (unit 1)',1)
+        old_y=61 if field=='Value' else 59
+        text=text.replace(f'(at 57 {old_y} 0)',f'(at {x} {y} {(-angle)%180})',1)
+        assert text!=source
+        root.write_text(text)
+        found=[]
+        audit.geometry_findings(sch.load(root),root,[],lambda code,*args,**kw:found.append(code))
+        return found
+    assert 'TEXT_OWN_BODY' not in findings(90)
+    assert 'TEXT_OWN_BODY' in findings(0)
+    assert 'TEXT_OWN_BODY' in findings(90,'Reference')
+    assert 'TEXT_OWN_BODY' in findings(90,x=62)

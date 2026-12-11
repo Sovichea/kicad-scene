@@ -4,7 +4,7 @@
 // stroke-font metrics. These envelopes are not exact stroke intersections. Electrical topology is never changed by these helpers.
 import {measureSymbolGeometry} from '../renderer/dist/index.js';
 import {nativeTextBounds} from './text-metrics.mjs';
-import {pointOnSegment,segmentInRect} from './wire-geometry.mjs';
+import {pointOnSegment,segmentInRect,interiorCrossing} from './wire-geometry.mjs';
 
 const G=1.27, snap=n=>Math.round(n*4)/4, eq=(a,b)=>a.every((v,i)=>v===b[i]),
     rot=(p,a)=>({0:p,90:[-p[1],p[0]],180:[-p[0],-p[1]],270:[p[1],-p[0]]})[a],
@@ -87,6 +87,28 @@ function geometry(sheet,{titles=true}={}) {
  const wires=sheet.segments.map((s,i)=>({...s,id:`wire:${i}`,box:expand(bounds([s.a,s.b]),.06)}));
  return {items,wires,warnings};
 }
+const serialName=n=>{const m=String(n).toUpperCase().match(/^(.*?)(?:^|[_/.-])(TXD?|RXD?)([0-9]*)(?=$|[_/.-])(.*)$/);return m?{role:m[2][0],family:m[1]+':'+m[3]+m[4]}:null;};
+const serialPair=(a,b)=>{const x=serialName(a),y=serialName(b);return x&&y&&x.role!==y.role&&x.family===y.family;};
+const diagonal=w=>w.a[0]!==w.b[0]&&w.a[1]!==w.b[1];
+const short45=w=>Math.abs(w.b[0]-w.a[0])===Math.abs(w.b[1]-w.a[1])&&Math.abs(w.b[0]-w.a[0])<=4;
+export function diagonalWiringFindings(sheet,wires=sheet.segments.map((w,i)=>({...w,id:`wire:${i}`}))){
+ const result=[];
+ const sites=[...sheet.pins.map(q=>q.at),...sheet.terminals.map(q=>q.at),...sheet.markers,...sheet.explicitJunctions.map(q=>q.at)];
+ for(const w of wires.filter(diagonal)){
+  const peers=wires.filter(v=>v!==w&&interiorCrossing(w.a,w.b,v.a,v.b));
+  const v=peers[0],p=v&&interiorCrossing(w.a,w.b,v.a,v.b);
+  const valid=short45(w)&&peers.length===1&&short45(v)&&eq(bounds([w.a,w.b]),bounds([v.a,v.b]))&&serialPair(w.net,v.net)&&
+    !sites.some(q=>eq(q,p))&&!wires.some(q=>q!==w&&q!==v&&pointOnSegment(p,q.a,q.b));
+  if(!valid)result.push({code:'DIAGONAL_WIRE',items:[w.id],net:w.net,bounds:bounds([w.a,w.b])});
+ }
+ return result;
+}
+function internalResistorValue(sheet,a,b){
+ if(a.kind!=='field'||!a.id.endsWith(':Value')||a.owner!==b.owner||b.kind!=='body')return false;
+ const s=sheet.symbols.get(a.owner);
+ return s&&/(?:^|:)R(?:_Small)?$/.test(s.obj.id)&&[90,270].includes(s.angle)&&
+   b.box[2]-b.box[0]>b.box[3]-b.box[1]&&inside(a.box,expand(b.box,-.15));
+}
 const textKinds=new Set(['field','pin-text','note','label','title','directive']);
 const borders=b=>[[b.a,[b.b[0],b.a[1]]],[[b.b[0],b.a[1]],b.b],[b.b,[b.a[0],b.b[1]]],[[b.a[0],b.b[1]],b.a]].map(([a,b])=>({a,b}));
 const pageOK=(sheet,b,layout)=>layout.contains(b.slice(0,2),b.slice(2))&&!overlap(b,[...layout.titleBlock.a,...layout.titleBlock.b],0);
@@ -117,6 +139,7 @@ export function readabilityReport(sheet,layout){
   // Pin names within their own body are intentional; fields and notes are not.
   for(const b of items.filter(x=>['body','pin','terminal','marker'].includes(x.kind))){
    if(a.owner===b.owner&&((a.kind==='pin-text'&&b.kind==='body')||(a.kind==='pin-text'&&b.kind==='pin'&&a.pin===b.pin)||(a.kind==='label'&&b.kind==='terminal')))continue;
+   if(internalResistorValue(sheet,a,b))continue;
    if(overlap(a.box,b.box))add('TEXT_GEOMETRY',a,b);
   }
   if(a.kind!=='pin-text')for(const w of wires)if(wireHits(w,a.box))add('TEXT_WIRE',a,w);
@@ -210,6 +233,7 @@ export function readabilityReport(sheet,layout){
  }
  for(let i=0;i<blocks.length;i++)for(const b of blocks.slice(i+1))if(overlap(blocks[i].box,b.box))add('BLOCK_OVERLAP',blocks[i],b);
  for(const f of pinDirectionReport(sheet))findings.push(f);
+ findings.push(...diagonalWiringFindings(sheet,wires));
  return {schema:'kicad-scene-schematic-readability/1',sheet:sheet.id,units:'50 mil grid',status:findings.length||warnings.length||clearanceWarnings.length?'review':'clear-estimate',findings,warnings,clearanceWarnings,coverage:'primitive envelopes and measured native font metrics; native lint and rendered review required'};
 }
 

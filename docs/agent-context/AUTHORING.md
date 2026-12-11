@@ -98,7 +98,7 @@ structures to the public API:
 | `sheet.pinGeometry(ref,number,unit=1)` | copy of endpoint, outward unit vector, net, visibility and pin length |
 | `sheet.placeFacing([ref,pin,unit?],[newRef,pin,unit?],{gap:2})` | place an unplaced symbol facing an existing pin; checks matching net, cardinal pose and occupied geometry |
 | `sheet.connectFacing(from,to)` | connect aligned, oppositely directed pins of the same net |
-| `sheet.connect(net,...points)` | explicit orthogonal/45-degree polyline |
+| `sheet.connect(net,...points)` | explicit orthogonal polyline; 45-degree geometry only for short unjoined TX/RX crossovers |
 | `sheet.connectPins([ref,pin,unit?],[ref,pin,unit?])` | straight aligned same-net endpoints |
 | `sheet.label(net,point,side='R',kind='local')` | `local`, `port`, `global`; ports must be declared |
 | `sheet.powerSymbol(net,point)` / `sheet.powerFlag(net,point)` | stock GND/+5V/+3V3 or power output marker |

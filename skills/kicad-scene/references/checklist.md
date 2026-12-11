@@ -220,12 +220,7 @@ before drawing each circuit. Use exact catalog symbol objects and definitions in
   retain canonical names. Do not substitute external net labels for names.
 - [ ] Local connections use short direct wires and aligned endpoints;
   parallel branches share rails. Apply the [preferred wiring conventions](../../kicad-schematic/references/schematic/readability.md#preferred-wire-topology-and-junction-style):
-  distinct T-junctions for connected opposing branches, short 45-degree
-  transitions for aligned branches and symmetric unjoined signal crossovers
-  when supported. Inspect junction-dot separation and verify actual net
-  identities; no accidental short at a crossover. Use verified orthogonal
-  equivalents and disclose if diagonal authoring is unavailable; the
-  style fallback alone does not block M2. Labels are meaningful interfaces,
+  distinct orthogonal T-junctions for connected opposing branches. No diagonal wiring except a short symmetric unjoined TX/RX crossover; inspect junction-dot separation and verify actual net identities. Horizontal rectangular resistor Values may fit wholly inside their own body; Reference and vertical resistor fields stay outside. Labels are meaningful interfaces,
   not substitutes for local wiring. Reposition parts before accepting detours;
   prefer one straight segment for aligned endpoints.
 - [ ] Start passive-to-passive free wire spans around one to two 50 mil

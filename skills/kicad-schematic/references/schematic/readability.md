@@ -100,9 +100,7 @@ A free span over four grid intervals (5.08 mm) in a simple adjacent two-terminal
 
 ### Preferred wire topology and junction style
 
-Use horizontal and vertical wires for normal local connections, with short
-intentional 45-degree segments when they clarify a junction or signal
-crossover. These are schematic drawing conventions, not PCB routing rules.
+Use horizontal and vertical wires for all ordinary schematic connections. The only diagonal exception is a short symmetric unjoined 45-degree TX/RX crossover of complementary serial signals. No diagonal fanout, branch transitions or general signal crossings. These are schematic drawing conventions, not PCB routing rules.
 
 - **Connected four-direction branches:** prefer two distinct three-way
   T-junctions on a shared straight rail rather than a single four-way
@@ -111,14 +109,7 @@ crossover. These are schematic drawing conventions, not PCB routing rules.
   Stagger opposite branch endpoints when this produces a clearer compact
   arrangement. Do not add a long rail or excessive whitespace merely to
   separate junctions.
-- **Aligned opposite branches:** when keeping the symbols on a common axis
-  improves composition (for example a pull-up resistor above a capacitor),
-  use short opposed 45-degree transitions near the shared rail to reach
-  two distinct T-junctions. Preserve straight vertical runs adjacent to
-  symbol pins. Prefer the simpler staggered orthogonal form when alignment
-  is not important.
-- **Two signals exchanging vertical order:** when the logical pin mapping
-  requires a crossover (for example TX to RX in both directions), use a
+- **TX/RX exchanging vertical order:** when the serial pin mapping requires a crossover, use a
   compact symmetric X formed by two short 45-degree segments between
   horizontal runs. Keep both crossing wires continuous through the
   intersection: no junction, common endpoint, pin, label attachment or
@@ -138,7 +129,7 @@ See [preferred wiring examples](wiring-conventions.svg) for the three
 canonical visual forms. Inspect the actual rendered block against these
 examples and independently verify its native netlist.
 
-**Authoring capability:** current `Sheet.connect()` supports horizontal, vertical and 45-degree segments with native serialization and independent connectivity regression tests for diagonal crossovers and branches. Use `Sheet.connectPins([ref, pin], [ref, pin])` for an aligned direct connection on a matching intended net; use explicit `connect()` for branches, bends and diagonals. Do not introduce diagonal segments merely to shorten a straight connection. Older checkouts without diagonal support should use verified compact orthogonal equivalents and disclose that style fallback.
+**Authoring capability:** `Sheet.connect()` retains diagonal serialization for import/edit and intentional TX/RX crossovers. The readability report and independent native schematic audit reject every other diagonal. The accepted X consists of two opposite 45-degree segments with identical bounds, at most four 50 mil intervals per axis, matching complementary TX/RX or TXD/RXD net names (same qualifier), distinct electrical nets and no attachment at the crossing. Otherwise use orthogonal routing.
 
 ### Mandatory SVG-first block composition sequence
 
@@ -174,7 +165,7 @@ Retrieve exact catalog objects and native definitions once and reuse them. Inspe
 ### Reference designators and values
 
 - Anchor fields to the actual visible body outline after rotation, not the library origin or a uniform offset applied to all symbols.
-- For horizontal passives, place fields above or below the body; for vertical passives, place them beside the body. For ICs, connectors, multi-unit symbols and asymmetric graphics, choose a clear nearby edge. Respect the visible LED arrows and other protruding graphics.
+- For horizontal passives, place fields above or below the body; for vertical passives, place them beside the body. Exception: the Value of a horizontal rectangular resistor may be centered inside its own body when the whole text fits without touching the outline or pins. Keep Reference outside; vertical resistors and other components have no such exception. For ICs, connectors, multi-unit symbols and asymmetric graphics, choose a clear nearby edge. Respect the visible LED arrows and other protruding graphics.
 - Aim for a clear gap between the nearest text edge and body of approximately one text height or less when legible. Keep the pair compact, aligned, and unambiguously associated with its own symbol; avoid excessive line spacing. This is a visual heuristic, not a mandatory clearance.
 - Keep text upright, clear of wires, pin labels, other fields, and block titles. Preserve consistent readable font sizes. Move fields or components instead of shrinking text.
 - In the current optional authoring layer, electrical points use a 50 mil grid, while explicit fields may use a 12.5 mil grid. These are implementation capabilities, not requirements for other tools.
