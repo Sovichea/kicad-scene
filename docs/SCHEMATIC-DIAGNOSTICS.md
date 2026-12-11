@@ -96,3 +96,13 @@ then run the complete audit and electrical verification:
 kicad-scene schematic-audit source/board.kicad_pro -o docs/schematic-audit.json
 kicad-scene erc source/board.kicad_pro --strict
 ```
+
+### Horizontal resistor value fit
+
+`TEXT_OWN_BODY` permits readable horizontal rectangular resistor values inside
+their own body. The nominal stroke-aware clearance has a 0.15 mm drafting
+tolerance, capped at the body outline centerline. Negative reported clearance
+means overlap with the drawn outline, not an electrical violation. A rejected
+value reports `clearance_mm`, `target_mm`, `minimum_clearance_mm` and
+`tolerance_mm`. Do not reduce normal text size or rearrange a circuit merely
+to obtain microscopic clearance. Other field, pin, wire and PCB checks are unchanged.

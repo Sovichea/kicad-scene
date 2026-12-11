@@ -361,3 +361,21 @@ def test_native_resistor_internal_value_orientation(tmp_path):
     assert 'TEXT_OWN_BODY' in findings(0)
     assert 'TEXT_OWN_BODY' in findings(90,'Reference')
     assert 'TEXT_OWN_BODY' in findings(90,x=62)
+
+
+@pytest.mark.parametrize('value,offset,blocked', [('100R',0,False),('100R',.1,False),('100R',.2,True),('100R',.5,True),('10000R',0,True)])
+def test_native_resistor_value_outline_tolerance(tmp_path,value,offset,blocked):
+    from kicad_scene import sch
+    root=pair_fixture(tmp_path)
+    source=root.read_text().replace('(at 60 60 0) (unit 1)','(at 60 60 90) (unit 1)',1)
+    source=source.replace('(property "Value" "1k" (at 57 61 0) (effects (font (size 1 1)) (justify right)))',
+                          f'(property "Value" "{value}" (at {60+offset} 60 90) (effects (font (size 1.27 1.27))))',1)
+    assert f'"{value}"' in source
+    root.write_text(source)
+    found=[]
+    audit.geometry_findings(sch.load(root),root,[],lambda code,*args,**kw:found.append((code,kw)))
+    own=[kw for code,kw in found if code=='TEXT_OWN_BODY']
+    assert bool(own)==blocked,found
+    if blocked:
+        assert own[0]['clearance_mm'] < own[0]['minimum_clearance_mm']
+        assert own[0]['tolerance_mm']==pytest.approx(.15)

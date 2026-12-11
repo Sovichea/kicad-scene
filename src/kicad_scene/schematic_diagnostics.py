@@ -43,7 +43,7 @@ GUIDANCE = {
     'PIN_BACKWARD': 'Route the initial wire away from the body in the stated outward direction; preserve the electrical net.',
     'PIN_NO_STRAIGHT_ESCAPE': 'Add a straight outward initial segment before bending; preserve the electrical net.',
     'WIRE_BODY': 'Move or reroute the wire around the occupied body; keep orthogonal wiring and electrical connections.',
-    'TEXT_OWN_BODY': 'Move the field outside its body unless it is a fully contained horizontal resistor value.',
+    'TEXT_OWN_BODY': 'Keep readable horizontal resistor values inside; minor outline overlap is permitted. Center the value or move it outside only if the overlap exceeds the tolerance. Keep other fields outside.',
     'TEXT_FOREIGN_BODY': 'Move the text or foreign component until their visible geometry is separate.',
     'LABEL_LABEL_COLLISION': 'Move one label to a separate clear stub without renaming its net.',
     'LABEL_WIRE_COLLISION': 'Move label text away from the wire while keeping its anchor electrically connected.',
@@ -308,6 +308,8 @@ def human_text(result):
                 lines.append(f"  wire {arm['item_id']} {arm['endpoints_mm']} mm leaves {arm['direction']}")
         if 'clearance_mm' in f:
             lines.append(f"  Clearance {f['clearance_mm']} mm; target {f.get('target_mm','?')} mm")
+            if 'minimum_clearance_mm' in f:
+                lines.append(f"  Accepted minimum {f['minimum_clearance_mm']} mm (negative means outline overlap); fit tolerance {f['tolerance_mm']} mm")
         if 'intersection_location_mm' in f:
             lines.append(f"  Intersection near {f['intersection_location_mm']} mm")
         if f.get('measured'):

@@ -21,6 +21,10 @@ from . import schematic_diagnostics as diag
 
 SCHEMA = 'kicad-scene-schematic-references/1'
 REPORT = 'kicad-scene-schematic-audit/1'
+# Drafting tolerance, not an electrical or PCB clearance. A 0.15 mm
+# allowance is small compared with standard 1.27 mm schematic text.
+RESISTOR_VALUE_FIT_TOLERANCE_MM = .15
+
 EXCEPTIONS = {'LOCAL_LABEL_ISLAND', 'ROOT_LABEL_ISLAND', 'ROOT_HIDDEN_INTERFACE', 'ROOT_NO_PORTS', 'LONG_LOCAL_WIRE'}
 
 
@@ -623,13 +627,29 @@ def geometry_findings(scene, root, blocks, add, clearance_warnings=None):
                     if text.parent==graphic.parent and text.meta.get('field') in ('Reference','Value') and interior.intersection(shape_box(*text.box.rounded(6))).area>.04:
                         symbol=symbols.get(graphic.parent)
                         x0,y0,x1,y1=body.bounds
-                        allowed=(text.meta.get('field')=='Value' and symbol is not None and
-                                 re.search(r'(?:^|:)R(?:_Small)?$',symbol.meta.get('lib_id','')) and
-                                 float(symbol.meta.get('angle',0))%180==90 and x1-x0>y1-y0 and
-                                 body.equals(shape_box(*body.bounds)) and
-                                 body.buffer(-max(.06,float(poly.width or 0)/2+.03)).covers(shape_box(*text.box.rounded(6))))
+                        resistor_value=(text.meta.get('field')=='Value' and symbol is not None and
+                                        re.search(r'(?:^|:)R(?:_Small)?$',symbol.meta.get('lib_id','')) and
+                                        float(symbol.meta.get('angle',0))%180==90 and x1-x0>y1-y0 and
+                                        body.equals(shape_box(*body.bounds)))
+                        details={}
+                        allowed=False
+                        if resistor_value:
+                            # Text bounds already include its stroke. Measure signed
+                            # clearance to the inner edge of the drawn body outline.
+                            # Negative clearance means a small visual overlap.
+                            tx0,ty0,tx1,ty1=text.box.rounded(6)
+                            half_stroke=float(poly.width or 0)/2
+                            clearance=min(tx0-x0,ty0-y0,x1-tx1,y1-ty1)-half_stroke
+                            target=max(.06,half_stroke+.03)-half_stroke
+                            minimum=max(-half_stroke,target-RESISTOR_VALUE_FIT_TOLERANCE_MM)
+                            allowed=clearance >= minimum-1e-6
+                            details=dict(clearance_mm=round(clearance,6),target_mm=round(target,6),
+                                         minimum_clearance_mm=round(minimum,6),
+                                         tolerance_mm=RESISTOR_VALUE_FIT_TOLERANCE_MM)
                         if not allowed:
-                            add('TEXT_OWN_BODY',sheet,'Keep fields outside the symbol except a fully contained horizontal resistor value.',items=[text.uid,graphic.parent], geometry_basis='text bounding box versus closed body interior', **diag.intersection_details(interior.intersection(shape_box(*text.box.rounded(6)))))
+                            message=('Horizontal resistor value exceeds the allowed outline overlap; center it or move it outside.'
+                                     if resistor_value else 'Keep fields outside the symbol except readable horizontal resistor values.')
+                            add('TEXT_OWN_BODY',sheet,message,items=[text.uid,graphic.parent], geometry_basis='stroke-aware text bounding box versus closed body interior', **details, **diag.intersection_details(interior.intersection(shape_box(*text.box.rounded(6)))))
                 for w,seg in wire_segments:
                     if graphic.box.intersects(seg.box) and interior.intersection(LineString([seg.a,seg.b])).length>.04:
                         add('WIRE_BODY',sheet,'Wire traverses the interior of symbol graphics.',items=[w.uid,graphic.parent], body_polygon_mm=[diag.mm(p) for p in poly.points], geometry_basis='closed body interior, inset 0.04 mm', **diag.intersection_details(interior.intersection(LineString([seg.a,seg.b]))))
