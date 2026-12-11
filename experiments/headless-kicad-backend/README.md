@@ -64,3 +64,38 @@ effects. Any unexpected geometry, ambiguous label identity, worker failure,
 remaining ERC violation or connectivity mismatch still fails. A successful
 hybrid run is reported as `passed_with_adapter`, never as raw backend parity.
 The scope remains the synthetic fixture, not production qualification.
+
+
+## Reusable Python adapter increment
+
+The experiment now exercises the package's `headless_backend.HeadlessBackend`
+and `headless_compose.sheet_commands` rather than a fixture-specific worker
+transport. Use `manifest(source)` to capture the expected source baseline
+before reviewing the operation. Execute against a **new, separate output
+directory**, with relative project paths and a caller-supplied independent
+readback verifier. The worker checks its pinned clean upstream checkout,
+stages the source, executes sequential correlated commands, stops at the
+first failed or uncertain operation and never replays a write. Source and
+candidate hashes are checked before and after verification. Neither failed nor
+qualified candidates replace the source automatically. Reports and raw files
+are retained. Only trusted source trees and operation records are supported;
+process isolation and path checks are not a security sandbox.
+
+The raw hierarchy remains separately qualified or rejected; the label
+formatting adapter operates on a different candidate, with separate readback
+and a source manifest. The compiler maps reviewed SchematicPlan geometry
+without choosing placement or routing. It explicitly rejects unsupported
+mirrors, multi-unit/body variants, power symbols, annotations, arbitrary
+field formatting and other unqualified inputs rather than silently
+approximating them. The supplied library and project configuration must match
+the reviewed definitions.
+
+The branch CI also checks the real worker stops after an invalid PCB move,
+without sending the next valid mutation or save. Additional exploratory
+capabilities (back-side placement and a connected symbol move) have separate
+qualification flags. Their failure is not a qualification of those operations
+and does not erase the original proven capability results. The overall gate
+still requires the hierarchy and front-side PCB transaction to pass.
+
+The production workflow, default installation and legacy runtime remain
+unchanged. No Node process is needed for this experiment.

@@ -50,7 +50,7 @@ def test_jsonl_protocol(tmp_path,monkeypatch):
 ])
 def test_worker_rejects_protocol_errors(tmp_path, messages, error):
     mock=tmp_path/'echo.py'
-    mock.write_text('import json,sys\nsys.stdin.read()\nfor r in '+repr(messages)+': print(json.dumps(r))\n')
+    mock.write_text('import json,sys\nmessages='+repr(messages)+'\nif messages:\n print(json.dumps(messages[0]),flush=True)\n if messages[0]=={"type":"ready"}:\n  sys.stdin.readline()\n  for r in messages[1:]: print(json.dumps(r),flush=True)\n')
     with pytest.raises(RuntimeError,match=error):
         probe.call_worker(sys.executable,mock,[probe.cmd('first')],tmp_path/'bad')
 

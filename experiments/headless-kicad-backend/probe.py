@@ -18,6 +18,8 @@ import xml.etree.ElementTree as ET
 
 from kicad_scene import netlist, pcb_export, pcb_model, sexpr
 from kicad_scene.board_plan import BoardPlan
+from kicad_scene.headless_backend import HeadlessBackend, manifest, run_worker as call_worker
+from kicad_scene.headless_compose import sheet_commands
 from kicad_scene.schematic_plan import GRID, SchematicPlan
 
 UPSTREAM = 'efb5ad6bfc19a165d156dc3615525d3f474d4acd'
@@ -49,60 +51,6 @@ def write_json(path, obj):
 
 def cmd(command, **params):
     return dict(command=command, params=params)
-
-
-def call_worker(python, entry, commands, directory, *, timeout=120):
-    """Send correlated JSON lines. Never replay an uncertain mutation."""
-    directory = Path(directory).resolve()
-    directory.mkdir(parents=True, exist_ok=True)
-    requests = [dict(c, requestId=f'poc-{i:04}') for i, c in enumerate(commands)]
-    write_json(directory / 'requests.json', requests)
-    home = directory / 'home'
-    home.mkdir(exist_ok=True)
-    # Explicit allowlist: do not expose GitHub tokens, supplier credentials,
-    # desktop sockets or user HOME to third-party experimental code.
-    env = {k: os.environ[k] for k in ('PATH', 'LANG', 'LC_ALL', 'LD_LIBRARY_PATH',
-           'KICAD_PYTHONPATH', 'KICAD10_SYMBOL_DIR', 'KICAD10_FOOTPRINT_DIR',
-           'KICAD10_TEMPLATE_DIR', 'KICAD_SYMBOL_DIR', 'KICAD_FOOTPRINT_DIR') if k in os.environ}
-    env.update(HOME=str(home), XDG_CONFIG_HOME=str(home / 'config'),
-               XDG_CACHE_HOME=str(home / 'cache'), KICAD_BACKEND='swig', PYTHONUNBUFFERED='1')
-    start = time.monotonic()
-    try:
-        p = subprocess.run([str(python), str(entry)], cwd=directory, env=env,
-                           input=''.join(json.dumps(r)+'\n' for r in requests),
-                           text=True, capture_output=True, timeout=timeout)
-    except subprocess.TimeoutExpired as exc:
-        # No automatic replay: writes may already have occurred in this candidate.
-        raise RuntimeError('worker timed out; candidate state is uncertain; no replay') from exc
-    (directory / 'stdout.jsonl').write_text(p.stdout, encoding='utf-8')
-    (directory / 'stderr.log').write_text(p.stderr, encoding='utf-8')
-    responses = {}
-    ready = False
-    expected_ids = {x['requestId'] for x in requests}
-    for line in p.stdout.splitlines():
-        try:
-            r = json.loads(line)
-        except json.JSONDecodeError as exc:
-            raise RuntimeError(f'non-JSON worker output: {line[:160]}') from exc
-        # The pinned upstream main() emits precisely this startup marker before
-        # reading stdin. Never accept an arbitrary uncorrelated response.
-        if not ready:
-            if r != {'type': 'ready'}:
-                raise RuntimeError(f'worker did not announce readiness; exit={p.returncode}; first message={str(r)[:1000]}; see logs')
-            ready = True
-            continue
-        key = r.get('_requestId') if isinstance(r, dict) else None
-        if not isinstance(key, str) or key not in expected_ids or key in responses:
-            raise RuntimeError(f'unexpected or duplicate response ID: {key!r}')
-        responses[key] = r
-    if p.returncode or not ready or len(responses) != len(requests):
-        raise RuntimeError(f'worker exit={p.returncode}; ready={ready}; responses={len(responses)}/{len(requests)}; see logs')
-    ordered = [responses[r['requestId']] for r in requests]
-    failed = [{'request': r, 'response': v} for r,v in zip(requests,ordered)
-              if v.get('success') is not True or v.get('failed') or v.get('errors')]
-    report = dict(seconds=round(time.monotonic()-start,3), responses=ordered, failed=failed)
-    write_json(directory/'worker-report.json',report)
-    return report
 
 
 def plans():
@@ -261,29 +209,13 @@ def prepare_schematic(directory):
     (native/'Test.kicad_sym').write_text('(kicad_symbol_lib (version 20241209) (generator "kicad_scene_fixture")\n'+SYMBOL.replace('(symbol "Test:R"','(symbol "R"',1)+'\n)\n')
     (native/'sym-lib-table').write_text('(sym_lib_table (version 7) (lib (name "Test") (type "KiCad") (uri "${KIPRJMOD}/Test.kicad_sym") (options "") (descr "fixture")))\n')
     install_fixture_libraries(native)
-    root=native/'probe.kicad_sch'
-    commands=[cmd('create_schematic',name='probe',path=str(native),paper='A4')]
+    root='probe.kicad_sch'
+    commands=[cmd('create_schematic',name='probe',path='.',paper='A4')]
     for plan in plans():
         plan.save(expected/(plan.name+'.json'));plan.render_svg(expected/(plan.name+'.svg'))
         plan.export_native(expected/(plan.name+'.kicad_sch'))
-        target=native/(plan.name+'.kicad_sch');path=str(target)
-        commands.append(cmd('create_schematic',name=plan.name,path=str(native),paper='A4'))
-        components=[];updates=[]
-        for (ref,unit),pose in plan.placements.items():
-            part=plan.parts[ref,unit]
-            components.append(dict(symbol=part['lib_id'],reference=ref,value=part['value'],footprint=part['footprint'],
-                                   position=dict(x=pose['at'][0],y=pose['at'][1]),rotation=pose['angle'],unit=unit))
-            for name,f in pose['fields'].items():
-                updates.append(dict(reference=ref,property=name,x=f['at'][0],y=f['at'][1],angle=0,visible=True))
-        commands.extend([cmd('batch_add_components',schematicPath=path,components=components,auto_position_fields=False),
-                         cmd('batch_set_schematic_property_positions',schematicPath=path,updates=updates)])
-        for a,b in sorted(plan._edges()[0]):
-            commands.append(cmd('add_schematic_wire',schematicPath=path,waypoints=[list(a),list(b)],snapToPins=False))
-        for label in plan.labels:
-            commands.append(cmd('add_schematic_hierarchical_label',schematicPath=path,text=label['net'],position=label['at'],
-                                shape=label['direction'],orientation=0 if label['side']=='L' else 180))
-        for ref,unit,n in plan.markers:
-            commands.append(cmd('add_no_connect',schematicPath=path,position=plan.pin(ref,n,unit)['at']))
+        path=plan.name+'.kicad_sch'
+        commands.extend(sheet_commands(plan))
         x=50.8 if plan.name=='left' else 127.0; y=50.8; w=25.4;h=25.4
         commands.append(cmd('add_hierarchical_sheet',schematicPath=str(root),subsheetPath=path,sheetName=plan.name,
                             position=dict(x=x,y=y),size=dict(width=w,height=h)))
@@ -337,13 +269,13 @@ def inspect_schematic(expected,native,cli):
                 qualified=not any(details.values()) and root_ok and groups==native_groups==expected_group and nc==expected_nc and rc_erc==rc_plot==0 and len(list(plots.glob('*.svg')))==3)
 
 
-def board_pose(directory, target=False):
+def board_pose(directory, target=False, side='F.Cu'):
     b=BoardPlan(outline=[0,0,50,35],layers=['F.Cu','B.Cu'],nets=['A','B1','B2','B3','A1'],
                 rules=dict(clearance_mm=.2,edge_clearance_mm=.2,hole_clearance_mm=.2,net_clearance_mm={}),
                 catalog_id=digest(FOOTPRINT),package_id='synthetic-m1/1')
     fp=dict(kind='footprint',id='Test:R',native=dict(text=FOOTPRINT,sha256=digest(FOOTPRINT)))
     for ref,at,angle in [('R1',(20,15) if target else (10,10),90 if target else 0),('R2',(30,10),0),('R3',(40,10),0)]:
-        b.place(dict(ref=ref,footprint='Test:R',value='100R',pins={'1':'A1' if ref=='R1' else 'A','2':'B'+ref[-1]}),fp,at,angle=angle)
+        b.place(dict(ref=ref,footprint='Test:R',value='100R',pins={'1':'A1' if ref=='R1' else 'A','2':'B'+ref[-1]}),fp,at,angle=angle,side=side if ref=='R1' else 'F.Cu')
     a,z=b.pad('R2','1'),b.pad('R3','1');b.track('A','F.Cu',.25,a,[a[0],6],[z[0],6],z)
     name='target' if target else 'candidate';src=directory/(name+'.json');dst=directory/(name+'.kicad_pcb')
     b.save(src);pcb_export.write_native(src,pcb_model.load(src),dst)
@@ -370,49 +302,126 @@ def compare_board(expected,actual):
     return dict(differences=diff,qualified=not diff)
 
 
+def check_schematic_copy(expected,candidate,evidence,cli):
+    """Run native checks on an exact separate readback copy."""
+    copy=evidence/'readback'
+    shutil.copytree(candidate,copy)
+    if manifest(copy)!=manifest(candidate):
+        raise ValueError('schematic readback copy mismatch')
+    return inspect_schematic(expected,copy,cli)
+
+
+def check_board_copy(expected,candidate,evidence,cli):
+    copy=evidence/'readback';shutil.copytree(candidate,copy)
+    if manifest(copy)!=manifest(candidate):
+        raise ValueError('PCB readback copy mismatch')
+    board=copy/'candidate.kicad_pcb'
+    result=compare_board(expected,board)
+    result['native_drc_exit']=native_cli(cli,['pcb','drc','--format','json','-o',evidence/'drc.json',board],evidence,'drc')
+    result['qualified']=result['qualified'] and result['native_drc_exit']==0 and (evidence/'drc.json').is_file()
+    return result
+
+
+def exercise_pcb(backend,directory,cli,side='F.Cu'):
+    directory.mkdir(parents=True,exist_ok=True)
+    original=board_pose(directory,side=side);target=board_pose(directory,True,side=side)
+    source=directory/'source';source.mkdir();shutil.copy2(original,source/original.name)
+    base=manifest(source)
+    node=next(n for n in sexpr.child_all(sexpr.parse_file(target),'footprint') if any(p[1:3]==['Reference','R1'] for p in sexpr.child_all(n,'property')))
+    x,y,angle=sexpr.floats(node,'at')
+    commands=[cmd('open_board',boardPath=original.name),cmd('move_component',reference='R1',position=dict(x=x,y=y,unit='mm'),rotation=angle),cmd('save_board',boardPath=original.name)]
+    tx=backend.execute(source,directory/'transaction',commands,expected_baseline=base,verify=lambda candidate,evidence:check_board_copy(target,candidate,evidence,cli))
+    # A real backend error must stop the following valid mutation and save.
+    def forbidden_verify(*args):
+        raise AssertionError('must not verify a failed execution')
+    failed=backend.execute(source,directory/'failed-mutation',[commands[0],cmd('move_component',reference='NO_SUCH_COMPONENT',position=dict(x=x,y=y,unit='mm')),commands[1],commands[2]],expected_baseline=base,verify=forbidden_verify)
+    stopped=(failed['status']=='execution_failed' and failed.get('worker',{}).get('sent')==2 and
+             not failed['qualified'] and manifest(source)==base and
+             (directory/'failed-mutation/candidate'/original.name).read_bytes()==original.read_bytes())
+    return dict(qualified=tx['qualified'] and stopped,transaction_status=tx['status'],verification=tx.get('verification'),
+                error=tx.get('error'),failed_mutation_stopped=stopped,failed_mutation_status=failed['status'],
+                failed_mutation_sent=failed.get('worker',{}).get('sent'))
+
+
+def exercise_schematic(backend,work,expected,native,commands,cli):
+    base=manifest(native)
+    tx=backend.execute(native,work/'transaction',commands,expected_baseline=base,
+                       verify=lambda candidate,evidence:check_schematic_copy(expected,candidate,evidence,cli))
+    raw=tx.get('verification')
+    result=dict(qualified=False,transaction_status=tx['status'],raw_backend=raw,raw_backend_qualified=tx['qualified'])
+    raw_candidate=work/'transaction/candidate'
+    if tx['qualified']:
+        result.update(qualified=True,mode='raw_backend')
+    elif tx['status']=='verification_failed' and raw is not None:
+        try:
+            # Only normalize the known display effects, never geometry or
+            # electrical differences. Retain the raw transaction evidence.
+            if not (raw['root_geometry_ok'] and raw['scene_connectivity_ok'] and raw['native_connectivity_ok'] and
+                    raw['native_erc_exit']==0 and raw['native_plot_exit']==0 and raw['plot_count']==3):
+                raise ValueError('raw candidate failed non-formatting verification')
+            hybrid=work/'hybrid'
+            changes=adapt_label_effects(expected,raw_candidate,hybrid)
+            evidence=work/'hybrid-evidence';evidence.mkdir()
+            identity=manifest(hybrid)
+            checked=check_schematic_copy(expected,hybrid,evidence,cli)
+            if manifest(hybrid)!=identity or manifest(raw_candidate)!=tx['candidate'] or manifest(native)!=base:
+                raise ValueError('candidate or source changed during adapter verification')
+            result.update(qualified=checked['qualified'],mode='backend_plus_label_adapter',label_adapter_changes=changes,
+                          hybrid=checked,hybrid_manifest=identity)
+        except Exception as exc:
+            result['adapter_error']=f'{type(exc).__name__}: {exc}'
+    if tx.get('error'):
+        result['error']=tx['error']
+    return result
+
+
+def exercise_connected_move(backend,work,expected,source,cli):
+    # A single-arm connected symbol move with fixed hierarchical port anchor.
+    reviewed=work/'expected';shutil.copytree(expected,reviewed)
+    plan=plans()[1];plan.move('R2',dx=GRID)
+    (reviewed/'right.kicad_sch').unlink()
+    plan.export_native(reviewed/'right.kicad_sch')
+    x,y=plan.placements['R2',1]['at']
+    base=manifest(source)
+    def verify(candidate,evidence):
+        result=check_schematic_copy(reviewed,candidate,evidence,cli)
+        after=manifest(candidate)
+        untouched=all(after.get(name)==digest for name,digest in base.items() if name!='right.kicad_sch')
+        result['unrelated_files_preserved']=untouched
+        result['qualified']=result['qualified'] and untouched
+        return result
+    tx=backend.execute(source,work/'transaction',[cmd('move_schematic_component',schematicPath='right.kicad_sch',reference='R2',position=dict(x=x,y=y),unit=1,preserveWires=True,straightenWires=True)],expected_baseline=base,verify=verify)
+    return dict(qualified=tx['qualified'],transaction_status=tx['status'],verification=tx.get('verification'),error=tx.get('error'))
+
+
 def main():
     ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--upstream',type=Path);ap.add_argument('--worker-python',default=sys.executable);ap.add_argument('--kicad-cli',default='kicad-cli');ap.add_argument('--output',type=Path,required=True);ap.add_argument('--prepare-only',action='store_true');args=ap.parse_args()
     out=args.output.resolve();out.mkdir(parents=True,exist_ok=False)
-    expected,native,commands=prepare_schematic(out/'schematic');board=out/'pcb';board.mkdir();candidate=board_pose(board);target=board_pose(board,True)
-    report=dict(upstream=UPSTREAM,status='not_run',fixture='synthetic',checks={})
-    if not args.prepare_only:
+    expected,native,commands=prepare_schematic(out/'schematic')
+    report=dict(upstream=UPSTREAM,status='not_run',fixture='synthetic',checks={},additional_capabilities={})
+    if args.prepare_only:
+        board=out/'pcb';board.mkdir();board_pose(board);board_pose(board,True)
+    else:
         if args.upstream is None:ap.error('--upstream is required unless --prepare-only')
-        upstream=args.upstream.resolve();rev=subprocess.check_output(['git','-C',str(upstream),'rev-parse','HEAD'],text=True).strip()
-        if rev!=UPSTREAM:raise SystemExit('unexpected upstream revision: '+rev)
-        entry=upstream/'python/kicad_interface.py'
         python=shutil.which(args.worker_python) or str(Path(args.worker_python).resolve());cli=shutil.which(args.kicad_cli) or str(Path(args.kicad_cli).resolve())
-        for name,work in [('schematic',out/'schematic'),('pcb',board)]:
+        backend=HeadlessBackend(args.upstream.resolve(),python)
+        def observe(fn,*args):
             try:
-                if name=='schematic':
-                    worker=call_worker(python,entry,commands,work/'worker')
-                    # Preserve raw qualification and a distinct hybrid candidate.
-                    # Never call a formatting-adapted result a raw backend pass.
-                    raw=inspect_schematic(expected,native,cli)
-                    result=dict(qualified=False,raw_backend=raw,raw_backend_qualified=raw['qualified'])
-                    if not worker['failed']:
-                        try:
-                            if raw['qualified']:
-                                result.update(qualified=True,mode='raw_backend')
-                            else:
-                                hybrid=work/'hybrid'
-                                changes=adapt_label_effects(expected,native,hybrid)
-                                checked=inspect_schematic(expected,hybrid,cli)
-                                result.update(qualified=checked['qualified'],mode='backend_plus_label_adapter',
-                                              label_adapter_changes=changes,hybrid=checked)
-                        except Exception as exc:
-                            result['adapter_error']=f'{type(exc).__name__}: {exc}'
-                else:
-                    # Map reviewed native angle, not planning clockwise angle.
-                    node=next(n for n in sexpr.child_all(sexpr.parse_file(target),'footprint') if any(p[1:3]==['Reference','R1'] for p in sexpr.child_all(n,'property')))
-                    x,y,angle=sexpr.floats(node,'at')
-                    worker=call_worker(python,entry,[cmd('open_board',boardPath=str(candidate)),cmd('move_component',reference='R1',position=dict(x=x,y=y,unit='mm'),rotation=angle),cmd('save_board',boardPath=str(candidate))],work/'worker')
-                    result=compare_board(target,candidate)
-                    result['native_drc_exit']=native_cli(cli,['pcb','drc','--format','json','-o',board/'drc.json',candidate],board,'drc');result['qualified']=result['qualified'] and result['native_drc_exit']==0 and (board/'drc.json').is_file()
-                result['worker_failures']=worker['failed'];result['qualified']=result['qualified'] and not worker['failed']
+                return fn(*args)
             except Exception as exc:
-                result=dict(qualified=False,error=f'{type(exc).__name__}: {exc}');
-                if (work/'worker/worker-report.json').exists():result['worker_failures']=json.loads((work/'worker/worker-report.json').read_text())['failed']
-            report['checks'][name]=result;write_json(out/'report.json',report)
+                return dict(qualified=False,error=f'{type(exc).__name__}: {exc}')
+        report['checks']['schematic']=observe(exercise_schematic,backend,out/'schematic',expected,native,commands,cli)
+        report['checks']['pcb']=observe(exercise_pcb,backend,out/'pcb',cli)
+        write_json(out/'report.json',report)
+        # Additional capabilities are explicitly exploratory. A failure here
+        # must remain visible, never widen the qualified production subset.
+        report['additional_capabilities']['backside_pcb']=observe(exercise_pcb,backend,out/'backside-pcb',cli,'B.Cu')
+        if report['checks']['schematic']['qualified']:
+            source=out/'schematic/hybrid' if report['checks']['schematic']['mode']=='backend_plus_label_adapter' else out/'schematic/transaction/candidate'
+            work=out/'connected-move';work.mkdir()
+            report['additional_capabilities']['connected_move']=observe(exercise_connected_move,backend,work,expected,source,cli)
+        else:
+            report['additional_capabilities']['connected_move']=dict(qualified=False,status='not_run',reason='baseline schematic not qualified')
         report['status']=('passed_with_adapter' if report['checks']['schematic'].get('mode')=='backend_plus_label_adapter' else 'passed') if all(r['qualified'] for r in report['checks'].values()) else 'not_qualified'
     write_json(out/'report.json',report);print(json.dumps(report,indent=2))
     return 0 if args.prepare_only or report['status'] in ('passed','passed_with_adapter') else 1
