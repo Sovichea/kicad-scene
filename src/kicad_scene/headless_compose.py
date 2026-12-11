@@ -59,3 +59,38 @@ def sheet_commands(plan, directory='.'):
     for ref,unit,n in plan.markers:
         commands.append(command('add_no_connect',schematicPath=path,position=plan.pin(ref,n,unit)['at']))
     return commands
+
+
+def hierarchy_commands(plan, directory='.'):
+    """Compile the explicit root and children for the qualified worker subset.
+
+    Prefer deterministic HierarchyPlan serialization for reproducible creation.
+    These commands do not promise exact UUIDs or text effects from the worker;
+    independent native readback (including any formatting adaptation) remains
+    mandatory. Unsupported root annotations and child poses fail closed.
+    """
+    if plan.inspect_geometry()['status']!='clear':
+        raise BackendError('only a clear reviewed hierarchy can be compiled')
+    if plan.labels or plan.notes or plan.title!=plan.project:
+        raise BackendError('unqualified root labels, notes or title')
+    directory=PurePosixPath(directory)
+    root=str(directory/(plan.project+'.kicad_sch'))
+    commands=[command('create_schematic',name=plan.project,path=str(directory),paper=plan.paper)]
+    for name,child in sorted(plan.children.items()):
+        commands.extend(sheet_commands(child['plan'],directory))
+        x,y=child['at'];w,h=child['size']
+        commands.append(command('add_hierarchical_sheet',schematicPath=root,
+            subsheetPath=str(directory/(name+'.kicad_sch')),sheetName=child['plan'].title,
+            position=dict(x=x,y=y),size=dict(width=w,height=h)))
+        for port,pin in sorted(child['ports'].items()):
+            if pin['direction'] not in ('input','output','bidirectional'):
+                raise BackendError('unqualified root port direction')
+            commands.append(command('add_sheet_pin',schematicPath=root,sheetName=child['plan'].title,
+                pinName=port,pinType=pin['direction'],position=pin['at'],orientation=180 if pin['side']=='L' else 0))
+    edges,joints=plan._edges()
+    for point in joints:
+        if sum(point in edge for edge in edges)<3:
+            raise BackendError('unqualified root junction')
+    for a,b in sorted(edges):
+        commands.append(command('add_schematic_wire',schematicPath=root,waypoints=[list(a),list(b)],snapToPins=False))
+    return commands

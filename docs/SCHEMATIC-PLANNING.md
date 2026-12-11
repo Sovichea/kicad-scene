@@ -69,15 +69,83 @@ placement geometry parity on export. No new routing or DRC engine is introduced.
 The physical audit reports draft copper connectivity and clearances; it does not
 replace project-level rules or native DRC, manufacturing and electrical signoff.
 
-**Still to port before removing Node:** complete root/child native hierarchy
-composition and project-level instance handling, actual catalog power symbols
-and flags, net-class directives/rule areas, diagonal crossover support,
-label-orientation/diagnostic overlays, native edit transactions and correction
-replay, exact legacy snapshot conversion, and full demo/fixture parity. The
-JavaScript compatibility runtime and its tests remain installed during migration.
-Browser viewer code and optional native routing/simulation executables are not
-engineering-authoring language duplication. Do not treat this increment as a
-completed Python-only migration.
+### Python hierarchy and native correction replay
+
+The Python `HierarchyPlan` accepts reviewed child `SchematicPlan` objects with
+identical project, approved intent and catalog identities. The root layout is
+explicit, in millimetres. Each child port has an explicit root net, edge and
+vertical offset; local nets in different children are not joined merely by name.
+For example, given reviewed `left` and `right` child plans with ports `FROM`
+and `TO` and the same project name:
+
+```python
+from kicad_scene.hierarchy_plan import HierarchyPlan
+from kicad_scene.native_corrections import (
+    capture_native_corrections, read_native_files, write_replayed_files,
+)
+
+root = HierarchyPlan(left.project, intent_revision=left.intent_revision,
+                     catalog_revision=left.catalog_revision)
+root.add_sheet(left, at=(50.8, 50.8), size=(25.4, 25.4),
+               ports={"FROM": {"net": "LINK", "side": "R", "offset": 12.7}})
+root.add_sheet(right, at=(127, 50.8), size=(25.4, 25.4),
+               ports={"TO": {"net": "LINK", "side": "L", "offset": 12.7}})
+root.connect(("left", "FROM"), ("right", "TO"))
+root.render_svg("outputs/root.svg")
+root.save("source/root.plan.json")
+# Inspect the root SVG and preflight, then export into a new directory.
+root.export_native("outputs/candidate")
+```
+
+Track the approved parts/definitions, child snapshots, and root snapshot.
+`HierarchyPlan.from_snapshot` verifies child digests before reconstructing the
+same root. The supported layout is one root with distinct flat child files;
+root boxes and their wires are reviewed, not automatically arranged. It uses
+the existing native loader, geometry rules, pin connectivity resolver and
+stable UUID generation. Native KiCad still independently checks the emitted
+hierarchy. Repeated/nested sheet instances are not yet supported.
+
+For geometry-only native refinements, regenerate `root.native_files()` from
+those persistent compose inputs. Capture and replay against finalized native
+files without replacing them:
+
+```python
+import json
+baseline = root.native_files()
+finalized = read_native_files("source/native")
+record = capture_native_corrections(
+    baseline, finalized, root=root.project + ".kicad_sch",
+    project=root.project, intent_revision=root.intent_revision,
+)
+# Persist the correction record in tracked source inputs.
+with open("source/native-corrections.json", "w", encoding="utf-8") as f:
+    json.dump(record, f, ensure_ascii=False, indent=2)
+write_replayed_files("outputs/reproduced", baseline, record,
+                     intent_revision=root.intent_revision)
+```
+
+Replay binds every baseline and finalized sheet hash and the approved intent
+revision; it verifies electrical pin partitions, component identities/values,
+embedded definitions, port aliases and net classes. It preserves exact native
+UTF-8 bytes and refuses changed inventory, stale inputs, floating islands or
+incomplete electrical evidence. This is a deliberately conservative correction
+scope, not an approval of functional changes or arbitrary imported projects.
+Run `schematic-reproduction` with all persistent compose inputs, native plot
+review, independent audit and ERC as before. Do not record a render or audit of
+an earlier candidate as finalized evidence.
+
+The headless CAD backend remains opt-in on the experiment branch. It executes
+native edits in isolated candidates; the deterministic Python writer and replay
+remain necessary for exact reproducibility because the upstream backend may
+allocate new UUIDs on each execution.
+
+**Still to port before removing Node:** nested and repeated hierarchy instances,
+actual catalog power symbols and flags, net-class directives/rule areas,
+diagonal crossover support, label-orientation/diagnostic overlays, broader
+native edit and backend compilation coverage, legacy snapshot conversion and
+full demo/fixture parity. Keep legacy project reproduction and its tests until
+equivalent checks pass. Browser presentation code and external native routing
+and simulation executables are outside the engineering language migration.
 
 ## Legacy JavaScript planning contract
 

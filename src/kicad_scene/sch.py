@@ -284,6 +284,7 @@ class SchematicLoader:
     def __init__(self, root: Path, project: Path | None = None, *, read_tree=None):
         self.root = root
         self.read_tree = read_tree or sexpr.parse_file
+        self.virtual_source = read_tree is not None
         self.drawing = {
             "default_wire_thickness": 6.0,
             "default_bus_thickness": 12.0,
@@ -496,7 +497,7 @@ class SchematicLoader:
             )
         if filename:
             child_path = (parent.parent / filename).resolve()
-            if child_path.exists():
+            if self.virtual_source or child_path.exists():
                 try:
                     self._load_sheet(child_path, name or child_path.stem, node)
                 except Exception as error:

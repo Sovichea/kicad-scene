@@ -40,7 +40,7 @@ jobs:
           .probe-venv/bin/python -m pip install -e '.[dev]' -r _upstream/requirements.txt
       - name: Test harness and run pinned worker
         run: |
-          .probe-venv/bin/python -m pytest -q experiments/headless-kicad-backend/test_probe.py tests/test_headless_backend.py tests/test_headless_compose.py tests/test_schematic_plan_python.py tests/test_board_plan_python.py
+          .probe-venv/bin/python -m pytest -q experiments/headless-kicad-backend/test_probe.py tests/test_headless_backend.py tests/test_headless_compose.py tests/test_schematic_plan_python.py tests/test_board_plan_python.py tests/test_hierarchy_plan.py tests/test_native_corrections_python.py
           .probe-venv/bin/python experiments/headless-kicad-backend/probe.py --upstream _upstream --worker-python "$PWD/.probe-venv/bin/python" --output "$RUNNER_TEMP/headless-probe"
       - uses: actions/upload-artifact@v4
         if: always()

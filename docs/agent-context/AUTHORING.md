@@ -6,8 +6,8 @@ into Python. Prefer the installed Python public APIs for supported operations;
 geometry/audit logic in project scripts. See the [Python migration contract](docs/SCHEMATIC-PLANNING.md#python-migration-first-increment)
 for the exact supported subset. Legacy project-local JavaScript under
 `.kicad-scene/packages/` is retained for existing projects and features not yet
-ported (notably native hierarchy composition, power symbols, net classes and
-correction replay). Use explicit ESM imports only for that compatibility path.
+ported (notably nested/repeated hierarchy instances, power symbols, net classes
+and broader native edit coverage). Use explicit ESM imports only for that compatibility path.
 Do not mix Python and JavaScript plan schemas or claim full migration.
 
 ## 1. Catalog and exact component definitions
@@ -49,8 +49,15 @@ layers, nets, rules and optional resolved constraints. `place` uses exact
 catalog native footprint text; `pad`, `track`, `via`, `region`, `snapshot`,
 `inspect_geometry`, `render_svg` and `save` use the existing PCB geometry
 contract. Route/audit/export through the Python CLI; region outlines are not
-proof of filled copper. Use the legacy hierarchy API when required by an
-existing project or unsupported Python feature.
+proof of filled copper.
+
+For reviewed single-root hierarchies use `kicad_scene.hierarchy_plan.HierarchyPlan`:
+`add_sheet` with explicit port-to-net mappings, `connect` or `wire`, `render_svg`,
+`save`, `inspect_geometry` and `export_native`. Persist the root and child
+snapshots with their approved identities. `kicad_scene.native_corrections`
+provides hash-bound exact replay of reviewed geometry-only native edits. See
+[Python hierarchy and correction replay](docs/SCHEMATIC-PLANNING.md#python-hierarchy-and-native-correction-replay).
+Use legacy authoring only for existing projects or unsupported features.
 
 ### Legacy JavaScript compatibility recipes
 
@@ -74,9 +81,9 @@ pad dimensions before committing parts. Pair checks only compare pin/pad IDs.
 
 ## 2. Schematic composition
 
-For the new Python single-sheet API see the entry points above. The following
-recipe describes the legacy JavaScript path, retained for complete hierarchy
-composition and features not yet available in Python.
+For the Python single-sheet and flat hierarchy APIs see the entry points
+above. The following recipe describes the legacy JavaScript path, retained
+for existing compose sources and features not yet available in Python.
 
 **Plan in SVG first, materialize native geometry second.** Use the public
 `SchematicPlan` API (`packages/authoring/schematic-plan.mjs`) with the approved

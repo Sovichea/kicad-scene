@@ -295,7 +295,7 @@ class SchematicPlan:
         junctions.update(tuple(j['at']) for j in self.junctions)
         return edges, sorted(junctions)
 
-    def _tree(self):
+    def _tree(self, *, instance_scope=None):
         tree = ['kicad_sch', ['version', '20260306'], ['generator', _q('kicad_scene_python')],
                 ['generator_version', _q('0.2')], ['uuid', _q(self._root_id)], ['paper', _q(self.paper)],
                 ['title_block', ['title', _q(self.title)]],
@@ -321,7 +321,7 @@ class SchematicPlan:
             for name in ('Footprint', 'Datasheet'):
                 n.append(prop(name, part.get(name.lower(), ''), p, hidden=True))
             n.extend(['pin', _q(number), uid('pin', *key, number)] for number in sorted(part['pins']))
-            n.append(['instances', ['project', _q(self.project), ['path', _q('/' + self._root_id), ['reference', _q(ref)], ['unit', str(unit)]]]])
+            n.append(['instances', ['project', _q(self.project), ['path', _q(instance_scope or '/' + self._root_id), ['reference', _q(ref)], ['unit', str(unit)]]]])
             tree.append(n)
         edges, joints = self._edges()
         for a, b in sorted(edges):
@@ -584,7 +584,12 @@ class SchematicPlan:
         report = self.inspect_geometry()
         if report['status'] != 'clear':
             raise PlanError(f'plan not clear: {report}')
-        tree = self._tree()
+        raw = self._serialize(self._tree())
+        with Path(path).open('x', encoding='utf-8', newline='\n') as f:
+            f.write(raw)
+        return report
+
+    def _serialize(self, tree):
         # Exact resolved definitions are preserved byte-for-byte, rather than
         # losing native quoting through the read-only parser.
         text = ['(kicad_sch']
@@ -598,6 +603,4 @@ class SchematicPlan:
         # Compare native parsed semantics before creating any file.
         if sexpr.parse(raw) != tree:
             raise PlanError('serialized tree differs from reviewed geometry')
-        with Path(path).open('x', encoding='utf-8', newline='\n') as f:
-            f.write(raw)
-        return report
+        return raw
