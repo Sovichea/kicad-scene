@@ -248,17 +248,27 @@ Treat the root as the professional system overview. Start with A4 landscape and 
 
 ## Schematic composition: SVG-first, compact, annotated circuits
 
-Use the catalog-backed SVG authoring workflow as the primary schematic
-composition loop. Retrieve the exact selected symbol objects and native
-definitions once; cache/reuse them and render selected units with
-`renderLibraryObject`. Use the same actual geometry in the `Sheet` authoring
-model for placement, wiring, fields, labels, notes and frames. Preview with
-`sheet.svg(renderLibraryObject,{crop:"content"})` and use local geometry
-helpers and `readabilityReport()` for fast corrections. The SVG is a derived
-view of the authoring model, never an independently drawn plan to reconstruct.
-Complete and visually refine each block in this model before native
-serialization; do not invoke native KiCad plotting, full schematic audit,
-or project-wide ERC for every intermediate placement edit. Once the sheet
+**Plan in SVG first, implement in the schematic engine second.** Retrieve
+and cache exact catalog symbol objects and native definitions; render the
+selected units/styles with `renderLibraryObject`. Before writing `Sheet`
+placement or wiring calls for a new or substantially rearranged block,
+assemble an independent SVG plan from those actual symbol renderings at a
+common physical scale. Arrange the symbols visually, using real pin endpoints
+and orientations, then sketch direct wires, fields, labels, notes and fitted
+frames. Open the SVG at readable scale and refine it until the local topology
+and spacing are satisfactory. Do not guess coordinates in prose, draw generic
+placeholder symbols, or use repeated schematic-engine calls as the planning
+loop. Plan each block before allocating its sheet region; inspect the assembled
+sheet plan before implementation. Retain the plan in ignored `outputs/`.
+
+Translate the visually reviewed plan into the `Sheet` authoring model using
+its actual catalog geometry, grid coordinates and pin helpers. Use
+`sheet.svg(renderLibraryObject,{crop:"content"})` and `readabilityReport()`
+to check implementation against the plan and correct discrepancies. The plan
+is a temporary visual design aid, not an electrical source or acceptance
+artifact; do not infer connectivity from SVG paths. Small targeted corrections
+to existing schematics need not recreate a complete plan. Reserve full native
+plotting, audit and ERC for the completed candidate, not each planning edit. Once the sheet
 composition is satisfactory, serialize the native candidate and render every
 root/child sheet using actual KiCad 10 plotting. Inspect all native plots at
 page and block scale. From this point, correct residual drawing defects directly
@@ -320,7 +330,7 @@ request changes; the agent is responsible for resolving any resulting defects.
   support for native features or aggregate classes that the installed tools
   cannot author, resolve or verify.
 
-- **M2 is SVG-first schematic composition.** Use the catalog-backed authoring model and fast SVG review loop above; reserve native serialization and independent qualification for a visually refined candidate. Place actual symbols, align
+- **M2 is SVG-first schematic composition.** Visually plan each block with actual catalog symbol SVGs before calling the schematic authoring engine. Implement the inspected plan; reserve native serialization and independent qualification for a visually refined candidate. Place actual symbols, align
   connected pin endpoints, draw short direct local wires using the preferred
   wiring conventions (orthogonal only, except short unjoined TX/RX X crossings), and
   inspect and correct each block SVG independently; compose disjoint blocks and sheets concurrently when supported. Start passive-to-passive

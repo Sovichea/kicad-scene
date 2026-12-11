@@ -128,7 +128,7 @@ The native audit rejects missing, shared or incorrectly styled frames. Do not pr
 
 ## Mandatory qualification before M2 approval
 
-During composition, use exact catalog symbol geometry and the shared JS authoring model. Review its block SVGs and local readability/composition reports, correcting defects before serializing the complete candidate. Do not run full native qualification on each intermediate geometry edit. After serialization, mandatory native KiCad 10 rendering is the visual authority.
+Before authoring, inspect and refine independent SVG block plans using exact catalog symbol renderings and actual pin geometry. Implement those plans in the shared JS authoring model, then review its block SVGs and local readability/composition reports, correcting discrepancies before serializing the complete candidate. Do not run full native qualification on each intermediate geometry edit. After serialization, mandatory native KiCad 10 rendering is the visual authority.
 Adjust native files directly; do not regenerate from an approximate SVG.
 Repeat native plotting and inspection after every adjustment. Once finalized,
 reconcile the original compose workflow with native changes (source edits or

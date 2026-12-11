@@ -61,7 +61,9 @@ before completing the current gate; see `{DIRECTORY}/START-HERE.md` for navigati
 For new boards, `catalog reference search` precedes `catalog library search`;
 if no suitable board exists, research the internet. Record evidence and
 provisional assumptions in `docs/reference-research.md`.
-At M1/M2 preserve manufacturer symbol arrangement and circuit wiring; pass
+At M1/M2 preserve manufacturer symbol arrangement and circuit wiring. For new
+or substantially rearranged blocks, inspect actual-catalog SVG plans before
+using the schematic engine; then implement the reviewed plans. Pass
 `schematic-audit` before requesting schematic approval. Check report freshness
 with `schematic-audit --check-report` and use `schematic-diagnose` before
 inspecting framework internals; see `{DIRECTORY}/docs/SCHEMATIC-DIAGNOSTICS.md`.

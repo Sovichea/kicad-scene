@@ -31,6 +31,13 @@ def test_new_provisions_runtime_and_linked_public_assets(tmp_path, monkeypatch):
         assert (kit / path).is_file(), path
     for private in (".git", "tools", "experiments", "tests", "src/kicad_scene/cli.py"):
         assert not (kit / private).exists()
+    # The generated project and its public kit must both teach visual planning
+    # before invoking the schematic engine, not only previewing its output.
+    assert "inspect actual-catalog SVG plans before" in (project / "AGENTS.md").read_text()
+    authoring = (kit / "AUTHORING.md").read_text()
+    assert "Plan in SVG first, implement in the schematic engine second" in authoring
+    assert "Standalone catalog SVG planning recipe" in authoring
+    assert "never an independently drawn plan" not in authoring
     assert [p.name for p in (project / "source").iterdir()] == [".gitkeep"]
     assert ".kicad-scene/" in (project / ".gitignore").read_text()
     monkeypatch.chdir(project / "source")

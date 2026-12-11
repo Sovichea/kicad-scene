@@ -73,7 +73,8 @@ mechanical specialties. Do not load every reference or all catalog geometry.
 For new design or substantial redesign, use the [engineering execution checklist](references/checklist.md) as the mandatory stage-transition protocol, together with the [design-stage acceptance gates](references/design.md). Record evidence and stop for explicit human approval of the exact electrical design, schematic, placement and final delivery revisions. After placement approval, the agent owns the entire routing execution and internal M4/M5 acceptance, with no intermediate human pauses. Escalate material placement or requirement changes and genuine blockers; present the completed board and final delivery together. Do not proceed with failed or pending mandatory checks due at the current gate.
 M1 approves electrical intent; do not make optional simulations or
 later qualification prerequisites. M2 requires compact block-by-block
-schematic composition and viewed SVGs. M3 requires a full-component,
+schematic composition: independent actual-catalog SVG plans inspected before
+engine implementation, then authored SVG and native review. M3 requires a full-component,
 routing-aware SVG placement plan with actual escape/via/corridor capacity
 checks, as specified by the checklist. After M2 approval, estimate board
 feasibility before committing mechanical geometry. Without an explicit

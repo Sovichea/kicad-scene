@@ -133,7 +133,7 @@ examples and independently verify its native netlist.
 
 ### Mandatory SVG-first block composition sequence
 
-Retrieve exact catalog objects and native definitions once and reuse them. Inspect selected units with `renderLibraryObject`, compose with the shared `Sheet` model, and review `sheet.svg(renderLibraryObject,{crop:"content"})` plus local geometry reports. Iterate placement, wires, text and frames here rather than repeatedly serializing the project or running the full native audit. After the complete sheet looks satisfactory, serialize it and inspect the final native KiCad render when available; fix any residual discrepancies in the source and rerun affected independent checks. The preview is actual authored geometry, not a separate illustration.
+Retrieve exact catalog objects and native definitions once and reuse them. Render selected units with `renderLibraryObject` and build an independent SVG plan from the actual renderings at a common physical scale, including transformed pin endpoints. Inspect and revise placement, orientations, wiring, fields and frames visually before writing `Sheet` calls. Keep planning SVGs under ignored `outputs/`; no generic placeholders or speculative coordinate loops. See the public `AUTHORING.md` schematic section for the planning recipe. The SVG plan is temporary and does not establish connectivity or acceptance.
 
 1. Retrieve the actual symbol units and transform their body, pin endpoints
    and text geometry to the proposed orientations. Start with the principal
@@ -158,9 +158,12 @@ Retrieve exact catalog objects and native definitions once and reuse them. Inspe
    geometry. Retain the clearer arrangement, not merely the shortest
    total wire length. Do not enlarge the page, shrink fields or substitute
    per-pin labels to conceal poor geometry.
-5. Only after passing the actual visual and connectivity checks, accept
-   the block and advance. Arrange accepted blocks on the sheet with
-   intentional inter-block whitespace, then recheck the full sheet.
+5. Arrange reviewed block plans on the sheet with intentional inter-block
+   whitespace. Inspect the full sheet plan, then implement it with `Sheet`.
+   Verify the authored SVG and local geometry reports against the plan;
+   correct discrepancies before serializing. Render and inspect every native
+   sheet, correct directly in native files, replot, reconcile compose inputs,
+   independently reproduce, and pass full native audit and electrical checks.
 
 ### Reference designators and values
 
