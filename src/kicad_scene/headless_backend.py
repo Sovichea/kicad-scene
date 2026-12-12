@@ -283,7 +283,7 @@ def discover(upstream=None, python=None, *, probe=False):
             command = [executable,"-c","import json, pcbnew; print(json.dumps({'pcbnew':str(pcbnew.Version())}))"]
             checked = subprocess.run(command, cwd=tmp, env=env, capture_output=True, text=True, timeout=20, check=True)
         version = json.loads(checked.stdout)["pcbnew"]
-        if not re.search(r"(?:^|[^0-9])10\\.", version):
+        if not re.search(r"(?:^|[^0-9])10[.]", version):
             raise BackendError("headless experiment requires KiCad 10 Python bindings")
         result.update(status="ready",execution="binding_import_verified",pcbnew_version=version)
     except (BackendError, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
