@@ -661,8 +661,8 @@ def preserve_scope(approved_plan, current_plan):
             raise ValueError("changed process or mechanical authorization requires reopening M3")
 
 
-def require_m4(board, plan, *, critical_nets=None):
-    """At M4 a prospective zone cannot stand in for actual critical copper."""
+def require_filled_reference(board, plan):
+    """Only actual serialized copper can satisfy a fill transaction."""
     regions = {r["id"]: r for r in board["regions"]}
     if any(r["id"] not in regions or region_definition(regions[r["id"]]) != region_definition(r)
            for r in plan.get("regions", [])):
@@ -673,13 +673,18 @@ def require_m4(board, plan, *, critical_nets=None):
            (r.get("fill_status") in ("stored", "generated") and "fills" not in r)
            for r in regions.values()):
         raise ValueError("M4 requires actual filled copper, not provisional outlines")
+    _, windows = _refill_policy(board, board, plan)
+    if list(_window_findings(board, windows, copper(board, actual=True))):
+        raise ValueError("actual reference window lacks copper")
+
+
+def require_m4(board, plan, *, critical_nets=None):
+    """At M4 a prospective zone cannot stand in for actual critical copper."""
+    require_filled_reference(board, plan)
     nets, _ = critical_scope(board, plan)
     nets = set(critical_nets) if critical_nets is not None else nets
     if not nets <= set(board["nets"]):
         raise ValueError("unknown critical net")
-    _, windows = _refill_policy(board, board, plan)
-    if list(_window_findings(board, windows, copper(board, actual=True))):
-        raise ValueError("M4 actual reference window lacks copper")
     checked = audit(board)
     if any(checked["nets"][net]["components"] > 1 for net in nets):
         raise ValueError("M4 critical nets remain physically disconnected")

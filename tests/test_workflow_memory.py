@@ -173,6 +173,12 @@ def test_checkpoint_and_milestone_evidence_order(project,monkeypatch,capsys):
     plan,guard=wm.routing_guard(project,board,checkpoint=True)
     assert plan['schema']=='pcb-fanout-plan/1'
     guard(board)
+    assert wm.fill_guard(project, board, board) == plan
+    changed = json.loads(json.dumps(board))
+    changed['tracks'].append({'id':'unexpected','net':'P0','layer':'upper',
+                              'a':[201,302],'b':[202,302],'width_mm':.25})
+    with pytest.raises(ValueError, match='fill changed authored copper inventory'):
+        wm.fill_guard(project, board, changed)
     assert '### G4c.' not in wm.instruction(project,True)
     f=project/'docs/M4.md';f.write_text('fixture internal check')
     with pytest.raises(ValueError,match='internal gate'):
@@ -273,3 +279,44 @@ def test_exact_legacy_generated_body_migrates_without_losing_custom_rules(projec
     assert legacy not in path.read_text()
     assert compact in path.read_text()
     assert 'Custom rule: maintain 50 mm outline.' in path.read_text()
+
+
+def test_managed_fill_does_not_publish_on_guard_failure(project, monkeypatch, capsys):
+    from test_zone_fill import zone_board
+    source = zone_board(project/'source')
+    raw = json.loads(source.read_text())
+    for part in raw['parts']:
+        part['fixed'] = False
+    source.write_text(json.dumps(raw))
+    output = source.with_name('filled.json')
+    original = source.read_bytes()
+    calls = []
+    def reject(root, before, after):
+        calls.append(after)
+        raise ValueError('test approval rejected')
+    monkeypatch.setattr(wm, 'fill_guard', reject)
+    assert main(['fill', str(source), '-o', str(output)]) == 2
+    assert 'test approval rejected' in capsys.readouterr().err
+    assert calls and calls[0]['regions'][0]['fill_status'] == 'generated'
+    assert not list(output.parent.glob('filled*'))
+    assert source.read_bytes() == original
+
+
+def test_managed_fill_publishes_verified_evidence(project, monkeypatch):
+    from test_zone_fill import zone_board
+    from kicad_scene.routing.fanout_audit import existing_plan
+    source = zone_board(project/'source')
+    raw = json.loads(source.read_text())
+    for part in raw['parts']:
+        part['fixed'] = False
+    source.write_text(json.dumps(raw))
+    output = source.with_name('filled.json')
+    # The stage/placement guard is tested independently. Exercise the actual
+    # serializer and evidence transaction with a synthetic approved plan.
+    monkeypatch.setattr(wm, 'fill_guard', lambda root, before, after: existing_plan(after))
+    assert main(['fill', str(source), '-o', str(output)]) == 0
+    assert json.loads(output.read_text())['regions'][0]['fill_status'] == 'generated'
+    report = json.loads(output.with_suffix('.fill-report.json').read_text())
+    assert report['workflow_guard_verified']
+    assert json.loads(output.with_suffix('.fanout.json').read_text())['status'] == 'pass'
+    assert main(['fill', str(source), '-o', str(output)]) == 2

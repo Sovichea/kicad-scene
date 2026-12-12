@@ -229,7 +229,7 @@ def import_session(board, policy, mapping, path):
     return candidate
 
 
-def route(board, policy, executable=None, timeout=300):
+def route(board, policy, executable=None, timeout=300, *, fanout_plan=None):
     exe=discover(executable)
     if not exe:
         raise ValueError('Freerouting executable unavailable; run python tools/em_toolchain.py install --profile routing --yes, or set --freerouting / KICAD_SCENE_FREEROUTING')
@@ -259,11 +259,13 @@ def route(board, policy, executable=None, timeout=300):
             raise ValueError('malformed Freerouting session') from exc
     result=audit(candidate)
     opens={n:r['groups'] for n,r in result['nets'].items() if r['components']>1}
-    accepted=not opens and not any(result[k] for k in ('findings','baseline_pad_findings','fixed_overlap'))
+    from .fanout_audit import geometry_findings
+    unwaived = list(geometry_findings(candidate, fanout_plan or {}, result))
+    accepted=not opens and not unwaived
     return candidate,{'schema':'pcb-route-report/1','status':'accepted' if accepted else 'incomplete',
         'reason':None if accepted else 'independent geometry audit found open nets or violations',
         'backend':'freerouting','kernel':{'status':'available','backend':'freerouting','path':str(exe)},
         'baseline_digest':digest(board),'candidate_digest':digest(candidate),'constraints_fingerprint':board.get('constraints_fingerprint'),
-        'audit':result,'open_nets':opens,'tracks':len(candidate['tracks']),'vias':len(candidate['vias']),
+        'audit':result,'unwaived_findings':unwaived,'open_nets':opens,'tracks':len(candidate['tracks']),'vias':len(candidate['vias']),
         'path_length_mm':round(sum(math.dist(t['a'],t['b']) for t in candidate['tracks']),6),
         'unsupported':['Freerouting search does not implement bounded-router costs, grid, priority or lookahead; independent DRC is required.']}

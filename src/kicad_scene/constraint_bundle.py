@@ -215,16 +215,17 @@ def resolver_context(input_path, *, manufacturer_name=None, profile_id=None,
     resolver = constraints.ConstraintResolver(
         project_path or source, catalog=catalog, profile=profile, stackup=stackup,
         overrides=overrides or {}, board_rules=board.rules, project_context=board.project_context, board=board,
+        board_path=board_file if board_path is not None else None,
     )
     return board, resolver
 
 
-def snapshot_context(input_path, resolver, dataset_path=None):
+def snapshot_context(input_path, resolver, dataset_path=None, *, board_path=None):
     """Preserve effective project inputs across temporary routing files."""
     from . import drc, project_config
 
     source = Path(input_path)
-    _, project_path = drc._resolve(source, None)
+    _, project_path = drc._resolve(source, board_path)
     selection = (resolver.project_context["manufacturer"] if resolver.project_context is not None
                  else project_config.manufacturer_selection(project_path or source))
     chosen = {}

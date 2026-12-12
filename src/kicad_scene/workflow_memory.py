@@ -207,8 +207,22 @@ def routing_guard(project, board, *, checkpoint, fanout_plan=None):
             _preserve_copper(parent, candidate, plan)
             require_pass(candidate, plan)
         guard(board)
-        return None, guard
+        return plan, guard
     raise ValueError("managed routing requires active M4 or M5; use disposable planning outside production for trials")
+
+
+def fill_guard(project, before, after):
+    """A managed fill may change polygons, never route or placement intent."""
+    from .routing.fanout_audit import require_filled_reference
+    from .routing.geometry import region_definition
+    for kind in ("tracks", "vias", "regions"):
+        canonical = region_definition if kind == "regions" else lambda row: row
+        if {r["id"]: canonical(r) for r in before[kind]} != {r["id"]: canonical(r) for r in after[kind]}:
+            raise ValueError("fill changed authored copper inventory: " + kind)
+    _preserve_copper(before, after)
+    plan, _ = routing_guard(project, after, checkpoint=True)
+    require_filled_reference(after, plan)
+    return plan
 
 
 def complete(project, stage, revision, paths, approval=None, schematic=None,

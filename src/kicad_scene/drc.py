@@ -158,7 +158,7 @@ def _resolve(input_path, board_path):
     path = Path(input_path)
     project_path = None
     if path.suffix.lower() == ".kicad_pro":
-        resolution = project.resolve(path)
+        resolution = project.resolve(path, board_path=board_path)
         if resolution.board is None:
             raise ValueError("project has no board")
         project_path = resolution.project
@@ -882,6 +882,7 @@ def check(input_path, *, board_path=None, manufacturer_name=None, profile_id=Non
     resolver = constraints.ConstraintResolver(
         project_path or input_path, catalog=catalog, profile=profile, stackup=stackup,
         overrides=overrides or {}, board_rules=board.rules, project_context=board.project_context, board=board,
+        board_path=board_file if board_path is not None else None,
     )
     fill_report = None
     if refill_zones:

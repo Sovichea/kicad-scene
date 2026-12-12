@@ -63,7 +63,7 @@ class ConstraintResolver:
     def __init__(self, input_path=None, *, catalog: dict | None = None, profile: dict | None = None,
                  stackup: dict | None = None, overrides: dict | None = None,
                  board_rules: dict | None = None, project_context: dict | None = None,
-                 board=None):
+                 board=None, board_path=None):
         self.input_path = Path(input_path) if input_path is not None else None
         self.catalog = catalog
         self.profile = profile
@@ -87,7 +87,7 @@ class ConstraintResolver:
             self.project_path = self._project_path()
             self.project = self._load_project()
             if board is not None:
-                self._bind_schematic_classes(board)
+                self._bind_schematic_classes(board, board_path=board_path)
         self.classes, self.default_class = self._netclasses()
         self.board_rules = self._board_rules()
         self._condition_cache = {}
@@ -127,12 +127,12 @@ class ConstraintResolver:
             self.unsupported.append(f"project rules could not be read: {exc}")
             return {}
 
-    def _bind_schematic_classes(self, board):
+    def _bind_schematic_classes(self, board, *, board_path=None):
         from . import connectivity, project
         from collections import defaultdict
 
         try:
-            schematic = (project.resolve(self.project_path).schematic
+            schematic = (project.resolve(self.project_path, board_path=board_path).schematic
                          if self.project_path else None)
             if schematic is None and self.input_path and self.input_path.suffix == ".kicad_sch":
                 schematic = self.input_path

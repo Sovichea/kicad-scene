@@ -187,3 +187,21 @@ def test_native_footprint_local_keepout_transforms_and_is_not_discarded(tmp_path
     source.write_text(text[:-1]+footprint.replace('(enabled no)', '(enabled yes)')+')')
     with pytest.raises(ValueError, match='unsupported footprint-local zone'):
         prepare_native(source)
+
+
+def test_staged_native_projection_uses_destination_rules(tmp_path):
+    from kicad_scene.routing.fanout_audit import placement_key
+    source = _native(tmp_path)
+    staged = tmp_path / 'staged.kicad_pcb'
+    staged.write_bytes(source.read_bytes())
+    output = tmp_path / 'destination.kicad_pcb'
+    project = output.with_suffix('.kicad_pro')
+    project.write_bytes(source.with_suffix('.kicad_pro').read_bytes())
+    original = prepare_native(source, preserve_fill=True)
+    candidate = prepare_native(output, board_path=staged, preserve_fill=True)
+    assert placement_key(candidate) == placement_key(original)
+    assert not output.exists()
+    changed = json.loads(project.read_text())
+    changed['board']['design_settings']['rules']['min_track_width'] = .3
+    project.write_text(json.dumps(changed))
+    assert placement_key(prepare_native(output, board_path=staged, preserve_fill=True)) != placement_key(original)

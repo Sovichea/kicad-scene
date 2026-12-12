@@ -90,15 +90,15 @@ def _pad_record(pad):
 
 
 def prepare_native(input_path, *, manufacturer_name=None, profile_id=None,
-                   stackup_id=None, dataset_path=None, preserve_fill=False):
+                   stackup_id=None, dataset_path=None, preserve_fill=False, board_path=None):
     """Prepare a portable, constraint-bound routing snapshot, without editing KiCad."""
     source = Path(input_path)
     if source.suffix.lower() not in (".kicad_pcb", ".kicad_pro"):
         raise ValueError("route --prepare requires a native PCB or project")
-    board_file, project_path = drc._resolve(source, None)
+    board_file, project_path = drc._resolve(source, board_path)
     board, resolver = constraint_bundle.resolver_context(
         source, manufacturer_name=manufacturer_name, profile_id=profile_id,
-        stackup_id=stackup_id, dataset_path=dataset_path,
+        stackup_id=stackup_id, dataset_path=dataset_path, board_path=board_path,
     )
     if board.unsupported or board.net_ties:
         raise ValueError("unsupported native routing geometry: " + "; ".join(
@@ -111,7 +111,7 @@ def prepare_native(input_path, *, manufacturer_name=None, profile_id=None,
         raise ValueError("native routing supports full-stack through vias only")
     # A compact bundle probes conditional rules without object context. Capture
     # the original rule inputs before those advisory search probes run.
-    context = constraint_bundle.snapshot_context(source, resolver, dataset_path)
+    context = constraint_bundle.snapshot_context(source, resolver, dataset_path, board_path=board_path)
     bundle = constraint_bundle.build(board, resolver)
     tree = sexpr.parse_file(board_file)
     footprints = {pcb._property(node, "Reference"): node for node in sexpr.child_all(tree, "footprint")}

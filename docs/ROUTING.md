@@ -1407,3 +1407,27 @@ may change only with fresh evidence. M5 revalidates the M4 fanout plan as well
 as preserving implemented copper. Ordinary additions before M4 are limited to
 exact planned breakout copper. Critical/protected scope must agree between
 ledger and fanout plan.
+
+
+### Managed fill and general-router publication
+
+A managed `fill` transaction stages the serialized candidate and its fill
+sidecar, checks that authored copper and placement are unchanged, preserves
+all existing pad partitions, verifies actual reference windows, and reruns
+the approved fanout and independent non-open DRC checks before publishing.
+The command writes new board, fill evidence, fill-report JSON and fanout
+JSON/SVG files; `--force` and reused paths are rejected. Native output needs
+its destination project context prepared in advance. Persist manufacturer
+selection in the project rather than overriding it at fill time. A failed
+fill must not replace an accepted board. Open nets are deferred only for
+intermediate transactions, never for final release.
+
+General routing in a managed workspace uses new output paths and cannot
+publish a candidate from an unrelated workspace directly into that project.
+Freerouting batch intent must include all approved critical nets and
+protected layers. The adapter's preliminary geometry audit respects exact
+approved exceptions, but final independent DRC must still pass. Existing
+Freerouting limitations still apply, including its prohibition on through
+vias crossing protected layers and its requirement for refillable,
+unreserved zone outlines. Do not silently relax these policies to get a
+route; explicitly review reference-plane and via requirements first.
