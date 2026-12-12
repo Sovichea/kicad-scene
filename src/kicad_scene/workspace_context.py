@@ -70,8 +70,7 @@ where supported; use the legacy JS workflow for unported features. See
 with `schematic-audit --check-report` and use `schematic-diagnose` before
 inspecting framework internals; see `{DIRECTORY}/docs/SCHEMATIC-DIAGNOSTICS.md`.
 Use actual subagents whenever possible for independent research, parts/catalogs,
-sheets/blocks, PCB layout, and other tasks. Dispatch concurrently; isolate edits,
-verify integration and report fallback. See `{DIRECTORY}/docs/AGENT-PARALLEL.md`.
+sheets/blocks and PCB layout; dispatch concurrently, isolate edits, verify integration. See `{DIRECTORY}/docs/AGENT-PARALLEL.md`.
 Use `memory search` before edits and `knowledge search` for reusable experience.
 Every user turn: use `memory add` for new requirements, corrections, preferences
 and decisions before edits or replying, even chat-only. Confirm ID; supersede

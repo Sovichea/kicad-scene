@@ -25,6 +25,34 @@ jobs:
       - name: Verify simultaneous fanout and workflow gate regressions
         run: python -m pytest -q tests/test_fanout_audit.py tests/test_milestones.py tests/test_workflow_memory.py tests/test_routing_checkpoint.py tests/test_shared_fanout.py
 
+  python-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: python -m pip install -e '.[dev]'
+      - name: Full Python suite
+        run: python -m pytest -q
+      - name: Skill structure
+        run: python tools/validate_skills.py
+      - name: Build and install wheel
+        run: |
+          python -m pip install build
+          python -m build --wheel
+          python -m venv wheel-venv
+          wheel-venv/bin/python -m pip install dist/*.whl
+          wheel-venv/bin/python -m kicad_scene --help
+          cp tools/smoke_installed.py "$RUNNER_TEMP/"
+          cd "$RUNNER_TEMP"
+          "$GITHUB_WORKSPACE/wheel-venv/bin/python" smoke_installed.py
+
   probe:
     if: github.ref == 'refs/heads/experiment/headless-kicad-backend'
     runs-on: ubuntu-24.04
