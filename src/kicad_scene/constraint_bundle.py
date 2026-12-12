@@ -64,7 +64,7 @@ def fingerprint(board: pcb_model.Board, resolver: constraints.ConstraintResolver
 
 
 def _effective(resolver, kind: str, **kwargs):
-    value = resolver.minimum(kind, **kwargs)
+    value = resolver.minimum(kind, conservative=True, **kwargs)
     return value.to_dict() if value is not None else None
 
 
@@ -195,7 +195,7 @@ def build(board: pcb_model.Board, resolver: constraints.ConstraintResolver) -> d
             }
         ),
         "unsupported": list(result["unsupported"]),
-        "provenance": "ConstraintResolver effective values; final DRC remains authoritative",
+        "provenance": "Conservative ConstraintResolver minima including supported conditional rules; final object-context DRC remains authoritative",
     }
     return result
 

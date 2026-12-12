@@ -120,8 +120,6 @@ def prepare_native(input_path, *, manufacturer_name=None, profile_id=None,
     parts = []
     for part in board.parts:
         node = footprints[part["id"]]
-        if sexpr.child_all(node, "zone"):
-            raise ValueError(f"footprint-local keepouts/zones are not supported by routing: {part['id']}")
         # The existing authoring/routing angle convention is clockwise; the
         # native pad and courtyard coordinates are already in board space.
         parts.append({"id": part["id"], "reference": part["reference"],

@@ -15,6 +15,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from shapely.geometry import Point, LineString
+from shapely.strtree import STRtree
 
 from .geometry import audit, clearance, constraint_layer, copper, digest, holes, positive, shape, validate, xy
 from .checkpoint import checkpoint_state, render_review
@@ -257,12 +258,16 @@ def verify(board, plan):
     # Annuli and drills are checked on physical solderable lands, independent
     # of net equality. Authorization must explicitly name the physical land.
     vias = candidate["vias"]
+    lands = [p for p in pads.values() if not p["drill_mm"]]
+    land_shapes = [shape(p["shape"]) for p in lands]
+    land_index = STRtree(land_shapes)
     for i, via in enumerate(vias):
         annulus = Point(via["at"]).buffer(via["diameter_mm"]/2, quad_segs=32)
-        for pad in pads.values():
-            if pad["drill_mm"] or not set(pad["layers"]) & set(via["layers"]):
+        for j in land_index.query(annulus, predicate="intersects"):
+            pad = lands[int(j)]
+            if not set(pad["layers"]) & set(via["layers"]):
                 continue
-            if annulus.intersects(shape(pad["shape"])) and (
+            if (
                     pad["id"] not in authorizations or pad["net"] != via["net"]):
                 issues.append(["unauthorized-via-in-pad", via["id"], pad["id"]])
         for other in vias[i+1:]:
@@ -399,8 +404,10 @@ def verify(board, plan):
                 reserved.add(row["id"])
                 result["onward_reservation"] = row
         # Recheck the actual combined witness with all new temporary tracks.
+        # Reuse the original audit when no temporary exits were added.
+        geometry = audit(candidate) if exits else geometry
         for key in ("findings", "baseline_pad_findings", "fixed_overlap"):
-            for finding in audit(candidate)[key]:
+            for finding in geometry[key]:
                 if finding[0] == "via_smd_drill_clearance" and finding[2] in authorizations and via_nets.get(finding[1]) == pads[finding[2]]["net"]:
                     continue
                 issues.append(["geometry", *finding])
@@ -422,7 +429,7 @@ def verify(board, plan):
         "unauthorized_via_in_pad": sum(i[0] == "unauthorized-via-in-pad" for i in issues),
         "stale_evidence": 0,
     }
-    state = checkpoint_state(board, candidate)
+    state = checkpoint_state(board, candidate, before=audit(board) if candidate != board else geometry, after=geometry)
     # Highlight even reservations already implemented in the current board.
     for kind in ("tracks", "vias"):
         added = {r["id"] for r in state["delta"][kind]["added"]}

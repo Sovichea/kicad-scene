@@ -57,7 +57,7 @@ def parse_length(value) -> float | None:
 
 
 def _condition_tokens(text: str) -> list[str]:
-    return re.findall(r"==|!=|&&|\|\||[()]|'[^']*'|\"[^\"]*\"|[A-Za-z_][A-Za-z0-9_.]*|\d+(?:\.\d+)?", text)
+    return re.findall(r"==|!=|&&|\|\||[()]|'[^']*'|\"[^\"]*\"|[A-Za-z_][A-Za-z0-9_.]*|\d+(?:\.\d+)?|[^\s]", text)
 
 
 class Condition:
@@ -68,8 +68,29 @@ class Condition:
         self.tokens = _condition_tokens(text)
         self.index = 0
         self.tree = self._parse_or() if self.tokens else None
-        if self.tree is not None and self.index != len(self.tokens):
+        if self.tree is not None and (self.index != len(self.tokens) or not self._valid(self.tree)):
             self.tree = None
+
+    @staticmethod
+    def _valid(node):
+        if node is None:
+            return False
+        if node[0] in ("and", "or"):
+            return Condition._valid(node[1]) and Condition._valid(node[2])
+        def operand(token):
+            return bool(re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.]*|\d+(?:\.\d+)?|'[^']*'|\"[^\"]*\"", token))
+        return operand(node[1]) and operand(node[3])
+
+    def fields(self):
+        """Return referenced context fields, or None for invalid syntax."""
+        if self.tree is None:
+            return None
+        def walk(node):
+            if node[0] in ("and", "or"):
+                return walk(node[1]) | walk(node[2])
+            return {token for token in (node[1], node[3])
+                    if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.]*", token)}
+        return walk(self.tree)
 
     def _peek(self):
         return self.tokens[self.index] if self.index < len(self.tokens) else None

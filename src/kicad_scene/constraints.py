@@ -466,14 +466,34 @@ class ConstraintResolver:
 
     def effective(self, kind: str, *, layer: str | None = None, net: str | None = None,
                   other_net: str | None = None, context: dict | None = None,
-                  mode: str = "min", project_clearance: float | None = None) -> Effective | None:
+                  mode: str = "min", project_clearance: float | None = None,
+                  conservative: bool = False) -> Effective | None:
         context = dict(context or {})
         project = self._project_candidates(kind, net, other_net, project_clearance)
         manufacturer_rules = []
         for rule in self.rules:
             if str(rule.get("kind")) != kind:
                 continue
-            if not self._rule_applicable(rule, layer, context):
+            if conservative and rule.get("condition"):
+                # A context-free search projection must not assume a supported
+                # predicate is false. Include its strongest bound instead.
+                condition = str(rule["condition"])
+                fields = manufacturer.Condition(condition).fields()
+                known = {f"{prefix}.{field}" for prefix in ("A", "B")
+                         for field in ("Type", "Layer", "Net", "NetClass", "Pad_Type",
+                                       "Hole_Size_X", "Hole_Size_Y")}
+                if fields is None or not fields <= known:
+                    self.unsupported.append(f"unsupported manufacturer condition {condition!r}")
+                    continue
+                rule_layer = str(rule.get("layer", ""))
+                if layer and rule_layer and rule_layer not in (layer, "outer", "inner"):
+                    continue
+                if layer and ((rule_layer == "outer" and layer not in ("F.Cu", "B.Cu")) or
+                              (rule_layer == "inner" and layer in ("F.Cu", "B.Cu"))):
+                    continue
+                if rule.get("max") is not None:
+                    self.unsupported.append(f"conditional maximum requires object verification: {condition!r}")
+            elif not self._rule_applicable(rule, layer, context):
                 continue
             value = rule.get("max") if mode == "max" else rule.get("min")
             if not isinstance(value, (int, float)):
@@ -507,20 +527,23 @@ class ConstraintResolver:
         def specificity(item):
             return (2 if item.get("condition") else 0) + (1 if item.get("layer") else 0)
 
-        manufacturer = None
+        manufacturer_best = None
         if manufacturer_rules:
-            top = max(specificity(item) for item in manufacturer_rules)
-            manufacturer = strongest([item for item in manufacturer_rules
-                                      if specificity(item) == top])
+            if conservative:
+                manufacturer_best = strongest(manufacturer_rules)
+            else:
+                top = max(specificity(item) for item in manufacturer_rules)
+                manufacturer_best = strongest([item for item in manufacturer_rules
+                                          if specificity(item) == top])
         project_best = strongest(project)
-        if manufacturer is None and project_best is None:
+        if manufacturer_best is None and project_best is None:
             return None
-        if manufacturer is None:
+        if manufacturer_best is None:
             chosen = project_best
         elif project_best is None:
-            chosen = manufacturer
+            chosen = manufacturer_best
         else:
-            chosen = strongest([manufacturer, project_best])
+            chosen = strongest([manufacturer_best, project_best])
         value = chosen[value_key]
         return Effective(
             kind=kind,

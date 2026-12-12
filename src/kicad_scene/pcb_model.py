@@ -908,6 +908,22 @@ def _from_kicad(tree: list, path: Path) -> Board:
                                 holes.append(Hole(pad.id, pad.drill_geometry, pad.plated, pad.at,
                                                   pad.drill_mm, abs(pad.drill_size_mm[0]-pad.drill_size_mm[1]) > TOL,
                                                   size_mm=pad.drill_size_mm))
+                    elif child[0] == "zone":
+                        local = _zone_from_kicad(child, nets, copper_layers, unsupported, approximations)
+                        placement = sexpr.child(child, "placement")
+                        if (local is None or not local.is_keepout or local.net or local.fills
+                                or (placement and sexpr.value(placement, "enabled", "no") != "no")
+                                or local.keepout.get("footprints", "allowed") != "allowed"
+                                or not local.id or not local.layers):
+                            unsupported.append(f"{reference}: unsupported footprint-local zone or placement rule")
+                            continue
+                        points = _points(sexpr.child(child, "polygon"))
+                        local.outline = _polygon([tuple(_mm(v) for v in pcb._to_global(point, origin, angle))
+                                                  for point in points])
+                        if local.outline is None or not local.outline.is_valid:
+                            unsupported.append(f"{reference}: invalid footprint-local keepout")
+                            continue
+                        zones.append(local)
                     elif child[0] in ("fp_line", "fp_rect", "fp_circle", "fp_arc", "fp_poly", "fp_curve"):
                         layer = str(sexpr.value(child, "layer", ""))
                         if layer.endswith(COPPER_SUFFIX):

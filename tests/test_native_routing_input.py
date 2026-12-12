@@ -158,3 +158,32 @@ def test_cli_prepare_without_default_router(tmp_path, monkeypatch):
     assert run.returncode == 0, run.stderr
     assert json.loads(out.read_text()) == prepare_native(source)
     assert source.read_bytes() == before
+
+
+def test_native_footprint_local_keepout_transforms_and_is_not_discarded(tmp_path):
+    from kicad_scene.routing.geometry import shape
+    from shapely.geometry import box
+    import pytest
+
+    source = _native(tmp_path)
+    text = source.read_text().rstrip()
+    footprint = '''(footprint "Test:RF" (layer "F.Cu") (at 10 10 90)
+        (property "Reference" "J9")
+        (fp_rect (start -3 -3) (end 3 3) (stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd"))
+        (zone (layer "F.Cu") (uuid "local-keepout") (name "top_keepout")
+          (keepout (tracks not_allowed) (vias not_allowed) (pads not_allowed)
+                   (copperpour not_allowed) (footprints allowed))
+          (placement (enabled no))
+          (polygon (pts (xy 1 2) (xy 3 2) (xy 3 3) (xy 1 3)))))'''
+    source.write_text(text[:-1]+footprint+')')
+    raw = prepare_native(source)
+    assert len(raw['keepouts']) == 1
+    assert raw['keepouts'][0]['id'] == 'local-keepout'
+    assert raw['keepouts'][0]['layers'] == ['F.Cu']
+    assert shape(raw['keepouts'][0]['shape']).equals(box(12,7,13,9))
+    source.write_text(text[:-1]+footprint.replace('(pads not_allowed)', '(pads allowed)')+')')
+    with pytest.raises(ValueError, match='partial native keepout'):
+        prepare_native(source)
+    source.write_text(text[:-1]+footprint.replace('(enabled no)', '(enabled yes)')+')')
+    with pytest.raises(ValueError, match='unsupported footprint-local zone'):
+        prepare_native(source)
