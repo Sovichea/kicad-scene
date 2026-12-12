@@ -37,7 +37,17 @@ capability pages. They are not an official JLCPCB release.
 | `fr4-2l-o1-standard-color-routed` | 2 | 1 oz | none | 0.10 mm | 0.10 mm | 0.45 / 0.20 mm |
 | `fr4-2l-o2-standard-any-routed` | 2 | 2 oz | none | 0.16 mm | 0.16 mm | 0.45 / 0.20 mm |
 | `fr4-4l-o1-i0.5-standard-color-routed` | 4 | 1 oz | 0.5 oz | 0.09 mm | 0.09 mm | 0.45 / 0.20 mm |
+| `fr4-4l-o1-i0.5-small-via-color-routed` | 4 | 1 oz | 0.5 oz | 0.09 mm | 0.09 mm | 0.40 / 0.20 mm |
 | `fr4-6l-o1-i0.5-standard-color-routed` | 6 | 1 oz | 0.5 oz | 0.09 mm | 0.09 mm | 0.45 / 0.20 mm |
+
+The small-via profile is an explicit opt-in paid manufacturing option, not
+an automatic fallback. [JLCPCB's published capabilities](https://jlcpcb.com/capabilities/Capab)
+recommend a preferred 0.20 mm hole and 0.15 mm diameter difference; they
+state that a 0.20 or 0.25 mm hole with a land below 0.45 mm costs more.
+The selected 0.40 / 0.20 mm geometry retains a 0.10 mm radial ring. Other
+profile minima are unchanged. Existing stricter project rules remain in
+force until explicitly revised. Confirm the order's small-via option and
+process; this profile does not authorize via-in-pad or reduce hole spacing.
 
 The built-in catalog also includes the public JLC04161H-1080 and JLC04161H-1080A physical four-layer stackups. Both PCB demos use the latter nominal 1.6 mm stackup. Copper/mask thicknesses follow the normalized dataset conventions; actual order availability, tolerances and controlled impedance require manufacturer confirmation.
 

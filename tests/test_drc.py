@@ -242,7 +242,7 @@ def test_builtin_manufacturer_catalog_is_structurally_valid():
     catalog = manufacturer.builtin_catalog()
     result = manufacturer.validate_catalog(catalog)
     assert result["status"] == "pass"
-    assert result["profiles"] == 4
+    assert result["profiles"] == 5
     profile, stackup = manufacturer.select_profile(catalog, None)
     assert stackup is None
     assert profile["layers"] in (2, 4, 6)

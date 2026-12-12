@@ -261,6 +261,24 @@ def _builtin_profiles():
             rule["source"] = "manufacturer profile"
             rule["dataset_version"] = profile["dataset_version"]
         profiles[pid] = profile
+    # Explicit paid option, not a relaxation of the standard-price profile.
+    # JLCPCB documents a preferred 0.20 mm drill and a preferred 0.15 mm
+    # diameter difference; 0.40/0.20 mm retains a 0.10 mm radial ring.
+    import copy
+    small = copy.deepcopy(profiles["fr4-4l-o1-i0.5-standard-color-routed"])
+    small.update(id="fr4-4l-o1-i0.5-small-via-color-routed", mode="small-via",
+                 via_diameter=0.40, via_drill=0.20, via_ring=0.10,
+                 source="https://jlcpcb.com/capabilities/Capab",
+                 dataset_version="builtin-2026-12-12-small-via",
+                 provenance="Conservative opt-in small-via selection derived from published JLCPCB capabilities",
+                 notice="Extra-cost small-via option required; confirm selected order process. Not via-in-pad approval.")
+    for rule in small["rules"]:
+        if rule["kind"] == "via_diameter":
+            rule["min"] = small["via_diameter"]
+        elif rule["kind"] == "via_ring":
+            rule["min"] = small["via_ring"]
+        rule["dataset_version"] = small["dataset_version"]
+    profiles[small["id"]] = small
     return profiles
 
 
