@@ -1372,3 +1372,38 @@ Generate the physical inventory using `kicad-scene fanout-audit BOARD --init-pla
 Managed workspace routing now automatically enforces the active workflow: M4 requires verified scoped checkpoints and reuses the approved fanout plan unless a fresh revised plan/report is supplied; M5 protects the entire accepted M4 copper inventory and existing pad partitions. Each M3/M4 event retains an immutable board snapshot and independently checks live placement/constraints; M5 records the exact final board using `--fanout-board`. Disposable planning trials remain separate from managed production routing. Critical reference/return, SI/PI and native DRC still require their own current evidence.
 
 Managed M3 also requires explicit `critical_nets`, `critical_scope_reason` and optional `protected_layers` in the fanout plan (an empty set requires a reason). M4 must prove these actual critical net partitions are joined, all planned critical tracks/vias are implemented and actual geometry is clean; a passing temporary witness alone is not sufficient. M5 rejects additions on approved critical nets and protected track/zone layers as well as modifications to accepted copper.
+
+### Existing-copper witnesses and explicit exceptions
+
+`kicad-scene fanout-audit BOARD --existing-plan -o DRAFT.json` builds a
+read-only draft from actual same-net contacts, including named intermediate
+physical pads. It does not invent a corridor, a via, a mechanical waiver or a
+process approval. A same-package pad alone is not a valid escape destination.
+Resolve every outstanding row, review the complete plan and independently
+run the fanout audit before seeking approval.
+
+If a human has explicitly approved a particular courtyard overlap, record it
+in `mechanical_exceptions` as an object with `parts` (two exact references),
+`placement_digest` (current plan placement digest), `approval` (recorded
+approval), and `reason`. This waives only that courtyard pair at that exact
+placement. It never waives copper, keepout or drill rules. A `via_in_pad`
+entry is keyed by physical pad ID and requires `pad_digest`, a `vias` map of
+exact via IDs to canonical geometry digests, `approval` and `reason`.
+Use `routing.geometry.digest` on the corresponding pad/via record. A moved
+via, additional via or changed pad requires new process authorization.
+These attestations are frozen at M3; native/assembly verification is separate.
+
+For prospective antipads, a plan may explicitly list `refill_regions` and
+`reference_windows` (objects with `id`, `region` and a polygon/rectangle
+`shape` in board coordinates). Every refillable region must have at least one
+protected reference window. The verifier regenerates only named fills in a
+disposable combined witness and independently checks existing connectivity,
+actual reference-window coverage and all candidate geometry. Select windows
+from reviewed return/current-path requirements, not to avoid findings. A
+passing geometric window is not an impedance or PDN simulation. M4 requires
+actual serialized native fills or generated internal fills, not prospective
+unfilled regions. Zone identity/settings must match the plan; fill polygons
+may change only with fresh evidence. M5 revalidates the M4 fanout plan as well
+as preserving implemented copper. Ordinary additions before M4 are limited to
+exact planned breakout copper. Critical/protected scope must agree between
+ledger and fanout plan.

@@ -55,9 +55,9 @@ def fixture():
     return board,plan
 
 
-def write_evidence(folder, name, board, plan=None):
+def write_evidence(folder, name, board, plan=None, *, critical_nets=()):
     if plan is None:
-        plan={"schema":"pcb-fanout-plan/1","critical_nets":[],
+        plan={"schema":"pcb-fanout-plan/1","critical_nets":list(critical_nets),
               "critical_scope_reason":"Synthetic fixture only; no critical classification","pads":[
             row(p,"no-connect" if p["net"] is None else "not-required") for p in board["pads"]]}
     source=folder/f"{name}-board.json"
@@ -187,4 +187,114 @@ def test_critical_copper_must_be_real_at_m4():
     plan["critical_nets"]=["A"]
     assert verify(board,plan)[0]["status"]=="pass"
     with pytest.raises(ValueError,match="implementation of planned critical copper"):
+        require_m4(board,plan)
+
+
+def test_exact_thermal_via_and_mechanical_approval_do_not_waive_other_findings():
+    from kicad_scene.routing.fanout_audit import placement_key, preserve_scope, require_m4
+    from kicad_scene.routing.geometry import digest
+    board, plan = fixture()
+    board['parts'].append({'id':'H1','origin':[6.9,6.9],'fixed':True,'envelope':rect(6.8,6.8,7.5,7.5)})
+    via=plan['vias'][0]
+    via['at']=[3.2,4]
+    plan['tracks'][0]['b']=[3.2,4.0+.01]
+    plan['tracks'][1]['a']=via['at']
+    board['rules']['smd_drill_clearance_mm']=.05
+    assert verify(board,plan)[0]['status']=='failed'
+    plan['mechanical_exceptions']=[{'parts':['H1','U1'],'placement_digest':placement_key(board),
+                                    'approval':'synthetic reviewed pair','reason':'fixture'}]
+    land=board['pads'][0]
+    plan['via_in_pad']={land['id']:{'approval':'synthetic assembly approval','reason':'fixture',
+                                  'pad_digest':digest(land),'vias':{via['id']:digest(via)}}}
+    assert verify(board,plan)[0]['status']=='pass'
+    actual=copy.deepcopy(board)
+    actual['tracks']=copy.deepcopy(plan['tracks']);actual['vias']=copy.deepcopy(plan['vias'])
+    require_m4(actual,plan)
+    # Move an approved via while retaining its ID: approval must not transfer.
+    via['at']=[3.22,4]
+    report,_=verify(board,plan)
+    assert report['metrics']['unauthorized_via_in_pad']==1
+    # An approval cannot silently disappear or change after M3.
+    altered=copy.deepcopy(plan);altered['mechanical_exceptions']=[]
+    with pytest.raises(ValueError,match='reopening M3'):
+        preserve_scope(plan,altered)
+    board['parts'][1]['origin'][0]+=.1
+    with pytest.raises(ValueError,match='exact placement'):
+        verify(board,plan)
+
+
+def test_named_intermediate_pad_is_conductive_but_not_an_escape_destination():
+    board,plan=fixture()
+    mid=pad('U1:EP','U1','A',[5,4],[4.5,3.8,5.5,4.2])
+    board['pads'].append(mid)
+    board['parts'].append({'id':'R1','origin':[8,4],'fixed':True,'envelope':rect(7.8,3.8,8.2,4.2)})
+    end=pad('R1:1','R1','A',[8,4],[7.9,3.9,8.1,4.1])
+    board['pads'].append(end)
+    plan['vias']=[]
+    plan['tracks']=[track('a','A','F.Cu',[3.2,4],[4.6,4]),
+                    track('a-next','A','F.Cu',[5.4,4],[8,4]),plan['tracks'][2]]
+    destination={'kind':'pad','id':end['id'],'layer':'F.Cu'}
+    plan['pads'][0].update(items=['a',mid['id'],'a-next'],destination=destination)
+    plan['pads'].extend([row(mid,'direct',['a-next'],destination),row(end,'not-required')])
+    assert verify(board,plan)[0]['status']=='pass'
+    plan['pads'][0]['items'].remove(mid['id'])
+    assert verify(board,plan)[0]['metrics']['unresolved_destinations']==1
+    plan['pads'][0].update(items=['a'],destination={'kind':'pad','id':mid['id'],'layer':'F.Cu'})
+    assert verify(board,plan)[0]['metrics']['unresolved_destinations']==1
+
+
+def test_ordinary_copper_must_be_reserved_before_m4():
+    from kicad_scene.workflow_memory import preserve_breakout
+    board,plan=fixture()
+    plan['critical_nets']=['A']
+    candidate=copy.deepcopy(board)
+    candidate['tracks']=[copy.deepcopy(plan['tracks'][2])]
+    preserve_breakout(board,candidate,plan)
+    candidate['tracks'][0]['b']=[1.6,4.7]
+    with pytest.raises(ValueError,match='unreserved ordinary'):
+        preserve_breakout(board,candidate,plan)
+
+
+def test_existing_plan_recovers_intermediate_pad_path():
+    from kicad_scene.routing.fanout_audit import existing_plan
+    board,plan=fixture()
+    mid=pad('U1:EP','U1','A',[5,4],[4.5,3.8,5.5,4.2])
+    board['pads'].append(mid)
+    board['parts'].append({'id':'R1','origin':[8,4],'fixed':True,'envelope':rect(7.8,3.8,8.2,4.2)})
+    end=pad('R1:1','R1','A',[8,4],[7.9,3.9,8.1,4.1])
+    board['pads'].append(end)
+    board['tracks']=[track('a','A','F.Cu',[3.2,4],[4.6,4]),track('a-next','A','F.Cu',[5.4,4],[8,4])]
+    draft=existing_plan(board)
+    assert any(mid['id'] in r['items'] for r in draft['pads'] if r['pad']=='U1:1')
+    report,_=verify(board,draft)
+    assert report['metrics']['resolved_escapes']==2
+    assert report['metrics']['unresolved_destinations']==1
+    assert report['status']=='failed'
+
+
+def test_disposable_refill_requires_reference_window_and_actual_m4_fill():
+    from kicad_scene.routing.fanout_audit import require_m4
+    board,plan=fixture()
+    board['parts'].append({'id':'G1','origin':[10,10],'layer':'B.Cu','fixed':True,'envelope':rect(9.8,9.8,10.2,10.2)})
+    land=pad('G1:1','G1','GND',[10,10],[9.9,9.9,10.1,10.1],'B.Cu')
+    board['pads'].append(land);plan['pads'].append(row(land,'not-required'))
+    region={'id':'ground','net':'GND','layer':'B.Cu','shape':rect(.5,.5,11.5,11.5),
+            'fill_status':'stored','fills':[{'shape':rect(.5,.5,11.5,11.5)}]}
+    board['regions'].append(region)
+    assert verify(board,plan)[0]['status']=='failed'
+    plan['refill_regions']=['ground']
+    with pytest.raises(ValueError,match='explicit protected reference window'):
+        verify(board,plan)
+    plan['reference_windows']=[{'id':'return','region':'ground','shape':rect(9,9,10,10)}]
+    baseline=copy.deepcopy(board)
+    report,_=verify(board,plan)
+    assert report['status']=='pass',report['findings']
+    assert board==baseline and report['refill_regions']==['ground']
+    # Copper cannot be sacrificed across a protected return window.
+    plan['reference_windows'][0]['shape']=rect(5,3.9,6,4.1)
+    report,_=verify(board,plan)
+    assert any(f[0]=='reference-window' for f in report['findings'])
+    # A computed candidate fill never substitutes for serialized M4 copper.
+    region.pop('fills');region['fill_status']='unfilled'
+    with pytest.raises(ValueError,match='actual filled copper'):
         require_m4(board,plan)

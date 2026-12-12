@@ -147,6 +147,12 @@ def validate(b):
     windows(b)
     return b
 
+def region_definition(row):
+    """Authoritative zone settings, independent of disposable fill evidence."""
+    return {k: v for k, v in row.items() if k not in
+            ("fills", "fill_status", "fill_algorithm", "fill_fingerprint")}
+
+
 def has_refillable_zones(board):
     return any(z.get("fill_status") == "unfilled" for z in board["regions"])
 

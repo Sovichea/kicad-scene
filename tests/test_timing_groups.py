@@ -167,7 +167,7 @@ def test_timing_final_audit_cli_and_guard(tmp_path):
                'checks':{name:{'status':'PASS','evidence':[placed.name]} for name in REQUIRED[stage]}}
         if stage=='M3':
             from test_fanout_audit import write_evidence
-            _,plan,report=write_evidence(tmp_path,'timing-m3',b)
+            _,plan,report=write_evidence(tmp_path,'timing-m3',b, critical_nets=[n for n in b['nets'] if n!='GND'])
             entry.update(board=placed.name,critical_nets=[n for n in b['nets'] if n!='GND'],protected_layers=[],
                          fanout_plan=plan.name,fanout_report=report.name)
             for file in (plan,report,report.with_suffix('.svg')):

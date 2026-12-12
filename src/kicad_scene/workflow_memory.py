@@ -130,12 +130,11 @@ def _preserve_copper(parent, current, plan=None):
     connectivity must survive. Critical RF/PI/return checks remain separate.
     """
     from .milestones import placement_digest
-    from .routing.geometry import audit
+    from .routing.geometry import audit, region_definition
     if placement_digest(parent) != placement_digest(current):
         raise ValueError("approved placement/constraints changed; reopen M3")
     def canonical(kind, row):
-        return ({k:v for k,v in row.items() if k not in ("fills", "fill_status")}
-                if kind == "regions" else row)
+        return region_definition(row) if kind == "regions" else row
     from .routing.fanout_audit import critical_scope
     nets, layers = critical_scope(parent, plan or {})
     for kind in ("tracks", "vias", "regions"):
@@ -154,6 +153,29 @@ def _preserve_copper(parent, current, plan=None):
             raise ValueError("accepted M4 connectivity changed: " + net)
 
 
+def preserve_breakout(placed, candidate, plan):
+    """Before M4 only exact reserved ordinary breakout copper may be added."""
+    from .routing.fanout_audit import critical_scope
+    from .routing.geometry import audit, region_definition
+    from .routing.fanout_audit import _lost_partitions
+    nets, layers = critical_scope(placed, plan)
+    for kind in ("tracks", "vias", "regions"):
+        def canonical(row):
+            return region_definition(row) if kind == "regions" else row
+        protected = lambda r: r["net"] not in nets or r.get("layer") in layers
+        previous = {r["id"]: canonical(r) for r in placed[kind] if protected(r)}
+        current = {r["id"]: canonical(r) for r in candidate[kind] if protected(r)}
+        reserved = {r["id"]: canonical(r) for r in plan.get(kind, [])}
+        if any(current.get(i) != r for i, r in previous.items()):
+            raise ValueError("ordinary or protected-layer copper changed before M4")
+        if any(i not in previous and (reserved.get(i) != r or
+                (r["net"] not in nets and (kind == "regions" or r.get("layer") in layers)))
+               for i, r in current.items()):
+            raise ValueError("unreserved ordinary routing before M4")
+    if list(_lost_partitions(audit(placed), audit(candidate))):
+        raise ValueError("M4 lost existing M3 pad connectivity")
+
+
 def routing_guard(project, board, *, checkpoint, fanout_plan=None):
     """Return effective M4 plan and a candidate guard for managed routing."""
     from .routing.fanout_audit import placement_key, preserve_scope, require_pass
@@ -169,9 +191,11 @@ def routing_guard(project, board, *, checkpoint, fanout_plan=None):
         approved = read(safe(project, record["plan"]))
         plan = fanout_plan if fanout_plan is not None else approved
         preserve_scope(approved, plan)
+        placed = read(safe(project, record["snapshot"]))
         def guard(candidate):
             if placement_key(candidate) != record["placement_digest"]:
                 raise ValueError("candidate changed approved M3 placement/constraints")
+            preserve_breakout(placed, candidate, plan)
             require_pass(candidate, plan)
         guard(board)
         return plan, guard
@@ -181,6 +205,7 @@ def routing_guard(project, board, *, checkpoint, fanout_plan=None):
         plan = read(safe(project, record["plan"]))
         def guard(candidate):
             _preserve_copper(parent, candidate, plan)
+            require_pass(candidate, plan)
         guard(board)
         return None, guard
     raise ValueError("managed routing requires active M4 or M5; use disposable planning outside production for trials")
@@ -277,6 +302,7 @@ def complete(project, stage, revision, paths, approval=None, schematic=None,
             if not prior or prior[-1].get("fanout", {}).get("placement_digest") != fresh["placement_digest"]:
                 raise ValueError("M4 fanout placement or constraints differ from approved M3; reopen M3")
             preserve_scope(read(safe(project, prior[-1]["fanout"]["plan"])), plan)
+            preserve_breakout(read(safe(project, prior[-1]["fanout"]["snapshot"])), board, plan)
         fanout_record = {k: fresh[k] for k in ("board_digest", "plan_digest", "placement_digest")}
         fanout_record.update(board=board_path.relative_to(project).as_posix(),
                              plan=plan_path.relative_to(project).as_posix(),
@@ -293,19 +319,20 @@ def complete(project, stage, revision, paths, approval=None, schematic=None,
         fanout_record["snapshot"] = snapshot_name
         paths = [*paths, *[p.relative_to(project).as_posix() for p in (plan_path, report_path, svg_path)], snapshot_name]
     if stage == "M5":
-        from .routing.fanout_audit import load_board, require_m4
+        from .routing.fanout_audit import load_board, require_m4, require_pass, geometry_findings
         from .routing.geometry import audit, digest as geometry_digest
         prior = accepted_events(state)["M4"]["fanout"]
         if not fanout_board:
             raise ValueError("M5 requires --fanout-board for the exact final PCB")
         board_path = safe(project, fanout_board)
         board = load_board(board_path, authoritative=True)
-        require_m4(board, {})
-        _preserve_copper(read(safe(project, prior["snapshot"])), board,
-                         read(safe(project, prior["plan"])))
+        plan = read(safe(project, prior["plan"]))
+        require_m4(board, plan)
+        _preserve_copper(read(safe(project, prior["snapshot"])), board, plan)
+        require_pass(board, plan)
         result = audit(board)
         if (result["joined_links"] != result["required_links"] or
-                any(result[k] for k in ("findings", "baseline_pad_findings", "fixed_overlap"))):
+                list(geometry_findings(board, plan, result))):
             raise ValueError("M5 geometry is incomplete or has findings")
         board_record = {"board": board_path.relative_to(project).as_posix(),
                         "board_digest": geometry_digest(board)}

@@ -10,14 +10,15 @@ import argparse
 import copy
 import json
 import math
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, deque
 from hashlib import sha256
 from pathlib import Path
 
 from shapely.geometry import Point, LineString
 from shapely.strtree import STRtree
+from shapely.ops import unary_union
 
-from .geometry import audit, clearance, constraint_layer, copper, digest, holes, positive, shape, validate, xy
+from .geometry import audit, clearance, constraint_layer, copper, digest, holes, positive, region_definition, shape, validate, xy
 from .checkpoint import checkpoint_state, render_review
 
 SCHEMA = "pcb-fanout-plan/1"
@@ -76,6 +77,73 @@ def template(board):
                      for p in sorted(board["pads"], key=lambda p: p["id"])]}
 
 
+def existing_plan(board):
+    """Draft evidence from physical connectivity, never synthesize approval.
+
+    Search actual copper including intermediate same-net pads. The normal
+    verifier must still independently confirm the explicit witness and DRC.
+    Missing escapes remain unresolved; no corridor is invented from a via.
+    """
+    plan = template(board)
+    pads = {p["id"]: p for p in board["pads"]}
+    parts = {p["id"]: p for p in board["parts"]}
+    regions = {r["id"]: r for r in board["regions"]}
+    by_net = defaultdict(list)
+    for layer, objects in copper(board, actual=True).items():
+        for identifier, net, geom, kind, bridge in objects:
+            if net is not None:
+                by_net[net].append((layer, identifier, geom, kind, bridge))
+    pending = defaultdict(list)
+    for row in plan["pads"]:
+        if row["strategy"] == "unresolved":
+            pending[row["net"]].append(row)
+    for net, rows in pending.items():
+        nodes = by_net[net]
+        index = defaultdict(list)
+        tree = STRtree([n[2] for n in nodes])
+        for i, (_, identifier, _, _, _) in enumerate(nodes):
+            index[identifier].append(i)
+        adjacency = defaultdict(set)
+        for i, (layer, identifier, geom, _, bridge) in enumerate(nodes):
+            neighbors = {int(j) for j in tree.query(geom.buffer(TOL))}
+            if bridge is not None:
+                neighbors.update(index[bridge])
+            for j in neighbors - {i}:
+                other_layer, _, other, _, other_bridge = nodes[j]
+                if ((bridge is not None and bridge == other_bridge)
+                        or (layer == other_layer and geom.distance(other) < TOL)):
+                    adjacency[i].add(j)
+        for row in rows:
+            envelope = shape(parts[row["part"]]["envelope"])
+            starts = index[row["pad"]]
+            seen = set(starts)
+            queue = deque((i, []) for i in starts)
+            while queue:
+                i, path = queue.popleft()
+                layer, identifier, geom, kind, _ = nodes[i]
+                destination = None
+                if kind == "pad" and pads[identifier]["part"] != row["part"]:
+                    destination = {"kind": "pad", "id": identifier, "layer": layer}
+                elif kind == "region":
+                    region = identifier.split(":fill:", 1)[0]
+                    if (regions[region].get("fill_status") != "provisional"
+                            and geom.difference(envelope).area > TOL):
+                        destination = {"kind": "plane", "id": region, "layer": layer}
+                    else:
+                        # The verifier only admits an explicit region endpoint.
+                        continue
+                if destination:
+                    row.update(strategy="existing-" + destination["kind"],
+                               items=list(dict.fromkeys(x for x in path if x != identifier
+                                                       and x != row["pad"])), destination=destination)
+                    break
+                for j in sorted(adjacency[i] - seen):
+                    seen.add(j)
+                    _, other, _, other_kind, _ = nodes[j]
+                    queue.append((j, path + ([other] if other_kind != "region" else [])))
+    return plan
+
+
 def _merge(board, plan):
     candidate = copy.deepcopy(board)
     reserved = set()
@@ -88,13 +156,72 @@ def _merge(board, plan):
                 raise ValueError("duplicate reserved geometry: " + identifier)
             reserved.add(identifier)
             if identifier in existing:
-                if row != existing[identifier] or not any(
-                        r["id"] == identifier for r in board[kind]):
+                same = (region_definition(row) == region_definition(existing[identifier])
+                        if kind == "regions" else row == existing[identifier])
+                if not same or not any(r["id"] == identifier for r in board[kind]):
                     raise ValueError("reserved identity changed: " + identifier)
             else:
                 candidate[kind].append(copy.deepcopy(row))
     validate(candidate)
     return candidate, reserved
+
+
+def _refill_policy(board, candidate, plan):
+    """Only named zones may be hypothetically refilled, with real plane witnesses.
+
+    No source zone is edited. Protect explicit copper windows plus every
+    existing connected pad partition. Native final fill remains authoritative.
+    """
+    ids = plan.get("refill_regions", [])
+    windows = plan.get("reference_windows", [])
+    regions = {r["id"]: r for r in candidate["regions"]}
+    if (not isinstance(ids, list) or not all(isinstance(i, str) for i in ids)
+            or len(set(ids)) != len(ids) or not set(ids) <= regions.keys()
+            or not isinstance(windows, list)):
+        raise ValueError("invalid fanout refill policy")
+    seen, protected = set(), set()
+    for w in windows:
+        if (not isinstance(w, dict) or set(w) != {"id", "region", "shape"}
+                or not isinstance(w["id"], str) or not w["id"].strip()
+                or w["id"] in seen or w["region"] not in regions):
+            raise ValueError("invalid reference window")
+        region = regions[w["region"]]
+        if not shape(region["shape"]).covers(shape(w["shape"])):
+            raise ValueError("reference window outside zone outline")
+        seen.add(w["id"])
+        protected.add(w["region"])
+    if not set(ids) <= protected or any(regions[i].get("fill_status") not in
+            ("stored", "generated", "unfilled") or regions[i].get("reserve_outline") for i in ids):
+        raise ValueError("refill requires a refillable zone and explicit protected reference window")
+    return set(ids), windows
+
+
+def _refill(candidate, ids):
+    for r in candidate["regions"]:
+        if r["id"] in ids:
+            for key in ("fills", "fill_algorithm", "fill_fingerprint"):
+                r.pop(key, None)
+            r["fill_status"] = "unfilled"
+
+
+def _window_findings(board, windows, copper_by_layer):
+    regions = {r["id"]: r for r in board["regions"]}
+    for w in windows:
+        r = regions[w["region"]]
+        if r.get("fill_status") == "provisional":
+            yield ["reference-window", w["id"], "provisional copper"]
+            continue
+        g = unary_union([g for i, n, g, kind, _ in copper_by_layer[r["layer"]]
+                         if kind == "region" and (i == r["id"] or i.startswith(r["id"] + ":fill:"))])
+        if not g.buffer(TOL).covers(shape(w["shape"])):
+            yield ["reference-window", w["id"], "missing actual copper"]
+
+
+def _lost_partitions(before, after):
+    for net, entry in before["nets"].items():
+        groups = [set(g) for g in after["nets"][net]["groups"]]
+        if any(not any(set(old) <= new for new in groups) for old in entry["groups"]):
+            yield ["lost-existing-connection", net]
 
 
 def _reachable(nodes, start):
@@ -111,7 +238,7 @@ def _reachable(nodes, start):
     return seen
 
 
-def _exit_options(board, combined, pad, track, point, local_clearances):
+def _exit_options(board, combined, pad, track, point, local_clearances, refill_ids=()):
     """Construct short, forward, trace-width exits; no courtyard collision test.
 
     The actual continuation is reserved as temporary copper, jointly checked
@@ -126,7 +253,9 @@ def _exit_options(board, combined, pad, track, point, local_clearances):
     edge = max(board["rules"]["edge_clearance_mm"], constraints.get("edge_clearance_mm") or 0,
                (constraint_layer(board, layer) or {}).get("min_edge_clearance") or 0)
     outline = shape(board["outline"]).buffer(-edge)
-    obstacles = [(n, g, local_clearances.get(i, 0)) for i, n, g, _, _ in combined[layer] if n != net]
+    obstacles = [(n, g, local_clearances.get(i, 0)) for i, n, g, kind, _ in combined[layer]
+                 if n != net and not (kind == "region" and any(
+                     i == r or i.startswith(r + ":fill:") for r in refill_ids))]
     keepouts = [shape(k["shape"]) for k in board["keepouts"] if layer in k["layers"]]
     # Existing holes on unrelated or unplated pads cannot be crossed.
     via_nets = {v["id"]: v["net"] for v in board["vias"]}
@@ -178,6 +307,63 @@ def _joint_exits(board, choices):
     return {p: row for p, (row, _) in selected.items()} if search(0) else None
 
 
+def approved_exceptions(board, plan):
+    """Resolve narrow, revision-bound attestations; never infer approval.
+
+    Mechanical records waive only an exact courtyard pair. Thermal-via
+    records name both the physical pad and the digest of each exact via.
+    These attestations do not waive shorts, copper clearance or drill spacing.
+    """
+    mechanical = plan.get("mechanical_exceptions", [])
+    if not isinstance(mechanical, list):
+        raise ValueError("invalid mechanical exceptions")
+    parts = {p["id"]: p for p in board["parts"]}
+    pairs = set()
+    for item in mechanical:
+        if (not isinstance(item, dict) or set(item) != {"parts", "placement_digest", "approval", "reason"}
+                or not isinstance(item["parts"], list) or len(item["parts"]) != 2
+                or not all(isinstance(x, str) and x in parts for x in item["parts"])
+                or len(set(item["parts"])) != 2 or item["placement_digest"] != placement_key(board)
+                or not all(isinstance(item[k], str) and item[k].strip() for k in ("approval", "reason"))):
+            raise ValueError("mechanical exception requires exact placement, pair and recorded approval")
+        pair = tuple(sorted(item["parts"]))
+        if pair in pairs:
+            raise ValueError("duplicate mechanical exception")
+        pairs.add(pair)
+    authorizations = plan.get("via_in_pad", {})
+    pads = {p["id"]: p for p in board["pads"]}
+    if not isinstance(authorizations, dict) or not set(authorizations) <= pads.keys():
+        raise ValueError("invalid via-in-pad authorizations")
+    for identifier, entry in authorizations.items():
+        if (not isinstance(entry, dict) or set(entry) != {"approval", "reason", "pad_digest", "vias"}
+                or entry["pad_digest"] != digest(pads[identifier])
+                or not all(isinstance(entry[k], str) and entry[k].strip() for k in ("approval", "reason"))
+                or not isinstance(entry["vias"], dict) or not entry["vias"]
+                or not all(isinstance(i, str) and i and isinstance(h, str) and len(h) == 64
+                           and all(c in "0123456789abcdef" for c in h) for i, h in entry["vias"].items())):
+            raise ValueError("via-in-pad requires exact pad/via digests and recorded process authorization")
+    return pairs, authorizations
+
+
+def _approved_via(via, pad, authorizations):
+    return (via is not None and pad is not None and via["net"] == pad["net"]
+            and authorizations.get(pad["id"], {}).get("vias", {}).get(via["id"]) == digest(via))
+
+
+def geometry_findings(board, plan, checked, *, approval_board=None):
+    pairs, authorizations = approved_exceptions(approval_board if approval_board is not None else board, plan)
+    pads = {p["id"]: p for p in board["pads"]}
+    vias = {v["id"]: v for v in board["vias"]}
+    for key in ("findings", "baseline_pad_findings", "fixed_overlap"):
+        for finding in checked[key]:
+            if finding[0] == "placement" and tuple(finding[1:]) in pairs:
+                continue
+            if (finding[0] == "via_smd_drill_clearance"
+                    and _approved_via(vias.get(finding[1]), pads.get(finding[2]), authorizations)):
+                continue
+            yield finding
+
+
 def verify(board, plan):
     validate(board)
     if plan.get("schema") != SCHEMA:
@@ -209,35 +395,33 @@ def verify(board, plan):
     # Use strict checks for the disposable witness even for older authored
     # geometry contracts that did not enable strict pad/drill checks.
     candidate["rules"]["strict_pad_checks"] = True
+    refill_ids, windows = _refill_policy(board, candidate, plan)
+    changed = any(candidate[k] != board[k] for k in ("tracks", "vias", "regions"))
+    if changed:
+        _refill(candidate, refill_ids)
     for region in candidate["regions"]:
         if region.get("fill_status") in ("stored", "generated") and "fills" not in region:
             raise ValueError("filled region missing actual copper: " + region["id"])
     actual = copper(board, actual=True)
     combined = copper(candidate, actual=True)
     geometry = audit(candidate)
-    authorizations = plan.get("via_in_pad", {})
-    if not isinstance(authorizations, dict) or not set(authorizations) <= pads.keys():
-        raise ValueError("invalid via-in-pad authorizations")
-    for identifier, authorization in authorizations.items():
-        if (not isinstance(authorization, dict) or
-                not str(authorization.get("approval", "")).strip() or
-                not str(authorization.get("reason", "")).strip()):
-            raise ValueError("via-in-pad requires recorded process authorization and reason")
+    before = audit(board)
+    issues.extend(_lost_partitions(before, geometry))
+    issues.extend(_window_findings(candidate, windows, combined))
+    actual_regions = {r["id"] for r in board["regions"] if r.get("fill_status") in ("stored", "generated")}
+    issues.extend(_window_findings(board, [w for w in windows if w["region"] in actual_regions], actual))
+    _, authorizations = approved_exceptions(board, plan)
     via_nets = {v["id"]: v["net"] for v in candidate["vias"]}
-    for key in ("findings", "baseline_pad_findings", "fixed_overlap"):
-        for finding in geometry[key]:
-            if (finding[0] == "via_smd_drill_clearance"
-                    and finding[2] in authorizations
-                    and via_nets.get(finding[1]) == pads[finding[2]]["net"]):
-                continue
-            issues.append(["geometry", *finding])
+    issues.extend(["geometry", *f] for f in geometry_findings(candidate, plan, geometry, approval_board=board))
     # Refill must not hide a reservation conflict with already occupied copper.
     # A planned region is checked by the combined, actual-fill audit.
     for layer, items in combined.items():
         for identifier, net, g, kind, _ in items:
             if identifier not in reserved or kind not in ("track", "via"):
                 continue
-            for other, other_net, obstacle, _, _ in actual[layer]:
+            for other, other_net, obstacle, other_kind, _ in actual[layer]:
+                if (other_kind == "region" and changed and any(other == i or other.startswith(i + ":fill:") for i in refill_ids)):
+                    continue
                 if identifier == other or (net is not None and net == other_net):
                     continue
                 distance = g.distance(obstacle)
@@ -267,13 +451,12 @@ def verify(board, plan):
             pad = lands[int(j)]
             if not set(pad["layers"]) & set(via["layers"]):
                 continue
-            if (
-                    pad["id"] not in authorizations or pad["net"] != via["net"]):
+            if not _approved_via(via, pad, authorizations):
                 issues.append(["unauthorized-via-in-pad", via["id"], pad["id"]])
         for other in vias[i+1:]:
             if math.dist(via["at"], other["at"]) <= (via["drill_mm"] + other["drill_mm"])/2:
                 issues.append(["via-reservation", via["id"], other["id"]])
-    inventory = {r["id"]: r for kind in ("tracks", "vias") for r in candidate[kind]}
+    inventory = {r["id"]: r for kind in ("tracks", "vias", "pads") for r in candidate[kind]}
     constraints = board.get("constraints") or {}
     minima = constraints.get("net_min_track_width_mm", {})
     electrical = plan.get("net_requirements", {})
@@ -339,8 +522,8 @@ def verify(board, plan):
         if layer not in board["layers"]:
             issues.append(["destination", identifier])
             continue
-        # The path may use the source pad, its named tracks/vias and an
-        # explicit endpoint. Unrelated same-net copper cannot magically join
+        # The path may use the source pad, named tracks/vias/intermediate
+        # physical pads and an explicit endpoint. Unrelated same-net copper cannot magically join
         # disconnected witness segments.
         nodes = []
         targets = set()
@@ -350,12 +533,15 @@ def verify(board, plan):
                     continue
                 target = False
                 if l == layer:
-                    if kind == "pad" and item_kind == "pad" and item == dest_id and item != identifier:
+                    if (kind == "pad" and item_kind == "pad" and item == dest_id
+                            and pads[item]["part"] != pad["part"]):
                         target = True
                     elif kind == "plane" and item_kind == "region" and (
                             item == dest_id or item.startswith(str(dest_id) + ":fill:")):
                         # A tiny isolated island is not an accessible plane.
-                        target = geom.difference(shape(parts[pad["part"]]["envelope"])).area > TOL
+                        target = (any(r["id"] == dest_id and r.get("fill_status") != "provisional"
+                                      for r in candidate["regions"]) and
+                                  geom.difference(shape(parts[pad["part"]]["envelope"])).area > TOL)
                     elif kind == "corridor" and item_kind == "track" and item == dest_id and item in items:
                         point = Point(xy(destination["at"]))
                         track = inventory[item]
@@ -380,7 +566,7 @@ def verify(board, plan):
             continue
         if kind == "corridor":
             exit_choices = list(_exit_options(candidate, combined, pad, inventory[dest_id],
-                                             Point(xy(destination["at"])), local_clearances))
+                                             Point(xy(destination["at"])), local_clearances, refill_ids))
             if not exit_choices:
                 issues.append(["destination", identifier, "no legal onward exit"])
                 continue
@@ -405,12 +591,12 @@ def verify(board, plan):
                 result["onward_reservation"] = row
         # Recheck the actual combined witness with all new temporary tracks.
         # Reuse the original audit when no temporary exits were added.
-        geometry = audit(candidate) if exits else geometry
-        for key in ("findings", "baseline_pad_findings", "fixed_overlap"):
-            for finding in geometry[key]:
-                if finding[0] == "via_smd_drill_clearance" and finding[2] in authorizations and via_nets.get(finding[1]) == pads[finding[2]]["net"]:
-                    continue
-                issues.append(["geometry", *finding])
+        if exits:
+            _refill(candidate, refill_ids)
+            geometry = audit(candidate)
+            issues.extend(_lost_partitions(before, geometry))
+            issues.extend(_window_findings(candidate, windows, copper(candidate, actual=True)))
+        issues.extend(["geometry", *f] for f in geometry_findings(candidate, plan, geometry, approval_board=board))
     # Unclaimed geometry can model anticipated critical routing; it remains
     # in the combined audit and is protected too.
     issues = sorted({tuple(i) for i in issues}, key=str)
@@ -429,7 +615,7 @@ def verify(board, plan):
         "unauthorized_via_in_pad": sum(i[0] == "unauthorized-via-in-pad" for i in issues),
         "stale_evidence": 0,
     }
-    state = checkpoint_state(board, candidate, before=audit(board) if candidate != board else geometry, after=geometry)
+    state = checkpoint_state(board, candidate, before=before, after=geometry)
     # Highlight even reservations already implemented in the current board.
     for kind in ("tracks", "vias"):
         added = {r["id"] for r in state["delta"][kind]["added"]}
@@ -444,6 +630,7 @@ def verify(board, plan):
               "plan_digest": digest(plan), "candidate_digest": digest(candidate),
               "svg_sha256": sha256(svg.encode()).hexdigest(),
               "dense_parts": sorted(scope), "metrics": metrics,
+              "refill_regions": sorted(refill_ids), "reference_windows": windows,
               "pads": results, "findings": [list(i) for i in issues]}
     return report, svg
 
@@ -468,19 +655,21 @@ def preserve_scope(approved_plan, current_plan):
             raise ValueError("changed critical scope requires reopening M3")
     if approved_plan.get("net_requirements", {}) != current_plan.get("net_requirements", {}):
         raise ValueError("changed fanout electrical requirements require reopening M3")
-    if any(approved_plan.get("via_in_pad", {}).get(p) != authorization
-           for p, authorization in current_plan.get("via_in_pad", {}).items()):
-        raise ValueError("new via-in-pad process authorization requires reopening M3")
+    for key, default in (("via_in_pad", {}), ("mechanical_exceptions", []),
+                         ("refill_regions", []), ("reference_windows", [])):
+        if approved_plan.get(key, default) != current_plan.get(key, default):
+            raise ValueError("changed process or mechanical authorization requires reopening M3")
 
 
 def require_m4(board, plan, *, critical_nets=None):
     """At M4 a prospective zone cannot stand in for actual critical copper."""
     regions = {r["id"]: r for r in board["regions"]}
-    if any(regions.get(r["id"]) != r for r in plan.get("regions", [])):
+    if any(r["id"] not in regions or region_definition(regions[r["id"]]) != region_definition(r)
+           for r in plan.get("regions", [])):
         raise ValueError("M4 requires all anticipated fanout regions implemented")
     if board.get("native_source") and any(r.get("fill_status") != "stored" for r in regions.values()):
         raise ValueError("M4 native zones require serialized filled copper")
-    if any(r.get("fill_status") == "provisional" or
+    if any(r.get("fill_status") in ("provisional", "unfilled") or
            (r.get("fill_status") in ("stored", "generated") and "fills" not in r)
            for r in regions.values()):
         raise ValueError("M4 requires actual filled copper, not provisional outlines")
@@ -488,10 +677,13 @@ def require_m4(board, plan, *, critical_nets=None):
     nets = set(critical_nets) if critical_nets is not None else nets
     if not nets <= set(board["nets"]):
         raise ValueError("unknown critical net")
+    _, windows = _refill_policy(board, board, plan)
+    if list(_window_findings(board, windows, copper(board, actual=True))):
+        raise ValueError("M4 actual reference window lacks copper")
     checked = audit(board)
     if any(checked["nets"][net]["components"] > 1 for net in nets):
         raise ValueError("M4 critical nets remain physically disconnected")
-    if any(checked[k] for k in ("findings", "baseline_pad_findings", "fixed_overlap")):
+    if list(geometry_findings(board, plan, checked)):
         raise ValueError("M4 actual copper has geometry findings")
     for kind in ("tracks", "vias"):
         actual = {r["id"]:r for r in board[kind]}
@@ -522,11 +714,12 @@ def cli(args):
     try:
         board = load_board(args.board)
         output = Path(args.output)
-        if args.init_plan:
+        if args.init_plan or args.existing_plan:
             if args.plan or args.check_report or output.exists() or output.resolve() == Path(args.board).resolve():
-                raise ValueError("--init-plan requires a new output and no --plan/--check-report")
+                raise ValueError("plan generation requires a new output and no --plan/--check-report")
             output.parent.mkdir(parents=True, exist_ok=True)
-            output.write_text(json.dumps(template(board), indent=2) + "\n", encoding="utf-8")
+            plan = existing_plan(board) if args.existing_plan else template(board)
+            output.write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
             return 0
         if not args.plan:
             raise ValueError("--plan is required for audit")
@@ -553,7 +746,9 @@ def add_parser(sub):
     parser = sub.add_parser("fanout-audit", help="verify simultaneous explicit physical fanout reservations")
     parser.add_argument("board", help="authoritative native board/project or authored geometry JSON")
     parser.add_argument("--plan")
-    parser.add_argument("--init-plan", action="store_true", help="write complete unresolved physical pad inventory")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--init-plan", action="store_true", help="write complete unresolved physical pad inventory")
+    mode.add_argument("--existing-plan", action="store_true", help="draft explicit witnesses from current copper; no approval inferred")
     parser.add_argument("-o", "--output", required=True)
     parser.add_argument("--check-report", action="store_true")
     parser.set_defaults(func=cli)

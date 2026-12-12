@@ -124,7 +124,8 @@ def verify_checkpoint(candidate, baseline, *, allowed_nets, allow_rebuild=False,
         issues.append("no copper change")
     if not allow_rebuild and after["joined_links"] <= before["joined_links"]:
         issues.append("no new physical connection")
-    if any(after[k] for k in ("findings", "baseline_pad_findings", "fixed_overlap")):
+    from .fanout_audit import geometry_findings
+    if list(geometry_findings(candidate, fanout_plan or {}, after)):
         issues.append("independent geometry audit has findings")
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "candidate.json"
