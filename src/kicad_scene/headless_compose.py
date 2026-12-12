@@ -25,8 +25,8 @@ def sheet_commands(plan, directory='.'):
     """
     if set(plan.placements)!=set(plan.parts) or plan.inspect_geometry()['status']!='clear':
         raise BackendError('only clear, complete reviewed plans can be compiled')
-    if plan.frames or plan.notes or plan.title!=plan.name:
-        raise BackendError('frames, notes and custom titles are not qualified by the headless adapter')
+    if plan.frames or plan.notes or plan.directives or plan.title!=plan.name:
+        raise BackendError('frames, notes, net-class directives and custom titles are not qualified by the headless adapter')
     if not plan.placements:
         raise BackendError('empty schematic plan')
     directory=PurePosixPath(directory)

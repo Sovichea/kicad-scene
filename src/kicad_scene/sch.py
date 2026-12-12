@@ -358,6 +358,8 @@ class SchematicLoader:
                     doc.items.append(self._label(node, doc.name, "label", uid))
                 elif tag in ("global_label", "hierarchical_label"):
                     doc.items.append(self._label(node, doc.name, tag, uid))
+                elif tag == "directive_label":
+                    doc.items.extend(self._directive(node, doc.name, uid))
                 elif tag == "text":
                     doc.items.append(self._free_text(node, doc.name, uid))
                 elif tag in ("polyline", "rectangle", "circle", "arc", "bezier"):
@@ -430,6 +432,33 @@ class SchematicLoader:
         mode = "label" if kind == "label" else "hier"
         axis = 0.0 if kind == "label" else _HIER_AXIS
         return _text_item(doc, kind, uid, text, (x, y, angle), effects, mode=mode, axis_offset=axis, meta=meta)
+
+    def _directive(self, node, doc, uid):
+        """Measured class fields plus a schematic preview of the directive stem.
+
+        The native KiCad plot is authoritative for the exact directive glyph.
+        """
+        at=sexpr.floats(node,"at")
+        if len(at)<2:
+            raise ValueError("missing directive anchor")
+        x,y=at[:2]; angle=at[2] if len(at)>2 else 0
+        length=float(sexpr.value(node,"length",1.27))
+        dx,dy=rotate((length,0),-angle)
+        end=(x+dx,y+dy)
+        stem=Seg((x,y),end,.1524)
+        items=[Item(uid,"graphic",doc,stem.box,layer="schematic",prims=[stem],
+                    meta={"shape":"net_class_directive","anchor":[x,y]})]
+        for i,prop in enumerate(sexpr.child_all(node,"property")):
+            if len(prop)<3 or prop[1].casefold()!="net class":
+                continue
+            location=sexpr.floats(prop,"at")
+            if len(location)<2:
+                raise ValueError("missing class field position")
+            items.append(_text_item(doc,"text",f"{uid}:class:{i}",str(prop[2]),
+                         (location[0],location[1],location[2] if len(location)>2 else 0),
+                         _effects(sexpr.child(prop,"effects")),parent=uid,
+                         meta={"field":"Net Class"}))
+        return items
 
     def _free_text(self, node: list, doc: str, uid: str) -> Item:
         text = str(node[1]) if len(node) > 1 else ""

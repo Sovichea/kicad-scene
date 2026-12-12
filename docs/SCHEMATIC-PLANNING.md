@@ -267,3 +267,7 @@ Design inspiration (reviewed source, not vendored code):
 [fixed-anchor label decluttering](https://github.com/mixelpixx/KiCAD-MCP-Server/blob/efb5ad6bfc19a165d156dc3615525d3f474d4acd/python/commands/schematic_declutter.py),
 [net copper summaries](https://github.com/mixelpixx/KiCAD-MCP-Server/blob/efb5ad6bfc19a165d156dc3615525d3f474d4acd/python/commands/net_copper.py),
 [EasyEDA MCP circuit assertions](https://github.com/vlab-software/easyeda_mcp/blob/bf8a1e7303933dde83819645aa87090431e763ee/src/schematic/checks.ts).
+
+### Native power and net-class authoring
+
+The deterministic Python writer accepts exact approved `#PWR`/`#FLG` parts with catalog definitions, no footprint and explicit single-pin net intent. `place_power(ref, at, angle=...)` validates power input alias/value or power-output flag type; these pseudo symbols are excluded from PCB/BOM and hide their reference field. Use `net_class(net, class_name, at, text_at=..., angle=90)` for an explicit native round directive. The independent resolver verifies actual net-class membership; the SVG previews its stem/field, while KiCad's native plot remains authoritative. The headless worker compiler still rejects unsupported directives and power symbols rather than approximating them; deterministic generation covers the newly supported subset.
