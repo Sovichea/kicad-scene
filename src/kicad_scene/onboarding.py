@@ -116,7 +116,7 @@ def _authoring(repo):
             "python": {"status": "discoverable", "migration": "partial", "execution": "not_tested",
                        "apis": ["kicad_scene.catalog.Catalog", "kicad_scene.catalog.ReferenceCatalog",
                                 "kicad_scene.schematic_plan.SchematicPlan", "kicad_scene.hierarchy_plan.HierarchyPlan",
-                                "kicad_scene.board_plan.BoardPlan", "kicad_scene.native_corrections"],
+                                "kicad_scene.board_plan.BoardPlan", "kicad_scene.native_corrections", "kicad_scene.pcb_corrections"],
                        "limits": "Single-sheet and flat hierarchy subset, portable PCB geometry and scoped native corrections; see AUTHORING.md."},
             "legacy_js": {"status": "discoverable" if node and not missing else "unavailable", "node": node},
             "note": "Prefer Python for supported operations. Top-level status describes the legacy JS compatibility runtime; Node remains necessary for unported features."}

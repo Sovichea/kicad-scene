@@ -1742,6 +1742,8 @@ def build_parser() -> argparse.ArgumentParser:
     workflow_memory.add_parsers(sub)
     from .routing.fanout_audit import add_parser as add_fanout_parser
     add_fanout_parser(sub)
+    from .pcb_corrections import add_parser as add_pcb_corrections_parser
+    add_pcb_corrections_parser(sub)
     from . import schematic_audit
     schematic_audit.add_parsers(sub)
     from . import schematic_review

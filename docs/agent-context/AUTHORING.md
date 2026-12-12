@@ -429,3 +429,14 @@ proves hardware function.
 ### Simultaneous fanout architecture (M3/M4)
 
 Before M3, prove every required dense-package pad escape simultaneously on actual footprint, copper, via, keepout and layer geometry. Temporary planning copper is allowed. Use direction-independent paths and direct/plane connections; a via alone is not proof. Implement local ordinary breakout before or alongside critical copper. Recheck the witness on actual fill after each M4 transaction and before M4 acceptance. Use the `fanout-audit` command and stage-specific report/plan/SVG in `docs/`; see [ROUTING.md](../ROUTING.md#mandatory-fanout-audit-m3-and-m4).
+
+### Native PCB correction reproduction
+
+Keep a deterministic native baseline and its effective project constraints. Capture scoped same-side footprint pose/reference-text and copper-net corrections, then reproduce exact native board bytes into a separate path:
+
+```sh
+kicad-scene pcb-corrections capture baseline.kicad_pcb reviewed.kicad_pcb --intent-revision REV --allow-part R1 --allow-net SIGNAL -o source/pcb-corrections.json
+kicad-scene pcb-corrections replay baseline.kicad_pcb source/pcb-corrections.json --intent-revision REV -o outputs/reproduced.kicad_pcb
+```
+
+Add `--allow-reference-text` only for reviewed footprint legend edits. The capture and replay bind exact native bytes and the effective constraint fingerprint, reject unapproved footprint/copper changes, pad/footprint identity changes, side changes, board settings, keepouts and unknown geometry. Replay does not copy or change project settings. Preserve approved native project sidecars separately; verify the reproduced project with native DRC, parity, fanout, fill and PDN as applicable. This initial scope is not arbitrary native PCB migration.
