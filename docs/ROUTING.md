@@ -95,7 +95,8 @@ requirements):
 ```
 
 The adapter uses the canonical geometry snapshot and constraint bundle. It
-exports a temporary Specctra DSN with global conservative clearance, an inset
+exports a temporary Specctra DSN with per-class clearance and explicit
+mixed-class maxima, an inset
 outline, pad shapes, keepouts, per-net width and through-via sizes. Geometry
 uses micrometres in DSN and 0.1 µm session resolution with inverted Y. Existing
 tracks and vias are exported as protected and must be returned with matching
@@ -111,12 +112,22 @@ message alone cannot accept a board.
 Current scope and fail-closed limitations:
 
 - Two or more copper layers; all unprotected nets share the active layer set.
-- Single-layer SMD and full-stack plated round-drill pads; netless copper and
-  drills are conservative keepout obstacles. Polygon shapes are passed to the
-  router but exact geometry remains subject to independent audit.
-- No board holes or multipart inset boundaries, connected plated slots,
-  blind/buried vias, reserved zone outlines, solid regions, or plane creation.
-  Ordinary unfilled, unreserved zones are retained and refilled for verification.
+- Single-layer SMD and full-stack plated round-drill or enclosed plated-slot
+  pads; a via-only keepout preserves the physical slot drill spacing. Netless
+  copper and drills are conservative keepout obstacles. Convex pad polygons
+  remain convex after micrometre quantization; exact native geometry remains
+  subject to independent audit.
+- Protected layers are excluded from per-net signal routing; layers with
+  actual protected plane copper are exported as power layers. Router fanout and automatic neckdown are disabled; new vias across
+  protected layers are rejected even if the external router ignores its setting.
+  Existing materialized fanout is checked again after session import.
+- No board holes or multipart inset boundaries,
+  blind/buried vias, provisional/solid regions, or plane creation. Ordinary
+  unfilled, unreserved zones are retained and refilled for verification.
+  Actual stored/generated fills on protected nets and protected layers are
+  supported as immutable plane copper with their holes, never just outlines.
+  The router cannot edit these fills or add through-vias; exact original
+  polygons remain authoritative. Filled regions on active layers are rejected.
 - Group, RF and explicit fanout intents are rejected. Bounded-router priority,
   costs, grid, margins, repair and lookahead are not translated. Via/length
   budgets are checked per net for newly added copper after routing, not search
@@ -1428,8 +1439,8 @@ Freerouting batch intent must include all approved critical nets and
 protected layers. The adapter's preliminary geometry audit respects exact
 approved exceptions, but final independent DRC must still pass. Existing
 Freerouting limitations still apply, including its prohibition on through
-vias crossing protected layers and its requirement for refillable,
-unreserved zone outlines. Do not silently relax these policies to get a
+vias crossing protected layers and its requirement for refillable unreserved zone outlines or actual immutable
+filled planes on protected nets and layers. Do not silently relax these policies to get a
 route; explicitly review reference-plane and via requirements first.
 
 ### Construct a simultaneous draft before M3
