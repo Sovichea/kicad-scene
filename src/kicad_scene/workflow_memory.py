@@ -104,6 +104,81 @@ def evidence(project, names):
     return result
 
 
+def accepted_events(state):
+    accepted = {}
+    for event in state["events"]:
+        if event["event"] == "complete":
+            accepted[event["stage"]] = event
+        else:
+            accepted = {k:v for k,v in accepted.items() if IDS.index(k)<IDS.index(event["stage"])}
+    return accepted
+
+
+def managed_root(path):
+    """Only managed workspaces get automatic production guards."""
+    path = Path(path).resolve()
+    for parent in (path, *path.parents):
+        if (parent / ".kicad-scene.json").is_file():
+            return root(parent)
+    return None
+
+
+def _preserve_copper(parent, current):
+    """Freeze accepted copper objects, allow only additive general routing.
+
+    Zone fill may evolve, but its authored definition and existing pad
+    connectivity must survive. Critical RF/PI/return checks remain separate.
+    """
+    from .milestones import placement_digest
+    from .routing.geometry import audit
+    if placement_digest(parent) != placement_digest(current):
+        raise ValueError("approved placement/constraints changed; reopen M3")
+    def canonical(kind, row):
+        return ({k:v for k,v in row.items() if k not in ("fills", "fill_status")}
+                if kind == "regions" else row)
+    for kind in ("tracks", "vias", "regions"):
+        actual = {r["id"]: canonical(kind, r) for r in current[kind]}
+        for row in parent[kind]:
+            if actual.get(row["id"]) != canonical(kind, row):
+                raise ValueError("accepted M4 copper changed: " + row["id"])
+    before, after = audit(parent), audit(current)
+    for net, entry in before["nets"].items():
+        groups = [set(g) for g in after["nets"][net]["groups"]]
+        if any(not any(set(old) <= new for new in groups) for old in entry["groups"]):
+            raise ValueError("accepted M4 connectivity changed: " + net)
+
+
+def routing_guard(project, board, *, checkpoint, fanout_plan=None):
+    """Return effective M4 plan and a candidate guard for managed routing."""
+    from .routing.fanout_audit import placement_key, preserve_scope, require_pass
+    state = load(project)
+    accepted = accepted_events(state)
+    stage = state["stage"]
+    if status(project)["stale_evidence"]:
+        raise ValueError("workflow evidence stale; reopen affected stage")
+    if stage == "M4":
+        if not checkpoint:
+            raise ValueError("M4 requires scoped checkpoint routing with fanout preservation")
+        record = accepted["M3"]["fanout"]
+        approved = read(safe(project, record["plan"]))
+        plan = fanout_plan if fanout_plan is not None else approved
+        preserve_scope(approved, plan)
+        def guard(candidate):
+            if placement_key(candidate) != record["placement_digest"]:
+                raise ValueError("candidate changed approved M3 placement/constraints")
+            require_pass(candidate, plan)
+        guard(board)
+        return plan, guard
+    if stage == "M5":
+        record = accepted["M4"]["fanout"]
+        parent = read(safe(project, record["snapshot"]))
+        def guard(candidate):
+            _preserve_copper(parent, candidate)
+        guard(board)
+        return None, guard
+    raise ValueError("managed routing requires active M4 or M5; use disposable planning outside production for trials")
+
+
 def complete(project, stage, revision, paths, approval=None, schematic=None,
              fanout_board=None, fanout_plan=None, fanout_report=None):
     state = load(project)
@@ -178,6 +253,7 @@ def complete(project, stage, revision, paths, approval=None, schematic=None,
         paths = [*paths,'docs/schematic-references.json','docs/schematic-audit.json',
                  'docs/schematic-reproduction.json',*[p.relative_to(project).as_posix() for p in render_paths]]
     fanout_record = None
+    board_record = None
     if stage in ("M3", "M4"):
         from .routing.fanout_audit import load_board, check_report, require_m4, preserve_scope
         if not all((fanout_board, fanout_plan, fanout_report)):
@@ -197,7 +273,33 @@ def complete(project, stage, revision, paths, approval=None, schematic=None,
         fanout_record.update(board=board_path.relative_to(project).as_posix(),
                              plan=plan_path.relative_to(project).as_posix(),
                              report=report_path.relative_to(project).as_posix())
-        paths = [*paths, *[p.relative_to(project).as_posix() for p in (plan_path, report_path, svg_path)]]
+        snapshot_path = report_path.with_suffix(".board.json")
+        if snapshot_path in (board_path, plan_path, report_path, svg_path):
+            raise ValueError("fanout board snapshot must be distinct from inputs")
+        snapshot_name = snapshot_path.relative_to(project).as_posix()
+        # Retain the accepted historical geometry independently of future native edits.
+        if snapshot_path.exists() and read(snapshot_path) != board:
+            raise ValueError("fanout board snapshot already exists with different content")
+        if not snapshot_path.exists():
+            write(snapshot_path, board)
+        fanout_record["snapshot"] = snapshot_name
+        paths = [*paths, *[p.relative_to(project).as_posix() for p in (plan_path, report_path, svg_path)], snapshot_name]
+    if stage == "M5":
+        from .routing.fanout_audit import load_board, require_m4
+        from .routing.geometry import audit, digest as geometry_digest
+        prior = accepted_events(state)["M4"]["fanout"]
+        if not fanout_board:
+            raise ValueError("M5 requires --fanout-board for the exact final PCB")
+        board_path = safe(project, fanout_board)
+        board = load_board(board_path, authoritative=True)
+        require_m4(board, {})
+        _preserve_copper(read(safe(project, prior["snapshot"])), board)
+        result = audit(board)
+        if (result["joined_links"] != result["required_links"] or
+                any(result[k] for k in ("findings", "baseline_pad_findings", "fixed_overlap"))):
+            raise ValueError("M5 geometry is incomplete or has findings")
+        board_record = {"board": board_path.relative_to(project).as_posix(),
+                        "board_digest": geometry_digest(board)}
     # M2 and M3/M4 independently re-run their mandatory geometry checks.
     reports = evidence(project, [*paths, *item['evidence']])
     event = {'event':'complete','stage':stage,'revision':revision,
@@ -206,6 +308,8 @@ def complete(project, stage, revision, paths, approval=None, schematic=None,
         event['native_sources'] = native_sources
     if fanout_record is not None:
         event['fanout'] = fanout_record
+    if board_record is not None:
+        event['board'] = board_record
     state['events'].append(event)
     state['stage'] = IDS[IDS.index(stage)+1] if stage != IDS[-1] else 'complete'
     state.pop('checkpoint',None)
@@ -337,22 +441,39 @@ def lessons(project):
 
 def status(project):
     state = load(project)
-    accepted = {}
-    for event in state['events']:
-        if event['event']=='complete':
-            accepted[event['stage']] = event
-        else:
-            accepted = {k:v for k,v in accepted.items() if IDS.index(k)<IDS.index(event['stage'])}
+    accepted = accepted_events(state)
     stale = []
     for stage, event in accepted.items():
         if stage=='M2' and not event.get('native_sources'):
             stale.append({'stage':'M2','path':'docs/schematic-audit.json','reason':'legacy M2 record lacks native qualification; reopen M2'})
-        if stage in ('M3', 'M4') and not event.get('fanout'):
+        if stage in ('M3', 'M4') and not event.get('fanout', {}).get('snapshot'):
             stale.append({'stage':stage,'path':'fanout-audit','reason':'legacy record lacks mandatory fanout verification; reopen stage'})
         for ref in [*event['evidence'], *event.get('native_sources',[])]:
             file = safe(project, ref['path'])
             if not file.is_file() or digest(file)!=ref['sha256']:
                 stale.append({'stage':stage,'path':ref['path']})
+    # A historical fanout report remains immutable, but the live PCB may
+    # legitimately gain copper. Compare the latest live source against the
+    # appropriate accepted invariant, not an obsolete whole-file hash.
+    latest = next((s for s in ("M5", "M4", "M3") if s in accepted), None)
+    if latest:
+        event = accepted[latest]
+        record = event.get("board" if latest == "M5" else "fanout") or {}
+        if record.get("board") and (latest == "M5" or record.get("snapshot")):
+            try:
+                from .routing.fanout_audit import load_board, placement_key
+                from .routing.geometry import digest as geometry_digest
+                board = load_board(safe(project, record["board"]), authoritative=True)
+                if latest == "M5":
+                    if geometry_digest(board) != record["board_digest"]:
+                        raise ValueError("accepted M5 board changed")
+                elif placement_key(board) != record["placement_digest"]:
+                    stale.append({"stage":"M3", "path":record["board"],
+                                  "reason":"approved placement or constraints changed"})
+                elif latest == "M4":
+                    _preserve_copper(read(safe(project, record["snapshot"])), board)
+            except (ValueError, OSError, KeyError, TypeError) as exc:
+                stale.append({"stage":latest, "path":record["board"], "reason":str(exc)})
     return {'project_id':state['project_id'],'stage':state['stage'],
             'accepted_records':list(accepted),'stale_evidence':stale,
             'active_decisions':len(decisions(project)), 'checkpoint':state.get('checkpoint'), 'note':'Recorded attestations, not independent verification.'}
@@ -511,7 +632,7 @@ def add_parsers(sub):
     p=action(g,'checkpoint','save resumable progress without accepting a gate'); p.add_argument('--summary',required=True); p.add_argument('--next',required=True); p.add_argument('--blocker',default='')
     p = action(g,'complete','record reviewed milestone; M2 independently rechecks native schematic')
     p.add_argument('stage',choices=IDS); p.add_argument('--revision',required=True); p.add_argument('--evidence',action='append',required=True); p.add_argument('--approval',help='actual human approval wording, required at human gates'); p.add_argument('--schematic',help='project-relative authoritative native root/project, required at M2')
-    p.add_argument('--fanout-board', help='authoritative PCB/project or authored geometry JSON; mandatory M3/M4')
+    p.add_argument('--fanout-board', help='authoritative PCB/project or authored geometry JSON; mandatory M3/M4/M5')
     p.add_argument('--fanout-plan', help='project-relative immutable fanout plan in docs/; mandatory M3/M4')
     p.add_argument('--fanout-report', help='project-relative fresh fanout audit JSON and sibling SVG in docs/; mandatory M3/M4')
     p = action(g,'reopen','invalidate this and later stage acceptances'); p.add_argument('stage',choices=IDS); p.add_argument('--reason',required=True)

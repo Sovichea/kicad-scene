@@ -160,6 +160,19 @@ def test_checkpoint_and_milestone_evidence_order(project,monkeypatch,capsys):
         else:
             wm.complete(project,stage,'test-rev2',[f'docs/{stage}.md'],'approved fixture')
     assert wm.status(project)['stage']=='M4'
+    # Routing changes are expected, but changed placement/rules are stale.
+    live=project/'docs/m3-board.json'
+    old=live.read_text()
+    changed=json.loads(old);changed['rules']['clearance_mm']+=.01
+    live.write_text(json.dumps(changed))
+    assert any(e['stage']=='M3' for e in wm.status(project)['stale_evidence'])
+    live.write_text(old)
+    assert not wm.status(project)['stale_evidence']
+    with pytest.raises(ValueError,match='requires scoped checkpoint'):
+        wm.routing_guard(project,board,checkpoint=False)
+    plan,guard=wm.routing_guard(project,board,checkpoint=True)
+    assert plan['schema']=='pcb-fanout-plan/1'
+    guard(board)
     assert '### G4c.' not in wm.instruction(project,True)
     f=project/'docs/M4.md';f.write_text('fixture internal check')
     with pytest.raises(ValueError,match='internal gate'):
@@ -175,6 +188,10 @@ def test_checkpoint_and_milestone_evidence_order(project,monkeypatch,capsys):
         wm.complete(project,'M4','test-rev2',['docs/M4.md'],**kwargs)
     args[2].write_text(report)
     assert wm.complete(project,'M4','test-rev2',['docs/M4.md'],**kwargs)=='M5'
+    _,guard=wm.routing_guard(project,board,checkpoint=False)
+    guard(board)
+    with pytest.raises(ValueError,match='M5 requires --fanout-board'):
+        wm.complete(project,'M5','test-rev2',['docs/M4.md'])
     assert '### G4c.' in wm.instruction(project,True)
     assert '### G4a.' not in wm.instruction(project,True)
     wm.reopen(project,'M2','changed circuit')

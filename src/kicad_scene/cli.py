@@ -752,6 +752,8 @@ def _compact_route_report(report: dict) -> dict:
         "electrical_requalification_required": report.get("electrical_requalification_required"),
         "groups": report.get("groups"),
         "fanout": report.get("fanout"),
+        "fanout_report": report.get("fanout_report"),
+        "workflow_guard_verified": report.get("workflow_guard_verified", False),
         "fill": report.get("fill"),
         "verification": report.get("verification"),
         "checkpoint": report.get("checkpoint"),
@@ -868,6 +870,7 @@ def cmd_route(args) -> int:
         print("route report must not overwrite another artifact", file=sys.stderr)
         return 2
     gate = None
+    workflow_gate = None
     fanout_plan = None
     if bool(args.fanout_plan) != bool(args.fanout_report) or (args.fanout_plan and not args.checkpoint):
         print("route: --fanout-plan and --fanout-report must be used together with --checkpoint", file=sys.stderr)
@@ -897,6 +900,17 @@ def cmd_route(args) -> int:
         if args.fanout_plan:
             from .routing.fanout_audit import check_report
             fanout_plan, _ = check_report(constrained, args.fanout_plan, args.fanout_report)
+        from . import workflow_memory
+        managed = workflow_memory.managed_root(source)
+        if managed is not None:
+            if args.no_verify or args.allow_partial:
+                raise ValueError("managed production routing cannot skip verification or accept partial output")
+            fanout_plan, workflow_gate = workflow_memory.routing_guard(
+                managed, constrained, checkpoint=args.checkpoint, fanout_plan=fanout_plan)
+            if fanout_plan is not None:
+                extra = [output.with_suffix(".fanout.json"), output.with_suffix(".fanout.svg")]
+                if any(p.exists() for p in extra) or len({p.resolve() for p in [output, Path(args.report), review_svg, *extra]}) != 5:
+                    raise ValueError("fanout checkpoint requires distinct new evidence paths")
         if args.milestone_ledger:
             from .milestones import routing_guard
             gate = routing_guard(args.milestone_ledger, args.routing_phase, constrained, intent,
@@ -1016,6 +1030,13 @@ def cmd_route(args) -> int:
         except Exception as error:
             report["status"] = "incomplete"
             report["reason"] = f"zone filling failed: {error}"
+    if workflow_gate is not None and report.get("status") == "accepted":
+        try:
+            workflow_gate(candidate)
+            report["workflow_guard_verified"] = True
+        except (ValueError, OSError, KeyError, TypeError) as error:
+            report["status"] = "blocked"
+            report["reason"] = "workflow routing guard: " + str(error)
     verification = None
     if args.checkpoint:
         from .routing.checkpoint import checkpoint_state, verify_checkpoint
