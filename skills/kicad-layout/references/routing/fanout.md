@@ -12,6 +12,12 @@ mixed, tangential and staggered escapes, direct component connections and
 actual plane connections. Do not require a via for each signal. Select the
 joint topology by accessibility, congestion, SI/PI and fabrication constraints.
 
+Use `fanout-plan` to construct and jointly allocate complete local escape
+paths, then inspect the resulting allocation JSON and independently audited
+SVG. Compare explicitly permitted placement alternatives if the draft fails.
+Keep the nominal power/RF widths unless a narrower launch is engineered and
+approved; a finite search failure is not a proof of physical impossibility.
+
 ## Inspection and acceptance
 
 Use the [fanout-audit contract](../../../../docs/ROUTING.md#mandatory-fanout-audit-m3-and-m4).

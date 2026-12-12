@@ -1431,3 +1431,70 @@ Freerouting limitations still apply, including its prohibition on through
 vias crossing protected layers and its requirement for refillable,
 unreserved zone outlines. Do not silently relax these policies to get a
 route; explicitly review reference-plane and via requirements first.
+
+### Construct a simultaneous draft before M3
+
+Use `fanout-plan` when existing copper does not yet provide complete escape
+witnesses. It is a local proposal generator, not an approval or general router.
+Supply the actual placed board, explicit permitted signal layers and fabrication
+via dimensions (omit `via` for a same-layer-only trial). An optional current
+`--seed-plan` retains the caller's already-authored critical topology, approved
+constraints, exceptions and resolved witnesses. It does not approve a new pose,
+change the source board, or invent a plane, keepout exception or via-in-pad waiver.
+
+```json
+{
+  "layers": ["F.Cu", "B.Cu"],
+  "width_mm": 0.2,
+  "via": {"diameter_mm": 0.6, "drill_mm": 0.3},
+  "radius_mm": 6,
+  "grid_mm": 0.1,
+  "max_options_per_pad": 48,
+  "time_limit_s": 30
+}
+```
+
+```sh
+kicad-scene fanout-plan source/board.kicad_pcb \
+  --request docs/m3-escape-search.json --seed-plan docs/m3-seed.json \
+  -o outputs/m3-trial.json
+```
+
+The default width is the greater of the request and the resolved nominal
+routing width; optional `net_widths` explicitly overrides that preference for
+named nets, but never reduces an effective fabrication or seed-plan minimum.
+Nominal power/RF/impedance widths are engineering intent; a diagnostic width
+sweep is not approval to narrow them. The user or responsible engineer must
+review the neckdown, length, current density, impedance and transition before
+adopting such a proposal. Through-via trials cannot use protected layers
+without a separately reviewed reference-plane transit policy. Existing filled
+copper is conservatively retained by this generator; disposable refill and
+reference-window checks belong to the independent verifier.
+
+The finite catalog includes octilinear direct same-net paths, straight and
+bent escapes, inward/outward/tangential through-via launches with real
+second-layer continuation, and optional bounded raster path candidates. The
+allocator maximizes covered pads jointly over retained candidates, with
+physical copper and drill conflict constraints and a secondary length/via
+cost. A corridor stores `destination.onward_at` to bind the selected onward
+segment; the normal audit must rederive that exact continuation. At most
+128 unresolved pads, four requested routing layers and 48 retained options
+per pad are supported per run. `grid_mm` is optional (0.05–0.25 mm, at most
+100,000 cells per local grid); `radius_mm` is at most 15 mm. The solver time
+limit (1–60 s recommended) covers allocation, not all candidate generation.
+
+The command writes four new artifacts: the draft plan, `.allocation.json`,
+`.audit.json` and `.audit.svg`. Return code 0 means that the complete draft
+passed independent geometry verification; 1 is a failed/partial draft with
+review evidence; 2 is invalid input or an execution error. `catalog-optimal`
+means optimal only over the retained finite candidates; `bounded` and
+`bounded-greedy` are partial search results, not impossibility proofs. The
+allocation report separates `no-candidate` from `joint-conflict-or-budget`
+and records sampled rejected geometry objects. These counts are diagnostic,
+not proof that moving a particular component will solve the obstruction.
+
+Compare explicit permitted placement alternatives on disposable board
+projections and regenerate the entire draft after any pose change. Do not
+reuse old placement-bound approvals or approve an unresolved draft. Review
+proposed critical copper and plane topology in the same combined witness;
+only then obtain the normal M3 approval and use the existing M4/M5 guards.

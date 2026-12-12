@@ -567,6 +567,10 @@ def verify(board, plan):
         if kind == "corridor":
             exit_choices = list(_exit_options(candidate, combined, pad, inventory[dest_id],
                                              Point(xy(destination["at"])), local_clearances, refill_ids))
+            if "onward_at" in destination:
+                endpoint = Point(xy(destination["onward_at"]))
+                exit_choices = [(r, g) for r, g in exit_choices
+                                if endpoint.distance(Point(r["b"])) < TOL]
             if not exit_choices:
                 issues.append(["destination", identifier, "no legal onward exit"])
                 continue
