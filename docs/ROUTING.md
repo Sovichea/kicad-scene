@@ -1499,6 +1499,35 @@ reuse old placement-bound approvals or approve an unresolved draft. Review
 proposed critical copper and plane topology in the same combined witness;
 only then obtain the normal M3 approval and use the existing M4/M5 guards.
 
+#### Escalate package/technology conflicts with evidence
+
+When the approved fabrication or electrical dimensions obstruct a specific
+package escape, report the conflict promptly to the human, even if the board
+may still be routable by another topology. Report the exact board/plan
+revision, physical pad IDs, measured pitch and land-to-land gaps, applicable
+trace/via/drill/clearance bounds and their sources. For a straight channel
+between two foreign-net copper boundaries, compare its measured width with
+`via_diameter + clearance_A + clearance_B`; for equal round drills compare
+center spacing with `drill_diameter + hole_to_hole_clearance`. These are
+local dimensional checks, not proofs of global unroutability. Same-net
+lands, staggered escapes, edge curvature and alternative paths require
+separate actual geometry checks.
+
+Use the allocation and independent audit JSON/SVG, compare full joint
+reallocation rather than only frozen residual paths, and vary one parameter
+at a time where possible. Preserve nominal electrical trunks, reference
+windows and mechanical anchors unless explicitly authorized otherwise.
+Label all hypothetical smaller vias, neckdowns, alternate fabrication
+profiles and moved unapproved parts as diagnostic only. Do not use a diagnostic
+rule projection as native manufacturing evidence or promote it to an accepted
+milestone. Include a compliant alternative and a recommended specific change
+with manufacturing, SI/PI and cost implications, or explain why no compliant
+alternative was found. Distinguish no candidate in a bounded catalog from a
+proved local geometric exclusion. Stop the affected gate for a human decision
+when a material change or experience-based route is required; record the exact
+instruction, update approved intent and reopen/revalidate affected milestones.
+Do not require intermediate human pauses for routine compliant corrections.
+
 #### Pad-local neckdowns, shared escapes and reference-plane transit
 
 An explicit `net_requirements[net].min_track_width_mm` remains the full-width

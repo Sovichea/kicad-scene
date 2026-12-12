@@ -82,6 +82,20 @@ If a constraint must change, give the human a concrete choice, not merely
 a problem statement. State what evidence supports each option and any
 remaining checks; if no compliant option is known, propose the smallest
 requirement change or targeted investigation that might resolve it.
+When an actual package, pad pitch, via diameter/drill, hole spacing, trace
+width, clearance, reference-plane or placement requirement conflicts with a
+proposed escape, escalate the conflict at the first supported decision point,
+not after repeated blind routing attempts. Provide a revision-bound JSON/SVG
+review naming the affected component/pads, actual available dimensions,
+required dimensions and limiting rules with sources. Distinguish a proven
+local geometric exclusion from a bounded search failure; compare permitted
+joint reallocations and clearly labeled counterfactual dimensions if useful.
+Give the human a recommendation and alternatives (retain rules and change
+topology/placement, approve a specific process/requirement change, or follow
+an experienced engineer's supplied route). The human chooses; record the
+exact decision and scope before adopting it, reopen affected approvals and
+revalidate. Do not silently relax requirements, grant via-in-pad permission,
+or promote a counterfactual as an accepted design.
 A blocked review is not READY_FOR_REVIEW and cannot authorize advancement.
 Request human input only for a genuine decision or approval;
 do not present a known-defective candidate as a completed milestone.

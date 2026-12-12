@@ -637,6 +637,56 @@ def _allocate(board, options, seconds):
     return selected,status,len(pairs)
 
 
+def _requirement_review(board, plan, request, allocation, report):
+    """Measured package evidence for escalation, never an approval or impossibility proof."""
+    pads = {p['id']: p for p in board['pads']}
+    by_part = defaultdict(list)
+    for p in pads.values():
+        by_part[p['part']].append(p)
+    c = board.get('constraints') or {}
+    via = request.get('via')
+    rows = []
+    for row in report['pads']:
+        if not row.get('required') or row['status'] == 'pass':
+            continue
+        pad = pads[row['pad']]
+        local = shape(pad['shape'])
+        neighbors = []
+        for peer in by_part[pad['part']]:
+            layers = sorted(set(pad['layers']) & set(peer['layers']))
+            if peer['id'] == pad['id'] or not layers:
+                continue
+            gap = local.distance(shape(peer['shape']))
+            neighbors.append({'pad': peer['id'], 'net': peer['net'], 'layers': layers,
+                              'center_spacing_mm': round(math.dist(pad['at'], peer['at']), 6),
+                              'copper_gap_mm': round(gap, 6),
+                              'same_net': pad['net'] == peer['net']})
+        nearest = sorted(neighbors, key=lambda r: (r['copper_gap_mm'], r['pad']))[:4]
+        spec = plan.get('net_requirements', {}).get(pad['net'], {})
+        rows.append({'pad': pad['id'], 'part': pad['part'], 'net': pad['net'],
+                     'local_pad_bounds_mm': list(local.bounds), 'nearest_package_lands': nearest,
+                     'nominal_width_mm': (c.get('net_nominal', {}).get(pad['net']) or {}).get('track_width'),
+                     'trunk_minimum_mm': spec.get('min_track_width_mm'),
+                     'neckdown': plan.get('neckdowns', {}).get(pad['id']),
+                     'retained_candidates': allocation['options_per_pad'].get(pad['id']),
+                     'allocation_reason': allocation['unallocated'].get(pad['id'], 'audit-failed')})
+    return {'status': 'blocked-review' if report['status'] != 'pass' else 'no-blocker-detected',
+            'board_digest': allocation['board_digest'], 'plan_digest': allocation['plan_digest'],
+            'request_digest': allocation['request_digest'], 'affected_pads': rows,
+            'effective_constraints_fingerprint': board.get('constraints_fingerprint'),
+            'fabrication_minima': {k: c.get(k) for k in ('track_width_mm', 'via_diameter_mm',
+                'via_drill_mm', 'via_ring_mm', 'clearance_mm')},
+            'requested_via': via,
+            'equal_drill_center_spacing_mm': round(via['drill_mm'] + hole_spacing(board), 6) if via else None,
+            'hole_to_hole_clearance_mm': hole_spacing(board),
+            'decision_rule': ('Show measured geometry and rule provenance; compare compliant alternatives and '
+                'isolated hypothetical dimensions. If a material requirement change is needed or compliant '
+                'correction is exhausted, request and record a human decision before proceeding.'),
+            'limitations': ('Land gaps are measured pair distances, not proof of a straight usable channel. '
+                'A via between two foreign-net boundaries needs its land diameter plus both clearances. '
+                'Bounded search failure does not establish global unroutability. No approval is inferred.')}
+
+
 def construct(board, request, seed=None):
     validate(board)
     if (board.get('constraints') or {}).get('unsupported'):
@@ -710,6 +760,7 @@ def construct(board, request, seed=None):
                                for r in pending if by_pad[r['pad']]['strategy']=='unresolved'},
                 'blocker_diagnostics':{pid:blockers[pid] for pid in counts if by_pad[pid]['strategy']=='unresolved'},
                 'audit_status':report['status'],'scope':'finite local catalog; rejection counts are diagnostic samples, not proven causal blockers; no global routability or approval claim'}
+    allocation['requirement_review'] = _requirement_review(board, plan, request, allocation, report)
     return plan,allocation,report,svg
 
 

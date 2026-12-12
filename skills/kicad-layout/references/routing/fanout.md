@@ -18,6 +18,17 @@ SVG. Compare explicitly permitted placement alternatives if the draft fails.
 Keep the nominal power/RF widths unless a narrower launch is engineered and
 approved; a finite search failure is not a proof of physical impossibility.
 
+If package geometry conflicts with a requirement (including via land/drill,
+trace width or hole spacing), promptly inform the human with measured pad
+pitch/gaps, required copper and drill envelopes, rule provenance, affected
+pads and a dimensioned SVG. Compare compliant topology/placement options and
+isolated, explicitly hypothetical rule sensitivity trials. Show their actual
+verified coverage, not just rejected-candidate counts. Explain whether the
+exclusion is local or merely a search limitation. Recommend a concrete option
+and await the human's decision on changed requirements or an experienced
+routing approach; never silently relax approved rules. Record the decision
+and reopen affected gates before using it in production.
+
 ## Inspection and acceptance
 
 Use the [fanout-audit contract](../../../../docs/ROUTING.md#mandatory-fanout-audit-m3-and-m4).

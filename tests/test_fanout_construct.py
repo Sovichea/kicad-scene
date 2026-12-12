@@ -18,6 +18,8 @@ def test_joint_draft_audited_and_revision_bound():
     assert board == before
     assert report['status'] == 'pass', report['findings']
     assert allocation['allocated_pads'] == 2
+    assert allocation['requirement_review']['status']=='no-blocker-detected'
+    assert not allocation['requirement_review']['affected_pads']
     assert plan['placement_digest'] == placement_key(board)
     assert all(r['destination']['onward_at'] for r in plan['pads'] if r['strategy'].startswith('constructed'))
     assert verify(board, plan) == (report,svg)
@@ -46,6 +48,14 @@ def test_planner_does_not_accept_bare_via_or_blocked_pad():
                         'via':{'diameter_mm':.4,'drill_mm':.2},'radius_mm':3})
     assert allocation['allocated_pads']==0 and len(allocation['unallocated'])==2
     assert report['status']=='failed' and not plan['tracks'] and not plan['vias']
+    review=allocation['requirement_review']
+    assert review['status']=='blocked-review' and len(review['affected_pads'])==2
+    assert review['requested_via']=={'diameter_mm':.4,'drill_mm':.2}
+    assert review['equal_drill_center_spacing_mm']==pytest.approx(.2+review['hole_to_hole_clearance_mm'])
+    assert all(r['allocation_reason']=='no-candidate' for r in review['affected_pads'])
+    assert review['board_digest']==allocation['board_digest']
+    assert 'human decision' in review['decision_rule']
+    assert 'not proof' in review['limitations']
 
 
 def test_constraints_and_protected_layers_preserved():
