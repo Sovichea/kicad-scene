@@ -147,6 +147,16 @@ def test_checkpoint_and_milestone_evidence_order(project,monkeypatch,capsys):
             compose=project/'source/compose.mjs';compose.write_text('// synthetic fixture')
             sr.write(project/'docs/schematic-reproduction.json',sr.reproduction(project,native,replay,[compose]))
             wm.complete(project,stage,'test-rev2',[f'docs/{stage}.md'],'approved fixture','source/pair.kicad_sch')
+        elif stage=='M3':
+            from test_fanout_audit import write_evidence
+            from test_placement_preflight import bundle_board
+            board=bundle_board()
+            with pytest.raises(ValueError,match='requires --fanout-board'):
+                wm.complete(project,stage,'test-rev2',[f'docs/{stage}.md'],'approved fixture')
+            args=write_evidence(project/'docs', 'm3', board)
+            wm.complete(project,stage,'test-rev2',[f'docs/{stage}.md'],'approved fixture',
+                        fanout_board='docs/'+args[0].name,fanout_plan='docs/'+args[1].name,
+                        fanout_report='docs/'+args[2].name)
         else:
             wm.complete(project,stage,'test-rev2',[f'docs/{stage}.md'],'approved fixture')
     assert wm.status(project)['stage']=='M4'
@@ -154,7 +164,17 @@ def test_checkpoint_and_milestone_evidence_order(project,monkeypatch,capsys):
     f=project/'docs/M4.md';f.write_text('fixture internal check')
     with pytest.raises(ValueError,match='internal gate'):
         wm.complete(project,'M4','test-rev2',['docs/M4.md'],'not needed')
-    assert wm.complete(project,'M4','test-rev2',['docs/M4.md'])=='M5'
+    with pytest.raises(ValueError,match='requires --fanout-board'):
+        wm.complete(project,'M4','test-rev2',['docs/M4.md'])
+    args=write_evidence(project/'docs', 'm4', board)
+    kwargs=dict(fanout_board='docs/'+args[0].name,fanout_plan='docs/'+args[1].name,
+                fanout_report='docs/'+args[2].name)
+    report=args[2].read_text()
+    args[2].write_text('{}')
+    with pytest.raises(ValueError,match='stale or altered'):
+        wm.complete(project,'M4','test-rev2',['docs/M4.md'],**kwargs)
+    args[2].write_text(report)
+    assert wm.complete(project,'M4','test-rev2',['docs/M4.md'],**kwargs)=='M5'
     assert '### G4c.' in wm.instruction(project,True)
     assert '### G4a.' not in wm.instruction(project,True)
     wm.reopen(project,'M2','changed circuit')

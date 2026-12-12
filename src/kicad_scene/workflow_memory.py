@@ -104,7 +104,8 @@ def evidence(project, names):
     return result
 
 
-def complete(project, stage, revision, paths, approval=None, schematic=None):
+def complete(project, stage, revision, paths, approval=None, schematic=None,
+             fanout_board=None, fanout_plan=None, fanout_report=None):
     state = load(project)
     if status(project)['stale_evidence']:
         raise ValueError('earlier recorded evidence changed; reopen the affected gate first')
@@ -176,12 +177,35 @@ def complete(project, stage, revision, paths, approval=None, schematic=None):
             native_sources.append({'path':config.relative_to(project).as_posix(),'sha256':snapshot_config})
         paths = [*paths,'docs/schematic-references.json','docs/schematic-audit.json',
                  'docs/schematic-reproduction.json',*[p.relative_to(project).as_posix() for p in render_paths]]
-    # Other gates record reviewed evidence; M2 additionally re-runs native checks.
+    fanout_record = None
+    if stage in ("M3", "M4"):
+        from .routing.fanout_audit import load_board, check_report, require_m4, preserve_scope
+        if not all((fanout_board, fanout_plan, fanout_report)):
+            raise ValueError(f"{stage} requires --fanout-board, --fanout-plan and --fanout-report")
+        board_path, plan_path, report_path = [safe(project, p) for p in
+                                               (fanout_board, fanout_plan, fanout_report)]
+        svg_path = report_path.with_suffix(".svg")
+        board = load_board(board_path, authoritative=True)
+        plan, fresh = check_report(board, plan_path, report_path, svg_path)
+        if stage == "M4":
+            require_m4(board, plan)
+            prior = [e for e in state["events"] if e.get("event") == "complete" and e.get("stage") == "M3"]
+            if not prior or prior[-1].get("fanout", {}).get("placement_digest") != fresh["placement_digest"]:
+                raise ValueError("M4 fanout placement or constraints differ from approved M3; reopen M3")
+            preserve_scope(read(safe(project, prior[-1]["fanout"]["plan"])), plan)
+        fanout_record = {k: fresh[k] for k in ("board_digest", "plan_digest", "placement_digest")}
+        fanout_record.update(board=board_path.relative_to(project).as_posix(),
+                             plan=plan_path.relative_to(project).as_posix(),
+                             report=report_path.relative_to(project).as_posix())
+        paths = [*paths, *[p.relative_to(project).as_posix() for p in (plan_path, report_path, svg_path)]]
+    # M2 and M3/M4 independently re-run their mandatory geometry checks.
     reports = evidence(project, [*paths, *item['evidence']])
     event = {'event':'complete','stage':stage,'revision':revision,
              'evidence':reports,'approval':approval,'time':now()}
     if native_sources:
         event['native_sources'] = native_sources
+    if fanout_record is not None:
+        event['fanout'] = fanout_record
     state['events'].append(event)
     state['stage'] = IDS[IDS.index(stage)+1] if stage != IDS[-1] else 'complete'
     state.pop('checkpoint',None)
@@ -323,6 +347,8 @@ def status(project):
     for stage, event in accepted.items():
         if stage=='M2' and not event.get('native_sources'):
             stale.append({'stage':'M2','path':'docs/schematic-audit.json','reason':'legacy M2 record lacks native qualification; reopen M2'})
+        if stage in ('M3', 'M4') and not event.get('fanout'):
+            stale.append({'stage':stage,'path':'fanout-audit','reason':'legacy record lacks mandatory fanout verification; reopen stage'})
         for ref in [*event['evidence'], *event.get('native_sources',[])]:
             file = safe(project, ref['path'])
             if not file.is_file() or digest(file)!=ref['sha256']:
@@ -412,7 +438,8 @@ def cli(args):
                 write(safe(project,'docs/workflow.json'),state)
                 return output(state['checkpoint'])
             if op=='complete':
-                return output({'stage':complete(project,args.stage,args.revision,args.evidence,args.approval,args.schematic)})
+                return output({'stage':complete(project,args.stage,args.revision,args.evidence,args.approval,args.schematic,
+                                                args.fanout_board,args.fanout_plan,args.fanout_report)})
             if op=='reopen':
                 reopen(project,args.stage,args.reason)
                 return output(status(project))
@@ -484,6 +511,9 @@ def add_parsers(sub):
     p=action(g,'checkpoint','save resumable progress without accepting a gate'); p.add_argument('--summary',required=True); p.add_argument('--next',required=True); p.add_argument('--blocker',default='')
     p = action(g,'complete','record reviewed milestone; M2 independently rechecks native schematic')
     p.add_argument('stage',choices=IDS); p.add_argument('--revision',required=True); p.add_argument('--evidence',action='append',required=True); p.add_argument('--approval',help='actual human approval wording, required at human gates'); p.add_argument('--schematic',help='project-relative authoritative native root/project, required at M2')
+    p.add_argument('--fanout-board', help='authoritative PCB/project or authored geometry JSON; mandatory M3/M4')
+    p.add_argument('--fanout-plan', help='project-relative immutable fanout plan in docs/; mandatory M3/M4')
+    p.add_argument('--fanout-report', help='project-relative fresh fanout audit JSON and sibling SVG in docs/; mandatory M3/M4')
     p = action(g,'reopen','invalidate this and later stage acceptances'); p.add_argument('stage',choices=IDS); p.add_argument('--reason',required=True)
     g = group('memory','persistent project decisions and optional OpenViking integration')
     p = action(g,'add','record one decision or correction before design changes')

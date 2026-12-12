@@ -1,0 +1,372 @@
+"""Verify a simultaneous, explicit escape witness, not a router attempt log.
+
+Temporary copper is merged into a disposable copy. The original board is
+never edited. The existing geometry audit supplies fabrication, layer,
+keepout, drill and clearance checks; actual fill is independently inspected.
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import json
+import math
+from collections import Counter, defaultdict
+from hashlib import sha256
+from pathlib import Path
+
+from shapely.geometry import Point
+
+from .geometry import audit, clearance, copper, digest, shape, validate, xy
+from .checkpoint import checkpoint_state, render_review
+
+SCHEMA = "pcb-fanout-plan/1"
+REPORT = "pcb-fanout-audit/1"
+TOL = 1e-6
+
+
+def dense_parts(board):
+    """Conservative automatic floor; explicit plan scope may only add parts."""
+    by_part = defaultdict(list)
+    for pad in board["pads"]:
+        by_part[pad["part"]].append(pad)
+    return {part for part, pads in by_part.items()
+            if len(pads) >= 12 or (len(pads) >= 3 and any(
+                0 < math.dist(a["at"], b["at"]) <= .8
+                for i, a in enumerate(pads) for b in pads[i+1:]))}
+
+
+def no_connect(pad, counts):
+    net = pad["net"]
+    return net is None or (counts[net] == 1 and (
+        str(pad.get("pintype", "")).lower() in ("no_connect", "unconnected")
+        or net.lower().startswith("unconnected-")))
+
+
+def placement_key(board):
+    # Native source hashes change on routing; physical inventory and effective
+    # constraints must not. The full board digest additionally binds all copper.
+    from ..milestones import placement_digest
+    return placement_digest(board)
+
+
+def load_board(path, *, authoritative=False):
+    path = Path(path)
+    if path.suffix.lower() == ".json":
+        board = validate(json.loads(path.read_text(encoding="utf-8")))
+        if authoritative and board.get("native_source"):
+            raise ValueError("use the authoritative native PCB/project, not an old native projection")
+        return board
+    from .native_input import prepare_native
+    return prepare_native(path)
+
+
+def _merge(board, plan):
+    candidate = copy.deepcopy(board)
+    reserved = set()
+    existing = {r["id"]: r for kind in ("pads", "tracks", "vias", "regions")
+                for r in board[kind]}
+    for kind in ("tracks", "vias", "regions"):
+        for row in plan.get(kind, []):
+            identifier = row["id"]
+            if identifier in reserved:
+                raise ValueError("duplicate reserved geometry: " + identifier)
+            reserved.add(identifier)
+            if identifier in existing:
+                if row != existing[identifier] or not any(
+                        r["id"] == identifier for r in board[kind]):
+                    raise ValueError("reserved identity changed: " + identifier)
+            else:
+                candidate[kind].append(copy.deepcopy(row))
+    validate(candidate)
+    return candidate, reserved
+
+
+def _reachable(nodes, start):
+    seen = {start}
+    queue = [start]
+    while queue:
+        i = queue.pop()
+        layer, identifier, geom, kind, bridge = nodes[i]
+        for j, (other_layer, other_id, other, _, other_bridge) in enumerate(nodes):
+            if j not in seen and ((bridge is not None and bridge == other_bridge)
+                    or (layer == other_layer and geom.distance(other) < TOL)):
+                seen.add(j)
+                queue.append(j)
+    return seen
+
+
+def verify(board, plan):
+    validate(board)
+    if plan.get("schema") != SCHEMA:
+        raise ValueError("unsupported fanout plan schema")
+    if (board.get("constraints") or {}).get("unsupported"):
+        raise ValueError("unsupported fabrication constraints")
+    pads = {p["id"]: p for p in board["pads"]}
+    parts = {p["id"]: p for p in board["parts"]}
+    scope = dense_parts(board) | set(plan.get("additional_dense_parts", []))
+    if not scope <= parts.keys():
+        raise ValueError("unknown dense component")
+    counts = Counter(p["net"] for p in pads.values())
+    required = {i for i, p in pads.items()
+                if p["part"] in scope and not no_connect(p, counts)}
+    rows = plan["pads"]
+    if not isinstance(rows, list):
+        raise ValueError("fanout pads must be a list")
+    by_pad = {}
+    issues = []
+    for row in rows:
+        identifier = row["pad"]
+        if identifier in by_pad or identifier not in pads:
+            issues.append(["inventory", identifier])
+        else:
+            by_pad[identifier] = row
+    candidate, reserved = _merge(board, plan)
+    # Use strict checks for the disposable witness even for older authored
+    # geometry contracts that did not enable strict pad/drill checks.
+    candidate["rules"]["strict_pad_checks"] = True
+    for region in candidate["regions"]:
+        if region.get("fill_status") in ("stored", "generated") and "fills" not in region:
+            raise ValueError("filled region missing actual copper: " + region["id"])
+    actual = copper(board, actual=True)
+    combined = copper(candidate, actual=True)
+    geometry = audit(candidate)
+    authorizations = plan.get("via_in_pad", {})
+    if not isinstance(authorizations, dict) or not set(authorizations) <= pads.keys():
+        raise ValueError("invalid via-in-pad authorizations")
+    for identifier, authorization in authorizations.items():
+        if (not isinstance(authorization, dict) or
+                not str(authorization.get("approval", "")).strip() or
+                not str(authorization.get("reason", "")).strip()):
+            raise ValueError("via-in-pad requires recorded process authorization and reason")
+    via_nets = {v["id"]: v["net"] for v in candidate["vias"]}
+    for key in ("findings", "baseline_pad_findings", "fixed_overlap"):
+        for finding in geometry[key]:
+            if (finding[0] == "via_smd_drill_clearance"
+                    and finding[2] in authorizations
+                    and via_nets.get(finding[1]) == pads[finding[2]]["net"]):
+                continue
+            issues.append(["geometry", *finding])
+    # Refill must not hide a reservation conflict with already occupied copper.
+    # A planned region is checked by the combined, actual-fill audit.
+    for layer, items in combined.items():
+        for identifier, net, g, kind, _ in items:
+            if identifier not in reserved or kind not in ("track", "via"):
+                continue
+            for other, other_net, obstacle, _, _ in actual[layer]:
+                if identifier == other or (net is not None and net == other_net):
+                    continue
+                distance = g.distance(obstacle)
+                minimum = max(clearance(candidate, net, other_net, layer),
+                              pads.get(other, {}).get("clearance_mm") or 0)
+                if distance < TOL or distance < minimum - TOL:
+                    issues.append(["occupied-copper", layer, identifier, other])
+    # Check local pad clearance overrides against all actual/proposed copper.
+    for layer, items in combined.items():
+        for identifier, net, g, kind, _ in items:
+            if kind != "pad" or not pads[identifier].get("clearance_mm"):
+                continue
+            for other, other_net, obstacle, _, _ in items:
+                if other == identifier or (net is not None and net == other_net):
+                    continue
+                if g.distance(obstacle) < pads[identifier]["clearance_mm"] - TOL:
+                    issues.append(["local-pad-clearance", layer, identifier, other])
+    # Annuli and drills are checked on physical solderable lands, independent
+    # of net equality. Authorization must explicitly name the physical land.
+    vias = candidate["vias"]
+    for i, via in enumerate(vias):
+        annulus = Point(via["at"]).buffer(via["diameter_mm"]/2, quad_segs=32)
+        for pad in pads.values():
+            if pad["drill_mm"] or not set(pad["layers"]) & set(via["layers"]):
+                continue
+            if annulus.intersects(shape(pad["shape"])) and (
+                    pad["id"] not in authorizations or pad["net"] != via["net"]):
+                issues.append(["unauthorized-via-in-pad", via["id"], pad["id"]])
+        for other in vias[i+1:]:
+            if math.dist(via["at"], other["at"]) <= (via["drill_mm"] + other["drill_mm"])/2:
+                issues.append(["via-reservation", via["id"], other["id"]])
+    inventory = {r["id"]: r for kind in ("tracks", "vias") for r in candidate[kind]}
+    results = []
+    for identifier, pad in sorted(pads.items()):
+        row = by_pad.get(identifier)
+        result = {"pad": identifier, "part": pad["part"], "pin": pad["pin"],
+                  "net": pad["net"], "required": identifier in required,
+                  "status": "failed"}
+        results.append(result)
+        if row is None:
+            issues.append(["inventory", identifier])
+            continue
+        if row.get("part") != pad["part"] or row.get("net") != pad["net"]:
+            issues.append(["inventory", identifier])
+            continue
+        strategy = row.get("strategy")
+        items = row.get("items", [])
+        destination = row.get("destination")
+        result.update(strategy=strategy, items=items, destination=destination)
+        if no_connect(pad, counts):
+            if strategy == "no-connect" and not items and destination is None:
+                result["status"] = "pass"
+            else:
+                issues.append(["inventory", identifier])
+            continue
+        if identifier not in required and strategy == "not-required" and not items and destination is None:
+            result["status"] = "pass"
+            continue
+        if (not isinstance(strategy, str) or not strategy.strip()
+                or strategy in ("no-connect", "not-required")
+                or not isinstance(items, list) or len(set(items)) != len(items)
+                or any(i not in inventory or inventory[i]["net"] != pad["net"] for i in items)
+                or not isinstance(destination, dict)):
+            issues.append(["destination", identifier])
+            continue
+        net = pad["net"]
+        dest_id, kind, layer = (destination.get(k) for k in ("id", "kind", "layer"))
+        if layer not in board["layers"]:
+            issues.append(["destination", identifier])
+            continue
+        # The path may use the source pad, its named tracks/vias and an
+        # explicit endpoint. Unrelated same-net copper cannot magically join
+        # disconnected witness segments.
+        nodes = []
+        targets = set()
+        for l in board["layers"]:
+            for item, n, geom, item_kind, bridge in combined[l]:
+                if n != net:
+                    continue
+                target = False
+                if l == layer:
+                    if kind == "pad" and item_kind == "pad" and item == dest_id and item != identifier:
+                        target = True
+                    elif kind == "plane" and item_kind == "region" and (
+                            item == dest_id or item.startswith(str(dest_id) + ":fill:")):
+                        # A tiny isolated island is not an accessible plane.
+                        target = geom.difference(shape(parts[pad["part"]]["envelope"])).area > TOL
+                    elif kind == "corridor" and item_kind == "track" and item == dest_id and item in items:
+                        point = Point(xy(destination["at"]))
+                        track = inventory[item]
+                        width = track["width_mm"]
+                        endpoint = any(point.distance(Point(track[k])) < TOL for k in ("a", "b"))
+                        # An explicit continuation must reach beyond the
+                        # package's local escape area and beyond a via land.
+                        margin = clearance(candidate, net, None, layer)
+                        target = (endpoint and
+                                  geom.covers(point) and
+                                  point.distance(shape(parts[pad["part"]]["envelope"])) >= width/2 + margin - TOL
+                                  and all(point.distance(Point(v["at"])) >= v["diameter_mm"]/2 + width/2 - TOL
+                                          for v in vias if layer in v["layers"]))
+                if item == identifier or item in items or target:
+                    if target:
+                        targets.add(len(nodes))
+                    nodes.append((l, item, geom, item_kind, bridge))
+        starts = [i for i, node in enumerate(nodes) if node[1] == identifier]
+        reached = _reachable(nodes, starts[0]) if starts else set()
+        if not targets & reached or any(not any(nodes[j][1] == item for j in reached) for item in items):
+            issues.append(["destination", identifier])
+            continue
+        result["status"] = "pass"
+        result["geometry"] = [inventory[i] for i in items]
+        result["clearance_mm"] = {l: clearance(candidate, net, None, l) for l in board["layers"]}
+    # Unclaimed geometry can model anticipated critical routing; it remains
+    # in the combined audit and is protected too.
+    issues = sorted({tuple(i) for i in issues}, key=str)
+    metrics = {
+        "physical_pads": len(pads),
+        "physical_pads_accounted": sum(i in by_pad and by_pad[i].get("part") == p["part"]
+                                       and by_pad[i].get("net") == p["net"] for i, p in pads.items()),
+        "required_escapes": len(required),
+        "resolved_escapes": sum(r["required"] and r["status"] == "pass" for r in results),
+        "conflicting_escape_geometry": sum(i[0] in ("geometry", "occupied-copper", "local-pad-clearance") for i in issues),
+        "conflicting_via_reservations": sum(i[0] == "via-reservation" or
+            (i[0] == "geometry" and (i[1] in ("hole", "via_smd_drill_clearance") or
+             (i[1] in ("short", "clearance") and all(x in via_nets for x in i[-2:]))))
+            for i in issues),
+        "unresolved_destinations": sum(i[0] == "destination" for i in issues),
+        "unauthorized_via_in_pad": sum(i[0] == "unauthorized-via-in-pad" for i in issues),
+        "stale_evidence": 0,
+    }
+    state = checkpoint_state(board, candidate)
+    # Highlight even reservations already implemented in the current board.
+    for kind in ("tracks", "vias"):
+        added = {r["id"] for r in state["delta"][kind]["added"]}
+        state["delta"][kind]["added"].extend(
+            r for r in candidate[kind] if r["id"] in reserved and r["id"] not in added)
+    svg = render_review(candidate, state).replace(
+        "Routing checkpoint | cyan: new copper | amber dashed: unassigned ratsnest",
+        "Fanout witness | cyan: reserved copper | amber dashed: advisory ratsnest")
+    report = {"schema": REPORT, "status": "pass" if not issues and
+              all(r["status"] == "pass" for r in results) else "failed",
+              "board_digest": digest(board), "placement_digest": placement_key(board),
+              "plan_digest": digest(plan), "candidate_digest": digest(candidate),
+              "svg_sha256": sha256(svg.encode()).hexdigest(),
+              "dense_parts": sorted(scope), "metrics": metrics,
+              "pads": results, "findings": [list(i) for i in issues]}
+    return report, svg
+
+
+def preserve_scope(approved_plan, current_plan):
+    """M4 may improve geometry, not silently waive an approved requirement."""
+    if not set(approved_plan.get("additional_dense_parts", [])) <= set(current_plan.get("additional_dense_parts", [])):
+        raise ValueError("fanout plan dropped approved dense-component scope")
+    if any(approved_plan.get("via_in_pad", {}).get(p) != authorization
+           for p, authorization in current_plan.get("via_in_pad", {}).items()):
+        raise ValueError("new via-in-pad process authorization requires reopening M3")
+
+
+def require_m4(board, plan):
+    """At M4 a prospective zone cannot stand in for actual critical copper."""
+    regions = {r["id"]: r for r in board["regions"]}
+    if any(regions.get(r["id"]) != r for r in plan.get("regions", [])):
+        raise ValueError("M4 requires all anticipated fanout regions implemented")
+    if any(r.get("fill_status") == "provisional" or
+           (r.get("fill_status") in ("stored", "generated") and "fills" not in r)
+           for r in regions.values()):
+        raise ValueError("M4 requires actual filled copper, not provisional outlines")
+
+
+def require_pass(board, plan):
+    report, _ = verify(board, plan)
+    if report["status"] != "pass":
+        raise ValueError("fanout audit failed: " + json.dumps(report["findings"][:10]))
+    return report
+
+
+def check_report(board, plan_path, report_path, svg_path=None):
+    plan = json.loads(Path(plan_path).read_text(encoding="utf-8"))
+    report, svg = verify(board, plan)
+    saved = json.loads(Path(report_path).read_text(encoding="utf-8"))
+    svg_path = Path(svg_path) if svg_path else Path(report_path).with_suffix(".svg")
+    if saved != report or svg_path.read_bytes() != svg.encode():
+        raise ValueError("stale or altered fanout audit evidence")
+    if report["status"] != "pass":
+        raise ValueError("fanout audit failed")
+    return plan, report
+
+
+def cli(args):
+    try:
+        board = load_board(args.board)
+        plan_path, output = Path(args.plan), Path(args.output)
+        svg_path = output.with_suffix(".svg")
+        if len({Path(args.board).resolve(), plan_path.resolve(), output.resolve(), svg_path.resolve()}) != 4:
+            raise ValueError("fanout audit requires distinct inputs and outputs")
+        if args.check_report:
+            check_report(board, plan_path, output)
+            return 0
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        report, svg = verify(board, plan)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+        svg_path.write_bytes(svg.encode())
+        print(json.dumps({"status": report["status"], "metrics": report["metrics"]}))
+        return 0 if report["status"] == "pass" else 1
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print("fanout-audit: " + str(error))
+        return 2
+
+
+def add_parser(sub):
+    parser = sub.add_parser("fanout-audit", help="verify simultaneous explicit physical fanout reservations")
+    parser.add_argument("board", help="authoritative native board/project or authored geometry JSON")
+    parser.add_argument("--plan", required=True)
+    parser.add_argument("-o", "--output", required=True)
+    parser.add_argument("--check-report", action="store_true")
+    parser.set_defaults(func=cli)

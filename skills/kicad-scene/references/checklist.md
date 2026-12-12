@@ -360,9 +360,16 @@ Immediately after M2 approval, before freezing the outline or anchors:
 - [ ] Per-net width, layers, via policy, reference planes and relevant
   impedance/length/group constraints justified; plane roles protected.
 - [ ] Apply the [mandatory physical layout policy](../../kicad-layout/references/routing/physical-acceptance.md).
-  Before M3 approval, plan distinct off-pad via sites for every physical ordinary GND pad, centered intentional exposed-pad thermal via sites, distributed
-  return/thermal vias and solid IC exposed-pad connections. Inspect actual
-  pad and mask geometry; no ordinary-pin via-in-pad. IC exposed thermal pads are exempt.
+  Co-design complete simultaneous fanout with critical topology and placement.
+  Inventory every physical pad, including NC, ground, power and exposed pads.
+  Verify explicit breakout and onward corridors with combined pad, track,
+  via, keepout, actual fill and fabrication geometry.
+  Evaluate inward, outward, mixed and tangential paths, staggered transitions,
+  direct pad and plane connections. Courtyards are placement constraints,
+  not copper obstacles. Representative trials and via-only proof are insufficient.
+  Save a passing revision-bound fanout-audit JSON and SVG before requesting
+  M3 approval: all pads and required escapes resolved; zero conflicts,
+  unresolved destinations, unauthorized via-in-pad or stale evidence.
 - [ ] Before routing any controlled-impedance group, record interface target
   impedance/tolerance, actual physical stackup and copper/mask parameters,
   chosen transmission-line type, solver/calculator inputs and results for
@@ -437,6 +444,8 @@ approval.
 
 ### G4a. Critical or scoped routing transactions (authored or experimental bounded)
 
+- [ ] Implement necessary verified local ordinary breakout before or alongside critical copper. Protect reserved escapes and onward corridors. Re-run fanout-audit after every critical group and zone creation/modification against actual filled copper; do not accept obstructed reservations. Supply the current plan/report to checkpoint verification.
+
 - [ ] From the accepted parent, inspect actual ratsnest and select one
   connection/group with engineering rationale, real terminal IDs and
   explicit bounded constraints/protected copper.
@@ -473,12 +482,14 @@ or blocked candidates remain separate.
 
 ### G4b. Critical-path routing milestone
 
+- [ ] Fresh combined fanout-audit JSON and SVG on the exact candidate are mandatory at M4. Verify preserved deferred escape capacity and actual filled plane destinations; critical connectivity and clean DRC alone do not pass.
+
 Route the critical set declared at G3 using G4a. Prioritize actual electrical
 topology: power and switching loops, supply/return connections, RF matching
 and feeds, clocks, differential groups, sensitive analog and any other
 design-specific constrained connections. Only directly necessary supporting
 escapes, vias and return copper belong in this phase; document them. Do not
-route ordinary nets before the critical set has passed the internal M4 gate.
+route general ordinary nets before the critical set has passed the internal M4 gate; verified local breakout is required earlier.
 
 - [ ] Every declared critical path/group is closed and checked against
   its electrical/geometry constraints; no unreviewed omissions.
@@ -522,6 +533,8 @@ mandatory checks pass. Recheck the accepted critical paths after final fill
 and ordinary routing.
 
 ### G4c. Complete routing gate
+
+- [ ] If Freerouting repeatedly fails near one component, inspect actual occupied copper and compare the verified fanout plan. Correct physical obstructions by reopening affected internal stages (and M3 human approval for material placement or constraint changes). Revalidate affected critical copper and fanout before retrying. Use alternative engines only for demonstrated algorithmic limitations.
 
 After internal M4 acceptance, use default Freerouting with explicit board intent and
 protected critical nets. Retain the parent and candidate report, inspect and

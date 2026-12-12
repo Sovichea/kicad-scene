@@ -1287,3 +1287,82 @@ original complete physical path passes spacing, timing, radius, region and
 connectivity audits. A failed candidate rolls back; bounded search failure
 is not proof of geometric impossibility. See the six-layer benchmark for
 positive and negative regression evidence.
+
+## Mandatory fanout audit (M3 and M4)
+
+Engineering sequence: mechanical anchors, critical circuit topology, complete
+simultaneous fanout and local placement, M3 verification/approval, local
+breakout, critical routing with reservations, M4 verification, general
+routing with Freerouting. Temporary witness copper need not be committed to
+the placement board. Preserve layer corridors, including continuation after
+vias; critical connectivity and DRC alone are insufficient.
+
+Run:
+
+```sh
+kicad-scene fanout-audit source/board.kicad_pcb --plan docs/m3-fanout-plan.json -o docs/m3-fanout.json
+kicad-scene fanout-audit source/board.kicad_pcb --plan docs/m3-fanout-plan.json -o docs/m3-fanout.json --check-report
+kicad-scene workflow complete M3 --revision REV --approval "ACTUAL USER WORDING" --evidence docs/placement-review.md --fanout-board source/board.kicad_pcb --fanout-plan docs/m3-fanout-plan.json --fanout-report docs/m3-fanout.json
+```
+
+The audit also accepts an authoritative authored pcb-geometry/1 JSON board.
+For diagnostic routing checkpoints, audit the exact constraint-bound portable
+snapshot. Native-derived snapshots may be used for diagnostics, but the
+workflow gate must reproject the live native PCB/project. Checkpoints with an
+explicit plan/report emit fresh candidate .fanout.json and .fanout.svg.
+Use distinct immutable evidence names for M3 and M4. The latter uses the
+same workflow flags without human approval, and a fresh M4 plan/report/SVG.
+The milestone-ledger interface requires frozen board, fanout_plan,
+fanout_report and sibling SVG artifacts in both entries. Critical checkpoint
+guards recheck the approved plan; an independently passing changed plan can
+be supplied using `route --backend bounded --checkpoint --fanout-plan PLAN
+--fanout-report REPORT` with the remaining routing options. Unguarded
+low-level diagnostic routing is not milestone acceptance.
+
+Plan schema `pcb-fanout-plan/1`:
+
+- `pads`: one row per actual physical pad on the board. Fields: `pad` (physical
+  geometry ID), `part`, `net`, `strategy` (descriptive topology), `items`
+  (IDs of actual or proposed tracks/vias), `destination`.
+  For genuine unconnected pads use `strategy: "no-connect"`, empty items and
+  no destination. For non-dense connected pads outside the required scope,
+  use `strategy: "not-required"` or provide a complete witness.
+- `additional_dense_parts`: optional extra part IDs. Automatic floor:
+  at least 12 pads, or at least three pads with center pitch <= 0.8 mm.
+  This is a conservative discovery heuristic, not a footprint classification;
+  explicitly add any other package that requires escape planning.
+- `tracks`, `vias`, `regions`: optional arrays of actual pcb-geometry/1
+  records for temporary reservation copper or anticipated critical copper.
+  Matching installed IDs must have identical geometry. The entire union
+  is checked together. Via dimensions, layer span, trace widths and
+  clearances follow the existing geometry contract and effective constraints.
+- Destination: `{"kind":"pad","id":"R1:1:0","layer":"F.Cu"}` for another
+  same-net physical terminal; `{"kind":"plane","id":"zone-id","layer":"In1.Cu"}`
+  for accessible filled same-net region; or
+  `{"kind":"corridor","id":"continuation-track-id","layer":"B.Cu","at":[x,y]}`
+  for an explicit reserved continuation track reaching beyond the source
+  package's local escape area and clear of via lands. A courtyard is used
+  only to establish a corridor endpoint outside the local escape area,
+  never as a copper obstacle. A bare via is not an accepted endpoint.
+- `via_in_pad`: optional map keyed by exact physical pad ID, with
+  `approval` and `reason` strings documenting authorized process exceptions.
+  No authorization permits a different-net via. Record approved thermal pad
+  process and geometry separately; ordinary pads are off-pad by default.
+
+The report binds the entire board and plan by digest, lists per-pad
+geometry, strategy, destination and effective clearance, records combined
+conflicts and includes the hash of the layer-separated SVG. All physical
+pads and required escapes must pass; no conflicts, unauthorized via-in-pad,
+unresolved destinations or stale evidence. Check-report recomputes the
+geometry and compares both artifacts. M4 requires actual region geometry
+(not a prospective outline). Current routing geometry supports full-stack
+through vias; unsupported native geometry/constraints fail closed. This is
+a constructive escape witness, not proof of full-board routability,
+impedance, or final native DRC.
+
+Recheck after every critical group and every zone creation/modification.
+When repeated Freerouting failures concentrate near one package, inspect
+actual copper versus the witness. If a reservation is blocked, reopen
+affected placement/critical routing stages, restore feasibility, and
+revalidate affected critical paths. Alternative routers are appropriate
+only for demonstrated algorithmic limitations.

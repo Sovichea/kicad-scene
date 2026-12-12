@@ -796,6 +796,8 @@ def cmd_route(args) -> int:
             print("route checkpoint requires a JSON output and report; incompatible with audit, no-verify, allow-partial and fill", file=sys.stderr)
             return 2
         targets = [output, Path(args.report), review_svg]
+        if args.fanout_plan:
+            targets.extend([output.with_suffix(".fanout.json"), output.with_suffix(".fanout.svg")])
         if len({p.resolve() for p in targets}) != len(targets) or any(p.exists() for p in targets):
             print("route checkpoint requires distinct, new output/report/review paths", file=sys.stderr)
             return 2
@@ -866,6 +868,10 @@ def cmd_route(args) -> int:
         print("route report must not overwrite another artifact", file=sys.stderr)
         return 2
     gate = None
+    fanout_plan = None
+    if bool(args.fanout_plan) != bool(args.fanout_report) or (args.fanout_plan and not args.checkpoint):
+        print("route: --fanout-plan and --fanout-report must be used together with --checkpoint", file=sys.stderr)
+        return 2
     try:
         raw = json.loads(source.read_text(encoding="utf-8"))
         intent = json.loads(intent_path.read_text(encoding="utf-8"))
@@ -888,9 +894,13 @@ def cmd_route(args) -> int:
                 raise ValueError("checkpoint requires the exact current input baseline_digest")
         constrained = apply(raw, bundle)
         constrained["project_context"] = context
+        if args.fanout_plan:
+            from .routing.fanout_audit import check_report
+            fanout_plan, _ = check_report(constrained, args.fanout_plan, args.fanout_report)
         if args.milestone_ledger:
             from .milestones import routing_guard
-            gate = routing_guard(args.milestone_ledger, args.routing_phase, constrained, intent)
+            gate = routing_guard(args.milestone_ledger, args.routing_phase, constrained, intent,
+                                 fanout_plan=fanout_plan)
         # The dataset path was resolved relative to the original project.
         args.dataset = context["manufacturer"].get("dataset")
         if intent.get("baseline_digest") in (None, digest(raw)):
@@ -1015,7 +1025,7 @@ def cmd_route(args) -> int:
                     allow_rebuild=intent.get("schema") in ("pcb-route-intent/1", "pcb-route-repair/1"),
                     allowed_region_ids=([z["id"] for z in intent.get("zone_edits",[])] if intent.get("schema")=="pcb-route-repair/1" else []),
                     manufacturer=args.manufacturer, profile=args.profile,
-                    stackup=args.stackup, dataset=args.dataset)
+                    stackup=args.stackup, dataset=args.dataset, fanout_plan=fanout_plan)
                 report["checkpoint"] = verification.pop("checkpoint")
             else:
                 report["checkpoint"] = checkpoint_state(constrained, constrained)
@@ -1059,6 +1069,15 @@ def cmd_route(args) -> int:
                 review_svg.parent.mkdir(parents=True, exist_ok=True)
                 review_svg.write_text(svg, encoding="utf-8")
                 report["review_svg"] = str(review_svg)
+                if fanout_plan is not None:
+                    from .routing.fanout_audit import verify as verify_fanout
+                    fanout, fanout_svg = verify_fanout(candidate, fanout_plan)
+                    if fanout["status"] != "pass":
+                        raise ValueError("candidate fanout audit failed")
+                    fanout_path = output.with_suffix(".fanout.json")
+                    fanout_path.write_text(json.dumps(fanout, indent=2) + "\n", encoding="utf-8")
+                    fanout_path.with_suffix(".svg").write_bytes(fanout_svg.encode())
+                    report["fanout_report"] = str(fanout_path)
                 report["status"] = "checkpoint-accepted"
             except Exception as error:
                 accepted = False
@@ -1599,6 +1618,8 @@ def build_parser() -> argparse.ArgumentParser:
                        help="with --audit, emit current ratsnest state and layer-separated review SVG")
     route.add_argument("--checkpoint", action="store_true",
                        help="with --backend bounded, route one explicit branch/rebuild/group; verify intermediate progress and write a review SVG")
+    route.add_argument("--fanout-plan", help="verified fanout reservations for a critical checkpoint")
+    route.add_argument("--fanout-report", help="fresh baseline fanout audit JSON and sibling SVG")
     route.add_argument("--milestone-ledger", help="verify a frozen human approval record for a production checkpoint")
     route.add_argument("--routing-phase", choices=("critical", "general"),
                        help="required phase when using --milestone-ledger")
@@ -1698,6 +1719,8 @@ def build_parser() -> argparse.ArgumentParser:
     catalog_cli.add_parsers(sub)
     from . import workflow_memory
     workflow_memory.add_parsers(sub)
+    from .routing.fanout_audit import add_parser as add_fanout_parser
+    add_fanout_parser(sub)
     from . import schematic_audit
     schematic_audit.add_parsers(sub)
     from . import schematic_review

@@ -215,3 +215,7 @@ Pre-fill only: do not use stale filled copper as final reference evidence.
 Checkpoint routing does not implement autonomous scheduling, global
 congestion optimization, general push-and-shove or a wall-clock guarantee.
 The agent owns review, alternative selection, rollback and promotion.
+
+### Fanout gates and physical obstruction recovery
+
+Use `fanout-audit` on the exact candidate before M3 and after every M4 critical group or filled-zone edit. Ordinary local breakout may precede critical routing; protect deferred signal corridors. M4 requires fresh passing evidence. Repeated concentrated M5 failures call for physical inspection and reopening affected stages, not repeated router changes. Freerouting remains the default.

@@ -10,9 +10,7 @@ practices, not authorization to violate project requirements.
 ### Before placement and routing
 
 - **Use simple orthogonal and 45-degree routing.** Straight copper segments
-  must follow multiples of 45 degrees in the board routing axes. Prefer
-  straight pad-center escapes normal to the pad row, and aligned via rows
-  with uniform pitch and setback where feasible. Use a minimal 45-degree
+  must follow multiples of 45 degrees in the board routing axes. Choose the escape axis and via pattern by simultaneous accessibility; prefer simple aligned geometry where feasible. Use a minimal 45-degree
   transition to negotiate obstructions; do not use arbitrary-angle direct
   segments or arbitrary radial via searches. Preserve explicitly required
   native arcs/tuning structures and approved nonstandard geometry; do not
@@ -34,22 +32,13 @@ practices, not authorization to violate project requirements.
   multi-via array within the land. Preserve justified manufacturer-defined
   footprint arrays and solder paste and mask
   requirements. Check actual filled geometry, not the zone default alone.
-- **Every ordinary SMD GND pad needs its own dedicated via.** Assign at
-  least one distinct local via to every physical GND pad; no via may satisfy
-  two ordinary pads, even adjacent same-net pins or repeated pin numbers.
-  Additional vias depend on return current, loop geometry, thermal path and
-  manufacturer requirements. Use a short, direct pad-to-via connection on
-  the pad's normal escape axis; use a 45-degree transition only for a real
-  obstruction. Do not count a shared via, a connected same-net component,
-  an incidental ground pour or a nearby unconnected via as a dedicated
-  drop. Store the physical pad UUID, allocated via UUID(s) and direct
-  connection evidence; verify distinct ownership and actual copper.
-  Intentional centered thermal-pad vias may be directly in the exposed pad.
-  Check physical repeated pad instances individually. For an existing
-  plated through-hole terminal document actual layer connection and whether
-  it provides the required local drop; do not invent unnecessary drilled
-  structures or assume equivalence without review. Avoid unnecessary plane
-  perforation while satisfying the per-pad requirement.
+- **Provide verified ground and return access for every physical pad.** Use a
+  dedicated off-pad local via when return-path, current, thermal or interface
+  constraints require it; otherwise a direct same-layer plane or nearby
+  connection may be preferable. Verify distinct physical via ownership when
+  required, actual plane connectivity and approved solderable-land clearances.
+  Do not force a via for every pad or a normal/outward escape axis. Preserve
+  manufacturer-specific requirements and authorized thermal-via arrays.
 - **Controlled impedance is a pre-routing design input.** For each
   applicable interface establish target impedance/tolerance from the exact
   device/interface and approved requirements. Use the actual fabricator
@@ -86,8 +75,9 @@ detours and unintended discontinuities.
 
 Audit every actual via/pad overlap, centered IC exposed thermal-pad arrays,
 straight segment angles, and every physical GND pad's uniquely allocated
-via-drop arrangement against current fill. Reject shared assignments and
-non-normal, unnecessarily staggered or freeform fanout even if DRC passes.
+via-drop arrangement against current fill. Reject shared assignments where independent drops are electrically required,
+and illegal or conflicting escape geometry even if DRC passes. Inward,
+tangential, mixed and staggered solutions are valid when jointly verified.
 Use independent geometric checks, actual layer renders and native DRC.
 A zero-open result cannot establish any of these criteria by itself.
 

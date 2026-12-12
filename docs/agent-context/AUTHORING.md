@@ -425,3 +425,7 @@ libraries in `source/`, set the native stem in `scene-project.json` as shown in
 the delivery guide, and present `build/project/board.review.html` with its
 editable native project and verification evidence. Neither DRC nor DC PDN
 proves hardware function.
+
+### Simultaneous fanout architecture (M3/M4)
+
+Before M3, prove every required dense-package pad escape simultaneously on actual footprint, copper, via, keepout and layer geometry. Temporary planning copper is allowed. Use direction-independent paths and direct/plane connections; a via alone is not proof. Implement local ordinary breakout before or alongside critical copper. Recheck the witness on actual fill after each M4 transaction and before M4 acceptance. Use the `fanout-audit` command and stage-specific report/plan/SVG in `docs/`; see [ROUTING.md](../ROUTING.md#mandatory-fanout-audit-m3-and-m4).
