@@ -379,7 +379,7 @@ Immediately after M2 approval, before freezing the outline or anchors:
   Verify explicit breakout and onward corridors with combined pad, track,
   via, keepout, actual fill and fabrication geometry.
   Evaluate inward, outward, mixed and tangential paths, staggered transitions,
-  direct pad and plane connections. Courtyards are placement constraints,
+  direct pad, intentional shaped power polygon and plane connections. Courtyards are placement constraints,
   not copper obstacles. Representative trials and via-only proof are insufficient.
   For constrained critical launches use explicit `pad_requirements` naming
   external physical destinations, allowed layers, length/via budgets and
@@ -420,6 +420,14 @@ Immediately after M2 approval, before freezing the outline or anchors:
   without compromising reserved signal/return corridors, clearances or
   switching-node requirements. Reserve useful current-sized trunks,
   pad access and signal/return corridors before routing.
+- [ ] Before combined fanout trials, record each power path's chosen polygon,
+  track or hybrid representation and exact source/load/decoupling pad IDs.
+  Uniform tracks require measured sufficient corridor width and rationale.
+  Trial authored polygon copper with actual disposable fill for irregular or
+  congested power paths; reserve it jointly with neighboring escapes. A
+  nominal-width track corridor is not mandatory for a power pad. Failed
+  track-only searches cannot justify rule reductions or material placement
+  changes. Missing polygon verification capability blocks the affected gate.
 - [ ] Discover physical routing bundles from serialized netlist endpoints and
   transformed pad geometry, including unrelated signals sharing an MCU/header
   corridor. Review actual pad order, crossings, permissible orientations and
@@ -478,7 +486,7 @@ approval.
   no new non-open findings, no lost connectivity and intended new links.
 - [ ] Open actual new-copper/layer SVG and inspect local escape, widths,
   lengths, vias, return paths, preserved plane roles and remaining ratsnest.
-  Legal geometry alone is insufficient. Apply the [power-polygon policy](../../kicad-layout/references/routing/power-polygons.md): inspect native wide tracks, authored and filled polygons, necks, expansions, branches and via transitions. Accept adequately sized uniform tracks; do not require polygons solely on the basis of power-net classification. Reject avoidable pinches, width oscillations and unnecessary boundary vertices even if electrically legal. Record the engineering rationale and applicable performance evidence or pending analysis for retained significant constrictions.
+  Legal geometry alone is insufficient. Apply the [power-polygon policy](../../kicad-layout/references/routing/power-polygons.md): inspect native wide tracks, authored and filled polygons, necks, expansions, branches and via transitions. Prefer polygon or hybrid copper in irregular or congested space; accept uniform tracks only for sufficiently wide, reasonably uniform corridors with recorded rationale. Trial directly authored polygon copper before escalating a power-track failure. Reject avoidable pinches, width oscillations and unnecessary boundary vertices even if electrically legal. Record the engineering rationale and applicable performance evidence or pending analysis for retained significant constrictions.
 - [ ] Accept or reject explicitly; correct a rejected candidate from its
   parent. For a repeated failure at the same bottleneck, measure the
   obstruction and compare with the M3 escape/corridor plan. If the available
@@ -528,8 +536,10 @@ route general ordinary nets before the critical set has passed the internal M4 g
 - [ ] Intermediate audit and checkpoint DRC have no non-open findings or
   unsupported coverage; remaining opens belong only to explicitly deferred
   connections. Verify any provisional copper with the available checks.
-- [ ] Establish intentional source-to-load power polygons after necessary
-  critical routing and before general GPIO. Inspect true filled shapes;
+- [ ] Materialize the M3 co-designed source-to-load power polygons during
+  critical routing, before general GPIO. Verify selected representation,
+  actual source/load/decoupling connectivity, current-sized cross-section,
+  local necks and reserved neighboring escapes. Inspect true filled shapes;
   remove fully redundant same-net track skeletons and verify connection
   after refill. Record accepted native copper and clearances.
 - [ ] Preserve accepted critical geometry and reference/return regions in

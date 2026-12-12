@@ -1471,11 +1471,44 @@ kicad-scene fanout-plan source/board.kicad_pcb \
   -o outputs/m3-trial.json
 ```
 
+#### Mandatory power representation preflight
+
+Read [polygon-first power copper](../skills/kicad-layout/references/routing/power-polygons.md)
+before using this command for supply/return distribution. At M3 plan and
+reserve shaped source-to-load and decoupling copper jointly with other
+escapes. Uniform tracks are appropriate only when sufficient reasonably
+uniform free space exists for the electrically required width; document the
+representation decision. Nominal netclass width is not a universal polygon
+cross-section rule. Hard fabrication minima, explicit electrical requirements
+and device-specific topology remain mandatory.
+
+This constructive planner enumerates track/via/direct/plane candidates;
+it does not synthesize arbitrary shaped power polygons or establish electrical
+cross-section through them. A failed uniform-track or neckdown-to-trunk
+allocation is not a demonstrated physical power-route obstruction.
+Before requesting rule changes, material placement changes or another router,
+trial intentionally authored same-net polygon copper in a disposable board/seed
+where supported. Inspect actual fill, pad contacts, copper/drill clearance,
+local constrictions and preserved reference/return and other escape
+reservations. Use supported region/plane witnesses only where they actually
+prove required connectivity; a zone outline or generic plane destination
+cannot stand in for an exact source-to-load contract. If the polygon path
+cannot be expressed, materialized or independently verified, report a
+capability blocker and keep the gate incomplete. Do not weaken a critical
+pad contract to accommodate the tool.
+
+During M4 materialize the reviewed power geometry, recheck actual fill and
+complete power paths and retain revision-bound views and independent
+verification before Freerouting. Review PDN/thermal performance separately.
+Record source/load pad IDs, chosen representation, clearance and cross-section,
+rejected alternatives and justification for track-only paths.
+
 The default width is the greater of the request and the resolved nominal
 routing width; optional `net_widths` explicitly overrides that preference for
 named nets, but never reduces an effective fabrication or seed-plan minimum.
-Nominal power/RF/impedance widths are engineering intent; a diagnostic width
-sweep is not approval to narrow them. The user or responsible engineer must
+Nominal routing widths are preferences unless established as explicit electrical
+requirements; RF/impedance synthesis and approved electrical minima remain
+binding. A diagnostic width sweep is not approval to narrow them. The user or responsible engineer must
 review the neckdown, length, current density, impedance and transition before
 adopting such a proposal. Through-via trials cannot use protected layers
 without a separately reviewed reference-plane transit policy. Existing filled

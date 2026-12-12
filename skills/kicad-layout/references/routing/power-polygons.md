@@ -2,11 +2,54 @@
 
 ## Engineering practice
 
-Design supply paths as intentional current-carrying copper, following exact manufacturer layout recommendations where applicable. Prioritize shaped polygons for distribution, branching, broad or variable-width regions and high-current geometry. Treat the calculated minimum conducting width as a lower bound, not the target width. Exploit beneficial available copper to lower resistance and loop impedance, improve current spreading and thermal conduction, subject to required clearances, controlled-impedance structures, reference planes, switching-node constraints, assembly and reserved signal corridors. A uniform wide track is acceptable for a genuinely uniform or constrained corridor where a polygon offers no meaningful improvement. Do not convert a good wide track to a polygon merely because the net is a power net. Establish source and load terminals, operating scenarios, shared trunk and branch currents, return paths, copper thickness, voltage-drop budgets and thermal requirements before selecting geometry.
+Design supply paths as intentional current-carrying copper, following exact manufacturer layout recommendations where applicable. Use polygon-first planning for distribution, branching, broad or variable-width regions and high-current geometry. Treat the calculated minimum conducting width as a lower bound, not the target width. Exploit beneficial available copper to lower resistance and loop impedance, improve current spreading and thermal conduction, subject to required clearances, controlled-impedance structures, reference planes, switching-node constraints, assembly and reserved signal corridors. A uniform wide track is acceptable only where sufficient reasonably uniform space exists for the required current-carrying cross-section and a polygon offers no meaningful improvement. Do not convert a good wide track to a polygon merely because the net is a power net. Establish source and load terminals, operating scenarios, shared trunk and branch currents, return paths, copper thickness, voltage-drop budgets and thermal requirements before selecting geometry.
+
+### Mandatory polygon-first representation decision
+
+For supply and return distribution, including dense-package power fanout,
+first inspect actual source/load/decoupling pads, current paths and the free
+copper envelope. **Prefer intentionally shaped, variable-width polygons, or
+polygons with necessary short track transitions. Use uniform-width tracks
+only where sufficient reasonably uniform space exists for the electrically
+required width.** This is the manager's routing policy, not optional cleanup.
+
+- Before M3, co-design the power polygon and pad/decoupler access with
+  critical topology, neighboring escapes and reference/return copper.
+  Reserve actual polygon geometry and clearance in the combined witness.
+  Do not require a power pad to reach an arbitrary nominal-width track
+  corridor before connecting to its real local supply network.
+- Start with the widest practical pad contact; use simple tapered or
+  chamfered edges through irregular space and expand into available copper.
+  Determine cross-section from current, voltage drop, thermal and dynamic
+  PDN needs. Nominal netclass track width is a routing preference, not a
+  universal polygon width constraint. Hard fabrication minima and explicit
+  electrical width/cross-section requirements still bind.
+- If a uniform track or neckdown-to-trunk search fails, inspect and trial a
+  directly authored source-to-load polygon on a disposable candidate before
+  requesting smaller vias, narrower rules, moved components or another
+  router. A failed track-only search does not prove power copper cannot fit.
+  If the polygon also fails, show the human measured obstructions, tested
+  alternatives and outstanding electrical requirements.
+- The automatic planner may not generate or fully verify variable-width
+  polygon paths. Use supported authored geometry, current fill and
+  independent checks. If representation, materialization or verification is
+  unsupported, report a capability blocker and keep the gate incomplete.
+  Never silently substitute a uniform track, accept an outline as connected
+  copper, or fabricate a pass.
+- Record the chosen polygon/track/hybrid representation, exact source/load
+  pad IDs, layer, current/return assumptions, minimum conducting cross-section
+  and the justification for a track-only path. Retain a dimensioned local
+  view of free space and actual or disposable-filled copper. Prove real
+  same-net filled connectivity rather than inferring contact from proximity.
+
+Device-specific RF, impedance, switching-node, Kelvin and sense requirements
+take precedence over indiscriminate copper expansion. Preserve critical loops,
+reference continuity, thermal and solderability constraints.
 
 ### Route critical paths and reserve power before general signals
 
-After establishing required critical paths (including their decoupling,
+Co-design and reserve power polygons during M3 critical-path planning.
+During M4, after establishing required critical paths (including their decoupling,
 dedicated return vias, reference copper and signal corridors), author the
 source-to-load supply polygons directly from electrical topology and actual
 free space. Do this before general GPIO routing, not by pouring residual

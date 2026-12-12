@@ -15,8 +15,18 @@ joint topology by accessibility, congestion, SI/PI and fabrication constraints.
 Use `fanout-plan` to construct and jointly allocate complete local escape
 paths, then inspect the resulting allocation JSON and independently audited
 SVG. Compare explicitly permitted placement alternatives if the draft fails.
-Keep the nominal power/RF widths unless a narrower launch is engineered and
-approved; a finite search failure is not a proof of physical impossibility.
+For supply/return distribution follow the mandatory
+[polygon-first power copper policy](power-polygons.md): plan actual source,
+load and decoupling pad contacts with shaped variable-width copper before
+allocating ordinary escapes. Use a uniform power track only if sufficient
+reasonably uniform space exists. Do not make a nominal-width onward track
+a mandatory power destination. Nominal track widths are preferences; explicit
+electrical and fabrication minima still bind. Retain RF/impedance constraints.
+If a track-based power fanout fails, trial directly authored polygon copper
+and actual disposable fill, then verify connectivity, cross-section, clearance
+and combined reservations before escalating requirements or moving parts.
+If the tool cannot represent or validate the polygon, report the capability
+gap and block acceptance rather than claim physical infeasibility.
 For crystal, RF matching, switch-node or other required direct launches, bind
 `pad_requirements` to the exact external pad(s), permitted layers, length and
 via budget. Prioritize these paths during joint allocation; an ordinary

@@ -82,6 +82,16 @@ mean-length target/offset relationships, and independently remeasure both
 intra-pair skew and inter-pair mismatch. Do not equate length with delay.
 Preserve unused tuning lanes during general routing, and verify actual
 delays, pair gap and reference coverage after fill.
+Before selecting a power-routing tool or issuing a fanout request, load the
+[polygon-first power copper policy](../../kicad-layout/references/routing/power-polygons.md).
+Co-design shaped source/load/decoupling copper with critical escapes at M3.
+Choose uniform tracks only for sufficiently wide, reasonably uniform corridors.
+On a power-track failure, trial authored polygon copper with actual disposable
+fill and independent connectivity/clearance checks before changing rules or
+placement. Do not assume the automatic planner supports polygon generation
+or arbitrary polygon path contracts. Report unsupported coverage and keep
+the gate incomplete, not track-only by default.
+
 Select dense package pads with fanout requests for staggered via escapes.
 Use group-audit after final fill to recheck measured paths, paired via
 symmetry and reference copper. A geometry pass is not impedance or field
@@ -164,7 +174,7 @@ transactions; Freerouting is the default for general routing after internal M4 a
    Review added/removed segments, lengths, via access, possible future
    crossings, power/return paths and electrical/assembly constraints.
    A potential crossing is advisory, not a hard routing obstacle.
-   For all power paths apply the [power copper policy](../../kicad-layout/references/routing/power-polygons.md). Prefer shaped polygons where beneficial; accept sufficiently wide uniform tracks for simple corridors and hybrid geometry where useful. Inspect actual free space, native tracks and authored/filled boundaries; reject avoidable necks and width oscillations, not only DRC violations. Retain necessary constrictions with documented engineering rationale and applicable qualification.
+   For all power paths apply the [power copper policy](../../kicad-layout/references/routing/power-polygons.md). Prefer shaped polygons first; accept uniform tracks only where measured free space is sufficient for the required width, recording the reason. Use hybrid geometry where useful. Trial a polygon before treating a failed uniform-track search as a physical bottleneck. Inspect actual free space, native tracks and authored/filled boundaries; reject avoidable necks and width oscillations, not only DRC violations. Retain necessary constrictions with documented engineering rationale and applicable qualification.
 5. Accept only a good engineering result, not merely a legal route. If the
    route is poor, keep the same parent checkpoint, revise region, permitted
    layers, launch/escape, priorities, justified costs or explicitly
