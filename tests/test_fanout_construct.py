@@ -228,3 +228,16 @@ def test_shared_same_net_escape_requires_independent_full_width_peer():
     assert _allocate(board,[a,b],5)[0]==[1]
     b['full_width']=True
     assert _allocate(board,[a,b],5)[0]==[0,1]
+
+
+def test_allocator_protects_corridor_endpoint_from_same_net_via():
+    from shapely.geometry import Point
+    board, _ = fixture()
+    def corridor(at, cost):
+        return {'pid':'p1', 'net':'A', 'geoms':{}, 'hole':None, 'via':None,
+                'dest':{'kind':'corridor','at':at,'layer':'B.Cu'},
+                'onward':{'a':at,'b':[at[0]+2,at[1]],'width_mm':1.0,'layer':'B.Cu'}, 'cost':cost}
+    via={'pid':'p2','net':'A','geoms':{},'hole':Point(4,4).buffer(.1),'onward':None,
+         'via':{'at':[4,4],'diameter_mm':.4,'layers':['F.Cu','B.Cu']},'cost':1}
+    selected,status,conflicts=_allocate(board,[corridor([4.2,4],1),corridor([5,4],2),via],5)
+    assert selected==[1,2] and status=='catalog-optimal' and conflicts==1

@@ -338,6 +338,14 @@ def _options(space, pad, part, dims, layers, via, radius, limit, other_pads, gri
         if onward is not None:
             if track_shape(onward, onward=True) is None:
                 return
+            # Match the independent verifier's corridor endpoint rule even
+            # for same-net vias already present in the seed.
+            endpoint, layer = destination['at'], destination['layer']
+            if any(layer in existing['layers'] and
+                   math.dist(endpoint, existing['at']) <
+                   existing['diameter_mm']/2 + onward['width_mm']/2 - TOL
+                   for existing in board['vias']):
+                return
         key = (tuple((t['layer'],tuple(t['a']),tuple(t['b'])) for t in ts),
                tuple(v['at']) if v else (), tuple(onward['b']) if onward else (), destination['id'])
         if key in seen:
@@ -582,6 +590,22 @@ def _allocate(board, options, seconds):
             if o['pid'] != options[z]['pid'] and o['net'] != options[z]['net'] and (
                     g.intersects(h) or g.distance(h)<hole_gap-TOL):
                 pairs.add(tuple(sorted((i,z))))
+    # A corridor endpoint must clear all selected via lands, including
+    # same-net vias. Copper clearance alone cannot express this obligation.
+    via_options = [(i, o['via']) for i, o in enumerate(options) if o.get('via')]
+    if via_options:
+        via_index = STRtree([Point(v['at']) for _, v in via_options])
+        max_radius = max(v['diameter_mm']/2 for _, v in via_options)
+        for i, o in enumerate(options):
+            if o['onward'] is None or o.get('dest', {}).get('kind') != 'corridor':
+                continue
+            endpoint = Point(o['dest']['at'])
+            radius = o['onward']['width_mm']/2
+            for k in via_index.query(endpoint.buffer(radius+max_radius+TOL)):
+                z, v = via_options[int(k)]
+                if (o['pid'] != options[z]['pid'] and o['dest']['layer'] in v['layers']
+                        and endpoint.distance(Point(v['at'])) < radius+v['diameter_mm']/2-TOL):
+                    pairs.add(tuple(sorted((i,z))))
     groups=list(by_pad.values())+list(sorted(pairs))
     rows=[];cols=[];coeff=[];lower=[];upper=[]
     for j,group in enumerate(groups):
