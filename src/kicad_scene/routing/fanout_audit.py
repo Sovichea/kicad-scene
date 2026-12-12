@@ -195,7 +195,7 @@ def verify(board, plan):
         if row is None:
             issues.append(["inventory", identifier])
             continue
-        if row.get("part") != pad["part"] or row.get("net") != pad["net"]:
+        if row.get("part") != pad["part"] or "net" not in row or row["net"] != pad["net"]:
             issues.append(["inventory", identifier])
             continue
         strategy = row.get("strategy")
@@ -271,7 +271,7 @@ def verify(board, plan):
     metrics = {
         "physical_pads": len(pads),
         "physical_pads_accounted": sum(i in by_pad and by_pad[i].get("part") == p["part"]
-                                       and by_pad[i].get("net") == p["net"] for i, p in pads.items()),
+                                       and "net" in by_pad[i] and by_pad[i]["net"] == p["net"] for i, p in pads.items()),
         "required_escapes": len(required),
         "resolved_escapes": sum(r["required"] and r["status"] == "pass" for r in results),
         "conflicting_escape_geometry": sum(i[0] in ("geometry", "occupied-copper", "local-pad-clearance") for i in issues),
