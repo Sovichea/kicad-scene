@@ -196,6 +196,56 @@ def _refill_policy(board, candidate, plan):
     return set(ids), windows
 
 
+def via_transit_policy(board, plan):
+    """Require named plane regions and protected windows on every crossed layer.
+
+    Only plan-reserved through-vias may use this permission. It does not
+    allow trace routing on protected layers or waive actual fill verification.
+    """
+    policy = plan.get("via_transit")
+    if policy is None:
+        return set()
+    protected = set(plan.get("protected_layers", []))
+    if (not isinstance(policy, dict) or set(policy) != {"layers", "reason"}
+            or not isinstance(policy["layers"], list) or not protected
+            or len(set(policy["layers"])) != len(policy["layers"])
+            or set(policy["layers"]) != protected
+            or not protected <= set(board["layers"])
+            or not isinstance(policy["reason"], str) or not policy["reason"].strip()):
+        raise ValueError("via transit must explicitly cover every protected layer with an engineering reason")
+    ids, _ = _refill_policy(board, board, plan)
+    for layer in protected:
+        zones = {r["id"] for r in board["regions"] if r["layer"] == layer}
+        if not zones or not zones <= ids:
+            raise ValueError("protected via transit requires named refillable regions and reference windows on every protected layer")
+    return ids
+
+
+def via_transit_findings(board, plan, vias):
+    protected = set(plan.get("protected_layers", []))
+    ids = via_transit_policy(board, plan)
+    regions = {r["id"]: r for r in board["regions"]}
+    for v in vias:
+        if not protected.intersection(v["layers"]):
+            continue
+        if not ids:
+            yield ["protected-via-transit", v["id"], "missing explicit transit policy"]
+            continue
+        drill = Point(v["at"]).buffer(v["drill_mm"]/2, quad_segs=32)
+        for w in plan.get("reference_windows", []):
+            r = regions[w["region"]]
+            if r["layer"] not in v["layers"]:
+                continue
+            g = shape(w["shape"])
+            if drill.intersects(g):
+                yield ["protected-via-transit", v["id"], w["id"], "drill in reference window"]
+            if v["net"] != r["net"]:
+                gap = max(clearance(board, v["net"], r["net"], r["layer"]), r.get("connect_clearance", 0))
+                land = Point(v["at"]).buffer(v["diameter_mm"]/2, quad_segs=32)
+                if land.distance(g) < gap-TOL or land.intersects(g):
+                    yield ["protected-via-transit", v["id"], w["id"], "antipad in reference window"]
+
+
 def _refill(candidate, ids):
     for r in candidate["regions"]:
         if r["id"] in ids:
@@ -396,6 +446,7 @@ def verify(board, plan):
     # geometry contracts that did not enable strict pad/drill checks.
     candidate["rules"]["strict_pad_checks"] = True
     refill_ids, windows = _refill_policy(board, candidate, plan)
+    issues.extend(via_transit_findings(candidate, plan, plan.get("vias", [])))
     changed = any(candidate[k] != board[k] for k in ("tracks", "vias", "regions"))
     if changed:
         _refill(candidate, refill_ids)
@@ -471,12 +522,20 @@ def verify(board, plan):
         if "allowed_layers" in spec and (not spec["allowed_layers"] or
                 not set(spec["allowed_layers"]) <= set(board["layers"])):
             raise ValueError("invalid fanout net layer policy")
+    shared = plan.get("shared_escape_nets", {})
+    if (not isinstance(shared, dict) or not set(shared) <= set(board["nets"])
+            or any(not isinstance(reason, str) or not reason.strip()
+                   or not electrical.get(net, {}).get("min_track_width_mm") for net, reason in shared.items())):
+        raise ValueError("shared escapes require explicit net scope, trunk width and engineering reason")
+    from .neckdown import allowed as allowed_neckdowns
+    narrow_ids, neckdown_issues = allowed_neckdowns(board, candidate, plan)
+    issues.extend(neckdown_issues)
     for kind in ("tracks", "vias"):
         for item in candidate[kind]:
             spec = electrical.get(item["net"], {})
             if kind == "tracks":
                 if (item["width_mm"] < max(minima.get(item["net"], 0),
-                                           spec.get("min_track_width_mm", 0))-TOL or
+                                           (0 if item["id"] in narrow_ids else spec.get("min_track_width_mm", 0)))-TOL or
                         item["layer"] not in spec.get("allowed_layers", board["layers"])):
                     issues.append(["net-constraint", item["id"]])
             elif (item["diameter_mm"] < spec.get("min_via_diameter_mm", 0)-TOL or
@@ -550,7 +609,7 @@ def verify(board, plan):
                         # An explicit continuation must reach beyond the
                         # package's local escape area and beyond a via land.
                         margin = clearance(candidate, net, None, layer)
-                        target = (endpoint and
+                        target = (endpoint and width >= electrical.get(net, {}).get("min_track_width_mm", 0)-TOL and
                                   geom.covers(point) and
                                   point.distance(shape(parts[pad["part"]]["envelope"])) >= width/2 + margin - TOL
                                   and all(point.distance(Point(v["at"])) >= v["diameter_mm"]/2 + width/2 - TOL
@@ -660,7 +719,7 @@ def preserve_scope(approved_plan, current_plan):
     if approved_plan.get("net_requirements", {}) != current_plan.get("net_requirements", {}):
         raise ValueError("changed fanout electrical requirements require reopening M3")
     for key, default in (("via_in_pad", {}), ("mechanical_exceptions", []),
-                         ("refill_regions", []), ("reference_windows", [])):
+                         ("refill_regions", []), ("reference_windows", []), ("neckdowns", {}), ("via_transit", None), ("shared_escape_nets", {})):
         if approved_plan.get(key, default) != current_plan.get(key, default):
             raise ValueError("changed process or mechanical authorization requires reopening M3")
 

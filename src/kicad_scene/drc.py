@@ -629,7 +629,9 @@ def _check_keepouts(board, builder):
             }.get(obj.kind, "copperpour")
             if restrictions.get(kind) != "not_allowed":
                 continue
-            if zone.outline.intersects(obj.geometry):
+            # A shared boundary is not copper entering the prohibited area.
+            # Interior intersection remains an error, even for footprint-local zones.
+            if zone.outline.relate_pattern(obj.geometry, "T********"):
                 builder.add("DRC-KEEPOUT", "error",
                             f"copper {obj.kind} enters keepout {zone.name or zone.id}",
                             [_object_record(obj)], measured=0.0, required=0.0,

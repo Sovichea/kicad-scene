@@ -135,11 +135,16 @@ def _preserve_copper(parent, current, plan=None):
         raise ValueError("approved placement/constraints changed; reopen M3")
     def canonical(kind, row):
         return region_definition(row) if kind == "regions" else row
-    from .routing.fanout_audit import critical_scope
+    from .routing.fanout_audit import critical_scope, via_transit_findings
     nets, layers = critical_scope(parent, plan or {})
     for kind in ("tracks", "vias", "regions"):
         actual = {r["id"]: canonical(kind, r) for r in current[kind]}
         before_ids = {r["id"] for r in parent[kind]}
+        if kind == "vias" and layers:
+            reserved = {v["id"]: v for v in (plan or {}).get("vias", [])}
+            new = [v for v in current[kind] if v["id"] not in before_ids and layers.intersection(v["layers"])]
+            if any(reserved.get(v["id"]) != v for v in new) or (new and list(via_transit_findings(current, plan or {}, new))):
+                raise ValueError("unreserved via transit through protected layer")
         if any(r["id"] not in before_ids and (r["net"] in nets or
                r.get("layer") in layers) for r in current[kind]):
             raise ValueError("general routing added copper in approved critical/protected scope")
@@ -155,13 +160,19 @@ def _preserve_copper(parent, current, plan=None):
 
 def preserve_breakout(placed, candidate, plan):
     """Before M4 only exact reserved ordinary breakout copper may be added."""
-    from .routing.fanout_audit import critical_scope
+    from .routing.fanout_audit import critical_scope, via_transit_findings, _merge
     from .routing.geometry import audit, region_definition
     from .routing.fanout_audit import _lost_partitions
     nets, layers = critical_scope(placed, plan)
     for kind in ("tracks", "vias", "regions"):
         def canonical(row):
             return region_definition(row) if kind == "regions" else row
+        if kind == "vias" and layers:
+            old_ids = {v["id"] for v in placed[kind]}
+            planned = {v["id"]: v for v in plan.get("vias", [])}
+            new = [v for v in candidate[kind] if v["id"] not in old_ids and layers.intersection(v["layers"])]
+            if any(planned.get(v["id"]) != v for v in new) or (new and list(via_transit_findings(_merge(candidate, plan)[0], plan, new))):
+                raise ValueError("unreserved via transit through protected layer")
         protected = lambda r: r["net"] not in nets or r.get("layer") in layers
         previous = {r["id"]: canonical(r) for r in placed[kind] if protected(r)}
         current = {r["id"]: canonical(r) for r in candidate[kind] if protected(r)}

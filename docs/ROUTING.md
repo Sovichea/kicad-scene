@@ -1498,3 +1498,38 @@ projections and regenerate the entire draft after any pose change. Do not
 reuse old placement-bound approvals or approve an unresolved draft. Review
 proposed critical copper and plane topology in the same combined witness;
 only then obtain the normal M3 approval and use the existing M4/M5 guards.
+
+#### Pad-local neckdowns, shared escapes and reference-plane transit
+
+An explicit `net_requirements[net].min_track_width_mm` remains the full-width
+trunk requirement. An optional `neckdowns` map keyed by **physical pad ID**
+may specify `min_width_mm`, `max_length_mm` (at most 5 mm), and an engineering
+`reason`. The planner tries a short narrow launch followed by a wider trunk;
+the independent verifier permits only the named simple endpoint-connected
+source-layer path, within the total length budget, with an exact full-width
+continuation on that layer or at a named same-net via. Every other track on
+that net remains subject to the full-width rule. Fabrication minima cannot be
+waived. Length and trunk width are geometric bounds, not PI/RF/thermal proof;
+review neckdown current and impedance before approving M3.
+
+`shared_escape_nets` maps explicitly reviewed net names to the engineering
+reason for sharing an escape. Each such net requires a full-width trunk
+requirement. The constructor can connect a same-package pad to a peer only
+if allocation also selects the peer's independent full-width path to an
+actual external pad, plane or corridor. It expands the peer's physical path
+into the witness. It cannot satisfy a circular pair of claims or share a
+narrow peer launch. Aggregate current, return and impedance must be reviewed.
+
+To propose a full-stack via across protected layers, a plan may declare
+`via_transit: {"layers": [...], "reason": "..."}` with the exact set of
+`protected_layers`. Every zone on those layers must be a named refillable
+region, with explicit protected reference windows; the via drill and its
+foreign-net antipad must avoid those windows. Construction can propose a
+same-net via into an actual or explicitly refillable plane; the independent
+audit must prove the resulting actual copper contact, existing pad partitions
+and reference window survival. M4 permits only exact reserved protected-layer
+via geometry, and M5 must preserve the verified result. No new general router
+via transit is implicitly authorized. Protected trace layers remain excluded.
+Exact zero-area keepout boundary contact is not copper intrusion; any interior
+intersection remains prohibited. The planner remains conservative at boundaries.
+All of these fields are revision-bound and require M3 review when changed.

@@ -117,3 +117,104 @@ def test_grid_budget_and_nominal_width():
     request['grid_mm']=.01
     with pytest.raises(ValueError,match='grid step'):
         construct(board,request)
+
+
+def test_mixed_width_launch_is_bounded_and_independently_verified():
+    from test_fanout_audit import pad, track
+    board, _ = fixture()
+    # A narrow gap adjacent to the launch, then ample space outside it.
+    board['parts'].append({'id':'X','origin':[3.6,4.5],'fixed':True,'envelope':rect(3.4,3.5,3.8,4.3),'layer':'B.Cu'})
+    board['pads'].append(pad('X:1','X','GND',[3.6,4.0],[3.55,3.7,3.85,4.3]))
+    seed=template(board)
+    seed['net_requirements']={'A':{'min_track_width_mm':.6}}
+    seed['neckdowns']={'U1:1':{'min_width_mm':.15,'max_length_mm':1.5,'reason':'synthetic restricted launch'}}
+    plan,_,report,_=construct(board,{'layers':['F.Cu'],'radius_mm':4,'grid_mm':.1},seed)
+    assert report['status']=='pass',report['findings']
+    a=[t for t in plan['tracks'] if t['net']=='A']
+    assert any(t['width_mm']<.6 for t in a) and any(t['width_mm']>=.6 for t in a)
+    assert next(r for r in report['pads'] if r['pad']=='U1:1')['onward_reservation']['width_mm']>=.6
+    for bad in ('shorten','unclaimed','disconnected'):
+        broken=copy.deepcopy(plan)
+        if bad=='shorten':broken['neckdowns']['U1:1']['max_length_mm']=.01
+        elif bad=='unclaimed':broken['tracks'].append(track('rogue','A','F.Cu',[10,10],[11,10],.15))
+        else:next(t for t in broken['tracks'] if t['net']=='A' and t['width_mm']<.6)['a']=[3.2,3.99]
+        assert verify(board,broken)[0]['status']=='failed'
+    from kicad_scene.routing.fanout_audit import preserve_scope
+    with pytest.raises(ValueError,match='reopening M3'):
+        preserve_scope(seed,{**seed,'neckdowns':{}})
+
+
+def test_protected_plane_transit_requires_windows_and_named_reservation():
+    from test_fanout_audit import pad, row
+    from kicad_scene.routing.fanout_audit import preserve_scope
+    from kicad_scene.workflow_memory import _preserve_copper
+    board,plan=fixture()
+    board['layers'].insert(1,'In1.Cu')
+    plan['vias'][0]['layers']=list(board['layers'])
+    board['parts'].append({'id':'G1','origin':[10,10],'layer':'B.Cu','fixed':True,'envelope':rect(9.7,9.7,10.3,10.3)})
+    land=pad('G1:1','G1','GND',[10,10],[9.8,9.8,10.2,10.2],'In1.Cu')
+    board['pads'].append(land);plan['pads'].append(row(land,'not-required'))
+    board['regions']=[{'id':'ground','net':'GND','layer':'In1.Cu','shape':rect(.5,.5,11.5,11.5),
+                       'fill_status':'stored','fills':[{'shape':rect(.5,.5,11.5,11.5)}]}]
+    plan['protected_layers']=['In1.Cu']
+    plan['refill_regions']=['ground']
+    plan['reference_windows']=[{'id':'return','region':'ground','shape':rect(9,9,10,10)}]
+    report,_=verify(board,plan)
+    assert any(f[0]=='protected-via-transit' for f in report['findings'])
+    plan['via_transit']={'layers':['In1.Cu'],'reason':'synthetic explicit return window'}
+    report,_=verify(board,plan)
+    assert report['status']=='pass',report['findings']
+    with pytest.raises(ValueError,match='reopening M3'):
+        preserve_scope(plan,{k:v for k,v in plan.items() if k!='via_transit'})
+    broken=copy.deepcopy(plan);broken['reference_windows']=[]
+    with pytest.raises(ValueError,match='reference window'):
+        verify(board,broken)
+    broken=copy.deepcopy(plan);broken['reference_windows'][0]['shape']=rect(4,3.8,4.4,4.2)
+    assert any(f[0]=='protected-via-transit' for f in verify(board,broken)[0]['findings'])
+    current=copy.deepcopy(board);current['vias']=copy.deepcopy(plan['vias'])
+    current['vias'][0]['id']='unreserved'
+    with pytest.raises(ValueError,match='unreserved via transit'):
+        _preserve_copper(board,current,plan)
+    # Construct on both unprotected layers, using protected-plane transit.
+    seed=template(board)
+    for key in ('protected_layers','refill_regions','reference_windows','via_transit'):
+        seed[key]=plan[key]
+    board['keepouts']=[{'id':str(i),'layers':['F.Cu'],'shape':rect(*bounds)}
+                      for i,bounds in enumerate([(2.4,2.4,2.9,7.6),(7.1,2.4,7.6,7.6),
+                                                  (2.4,2.4,7.6,2.9),(2.4,7.1,7.6,7.6)])]
+    seed['placement_digest']=placement_key(board)
+    generated,_,result,_=construct(board,{'layers':['F.Cu','B.Cu'],'via':{'diameter_mm':.4,'drill_mm':.2},
+                                    'grid_mm':.1,'radius_mm':5},seed)
+    assert result['status']=='pass',result['findings']
+    assert len(generated['vias'])==2
+    assert not any(t['layer']=='In1.Cu' for t in generated['tracks'])
+
+
+def test_keepout_exact_boundary_contact_not_interior_intrusion():
+    from kicad_scene.routing.geometry import audit
+    board,_=fixture()
+    board['rules']['strict_pad_checks']=True
+    board['keepouts']=[{'id':'edge','layers':['F.Cu'],'shape':rect(3.35,3.85,3.9,4.15)}]
+    assert not any(f[0]=='edge_or_keepout' for f in audit(board)['findings'])
+    board['keepouts'][0]['shape']=rect(3.349,3.85,3.9,4.15)
+    assert ['edge_or_keepout','F.Cu','U1:1'] in audit(board)['findings']
+
+
+def test_shared_same_net_escape_requires_independent_full_width_peer():
+    board,_=fixture()
+    board['pads'][1]['net']='A'
+    seed=template(board)
+    seed['net_requirements']={'A':{'min_track_width_mm':.2}}
+    seed['shared_escape_nets']={'A':'synthetic shared trunk sized for both pads'}
+    plan,_,report,_=construct(board,{'layers':['F.Cu'],'radius_mm':4},seed)
+    assert report['status']=='pass',report['findings']
+    assert any(r['strategy']=='constructed-shared' for r in plan['pads'])
+    # Independent solver regression: no mutual/cyclic escape or reliance on
+    # a narrow peer path whose electrical aggregate current is unspecified.
+    a={'pid':'p1','net':'A','geoms':{},'hole':None,'onward':None,'cost':1,'peer':'p2','full_width':True}
+    b={**a,'pid':'p2','peer':'p1'}
+    assert _allocate(board,[a,b],5)[0]==[]
+    b.update(peer=None,full_width=False)
+    assert _allocate(board,[a,b],5)[0]==[1]
+    b['full_width']=True
+    assert _allocate(board,[a,b],5)[0]==[0,1]

@@ -266,7 +266,7 @@ def audit(b):
                 if bridge in bridges:union(u,bridges[bridge])
                 else:bridges[bridge]=u
             if kind=='pad' and n is not None:term[id].append(u)
-            if (kind!='pad' or strict) and (not layer_edge.buffer(1e-6).covers(g) or any(l in k['layers'] and g.intersects(s) for k,s in ks)):
+            if (kind!='pad' or strict) and (not layer_edge.buffer(1e-6).covers(g) or any(l in k['layers'] and g.relate_pattern(s, 'T********') for k,s in ks)):
                 findings.append(['edge_or_keepout',l,id])
             for j in tree.query(g.buffer(maxc+tol)):
                 j=int(j)

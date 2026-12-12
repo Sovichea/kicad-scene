@@ -52,8 +52,10 @@ def _routes(a, b):
 
 
 class _Space:
-    def __init__(self, board):
+    def __init__(self, board, plan=None):
         self.board = board
+        self.plan = plan or {}
+        self.transit_ids = gate.via_transit_policy(board, self.plan)
         self.layers = board['layers']
         self.pads = {p['id']: p for p in board['pads']}
         self.cu = copper(board, actual=True)
@@ -85,7 +87,7 @@ class _Space:
         self.rejections[(reason, identifier)] += 1
         return False
 
-    def legal(self, net, layer, geom, *, onward=False):
+    def legal(self, net, layer, geom, *, onward=False, via_transit=False):
         if not self.edges[layer].covers(geom):
             return self.reject('board-edge', layer)
         if any(geom.intersects(k) for k in self.keepouts[layer]):
@@ -94,7 +96,9 @@ class _Space:
         if any(w['layer'] == layer and geom.intersects(g) for w, g in self.windows):
             return self.reject('tuning-window', layer)
         for i in self.index[layer].query(geom.buffer(self.cmax + TOL)):
-            identifier, other, g, _, _ = self.cu[layer][int(i)]
+            identifier, other, g, kind, _ = self.cu[layer][int(i)]
+            if via_transit and kind == 'region' and any(identifier == r or identifier.startswith(r+':fill:') for r in self.transit_ids):
+                continue
             if other == net:
                 continue
             gap = max(clearance(self.board, net, other, layer),
@@ -122,7 +126,11 @@ class _Space:
         if any(hole.distance(self.drills[int(i)][1]) < self.hh - TOL
                for i in self.holes.query(hole.buffer(self.hh + TOL))):
             return None
-        if not all(self.legal(net, l, land) for l in self.layers):
+        if self.plan.get('protected_layers'):
+            v = {'id':'candidate-via','net':net,'at':at,'layers':self.layers,'diameter_mm':diameter,'drill_mm':drill}
+            if any(gate.via_transit_findings(self.board,self.plan,[v])):
+                return None
+        if not all(self.legal(net, l, land, via_transit=True) for l in self.layers):
             return None
         if any(hole.intersects(g) for _, g in self.windows):
             return None
@@ -231,7 +239,7 @@ def _request(board, plan, request):
     if via is not None:
         if not isinstance(via, dict) or set(via) != {'diameter_mm', 'drill_mm'}:
             raise ValueError('via requires explicit diameter and drill')
-        if plan.get('protected_layers'):
+        if plan.get('protected_layers') and not plan.get('via_transit'):
             raise ValueError('through vias across protected layers require a separate reviewed transit policy')
         vd, dr = positive(via['diameter_mm']), positive(via['drill_mm'])
         if (vd <= dr or vd < (c.get('via_diameter_mm') or 0)-TOL
@@ -241,7 +249,7 @@ def _request(board, plan, request):
     max_pads = request.get('max_pads', 128)
     seconds = positive(request.get('time_limit_s', 10))
     radius = positive(request.get('radius_mm', 7.5))
-    if (type(limit) is not int or not 1 <= limit <= 48 or type(max_pads) is not int
+    if (type(limit) is not int or not 1 <= limit <= 96 or type(max_pads) is not int
             or not 1 <= max_pads <= 128 or seconds > 60 or radius > 15):
         raise ValueError('constructive fanout search budget exceeded')
     grid = request.get('grid_mm')
@@ -250,7 +258,7 @@ def _request(board, plan, request):
     return layers, width, widths, via, limit, max_pads, seconds, radius, grid
 
 
-def _options(space, pad, part, dims, layers, via, radius, limit, other_pads, grid):
+def _options(space, pad, part, dims, layers, via, radius, limit, other_pads, grid, neck=None, peer_pads=()):
     board, net, pid = space.board, pad['net'], pad['id']
     envelope = shape(part['envelope'])
     start = pad['at']
@@ -259,6 +267,14 @@ def _options(space, pad, part, dims, layers, via, radius, limit, other_pads, gri
     seen = set()
     origin = part['origin']
     directions = sorted(DIRECTIONS, key=lambda d: -sum((start[i]-origin[i])*d[i] for i in range(2)))
+
+    trunks = dict(dims)
+    if neck:
+        c = board.get('constraints') or {}
+        dims = {l: (max(neck['min_width_mm'], c.get('track_width_mm') or 0,
+                         (constraint_layer(board,l) or {}).get('min_track_width') or 0,
+                         c.get('net_min_track_width_mm',{}).get(net,0))
+                    if l in pad['layers'] else w) for l,w in trunks.items()}
 
     def segments(points, layer):
         return [{'id': '', 'net': net, 'layer': layer, 'a': a, 'b': b, 'width_mm': dims[layer]}
@@ -275,7 +291,48 @@ def _options(space, pad, part, dims, layers, via, radius, limit, other_pads, gri
     def check_tracks(ts):
         return all(track_shape(t) is not None for t in ts)
 
+    def widened(ts):
+        if not neck:
+            return ts
+        # Try the earliest feasible width transition. Only the contiguous
+        # launch on the source layer may be narrow; the rest is full width.
+        wide = lambda t: {**t, 'width_mm':trunks[t['layer']]}
+        full = [wide(t) for t in ts]
+        if check_tracks(full):
+            return full
+        prefix = []
+        used = 0.
+        for i,t in enumerate(ts):
+            if t['layer'] != ts[0]['layer']:
+                break
+            length = math.dist(t['a'],t['b'])
+            budget = neck['max_length_mm']-used
+            if budget <= TOL:
+                break
+            top = min(length,budget)
+            splits = sorted({min(top,float(x)) for x in np.arange(.1,top+.1,.1)} | {top})
+            for split in splits:
+                a = prefix.copy()
+                if split >= length-TOL:
+                    a.append(t)
+                    b = [wide(z) for z in ts[i+1:]]
+                else:
+                    point = [round(x+(y-x)*split/length,6) for x,y in zip(t['a'],t['b'])]
+                    a.append({**t,'b':point})
+                    b = [wide({**t,'a':point})]+[wide(z) for z in ts[i+1:]]
+                if b and check_tracks(a+b):
+                    return a+b
+            prefix.append(t); used += length
+        return None
+
     def add(ts, v, land_hole, destination, onward, family):
+        if not ts:
+            return
+        ts = widened(ts)
+        if ts is None:
+            return
+        if onward is not None:
+            onward = {**onward, 'width_mm':trunks[onward['layer']]}
         if not ts or not check_tracks(ts):
             return
         if onward is not None:
@@ -297,10 +354,12 @@ def _options(space, pad, part, dims, layers, via, radius, limit, other_pads, gri
         gs = {l: unary_union(g) for l,g in items.items()}
         cost = sum(math.dist(t['a'],t['b']) for t in ts) + (2 if v else 0) + (1 if onward else 0)
         options.append({'pid':pid,'net':net,'tracks':ts,'via':v,'hole':land_hole[1] if v else None,
-                        'geoms':gs,'dest':destination,'onward':onward,'cost':cost,'family':family})
+                        'geoms':gs,'dest':destination,'onward':onward,'cost':cost,'family':family,
+                        'peer':destination['id'] if destination['kind']=='peer' else None,
+                        'full_width':all(t['width_mm']>=trunks[t['layer']]-TOL for t in ts)})
 
     def corridor(prefix, v, lh, a, l, d, family):
-        width = dims[l]
+        width = trunks[l]
         margin = clearance(board, net, None, l)
         # Step to the first legal endpoint beyond the package, then reserve
         # the exact onward segment that the independent gate will recheck.
@@ -332,13 +391,30 @@ def _options(space, pad, part, dims, layers, via, radius, limit, other_pads, gri
             if accepted:
                 break
 
+    def plane_options(prefix, v, lh, family):
+        if v is None:
+            return
+        for region in board['regions']:
+            if region['net'] != net or region.get('fill_status') == 'provisional':
+                continue
+            rid, layer = region['id'], region['layer']
+            if rid in space.transit_ids:
+                # This is prospective; final gate independently refills and
+                # proves the same-net contact and reference window survival.
+                target = shape(region['shape'])
+            else:
+                target = unary_union([g for i,n,g,k,_ in space.cu[layer]
+                    if k=='region' and n==net and (i==rid or i.startswith(rid+':fill:'))])
+            if target.intersects(lh[0]) and target.difference(envelope).area > TOL:
+                add(prefix,v,lh,{'kind':'plane','id':rid,'layer':layer},None,('plane',family,rid))
+
     def grid_options(l):
         if grid is None:
             return
         search = _Grid(space, net, l, start, dims[l], radius, grid)
         if not search.reachable:
             return
-        target = envelope.buffer(dims[l]/2 + clearance(board,net,None,l) + .01)
+        target = envelope.buffer(trunks[l]/2 + clearance(board,net,None,l) + .01)
         outside = ~intersects_xy(target, search.X, search.Y)
         # Diversified endpoints, sampled by exit sector, not merely the
         # globally shortest path (which would miss alternate channels).
@@ -350,20 +426,21 @@ def _options(space, pad, part, dims, layers, via, radius, limit, other_pads, gri
                 ts = segments(pts,l)
                 a,b = pts[-2:]
                 dx,dy = b[0]-a[0],b[1]-a[1]
-                length = max(1.,4*(dims[l]+clearance(board,net,None,l)))
+                length = max(1.,4*(trunks[l]+clearance(board,net,None,l)))
                 for d in sorted(DIRECTIONS,key=lambda d:-(dx*d[0]+dy*d[1])):
                     if dx*d[0]+dy*d[1]<-TOL:
                         continue
                     end = _point(b,d,length)
                     tail = segments([b,end],l)[0]
                     add(ts,None,None,{'kind':'corridor','id':'','layer':l,'at':b,'onward_at':end},tail,('grid',sector))
-        for other in other_pads:
+        for other in [*other_pads,*peer_pads]:
             if l not in other['layers']:
                 continue
             target_mask = intersects_xy(shape(other['shape']),search.X,search.Y)
             indices = np.flatnonzero(target_mask.ravel() & np.isfinite(search.dist))
             for idx in sorted(indices,key=lambda i:search.dist[i])[:3]:
-                add(segments(search.path(idx),l),None,None,{'kind':'pad','id':other['id'],'layer':l},None,('grid-pad',other['id']))
+                kind='peer' if other['part']==pad['part'] else 'pad'
+                add(segments(search.path(idx),l),None,None,{'kind':kind,'id':other['id'],'layer':l},None,('grid-'+kind,other['id']))
         if not via:
             return
         # Search bent launch paths to nearby via sites, then construct a
@@ -382,6 +459,7 @@ def _options(space, pad, part, dims, layers, via, radius, limit, other_pads, gri
                         continue
                     v={'id':'','net':net,'at':a,'layers':list(board['layers']),**via}
                     before=len(options)
+                    plane_options(prefix,v,lh,("grid",sector))
                     for target_layer in layers:
                         if target_layer==l or target_layer not in dims:
                             continue
@@ -395,11 +473,12 @@ def _options(space, pad, part, dims, layers, via, radius, limit, other_pads, gri
             continue
         grid_options(l)
         # Direct same-net connections can be far shorter than a corridor.
-        for other in other_pads:
+        for other in [*other_pads,*peer_pads]:
             if l not in other['layers'] or math.dist(start,other['at']) > radius:
                 continue
             for pts in _routes(start,other['at']):
-                add(segments(pts,l),None,None,{'kind':'pad','id':other['id'],'layer':l},None,'pad')
+                kind='peer' if other['part']==pad['part'] else 'pad'
+                add(segments(pts,l),None,None,{'kind':kind,'id':other['id'],'layer':l},None,(kind,other['id']))
         for d in directions:
             corridor([],None,None,start,l,d,('direct',d))
         for d in directions:
@@ -425,6 +504,7 @@ def _options(space, pad, part, dims, layers, via, radius, limit, other_pads, gri
                 if lh is None:
                     continue
                 v = {'id':'','net':net,'at':a,'layers':list(board['layers']),**via}
+                plane_options(prefix,v,lh,d)
                 for target in layers:
                     if target == l or target not in dims:
                         continue
@@ -503,19 +583,33 @@ def _allocate(board, options, seconds):
                     g.intersects(h) or g.distance(h)<hole_gap-TOL):
                 pairs.add(tuple(sorted((i,z))))
     groups=list(by_pad.values())+list(sorted(pairs))
-    rows=[];cols=[]
+    rows=[];cols=[];coeff=[];lower=[];upper=[]
     for j,group in enumerate(groups):
-        rows.extend([j]*len(group));cols.extend(group)
+        rows.extend([j]*len(group));cols.extend(group);coeff.extend([1]*len(group))
+        lower.append(0.);upper.append(1.)
+    dependencies={}
+    for i,o in enumerate(options):
+        if o.get('peer') is None:
+            continue
+        # One hop only: the peer must independently reach a real destination
+        # with a full-width path. No cyclic proof or shared narrow launch.
+        eligible=[j for j in by_pad.get(o['peer'],[]) if not options[j].get('peer')
+                  and options[j].get('full_width') and options[j]['net']==o['net']]
+        dependencies[i]=set(eligible)
+        j=len(lower)
+        rows.extend([j]*(1+len(eligible)));cols.extend([i,*eligible]);coeff.extend([1,*([-1]*len(eligible))])
+        lower.append(-np.inf);upper.append(0.)
     n=len(options)
-    mat=coo_matrix((np.ones(len(rows)),(rows,cols)),shape=(len(groups),n)).tocsc()
+    mat=coo_matrix((coeff,(rows,cols)),shape=(len(lower),n)).tocsc()
     # Coverage dominates all possible secondary length/via preferences.
     scale=(len(by_pad)+1)*(1+max(o['cost'] for o in options))
     costs=np.array([-scale+o['cost']+i/(n+1)*1e-5 for i,o in enumerate(options)])
     result=milp(costs,integrality=np.ones(n),bounds=Bounds(0,1),
-                constraints=LinearConstraint(mat,0,1),options={'time_limit':seconds,'mip_rel_gap':0.})
+                constraints=LinearConstraint(mat,lower,upper),options={'time_limit':seconds,'mip_rel_gap':0.})
     selected=[i for i,x in enumerate(result.x) if x>.5] if result.x is not None else []
     chosen=set(selected)
-    if any(len(chosen.intersection(g))>1 for g in groups):
+    if (any(len(chosen.intersection(g))>1 for g in groups) or
+            any(i in chosen and not chosen.intersection(eligible) for i,eligible in dependencies.items())):
         raise ValueError('allocator returned infeasible assignment')
     status = 'catalog-optimal' if result.status==0 else 'bounded'
     if result.status != 0:
@@ -527,12 +621,16 @@ def _allocate(board, options, seconds):
             adjacency[i].add(j);adjacency[j].add(i)
         greedy=[];blocked=set();remaining=set(by_pad)
         while remaining:
-            eligible={p:[i for i in by_pad[p] if i not in blocked] for p in remaining}
+            eligible={p:[i for i in by_pad[p] if i not in blocked and i not in dependencies] for p in remaining}
             p=min(remaining,key=lambda p:(len(eligible[p]),p))
             remaining.remove(p)
             if not eligible[p]:continue
             i=min(eligible[p],key=lambda i:(sum(options[j]['pid'] in remaining for j in adjacency[i]),options[i]['cost'],i))
             greedy.append(i);blocked.update(adjacency[i])
+        occupied={options[i]['pid'] for i in greedy}
+        for i,eligible in sorted(dependencies.items(),key=lambda pair:(options[pair[0]]['cost'],pair[0])):
+            if (options[i]['pid'] not in occupied and i not in blocked and set(greedy).intersection(eligible)):
+                greedy.append(i);blocked.update(adjacency[i]);occupied.add(options[i]['pid'])
         quality=lambda values:(len(values),-sum(options[i]['cost'] for i in values))
         if quality(greedy)>quality(selected):
             selected=sorted(greedy);status='bounded-greedy'
@@ -547,14 +645,24 @@ def construct(board, request, seed=None):
     if plan.get('schema')!=gate.SCHEMA or plan.get('placement_digest')!=gate.placement_key(board):
         raise ValueError('constructive planning requires a current revision-bound seed')
     layers,width,widths,via,limit,max_pads,seconds,radius,grid=_request(board,plan,request)
+    from .neckdown import policies
+    neckdowns = policies(board,plan)
     combined,_=gate._merge(board,plan)
-    space=_Space(combined)
+    if any(isinstance(r.get('destination'),dict) and r['destination'].get('kind')=='corridor'
+           for r in plan['pads']):
+        seed_report,_ = gate.verify(board,plan)
+        for row in seed_report['pads']:
+            if row.get('onward_reservation'):
+                combined['tracks'].append(row['onward_reservation'])
+    space=_Space(combined,plan)
     pads=space.pads; parts={p['id']:p for p in board['parts']}
     pending=[r for r in plan['pads'] if r['strategy']=='unresolved']
     if len(pending)>max_pads:
         raise ValueError('unresolved pad count exceeds constructive search budget')
     c=board.get('constraints') or {}; nominal=c.get('net_nominal',{})
     options=[];counts={};generated={};blockers={}
+    pending_ids={r['pad'] for r in pending}
+    shared=plan.get('shared_escape_nets',{})
     for row in sorted(pending,key=lambda r:r['pad']):
         p=pads[row['pad']]; net=p['net']; spec=plan.get('net_requirements',{}).get(net,{})
         nominal_width=(nominal.get(net) or {}).get('track_width') or 0
@@ -567,13 +675,17 @@ def construct(board, request, seed=None):
             v=None
         targets=sorted((q for q in pads.values() if q['net']==net and q['part']!=p['part']),key=lambda q:math.dist(p['at'],q['at']))[:6]
         space.rejections.clear()
-        opts,total=_options(space,p,parts[p['part']],dims,layers,v,radius,limit,targets,grid)
+        peers=sorted((q for q in pads.values() if net in shared and q['net']==net and
+                      q['part']==p['part'] and q['id']!=p['id'] and q['id'] in pending_ids),
+                     key=lambda q:math.dist(p['at'],q['at']))[:6]
+        opts,total=_options(space,p,parts[p['part']],dims,layers,v,radius,limit,targets,grid,neckdowns.get(p['id']),peers)
         options.extend(opts); counts[p['id']]=len(opts);generated[p['id']]=total
         blockers[p['id']]=[{'reason':reason,'object':identifier,'rejected_checks':n}
                           for (reason,identifier),n in space.rejections.most_common(8)]
     chosen,solver,conflicts=_allocate(combined,options,seconds)
     by_pad={r['pad']:r for r in plan['pads']}
     known={r['id'] for kind in ('pads','tracks','vias','regions') for r in combined[kind]}
+    selected_by_pad={options[i]['pid']:options[i] for i in chosen}
     for i in chosen:
         o=options[i]; rows=o['tracks']+([o['via']] if o['via'] else [])
         if any(r['id'] in known for r in rows):
@@ -581,8 +693,14 @@ def construct(board, request, seed=None):
         known.update(r['id'] for r in rows)
         plan['tracks'].extend(o['tracks'])
         if o['via']:plan['vias'].append(o['via'])
-        by_pad[o['pid']].update(strategy='constructed-'+('via' if o['via'] else 'direct'),
-                                 items=[r['id'] for r in rows],destination=o['dest'])
+        if o.get('peer'):
+            peer=selected_by_pad[o['peer']]
+            items=[r['id'] for r in rows]+[o['peer']]+[r['id'] for r in peer['tracks']]
+            if peer['via']:items.append(peer['via']['id'])
+            by_pad[o['pid']].update(strategy='constructed-shared',items=items,destination=copy.deepcopy(peer['dest']))
+        else:
+            by_pad[o['pid']].update(strategy='constructed-'+('via' if o['via'] else 'direct'),
+                                     items=[r['id'] for r in rows],destination=o['dest'])
     report,svg=gate.verify(board,plan)
     allocation={'schema':'pcb-fanout-construction/1','board_digest':digest(board),'request_digest':digest(request),
                 'plan_digest':digest(plan),'solver':solver,'generated_candidates':sum(generated.values()),
