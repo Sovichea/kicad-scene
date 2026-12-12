@@ -1610,3 +1610,25 @@ allow same-side footprint silkscreen primitive changes using
 `--allow-silkscreen-graphics` together with the exact `--allow-part` scope.
 The default still rejects such changes; copper, pads, courtyard, board outline
 and opposite-side graphics remain outside this exception.
+
+### Critical pad launch contracts
+
+A generic local corridor does not qualify a crystal, RF matching-network or
+switch-node connection. Before allocating ordinary escapes, declare the
+critical net scope and, where needed, `pad_requirements` in the fanout seed.
+Each entry is keyed by physical dense pad ID and names `destination_pads`
+(exact same-net pads on other components), `allowed_layers`, `max_length_mm`
+(total named track length), `max_vias` (zero forbids a via in the witness), and
+an engineering `reason`. The constructive planner generates actual target-pad
+paths, not arbitrary corridors, for those rows. The independent verifier
+checks the same limits and physical connectivity. Changing a contract requires
+reopening M3; failed or unsatisfied contracts require measured escalation,
+not silent relaxation. These local contracts do not replace paired-route,
+impedance, return-plane, clock-loop, PDN or complete-net critical checks.
+
+The allocation objective prioritizes contracted-pad coverage before generic
+local escape coverage and length. Incomplete results still fail the gate.
+Use `net_requirements[NET].allow_vias: false` to prohibit all vias on a net,
+including copper not named in a particular pad witness. Combined with
+`allowed_layers`, this protects same-side crystal and switch-node topology
+through later critical routing as well as the initial launch.

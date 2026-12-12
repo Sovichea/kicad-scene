@@ -241,3 +241,54 @@ def test_allocator_protects_corridor_endpoint_from_same_net_via():
          'via':{'at':[4,4],'diameter_mm':.4,'layers':['F.Cu','B.Cu']},'cost':1}
     selected,status,conflicts=_allocate(board,[corridor([4.2,4],1),corridor([5,4],2),via],5)
     assert selected==[1,2] and status=='catalog-optimal' and conflicts==1
+
+
+def test_critical_pad_contract_requires_named_destination_layer_and_budget():
+    from test_fanout_audit import pad, track
+    from kicad_scene.routing.fanout_audit import preserve_scope
+    board,_=fixture()
+    board['parts'].append({'id':'X1','origin':[1.5,4.0],'fixed':True,'envelope':rect(1.2,3.7,1.8,4.3)})
+    board['pads'].append(pad('X1:1','X1','A',[1.5,4.0],[1.35,3.85,1.65,4.15]))
+    seed=template(board)
+    seed['critical_nets']=['A']
+    spec={'destination_pads':['X1:1'],'allowed_layers':['F.Cu'],'max_length_mm':2.,'max_vias':0,'reason':'Synthetic crystal launch'}
+    seed['pad_requirements']={'U1:1':spec}
+    plan,_,report,_=construct(board,{'layers':['F.Cu','B.Cu'],'radius_mm':4,'via':{'diameter_mm':.4,'drill_mm':.2}},seed)
+    assert report['status']=='pass',report['findings']
+    row=next(r for r in plan['pads'] if r['pad']=='U1:1')
+    assert row['destination']=={'kind':'pad','id':'X1:1','layer':'F.Cu'}
+    assert all(t['layer']=='F.Cu' for t in plan['tracks'] if t['net']=='A')
+    assert not any(v['net']=='A' for v in plan['vias'])
+    broken=copy.deepcopy(plan)
+    broken['pad_requirements']['U1:1']['max_length_mm']=.1
+    assert verify(board,broken)[0]['status']=='failed'
+    with pytest.raises(ValueError,match='reopening M3'):
+        preserve_scope(plan,broken)
+    broken=copy.deepcopy(plan)
+    broken['pad_requirements']['U1:1']['destination_pads']=['U1:2']
+    with pytest.raises(ValueError,match='critical pad targets'):
+        verify(board,broken)
+    # A formerly legal corridor must not satisfy a now-contracted launch.
+    b=copy.deepcopy(plan);r=next(x for x in b['pads'] if x['pad']=='U1:1');r['destination']={'kind':'corridor','id':r['items'][-1],'layer':'F.Cu','at':[1.5,4.]}
+    assert verify(board,b)[0]['status']=='failed'
+
+
+def test_critical_contracts_take_precedence_over_generic_corridors():
+    board,_=fixture()
+    # Two cheap generic routes each conflict with the single critical path.
+    opts=[{'pid':'critical','net':'A','geoms':{'F.Cu':box(1,1,5,2)},'hole':None,'onward':None,'cost':10},
+          {'pid':'ordinary1','net':'B','geoms':{'F.Cu':box(1,1,2,2)},'hole':None,'onward':None,'cost':1},
+          {'pid':'ordinary2','net':'GND','geoms':{'F.Cu':box(4,1,5,2)},'hole':None,'onward':None,'cost':1}]
+    assert _allocate(board,opts,5)[0]==[1,2]
+    assert _allocate(board,opts,5,{'critical'})[0]==[0]
+
+
+def test_netwide_no_via_contract_rejects_unclaimed_critical_via():
+    board,plan=fixture()
+    plan['net_requirements']={'A':{'allow_vias':False}}
+    r,_=verify(board,plan)
+    assert r['status']=='failed' and ['net-constraint','v1'] in r['findings']
+    seed=template(board);seed['net_requirements']=plan['net_requirements']
+    generated,_,r,_=construct(board,{'layers':['F.Cu','B.Cu'],'radius_mm':4,'via':{'diameter_mm':.4,'drill_mm':.2}},seed)
+    assert r['status']=='pass',r['findings']
+    assert not any(v['net']=='A' for v in generated['vias'])

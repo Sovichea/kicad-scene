@@ -258,7 +258,7 @@ def _request(board, plan, request):
     return layers, width, widths, via, limit, max_pads, seconds, radius, grid
 
 
-def _options(space, pad, part, dims, layers, via, radius, limit, other_pads, grid, neck=None, peer_pads=()):
+def _options(space, pad, part, dims, layers, via, radius, limit, other_pads, grid, neck=None, peer_pads=(), contract=None):
     board, net, pid = space.board, pad['net'], pad['id']
     envelope = shape(part['envelope'])
     start = pad['at']
@@ -328,6 +328,8 @@ def _options(space, pad, part, dims, layers, via, radius, limit, other_pads, gri
     def add(ts, v, land_hole, destination, onward, family):
         if not ts:
             return
+        if contract and not gate.pad_requirement_matches(contract, destination, ts, [v] if v else []):
+            return
         ts = widened(ts)
         if ts is None:
             return
@@ -367,6 +369,8 @@ def _options(space, pad, part, dims, layers, via, radius, limit, other_pads, gri
                         'full_width':all(t['width_mm']>=trunks[t['layer']]-TOL for t in ts)})
 
     def corridor(prefix, v, lh, a, l, d, family):
+        if contract:
+            return
         width = trunks[l]
         margin = clearance(board, net, None, l)
         # Step to the first legal endpoint beyond the package, then reserve
@@ -400,7 +404,7 @@ def _options(space, pad, part, dims, layers, via, radius, limit, other_pads, gri
                 break
 
     def plane_options(prefix, v, lh, family):
-        if v is None:
+        if v is None or contract:
             return
         for region in board['regions']:
             if region['net'] != net or region.get('fill_status') == 'provisional':
@@ -426,7 +430,7 @@ def _options(space, pad, part, dims, layers, via, radius, limit, other_pads, gri
         outside = ~intersects_xy(target, search.X, search.Y)
         # Diversified endpoints, sampled by exit sector, not merely the
         # globally shortest path (which would miss alternate channels).
-        for sector, choices in search.sample(outside, 3):
+        for sector, choices in (search.sample(outside, 3) if not contract else ()):
             for idx in choices:
                 pts = search.path(idx)
                 if len(pts)<2:
@@ -449,7 +453,7 @@ def _options(space, pad, part, dims, layers, via, radius, limit, other_pads, gri
             for idx in sorted(indices,key=lambda i:search.dist[i])[:3]:
                 kind='peer' if other['part']==pad['part'] else 'pad'
                 add(segments(search.path(idx),l),None,None,{'kind':kind,'id':other['id'],'layer':l},None,('grid-'+kind,other['id']))
-        if not via:
+        if not via or contract:
             return
         # Search bent launch paths to nearby via sites, then construct a
         # full target-layer continuation. Try bounded distinct radial bands.
@@ -487,6 +491,8 @@ def _options(space, pad, part, dims, layers, via, radius, limit, other_pads, gri
             for pts in _routes(start,other['at']):
                 kind='peer' if other['part']==pad['part'] else 'pad'
                 add(segments(pts,l),None,None,{'kind':kind,'id':other['id'],'layer':l},None,(kind,other['id']))
+        if contract and not via:
+            continue
         for d in directions:
             corridor([],None,None,start,l,d,('direct',d))
         for d in directions:
@@ -549,10 +555,11 @@ def _options(space, pad, part, dims, layers, via, radius, limit, other_pads, gri
     return selected, len(options)
 
 
-def _allocate(board, options, seconds):
+def _allocate(board, options, seconds, priority=()):
     """Maximum coverage over a finite catalog; no global feasibility claim."""
     if not options:
         return [], 'no-candidates', 0
+    priority = set(priority)
     by_pad = defaultdict(list)
     for i,o in enumerate(options):
         by_pad[o['pid']].append(i)
@@ -627,7 +634,11 @@ def _allocate(board, options, seconds):
     mat=coo_matrix((coeff,(rows,cols)),shape=(len(lower),n)).tocsc()
     # Coverage dominates all possible secondary length/via preferences.
     scale=(len(by_pad)+1)*(1+max(o['cost'] for o in options))
-    costs=np.array([-scale+o['cost']+i/(n+1)*1e-5 for i,o in enumerate(options)])
+    # Critical contracted destinations dominate ordinary coverage; a cheap
+    # generic corridor must not displace an engineering-required launch.
+    critical_scale = scale * (len(by_pad)+1)
+    costs=np.array([-scale-(critical_scale if o['pid'] in priority else 0)
+                    +o['cost']+i/(n+1)*1e-5 for i,o in enumerate(options)])
     result=milp(costs,integrality=np.ones(n),bounds=Bounds(0,1),
                 constraints=LinearConstraint(mat,lower,upper),options={'time_limit':seconds,'mip_rel_gap':0.})
     selected=[i for i,x in enumerate(result.x) if x>.5] if result.x is not None else []
@@ -646,7 +657,7 @@ def _allocate(board, options, seconds):
         greedy=[];blocked=set();remaining=set(by_pad)
         while remaining:
             eligible={p:[i for i in by_pad[p] if i not in blocked and i not in dependencies] for p in remaining}
-            p=min(remaining,key=lambda p:(len(eligible[p]),p))
+            p=min(remaining,key=lambda p:(p not in priority,len(eligible[p]),p))
             remaining.remove(p)
             if not eligible[p]:continue
             i=min(eligible[p],key=lambda i:(sum(options[j]['pid'] in remaining for j in adjacency[i]),options[i]['cost'],i))
@@ -655,7 +666,7 @@ def _allocate(board, options, seconds):
         for i,eligible in sorted(dependencies.items(),key=lambda pair:(options[pair[0]]['cost'],pair[0])):
             if (options[i]['pid'] not in occupied and i not in blocked and set(greedy).intersection(eligible)):
                 greedy.append(i);blocked.update(adjacency[i]);occupied.add(options[i]['pid'])
-        quality=lambda values:(len(values),-sum(options[i]['cost'] for i in values))
+        quality=lambda values:(sum(options[i]['pid'] in priority for i in values),len(values),-sum(options[i]['cost'] for i in values))
         if quality(greedy)>quality(selected):
             selected=sorted(greedy);status='bounded-greedy'
     return selected,status,len(pairs)
@@ -687,11 +698,16 @@ def _requirement_review(board, plan, request, allocation, report):
                               'same_net': pad['net'] == peer['net']})
         nearest = sorted(neighbors, key=lambda r: (r['copper_gap_mm'], r['pad']))[:4]
         spec = plan.get('net_requirements', {}).get(pad['net'], {})
+        contract = plan.get('pad_requirements', {}).get(pad['id'])
+        targets = [{'pad': t, 'center_distance_mm':round(math.dist(pad['at'],pads[t]['at']),6),
+                    'copper_gap_mm':round(local.distance(shape(pads[t]['shape'])),6)}
+                   for t in contract['destination_pads']] if contract else []
         rows.append({'pad': pad['id'], 'part': pad['part'], 'net': pad['net'],
                      'local_pad_bounds_mm': list(local.bounds), 'nearest_package_lands': nearest,
                      'nominal_width_mm': (c.get('net_nominal', {}).get(pad['net']) or {}).get('track_width'),
                      'trunk_minimum_mm': spec.get('min_track_width_mm'),
                      'neckdown': plan.get('neckdowns', {}).get(pad['id']),
+                     'critical_pad_requirement': contract, 'critical_target_distances':targets,
                      'retained_candidates': allocation['options_per_pad'].get(pad['id']),
                      'allocation_reason': allocation['unallocated'].get(pad['id'], 'audit-failed')})
     return {'status': 'blocked-review' if report['status'] != 'pass' else 'no-blocker-detected',
@@ -721,6 +737,7 @@ def construct(board, request, seed=None):
     layers,width,widths,via,limit,max_pads,seconds,radius,grid=_request(board,plan,request)
     from .neckdown import policies
     neckdowns = policies(board,plan)
+    contracted = gate.pad_requirements(board,plan)
     combined,_=gate._merge(board,plan)
     if any(isinstance(r.get('destination'),dict) and r['destination'].get('kind')=='corridor'
            for r in plan['pads']):
@@ -745,18 +762,24 @@ def construct(board, request, seed=None):
                     c.get('net_min_track_width_mm',{}).get(net,0),spec.get('min_track_width_mm',0))
               for l in layers if l in spec.get('allowed_layers',layers)}
         v=via
-        if v and (v['diameter_mm']<spec.get('min_via_diameter_mm',0)-TOL or v['drill_mm']<spec.get('min_via_drill_mm',0)-TOL):
+        if v and (not spec.get('allow_vias', True) or v['diameter_mm']<spec.get('min_via_diameter_mm',0)-TOL or v['drill_mm']<spec.get('min_via_drill_mm',0)-TOL):
             v=None
         targets=sorted((q for q in pads.values() if q['net']==net and q['part']!=p['part']),key=lambda q:math.dist(p['at'],q['at']))[:6]
+        contract=contracted.get(p['id'])
+        if contract:
+            dims={l:w for l,w in dims.items() if l in contract['allowed_layers']}
+            if contract['max_vias']==0:
+                v=None
+            targets=[pads[i] for i in contract['destination_pads']]
         space.rejections.clear()
-        peers=sorted((q for q in pads.values() if net in shared and q['net']==net and
+        peers=sorted((q for q in pads.values() if not contract and net in shared and q['net']==net and
                       q['part']==p['part'] and q['id']!=p['id'] and q['id'] in pending_ids),
                      key=lambda q:math.dist(p['at'],q['at']))[:6]
-        opts,total=_options(space,p,parts[p['part']],dims,layers,v,radius,limit,targets,grid,neckdowns.get(p['id']),peers)
+        opts,total=_options(space,p,parts[p['part']],dims,layers,v,radius,limit,targets,grid,neckdowns.get(p['id']),peers,contract)
         options.extend(opts); counts[p['id']]=len(opts);generated[p['id']]=total
         blockers[p['id']]=[{'reason':reason,'object':identifier,'rejected_checks':n}
                           for (reason,identifier),n in space.rejections.most_common(8)]
-    chosen,solver,conflicts=_allocate(combined,options,seconds)
+    chosen,solver,conflicts=_allocate(combined,options,seconds,contracted)
     by_pad={r['pad']:r for r in plan['pads']}
     known={r['id'] for kind in ('pads','tracks','vias','regions') for r in combined[kind]}
     selected_by_pad={options[i]['pid']:options[i] for i in chosen}
@@ -784,6 +807,10 @@ def construct(board, request, seed=None):
                                for r in pending if by_pad[r['pad']]['strategy']=='unresolved'},
                 'blocker_diagnostics':{pid:blockers[pid] for pid in counts if by_pad[pid]['strategy']=='unresolved'},
                 'audit_status':report['status'],'scope':'finite local catalog; rejection counts are diagnostic samples, not proven causal blockers; no global routability or approval claim'}
+    if contracted:
+        allocation['critical_pad_contracts']={'required':len(contracted),
+            'verified':sum(r['status']=='pass' for r in report['pads'] if r['pad'] in contracted),
+            'priority':'critical contracted pad coverage, then total coverage, then cost'}
     allocation['requirement_review'] = _requirement_review(board, plan, request, allocation, report)
     return plan,allocation,report,svg
 

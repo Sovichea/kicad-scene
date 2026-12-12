@@ -381,6 +381,10 @@ Immediately after M2 approval, before freezing the outline or anchors:
   Evaluate inward, outward, mixed and tangential paths, staggered transitions,
   direct pad and plane connections. Courtyards are placement constraints,
   not copper obstacles. Representative trials and via-only proof are insufficient.
+  For constrained critical launches use explicit `pad_requirements` naming
+  external physical destinations, allowed layers, length/via budgets and
+  rationale. Use whole-net via/layer policies where applicable. Prioritize
+  these during allocation; generic corridors cannot satisfy the contracts.
   Save a passing revision-bound fanout-audit JSON and SVG before requesting
   M3 approval: all pads and required escapes resolved; zero conflicts,
   unresolved destinations, unauthorized via-in-pad or stale evidence.

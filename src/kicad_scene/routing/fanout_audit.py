@@ -20,6 +20,7 @@ from shapely.ops import unary_union
 
 from .geometry import audit, clearance, constraint_layer, copper, digest, holes, positive, region_definition, shape, validate, xy
 from .checkpoint import checkpoint_state, render_review
+from ..track_geometry import track_length
 
 SCHEMA = "pcb-fanout-plan/1"
 REPORT = "pcb-fanout-audit/1"
@@ -422,6 +423,51 @@ def geometry_findings(board, plan, checked, *, approval_board=None):
             yield finding
 
 
+def pad_requirements(board, plan):
+    """Explicit critical launch topology, bound to physical pad identities.
+
+    A corridor is not proof of a crystal, matching-network or switch-node
+    connection. A contracted pad must reach one of the named external lands
+    on the declared layers within the track-length and via-count budget.
+    These bounds are geometry constraints, not SI/PI sign-off.
+    """
+    specs = plan.get("pad_requirements", {})
+    pads = {p["id"]: p for p in board["pads"]}
+    dense = dense_parts(board) | set(plan.get("additional_dense_parts", []))
+    counts = Counter(p["net"] for p in pads.values())
+    if not isinstance(specs, dict) or not set(specs) <= pads.keys():
+        raise ValueError("invalid critical pad requirements")
+    for identifier, spec in specs.items():
+        pad = pads[identifier]
+        if (not isinstance(spec, dict) or set(spec) != {"destination_pads", "allowed_layers", "max_length_mm", "max_vias", "reason"}
+                or pad["part"] not in dense or no_connect(pad, counts)
+                or pad["net"] not in plan.get("critical_nets", [])
+                or not isinstance(spec["reason"], str) or not spec["reason"].strip()):
+            raise ValueError("critical pad requirement requires dense critical pad and engineering reason")
+        targets, layers = spec["destination_pads"], spec["allowed_layers"]
+        if (not isinstance(targets, list) or not targets or not all(isinstance(t, str) for t in targets)
+                or len(set(targets)) != len(targets) or not set(targets) <= pads.keys()
+                or any(pads[t]["net"] != pad["net"] or pads[t]["part"] == pad["part"] for t in targets)
+                or not isinstance(layers, list) or not layers or not all(isinstance(l, str) for l in layers)
+                or len(set(layers)) != len(layers) or not set(layers) <= set(board["layers"])
+                or not set(layers) & set(pad["layers"])
+                or any(not set(layers) & set(pads[t]["layers"]) for t in targets)
+                or type(spec["max_vias"]) is not int or spec["max_vias"] < 0):
+            raise ValueError("invalid critical pad targets, layers or via budget")
+        positive(spec["max_length_mm"])
+    return specs
+
+
+def pad_requirement_matches(spec, destination, tracks, vias):
+    """Conservative total named track length, not shortest path or RF delay."""
+    return (destination.get("kind") == "pad"
+            and destination.get("id") in spec["destination_pads"]
+            and destination.get("layer") in spec["allowed_layers"]
+            and all(t["layer"] in spec["allowed_layers"] for t in tracks)
+            and len(vias) <= spec["max_vias"]
+            and sum(track_length(t) for t in tracks) <= spec["max_length_mm"] + TOL)
+
+
 def verify(board, plan):
     validate(board)
     if plan.get("schema") != SCHEMA:
@@ -430,6 +476,7 @@ def verify(board, plan):
         raise ValueError("stale fanout plan placement or constraints")
     if (board.get("constraints") or {}).get("unsupported"):
         raise ValueError("unsupported fabrication constraints")
+    contracted = pad_requirements(board, plan)
     pads = {p["id"]: p for p in board["pads"]}
     parts = {p["id"]: p for p in board["parts"]}
     scope = dense_parts(board) | set(plan.get("additional_dense_parts", []))
@@ -516,14 +563,17 @@ def verify(board, plan):
             if math.dist(via["at"], other["at"]) <= (via["drill_mm"] + other["drill_mm"])/2:
                 issues.append(["via-reservation", via["id"], other["id"]])
     inventory = {r["id"]: r for kind in ("tracks", "vias", "pads") for r in candidate[kind]}
+    track_ids = {t["id"] for t in candidate["tracks"]}
     constraints = board.get("constraints") or {}
     minima = constraints.get("net_min_track_width_mm", {})
     electrical = plan.get("net_requirements", {})
     if not isinstance(electrical, dict) or not set(electrical) <= set(board["nets"]):
         raise ValueError("invalid fanout net requirements")
     for n, spec in electrical.items():
-        if not isinstance(spec, dict) or set(spec)-{"min_track_width_mm", "allowed_layers", "min_via_diameter_mm", "min_via_drill_mm"}:
+        if not isinstance(spec, dict) or set(spec)-{"min_track_width_mm", "allowed_layers", "min_via_diameter_mm", "min_via_drill_mm", "allow_vias"}:
             raise ValueError("unsupported fanout net requirement")
+        if "allow_vias" in spec and type(spec["allow_vias"]) is not bool:
+            raise ValueError("invalid fanout net via policy")
         for k in ("min_track_width_mm", "min_via_diameter_mm", "min_via_drill_mm"):
             if k in spec:
                 positive(spec[k])
@@ -546,7 +596,8 @@ def verify(board, plan):
                                            (0 if item["id"] in narrow_ids else spec.get("min_track_width_mm", 0)))-TOL or
                         item["layer"] not in spec.get("allowed_layers", board["layers"])):
                     issues.append(["net-constraint", item["id"]])
-            elif (item["diameter_mm"] < spec.get("min_via_diameter_mm", 0)-TOL or
+            elif (not spec.get("allow_vias", True) or
+                  item["diameter_mm"] < spec.get("min_via_diameter_mm", 0)-TOL or
                   item["drill_mm"] < spec.get("min_via_drill_mm", 0)-TOL):
                 issues.append(["net-constraint", item["id"]])
     local_clearances = {p["id"]: p.get("clearance_mm") or 0 for p in pads.values()}
@@ -589,12 +640,21 @@ def verify(board, plan):
         if layer not in board["layers"]:
             issues.append(["destination", identifier])
             continue
+        spec = contracted.get(identifier)
+        if spec is not None:
+            if not pad_requirement_matches(spec, destination,
+                    [inventory[i] for i in items if i in track_ids],
+                    [inventory[i] for i in items if i in via_nets]):
+                issues.append(["destination", identifier, "critical pad topology or path budget"])
+                continue
         # The path may use the source pad, named tracks/vias/intermediate
         # physical pads and an explicit endpoint. Unrelated same-net copper cannot magically join
         # disconnected witness segments.
         nodes = []
         targets = set()
         for l in board["layers"]:
+            if spec is not None and l not in spec["allowed_layers"]:
+                continue
             for item, n, geom, item_kind, bridge in combined[l]:
                 if n != net:
                     continue
@@ -648,6 +708,10 @@ def verify(board, plan):
             choices[identifier] = exit_choices
         result["status"] = "pass"
         result["geometry"] = [inventory[i] for i in items]
+        if spec is not None:
+            result["critical_pad_evidence"] = {"requirement": spec,
+                "named_track_length_mm": sum(track_length(inventory[i]) for i in items if i in track_ids),
+                "named_via_count": sum(i in via_nets for i in items)}
         result["clearance_mm"] = {l: clearance(candidate, net, None, l) for l in board["layers"]}
     exits = _joint_exits(candidate, choices)
     if exits is None:
@@ -727,7 +791,8 @@ def preserve_scope(approved_plan, current_plan):
     for key in ("critical_nets", "protected_layers"):
         if set(approved_plan.get(key, [])) != set(current_plan.get(key, [])):
             raise ValueError("changed critical scope requires reopening M3")
-    if approved_plan.get("net_requirements", {}) != current_plan.get("net_requirements", {}):
+    if any(approved_plan.get(k, {}) != current_plan.get(k, {})
+           for k in ("net_requirements", "pad_requirements")):
         raise ValueError("changed fanout electrical requirements require reopening M3")
     for key, default in (("via_in_pad", {}), ("mechanical_exceptions", []),
                          ("refill_regions", []), ("reference_windows", []), ("neckdowns", {}), ("via_transit", None), ("shared_escape_nets", {})):

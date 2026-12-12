@@ -17,6 +17,11 @@ paths, then inspect the resulting allocation JSON and independently audited
 SVG. Compare explicitly permitted placement alternatives if the draft fails.
 Keep the nominal power/RF widths unless a narrower launch is engineered and
 approved; a finite search failure is not a proof of physical impossibility.
+For crystal, RF matching, switch-node or other required direct launches, bind
+`pad_requirements` to the exact external pad(s), permitted layers, length and
+via budget. Prioritize these paths during joint allocation; an ordinary
+corridor cannot satisfy the contract. Use a whole-net no-via policy where
+needed. Separately verify complete critical groups and electrical metrics.
 
 If package geometry conflicts with a requirement (including via land/drill,
 trace width or hole spacing), promptly inform the human with measured pad
