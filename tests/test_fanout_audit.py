@@ -155,3 +155,26 @@ def test_stale_geometry_constraints_and_svg_are_rejected(tmp_path):
     report_path.with_suffix(".svg").write_text("<svg/>")
     with pytest.raises(ValueError,match="stale or altered"):
         check_report(board,plan_path,report_path)
+
+def test_inventory_template_and_net_minimum():
+    from kicad_scene.routing.fanout_audit import template
+    board,plan=fixture()
+    draft=template(board)
+    assert len(draft["pads"])==3
+    assert verify(board,draft)[0]["status"]=="failed"
+    plan["net_requirements"]={"A":{"min_track_width_mm":.3}}
+    assert verify(board,plan)[0]["status"]=="failed"
+
+
+def test_trapped_corridor_end():
+    board,plan=fixture()
+    # A legal landing track outside the courtyard ends in a tiny pocket.
+    # Forward and tangential continuations are blocked at the required width.
+    board["keepouts"] += [
+        {"id":"right","layers":["B.Cu"],"shape":rect(8.25,2,9.5,6)},
+        {"id":"top","layers":["B.Cu"],"shape":rect(7.5,4.25,8.25,6)},
+        {"id":"bottom","layers":["B.Cu"],"shape":rect(7.5,2,8.25,3.75)},
+    ]
+    report,_=verify(board,plan)
+    assert report["status"]=="failed"
+    assert any("no legal onward exit" in f for f in report["findings"])

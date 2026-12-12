@@ -90,7 +90,7 @@ def _pad_record(pad):
 
 
 def prepare_native(input_path, *, manufacturer_name=None, profile_id=None,
-                   stackup_id=None, dataset_path=None):
+                   stackup_id=None, dataset_path=None, preserve_fill=False):
     """Prepare a portable, constraint-bound routing snapshot, without editing KiCad."""
     source = Path(input_path)
     if source.suffix.lower() not in (".kicad_pcb", ".kicad_pro"):
@@ -161,6 +161,15 @@ def prepare_native(input_path, *, manufacturer_name=None, profile_id=None,
                                 "island_removal_mode": zone.island_removal_mode,
                                 "island_removal_area_threshold": zone.island_removal_area_threshold,
                                 "min_thickness": zone.min_thickness})
+                if preserve_fill:
+                    polygons = []
+                    for fill_layer, geometry in zip(zone.fill_layers, zone.fills):
+                        if fill_layer != layer:
+                            continue
+                        for polygon in ([geometry] if geometry.geom_type == "Polygon" else getattr(geometry, "geoms", ())):
+                            polygons.append({"layer": layer, "shape": _polygon(polygon, identifier + ":fill")})
+                    if polygons:
+                        regions[-1].update(fill_status="stored", fills=polygons)
     routing = bundle["routing"]
     raw = {"schema": "pcb-geometry/1", "units": "mm", "outline": _polygon(board.outline, "board outline"),
            "layers": list(board.copper_layers), "nets": list(board.nets), "parts": parts,
@@ -168,7 +177,8 @@ def prepare_native(input_path, *, manufacturer_name=None, profile_id=None,
            "regions": regions, "keepouts": keepouts, "project_context": context,
            "native_source": {"name": board_file.name, "sha256": sha256(board_file.read_bytes()).hexdigest(),
                              "limitations": ["routing projection, not a native footprint or silkscreen export",
-                                             "native zone outlines are refillable; stored fills are discarded and regenerated for audit and checkpoint verification"]},
+                                             ("stored native fill is retained when present" if preserve_fill else
+                                              "native zone outlines are refillable; stored fills are discarded and regenerated for audit and checkpoint verification")]},
            "rules": {"clearance_mm": routing["clearance_mm"] or 0.0,
                      "net_clearance_mm": {net: values["clearance"] for net, values in routing["nets"].items()
                                           if values.get("clearance") is not None},

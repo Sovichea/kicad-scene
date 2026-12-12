@@ -1366,3 +1366,5 @@ actual copper versus the witness. If a reservation is blocked, reopen
 affected placement/critical routing stages, restore feasibility, and
 revalidate affected critical paths. Alternative routers are appropriate
 only for demonstrated algorithmic limitations.
+
+Generate the physical inventory using `kicad-scene fanout-audit BOARD --init-plan -o PLAN.json`. Required escapes start unresolved. Optional `net_requirements` records per-net minimum width, allowed track layers, minimum via diameter/drill; these requirements are frozen between M3/M4. Effective net minima are independently enforced. Corridor endpoints must also admit a simultaneous short forward/tangential continuation at routing width and clearance (at least 1 mm or four width-plus-clearance pitches); the report and SVG contain the allocated temporary exits. This conservative local test is not proof of full-board routability. Native fanout projection retains serialized fill and M4 requires it for native zones.

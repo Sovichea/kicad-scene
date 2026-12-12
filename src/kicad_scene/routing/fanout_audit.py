@@ -14,9 +14,9 @@ from collections import Counter, defaultdict
 from hashlib import sha256
 from pathlib import Path
 
-from shapely.geometry import Point
+from shapely.geometry import Point, LineString
 
-from .geometry import audit, clearance, copper, digest, shape, validate, xy
+from .geometry import audit, clearance, constraint_layer, copper, digest, holes, positive, shape, validate, xy
 from .checkpoint import checkpoint_state, render_review
 
 SCHEMA = "pcb-fanout-plan/1"
@@ -57,7 +57,21 @@ def load_board(path, *, authoritative=False):
             raise ValueError("use the authoritative native PCB/project, not an old native projection")
         return board
     from .native_input import prepare_native
-    return prepare_native(path)
+    return prepare_native(path, preserve_fill=True)
+
+
+def template(board):
+    """Inventory directly from geometry; unresolved required rows never pass."""
+    validate(board)
+    counts = Counter(p["net"] for p in board["pads"])
+    scope = dense_parts(board)
+    return {"schema": SCHEMA, "placement_digest": placement_key(board),
+            "additional_dense_parts": [], "tracks": [], "vias": [], "regions": [],
+            "pads": [{"pad": p["id"], "part": p["part"], "net": p["net"],
+                      "strategy": ("no-connect" if no_connect(p, counts) else
+                                   "unresolved" if p["part"] in scope else "not-required"),
+                      "items": [], "destination": None}
+                     for p in sorted(board["pads"], key=lambda p: p["id"])]}
 
 
 def _merge(board, plan):
@@ -95,10 +109,79 @@ def _reachable(nodes, start):
     return seen
 
 
+def _exit_options(board, combined, pad, track, point, local_clearances):
+    """Construct short, forward, trace-width exits; no courtyard collision test.
+
+    The actual continuation is reserved as temporary copper, jointly checked
+    with other exits. This proves local access, not whole-board route capacity.
+    """
+    layer, net, width = track["layer"], track["net"], track["width_mm"]
+    at = (point.x, point.y)
+    tail = track["b"] if point.distance(Point(track["a"])) < TOL else track["a"]
+    dx, dy = at[0] - tail[0], at[1] - tail[1]
+    length = max(1.0, 4 * (width + clearance(board, net, None, layer)))
+    constraints = board.get("constraints") or {}
+    edge = max(board["rules"]["edge_clearance_mm"], constraints.get("edge_clearance_mm") or 0,
+               (constraint_layer(board, layer) or {}).get("min_edge_clearance") or 0)
+    outline = shape(board["outline"]).buffer(-edge)
+    obstacles = [(n, g, local_clearances.get(i, 0)) for i, n, g, _, _ in combined[layer] if n != net]
+    keepouts = [shape(k["shape"]) for k in board["keepouts"] if layer in k["layers"]]
+    # Existing holes on unrelated or unplated pads cannot be crossed.
+    via_nets = {v["id"]: v["net"] for v in board["vias"]}
+    pad_nets = {p["id"]: p["net"] if p["plated"] else None for p in board["pads"]}
+    drill_obstacles = [g for i, g, _ in holes(board) if via_nets.get(i, pad_nets.get(i)) != net]
+    hole_gap = max(board["rules"]["hole_clearance_mm"], constraints.get("hole_clearance_mm") or 0)
+    directions = [(math.cos(i * math.pi/4), math.sin(i * math.pi/4)) for i in range(8)]
+    directions.sort(key=lambda d: -(dx*d[0]+dy*d[1]))
+    for ux, uy in directions:
+        if dx*ux+dy*uy < -TOL:
+            continue
+        end = [round(at[0]+length*ux, 6), round(at[1]+length*uy, 6)]
+        g = LineString([at, end]).buffer(width/2, quad_segs=32)
+        if not outline.buffer(TOL).covers(g) or any(g.intersects(k) for k in keepouts):
+            continue
+        if any(g.distance(o) < max(clearance(board, net, n, layer), c)-TOL or g.intersects(o)
+               for n, o, c in obstacles):
+            continue
+        if any(g.distance(h) < hole_gap-TOL or g.intersects(h) for h in drill_obstacles):
+            continue
+        yield {"id": "fanout-exit:" + pad["id"], "net": net, "layer": layer,
+               "a": list(at), "b": end, "width_mm": width}, g
+
+
+def _joint_exits(board, choices):
+    """Bounded deterministic backtracking. Exhaustion is a failure, not a pass."""
+    ordered = sorted(choices, key=lambda p: (len(choices[p]), p))
+    selected = {}
+    budget = 4096
+    def search(index):
+        nonlocal budget
+        if index == len(ordered):
+            return True
+        pad = ordered[index]
+        for row, geom in choices[pad]:
+            budget -= 1
+            if budget < 0:
+                return False
+            if any(other["layer"] == row["layer"] and other["net"] != row["net"]
+                   and (geom.intersects(g) or geom.distance(g) <
+                        clearance(board, row["net"], other["net"], row["layer"])-TOL)
+                   for other, g in selected.values()):
+                continue
+            selected[pad] = (row, geom)
+            if search(index+1):
+                return True
+            selected.pop(pad)
+        return False
+    return {p: row for p, (row, _) in selected.items()} if search(0) else None
+
+
 def verify(board, plan):
     validate(board)
     if plan.get("schema") != SCHEMA:
         raise ValueError("unsupported fanout plan schema")
+    if plan.get("placement_digest") not in (None, placement_key(board)):
+        raise ValueError("stale fanout plan placement or constraints")
     if (board.get("constraints") or {}).get("unsupported"):
         raise ValueError("unsupported fabrication constraints")
     pads = {p["id"]: p for p in board["pads"]}
@@ -185,6 +268,33 @@ def verify(board, plan):
             if math.dist(via["at"], other["at"]) <= (via["drill_mm"] + other["drill_mm"])/2:
                 issues.append(["via-reservation", via["id"], other["id"]])
     inventory = {r["id"]: r for kind in ("tracks", "vias") for r in candidate[kind]}
+    constraints = board.get("constraints") or {}
+    minima = constraints.get("net_min_track_width_mm", {})
+    electrical = plan.get("net_requirements", {})
+    if not isinstance(electrical, dict) or not set(electrical) <= set(board["nets"]):
+        raise ValueError("invalid fanout net requirements")
+    for n, spec in electrical.items():
+        if not isinstance(spec, dict) or set(spec)-{"min_track_width_mm", "allowed_layers", "min_via_diameter_mm", "min_via_drill_mm"}:
+            raise ValueError("unsupported fanout net requirement")
+        for k in ("min_track_width_mm", "min_via_diameter_mm", "min_via_drill_mm"):
+            if k in spec:
+                positive(spec[k])
+        if "allowed_layers" in spec and (not spec["allowed_layers"] or
+                not set(spec["allowed_layers"]) <= set(board["layers"])):
+            raise ValueError("invalid fanout net layer policy")
+    for kind in ("tracks", "vias"):
+        for item in candidate[kind]:
+            spec = electrical.get(item["net"], {})
+            if kind == "tracks":
+                if (item["width_mm"] < max(minima.get(item["net"], 0),
+                                           spec.get("min_track_width_mm", 0))-TOL or
+                        item["layer"] not in spec.get("allowed_layers", board["layers"])):
+                    issues.append(["net-constraint", item["id"]])
+            elif (item["diameter_mm"] < spec.get("min_via_diameter_mm", 0)-TOL or
+                  item["drill_mm"] < spec.get("min_via_drill_mm", 0)-TOL):
+                issues.append(["net-constraint", item["id"]])
+    local_clearances = {p["id"]: p.get("clearance_mm") or 0 for p in pads.values()}
+    choices = {}
     results = []
     for identifier, pad in sorted(pads.items()):
         row = by_pad.get(identifier)
@@ -262,9 +372,37 @@ def verify(board, plan):
         if not targets & reached or any(not any(nodes[j][1] == item for j in reached) for item in items):
             issues.append(["destination", identifier])
             continue
+        if kind == "corridor":
+            exit_choices = list(_exit_options(candidate, combined, pad, inventory[dest_id],
+                                             Point(xy(destination["at"])), local_clearances))
+            if not exit_choices:
+                issues.append(["destination", identifier, "no legal onward exit"])
+                continue
+            if any(r["id"] in inventory for r, _ in exit_choices):
+                raise ValueError("reserved automatic exit ID collides with authored copper")
+            choices[identifier] = exit_choices
         result["status"] = "pass"
         result["geometry"] = [inventory[i] for i in items]
         result["clearance_mm"] = {l: clearance(candidate, net, None, l) for l in board["layers"]}
+    exits = _joint_exits(candidate, choices)
+    if exits is None:
+        for result in results:
+            if result["pad"] in choices:
+                result["status"] = "failed"
+                issues.append(["destination", result["pad"], "no simultaneous onward exit allocation"])
+    else:
+        for result in results:
+            if result["pad"] in exits:
+                row = exits[result["pad"]]
+                candidate["tracks"].append(row)
+                reserved.add(row["id"])
+                result["onward_reservation"] = row
+        # Recheck the actual combined witness with all new temporary tracks.
+        for key in ("findings", "baseline_pad_findings", "fixed_overlap"):
+            for finding in audit(candidate)[key]:
+                if finding[0] == "via_smd_drill_clearance" and finding[2] in authorizations and via_nets.get(finding[1]) == pads[finding[2]]["net"]:
+                    continue
+                issues.append(["geometry", *finding])
     # Unclaimed geometry can model anticipated critical routing; it remains
     # in the combined audit and is protected too.
     issues = sorted({tuple(i) for i in issues}, key=str)
@@ -274,7 +412,7 @@ def verify(board, plan):
                                        and "net" in by_pad[i] and by_pad[i]["net"] == p["net"] for i, p in pads.items()),
         "required_escapes": len(required),
         "resolved_escapes": sum(r["required"] and r["status"] == "pass" for r in results),
-        "conflicting_escape_geometry": sum(i[0] in ("geometry", "occupied-copper", "local-pad-clearance") for i in issues),
+        "conflicting_escape_geometry": sum(i[0] in ("geometry", "occupied-copper", "local-pad-clearance", "net-constraint") for i in issues),
         "conflicting_via_reservations": sum(i[0] == "via-reservation" or
             (i[0] == "geometry" and (i[1] in ("hole", "via_smd_drill_clearance") or
              (i[1] in ("short", "clearance") and all(x in via_nets for x in i[-2:]))))
@@ -306,6 +444,8 @@ def preserve_scope(approved_plan, current_plan):
     """M4 may improve geometry, not silently waive an approved requirement."""
     if not set(approved_plan.get("additional_dense_parts", [])) <= set(current_plan.get("additional_dense_parts", [])):
         raise ValueError("fanout plan dropped approved dense-component scope")
+    if approved_plan.get("net_requirements", {}) != current_plan.get("net_requirements", {}):
+        raise ValueError("changed fanout electrical requirements require reopening M3")
     if any(approved_plan.get("via_in_pad", {}).get(p) != authorization
            for p, authorization in current_plan.get("via_in_pad", {}).items()):
         raise ValueError("new via-in-pad process authorization requires reopening M3")
@@ -316,6 +456,8 @@ def require_m4(board, plan):
     regions = {r["id"]: r for r in board["regions"]}
     if any(regions.get(r["id"]) != r for r in plan.get("regions", [])):
         raise ValueError("M4 requires all anticipated fanout regions implemented")
+    if board.get("native_source") and any(r.get("fill_status") != "stored" for r in regions.values()):
+        raise ValueError("M4 native zones require serialized filled copper")
     if any(r.get("fill_status") == "provisional" or
            (r.get("fill_status") in ("stored", "generated") and "fills" not in r)
            for r in regions.values()):
@@ -344,7 +486,16 @@ def check_report(board, plan_path, report_path, svg_path=None):
 def cli(args):
     try:
         board = load_board(args.board)
-        plan_path, output = Path(args.plan), Path(args.output)
+        output = Path(args.output)
+        if args.init_plan:
+            if args.plan or args.check_report or output.exists() or output.resolve() == Path(args.board).resolve():
+                raise ValueError("--init-plan requires a new output and no --plan/--check-report")
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_text(json.dumps(template(board), indent=2) + "\n", encoding="utf-8")
+            return 0
+        if not args.plan:
+            raise ValueError("--plan is required for audit")
+        plan_path = Path(args.plan)
         svg_path = output.with_suffix(".svg")
         if len({Path(args.board).resolve(), plan_path.resolve(), output.resolve(), svg_path.resolve()}) != 4:
             raise ValueError("fanout audit requires distinct inputs and outputs")
@@ -366,7 +517,8 @@ def cli(args):
 def add_parser(sub):
     parser = sub.add_parser("fanout-audit", help="verify simultaneous explicit physical fanout reservations")
     parser.add_argument("board", help="authoritative native board/project or authored geometry JSON")
-    parser.add_argument("--plan", required=True)
+    parser.add_argument("--plan")
+    parser.add_argument("--init-plan", action="store_true", help="write complete unresolved physical pad inventory")
     parser.add_argument("-o", "--output", required=True)
     parser.add_argument("--check-report", action="store_true")
     parser.set_defaults(func=cli)
