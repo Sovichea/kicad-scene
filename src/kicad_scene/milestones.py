@@ -88,7 +88,7 @@ def _fanout(root, entry):
     board = _board(root, entry)
     plan, report = check_report(board, _path(root, plan_name), _path(root, report_name), _path(root, svg_name))
     if entry["stage"] == "M4":
-        require_m4(board, plan)
+        require_m4(board, plan, critical_nets=entry.get("critical_nets"))
     return plan, report
 
 

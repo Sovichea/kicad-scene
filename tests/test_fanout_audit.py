@@ -57,7 +57,8 @@ def fixture():
 
 def write_evidence(folder, name, board, plan=None):
     if plan is None:
-        plan={"schema":"pcb-fanout-plan/1","pads":[
+        plan={"schema":"pcb-fanout-plan/1","critical_nets":[],
+              "critical_scope_reason":"Synthetic fixture only; no critical classification","pads":[
             row(p,"no-connect" if p["net"] is None else "not-required") for p in board["pads"]]}
     source=folder/f"{name}-board.json"
     plan_path=folder/f"{name}-plan.json"
@@ -178,3 +179,12 @@ def test_trapped_corridor_end():
     report,_=verify(board,plan)
     assert report["status"]=="failed"
     assert any("no legal onward exit" in f for f in report["findings"])
+
+def test_critical_copper_must_be_real_at_m4():
+    from kicad_scene.routing.fanout_audit import require_m4
+    board,plan=fixture()
+    # The planned path passes, but it does not constitute implemented critical copper.
+    plan["critical_nets"]=["A"]
+    assert verify(board,plan)[0]["status"]=="pass"
+    with pytest.raises(ValueError,match="implementation of planned critical copper"):
+        require_m4(board,plan)

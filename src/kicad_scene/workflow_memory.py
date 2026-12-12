@@ -123,7 +123,7 @@ def managed_root(path):
     return None
 
 
-def _preserve_copper(parent, current):
+def _preserve_copper(parent, current, plan=None):
     """Freeze accepted copper objects, allow only additive general routing.
 
     Zone fill may evolve, but its authored definition and existing pad
@@ -136,8 +136,14 @@ def _preserve_copper(parent, current):
     def canonical(kind, row):
         return ({k:v for k,v in row.items() if k not in ("fills", "fill_status")}
                 if kind == "regions" else row)
+    from .routing.fanout_audit import critical_scope
+    nets, layers = critical_scope(parent, plan or {})
     for kind in ("tracks", "vias", "regions"):
         actual = {r["id"]: canonical(kind, r) for r in current[kind]}
+        before_ids = {r["id"] for r in parent[kind]}
+        if any(r["id"] not in before_ids and (r["net"] in nets or
+               r.get("layer") in layers) for r in current[kind]):
+            raise ValueError("general routing added copper in approved critical/protected scope")
         for row in parent[kind]:
             if actual.get(row["id"]) != canonical(kind, row):
                 raise ValueError("accepted M4 copper changed: " + row["id"])
@@ -172,8 +178,9 @@ def routing_guard(project, board, *, checkpoint, fanout_plan=None):
     if stage == "M5":
         record = accepted["M4"]["fanout"]
         parent = read(safe(project, record["snapshot"]))
+        plan = read(safe(project, record["plan"]))
         def guard(candidate):
-            _preserve_copper(parent, candidate)
+            _preserve_copper(parent, candidate, plan)
         guard(board)
         return None, guard
     raise ValueError("managed routing requires active M4 or M5; use disposable planning outside production for trials")
@@ -255,7 +262,7 @@ def complete(project, stage, revision, paths, approval=None, schematic=None,
     fanout_record = None
     board_record = None
     if stage in ("M3", "M4"):
-        from .routing.fanout_audit import load_board, check_report, require_m4, preserve_scope
+        from .routing.fanout_audit import load_board, check_report, require_m4, preserve_scope, critical_scope
         if not all((fanout_board, fanout_plan, fanout_report)):
             raise ValueError(f"{stage} requires --fanout-board, --fanout-plan and --fanout-report")
         board_path, plan_path, report_path = [safe(project, p) for p in
@@ -263,6 +270,7 @@ def complete(project, stage, revision, paths, approval=None, schematic=None,
         svg_path = report_path.with_suffix(".svg")
         board = load_board(board_path, authoritative=True)
         plan, fresh = check_report(board, plan_path, report_path, svg_path)
+        critical_scope(board, plan, required=True)
         if stage == "M4":
             require_m4(board, plan)
             prior = [e for e in state["events"] if e.get("event") == "complete" and e.get("stage") == "M3"]
@@ -293,7 +301,8 @@ def complete(project, stage, revision, paths, approval=None, schematic=None,
         board_path = safe(project, fanout_board)
         board = load_board(board_path, authoritative=True)
         require_m4(board, {})
-        _preserve_copper(read(safe(project, prior["snapshot"])), board)
+        _preserve_copper(read(safe(project, prior["snapshot"])), board,
+                         read(safe(project, prior["plan"])))
         result = audit(board)
         if (result["joined_links"] != result["required_links"] or
                 any(result[k] for k in ("findings", "baseline_pad_findings", "fixed_overlap"))):
@@ -471,7 +480,8 @@ def status(project):
                     stale.append({"stage":"M3", "path":record["board"],
                                   "reason":"approved placement or constraints changed"})
                 elif latest == "M4":
-                    _preserve_copper(read(safe(project, record["snapshot"])), board)
+                    _preserve_copper(read(safe(project, record["snapshot"])), board,
+                                     read(safe(project, record["plan"])))
             except (ValueError, OSError, KeyError, TypeError) as exc:
                 stale.append({"stage":latest, "path":record["board"], "reason":str(exc)})
     return {'project_id':state['project_id'],'stage':state['stage'],

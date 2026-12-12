@@ -66,7 +66,8 @@ def template(board):
     counts = Counter(p["net"] for p in board["pads"])
     scope = dense_parts(board)
     return {"schema": SCHEMA, "placement_digest": placement_key(board),
-            "additional_dense_parts": [], "tracks": [], "vias": [], "regions": [],
+            "additional_dense_parts": [], "critical_nets": [], "critical_scope_reason": "",
+            "protected_layers": [], "tracks": [], "vias": [], "regions": [],
             "pads": [{"pad": p["id"], "part": p["part"], "net": p["net"],
                       "strategy": ("no-connect" if no_connect(p, counts) else
                                    "unresolved" if p["part"] in scope else "not-required"),
@@ -440,10 +441,24 @@ def verify(board, plan):
     return report, svg
 
 
+def critical_scope(board, plan, *, required=False):
+    """An explicit empty critical set is a decision, not an omitted field."""
+    if required and ("critical_nets" not in plan or not str(plan.get("critical_scope_reason","")).strip()):
+        raise ValueError("declare critical_nets and critical_scope_reason before M3")
+    nets, layers = plan.get("critical_nets", []), plan.get("protected_layers", [])
+    for values, known in ((nets, board["nets"]), (layers, board["layers"])):
+        if not isinstance(values, list) or len(set(values)) != len(values) or not set(values) <= set(known):
+            raise ValueError("invalid critical nets or protected layers")
+    return set(nets), set(layers)
+
+
 def preserve_scope(approved_plan, current_plan):
     """M4 may improve geometry, not silently waive an approved requirement."""
     if not set(approved_plan.get("additional_dense_parts", [])) <= set(current_plan.get("additional_dense_parts", [])):
         raise ValueError("fanout plan dropped approved dense-component scope")
+    for key in ("critical_nets", "protected_layers"):
+        if set(approved_plan.get(key, [])) != set(current_plan.get(key, [])):
+            raise ValueError("changed critical scope requires reopening M3")
     if approved_plan.get("net_requirements", {}) != current_plan.get("net_requirements", {}):
         raise ValueError("changed fanout electrical requirements require reopening M3")
     if any(approved_plan.get("via_in_pad", {}).get(p) != authorization
@@ -451,7 +466,7 @@ def preserve_scope(approved_plan, current_plan):
         raise ValueError("new via-in-pad process authorization requires reopening M3")
 
 
-def require_m4(board, plan):
+def require_m4(board, plan, *, critical_nets=None):
     """At M4 a prospective zone cannot stand in for actual critical copper."""
     regions = {r["id"]: r for r in board["regions"]}
     if any(regions.get(r["id"]) != r for r in plan.get("regions", [])):
@@ -462,6 +477,19 @@ def require_m4(board, plan):
            (r.get("fill_status") in ("stored", "generated") and "fills" not in r)
            for r in regions.values()):
         raise ValueError("M4 requires actual filled copper, not provisional outlines")
+    nets, _ = critical_scope(board, plan)
+    nets = set(critical_nets) if critical_nets is not None else nets
+    if not nets <= set(board["nets"]):
+        raise ValueError("unknown critical net")
+    checked = audit(board)
+    if any(checked["nets"][net]["components"] > 1 for net in nets):
+        raise ValueError("M4 critical nets remain physically disconnected")
+    if any(checked[k] for k in ("findings", "baseline_pad_findings", "fixed_overlap")):
+        raise ValueError("M4 actual copper has geometry findings")
+    for kind in ("tracks", "vias"):
+        actual = {r["id"]:r for r in board[kind]}
+        if any(r["net"] in nets and actual.get(r["id"]) != r for r in plan.get(kind, [])):
+            raise ValueError("M4 requires actual implementation of planned critical copper")
 
 
 def require_pass(board, plan):
