@@ -103,3 +103,18 @@ def test_no_symlink_or_nested_output(transaction,tmp_path):
         b.execute(src,src/'out',[],expected_baseline=base,verify=lambda *_: {'qualified':True})
     (src/'link').symlink_to(tmp_path/'absent')
     with pytest.raises(hb.BackendError,match='symlink'):hb.manifest(src)
+
+def test_offline_backend_discovery(tmp_path, monkeypatch):
+    monkeypatch.delenv("KICAD_SCENE_HEADLESS_UPSTREAM", raising=False)
+    monkeypatch.delenv("KICAD_SCENE_HEADLESS_PYTHON", raising=False)
+    assert hb.discover()["status"]=="not_configured"
+    assert hb.discover(tmp_path)["status"]=="unavailable"
+    entry=tmp_path/"python/kicad_interface.py";entry.parent.mkdir();entry.write_text("")
+    assert hb.discover(tmp_path,sys.executable)["status"]=="discoverable"
+    def fake_entry(self): return entry
+    monkeypatch.setattr(hb.HeadlessBackend,"entry",fake_entry)
+    from subprocess import CompletedProcess
+    monkeypatch.setattr(hb.subprocess,"run",lambda *a,**k: CompletedProcess(a[0],0,'{"pcbnew":"10.0.8"}',''))
+    assert hb.discover(tmp_path,sys.executable,probe=True)["status"]=="ready"
+    monkeypatch.setattr(hb.subprocess,"run",lambda *a,**k: CompletedProcess(a[0],0,'{"pcbnew":"9.0.0"}',''))
+    assert hb.discover(tmp_path,sys.executable,probe=True)["status"]=="unavailable"

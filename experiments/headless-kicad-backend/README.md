@@ -99,3 +99,7 @@ still requires the hierarchy and front-side PCB transaction to pass.
 
 The production workflow, default installation and legacy runtime remain
 unchanged. No Node process is needed for this experiment.
+
+## Local discovery (no network)
+
+Configure an already installed, clean pinned checkout and its matching KiCad 10 interpreter with `KICAD_SCENE_HEADLESS_UPSTREAM` and `KICAD_SCENE_HEADLESS_PYTHON`. Run `kicad-scene capabilities --probe-headless --format json` or `setup --yes --offline --check-headless`. Ordinary discovery does not launch a CAD worker. Explicit probing verifies the checkout and imports pcbnew in the configured interpreter. This reports binding availability, not operation qualification. `configured_backend()` resolves the same configuration for the public Python transaction API. Offline installation of the pinned worker/dependencies remains an administrator-managed prerequisite; setup does not download it silently.

@@ -252,6 +252,52 @@ def scoped_commands(commands, candidate):
     return output
 
 
+def discover(upstream=None, python=None, *, probe=False):
+    """Offline discovery; explicit probe checks interpreter and pinned checkout.
+
+    No installation, network access, CAD GUI, or worker mutation. A successful
+    import is availability evidence, not production operation qualification.
+    """
+    upstream = upstream or os.environ.get("KICAD_SCENE_HEADLESS_UPSTREAM")
+    python = python or os.environ.get("KICAD_SCENE_HEADLESS_PYTHON") or sys.executable
+    executable = shutil.which(str(python))
+    result = {"status":"not_configured" if not upstream else "unavailable",
+              "upstream":str(Path(upstream).expanduser().resolve()) if upstream else None,
+              "revision":UPSTREAM,"python":executable,"execution":"not_tested",
+              "backend":"swig","scope":"qualified subset only; independent readback required"}
+    if not upstream:
+        return result
+    if not executable or not Path(result["upstream"],"python/kicad_interface.py").is_file():
+        result["reason"]="missing configured interpreter or worker entry"
+        return result
+    result["status"]="discoverable"
+    if not probe:
+        return result
+    try:
+        backend = HeadlessBackend(Path(result["upstream"]), executable)
+        backend.entry()
+        env = {k: os.environ[k] for k in ("PATH","LANG","LC_ALL","LD_LIBRARY_PATH","KICAD_PYTHONPATH") if k in os.environ}
+        env.update(KICAD_BACKEND="swig",PYTHONUNBUFFERED="1")
+        with __import__("tempfile").TemporaryDirectory() as tmp:
+            env.update(HOME=tmp,XDG_CONFIG_HOME=tmp,XDG_CACHE_HOME=tmp)
+            command = [executable,"-c","import json, pcbnew; print(json.dumps({'pcbnew':str(pcbnew.Version())}))"]
+            checked = subprocess.run(command, cwd=tmp, env=env, capture_output=True, text=True, timeout=20, check=True)
+        version = json.loads(checked.stdout)["pcbnew"]
+        if not re.search(r"(?:^|[^0-9])10\\.", version):
+            raise BackendError("headless experiment requires KiCad 10 Python bindings")
+        result.update(status="ready",execution="binding_import_verified",pcbnew_version=version)
+    except (BackendError, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+        result.update(status="unavailable",reason=str(error),execution="probe_failed")
+    return result
+
+
+def configured_backend(*, probe=True):
+    result = discover(probe=probe)
+    if result["status"] != ("ready" if probe else "discoverable"):
+        raise BackendError(result.get("reason") or "configure KICAD_SCENE_HEADLESS_UPSTREAM and KICAD_SCENE_HEADLESS_PYTHON")
+    return HeadlessBackend(Path(result["upstream"]), result["python"])
+
+
 @dataclass(frozen=True)
 class HeadlessBackend:
     upstream: Path

@@ -165,7 +165,13 @@ def test_timing_final_audit_cli_and_guard(tmp_path):
         entry={'stage':stage,'previous_revision':entries[-1]['revision'] if entries else None,
                'artifacts':{placed.name:sha256(placed.read_bytes()).hexdigest()},
                'checks':{name:{'status':'PASS','evidence':[placed.name]} for name in REQUIRED[stage]}}
-        if stage=='M3':entry.update(board=placed.name,critical_nets=[n for n in b['nets'] if n!='GND'],protected_layers=[])
+        if stage=='M3':
+            from test_fanout_audit import write_evidence
+            _,plan,report=write_evidence(tmp_path,'timing-m3',b)
+            entry.update(board=placed.name,critical_nets=[n for n in b['nets'] if n!='GND'],protected_layers=[],
+                         fanout_plan=plan.name,fanout_report=report.name)
+            for file in (plan,report,report.with_suffix('.svg')):
+                entry['artifacts'][file.name]=sha256(file.read_bytes()).hexdigest()
         entry['revision']=revision(entry);entry['approval']={'decision':'APPROVED','revision':entry['revision'],'approver':'fixture only','response_source':'test fixture','quote':'synthetic approval'};entries.append(entry)
     ledger.write_text(json.dumps({'schema':'kicad-scene-milestones/1','entries':entries}))
     guard=routing_guard(ledger,'critical',b,s)
