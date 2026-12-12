@@ -533,9 +533,9 @@ def _options(space, pad, part, dims, layers, via, radius, limit, other_pads, gri
         o['tracks'] = copy.deepcopy(o['tracks'])
         o['via'] = copy.deepcopy(o['via'])
         for i,t in enumerate(o['tracks']):
-            t['id'] = f'{base_id}:t:{i}'
+            t['id'] = gate.reservation_id(board, f'{base_id}:t:{i}')
         if o['via']:
-            o['via']['id'] = base_id+':v'
+            o['via']['id'] = gate.reservation_id(board, base_id+':v')
         if o['dest']['kind']=='corridor':
             o['dest']['id']=o['tracks'][-1]['id']
     return selected, len(options)
@@ -652,7 +652,7 @@ def construct(board, request, seed=None):
            for r in plan['pads']):
         seed_report,_ = gate.verify(board,plan)
         for row in seed_report['pads']:
-            if row.get('onward_reservation'):
+            if row.get('onward_reservation') and not any(t['id']==row['onward_reservation']['id'] for t in combined['tracks']):
                 combined['tracks'].append(row['onward_reservation'])
     space=_Space(combined,plan)
     pads=space.pads; parts={p['id']:p for p in board['parts']}

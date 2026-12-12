@@ -1533,3 +1533,37 @@ via transit is implicitly authorized. Protected trace layers remain excluded.
 Exact zero-area keepout boundary contact is not copper intrusion; any interior
 intersection remains prohibited. The planner remains conservative at boundaries.
 All of these fields are revision-bound and require M3 review when changed.
+
+### Materialize a passing fanout witness before general routing
+
+A passing prospective escape plan is not installed copper. With the exact
+source, plan, audit JSON and companion SVG, create a disposable candidate:
+
+```sh
+kicad-scene fanout-audit BOARD --plan PLAN.json \
+  --materialize-report AUDIT.json -o trial-geometry.json
+```
+
+The operation refuses stale, altered or incomplete evidence, preserves the
+placement and constraints, and installs the exact selected tracks, vias and
+onward continuations into a copy. Refillable region outlines in the internal
+draft still require actual fill. M4 completion and the fanout-aware Freerouting
+handoff require the reserved tracks, vias, onward segments and reference
+copper to be physically present; a prospective passing audit is insufficient.
+
+For a zone-free native source, `-o trial.kicad_pcb` stages an additive native
+candidate, preserves the source footprint and settings text, and independently
+reads back exact geometry and effective destination rules. Native constructive
+reservations have deterministic UUIDs. Prepare the matching destination project
+configuration before writing the trial. Outputs must be new paths outside a
+managed workspace. Native zone creation/refill during materialization is not yet
+supported; do not use stale native fill or an internal projection as a final
+native board. Re-audit any candidate before promotion and recheck the full
+native DRC and critical electrical evidence. Previous native audit reports
+using temporary string identities must be regenerated.
+
+For exact native PCB correction replay, `pcb-corrections capture` can explicitly
+allow same-side footprint silkscreen primitive changes using
+`--allow-silkscreen-graphics` together with the exact `--allow-part` scope.
+The default still rejects such changes; copper, pads, courtyard, board outline
+and opposite-side graphics remain outside this exception.

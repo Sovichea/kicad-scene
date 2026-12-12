@@ -288,6 +288,14 @@ def _reachable(nodes, start):
     return seen
 
 
+def reservation_id(board, identifier):
+    # Native board additions use valid deterministic UUIDs, not internal labels.
+    if board.get("native_source"):
+        from ..pcb_export import _uuid
+        return _uuid(identifier)
+    return identifier
+
+
 def _exit_options(board, combined, pad, track, point, local_clearances, refill_ids=()):
     """Construct short, forward, trace-width exits; no courtyard collision test.
 
@@ -326,7 +334,7 @@ def _exit_options(board, combined, pad, track, point, local_clearances, refill_i
             continue
         if any(g.distance(h) < hole_gap-TOL or g.intersects(h) for h in drill_obstacles):
             continue
-        yield {"id": "fanout-exit:" + pad["id"], "net": net, "layer": layer,
+        yield {"id": reservation_id(board, "fanout-exit:" + pad["id"]), "net": net, "layer": layer,
                "a": list(at), "b": end, "width_mm": width}, g
 
 
@@ -630,11 +638,13 @@ def verify(board, plan):
                 endpoint = Point(xy(destination["onward_at"]))
                 exit_choices = [(r, g) for r, g in exit_choices
                                 if endpoint.distance(Point(r["b"])) < TOL]
+            # A previously materialized continuation must match the exact
+            # generated path, not merely reuse its identifier or net.
+            exit_choices = [(r, g) for r, g in exit_choices
+                            if r["id"] not in inventory or inventory[r["id"]] == r]
             if not exit_choices:
                 issues.append(["destination", identifier, "no legal onward exit"])
                 continue
-            if any(r["id"] in inventory for r, _ in exit_choices):
-                raise ValueError("reserved automatic exit ID collides with authored copper")
             choices[identifier] = exit_choices
         result["status"] = "pass"
         result["geometry"] = [inventory[i] for i in items]
@@ -649,7 +659,8 @@ def verify(board, plan):
         for result in results:
             if result["pad"] in exits:
                 row = exits[result["pad"]]
-                candidate["tracks"].append(row)
+                if row["id"] not in inventory:
+                    candidate["tracks"].append(row)
                 reserved.add(row["id"])
                 result["onward_reservation"] = row
         # Recheck the actual combined witness with all new temporary tracks.
@@ -757,6 +768,7 @@ def require_m4(board, plan, *, critical_nets=None):
         actual = {r["id"]:r for r in board[kind]}
         if any(r["net"] in nets and actual.get(r["id"]) != r for r in plan.get(kind, [])):
             raise ValueError("M4 requires actual implementation of planned critical copper")
+    require_materialized(board, plan)
 
 
 def require_pass(board, plan):
@@ -764,6 +776,52 @@ def require_pass(board, plan):
     if report["status"] != "pass":
         raise ValueError("fanout audit failed: " + json.dumps(report["findings"][:10]))
     return report
+
+
+def require_materialized(board, plan):
+    """Before general routing, no temporary witness may stand in for copper."""
+    report = require_pass(board, plan)
+    for kind in ("tracks", "vias"):
+        rows = list(plan.get(kind, []))
+        if kind == "tracks":
+            rows.extend(p["onward_reservation"] for p in report["pads"] if "onward_reservation" in p)
+        actual = {r["id"]: r for r in board[kind]}
+        if any(actual.get(r["id"]) != r for r in rows):
+            raise ValueError("fanout witness is not materialized: " + kind)
+    require_filled_reference(board, plan)
+    return report
+
+
+def materialize(board, plan, saved_report, saved_svg):
+    """Reproduce the exact approved witness as a disposable geometry draft.
+
+    This is not native publication or approval. Native source provenance is
+    retained, so a projection cannot replace its authoritative PCB. Zones
+    affected by added copper require a real fill before M4 can close.
+    """
+    report, svg = verify(board, plan)
+    if saved_report != report or saved_svg != svg.encode():
+        raise ValueError("stale or altered fanout audit evidence")
+    if report["status"] != "pass":
+        raise ValueError("cannot materialize incomplete fanout")
+    candidate, _ = _merge(board, plan)
+    ids, _ = _refill_policy(board, candidate, plan)
+    actual = {t["id"]: t for t in candidate["tracks"]}
+    for pad in report["pads"]:
+        row = pad.get("onward_reservation")
+        if row is not None and row["id"] not in actual:
+            candidate["tracks"].append(copy.deepcopy(row))
+            actual[row["id"]] = row
+    if any(board[k] != candidate[k] for k in ("tracks", "vias", "regions")):
+        _refill(candidate, ids)
+    validate(candidate)
+    if placement_key(candidate) != placement_key(board):
+        raise ValueError("materialization changed placement or constraints")
+    checked = require_pass(candidate, plan)
+    old_exits = [p.get("onward_reservation") for p in report["pads"]]
+    if old_exits != [p.get("onward_reservation") for p in checked["pads"]]:
+        raise ValueError("materialized continuation differs from approved witness")
+    return candidate
 
 
 def check_report(board, plan_path, report_path, svg_path=None):
@@ -783,7 +841,7 @@ def cli(args):
         board = load_board(args.board)
         output = Path(args.output)
         if args.init_plan or args.existing_plan:
-            if args.plan or args.check_report or output.exists() or output.resolve() == Path(args.board).resolve():
+            if args.plan or args.check_report or args.materialize_report or output.exists() or output.resolve() == Path(args.board).resolve():
                 raise ValueError("plan generation requires a new output and no --plan/--check-report")
             output.parent.mkdir(parents=True, exist_ok=True)
             plan = existing_plan(board) if args.existing_plan else template(board)
@@ -792,6 +850,25 @@ def cli(args):
         if not args.plan:
             raise ValueError("--plan is required for audit")
         plan_path = Path(args.plan)
+        if args.materialize_report:
+            from ..workflow_memory import managed_root
+            saved = Path(args.materialize_report)
+            svg = saved.with_suffix(".svg")
+            if (output.suffix.lower() not in (".json", ".kicad_pcb") or output.exists() or managed_root(output) is not None
+                    or len({Path(args.board).resolve(), plan_path.resolve(), saved.resolve(), svg.resolve(), output.resolve()}) != 5):
+                raise ValueError("materialization requires a new disposable output outside managed workspaces")
+            plan = json.loads(plan_path.read_text(encoding="utf-8"))
+            report = json.loads(saved.read_text(encoding="utf-8"))
+            if output.suffix.lower() == ".kicad_pcb":
+                from .fanout_native import native_candidate
+                native_candidate(args.board, output, board, plan, report, svg.read_bytes())
+                return 0
+            candidate = materialize(board, plan, report, svg.read_bytes())
+            output.parent.mkdir(parents=True, exist_ok=True)
+            with output.open("x", encoding="utf-8") as stream:
+                json.dump(candidate, stream, indent=2, allow_nan=False)
+                stream.write("\n")
+            return 0
         svg_path = output.with_suffix(".svg")
         if len({Path(args.board).resolve(), plan_path.resolve(), output.resolve(), svg_path.resolve()}) != 4:
             raise ValueError("fanout audit requires distinct inputs and outputs")
@@ -818,5 +895,6 @@ def add_parser(sub):
     mode.add_argument("--init-plan", action="store_true", help="write complete unresolved physical pad inventory")
     mode.add_argument("--existing-plan", action="store_true", help="draft explicit witnesses from current copper; no approval inferred")
     parser.add_argument("-o", "--output", required=True)
-    parser.add_argument("--check-report", action="store_true")
+    mode.add_argument("--check-report", action="store_true")
+    mode.add_argument("--materialize-report", help="materialize a passing JSON/SVG pair into a disposable geometry or zone-free native draft")
     parser.set_defaults(func=cli)

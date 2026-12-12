@@ -209,6 +209,11 @@ def test_exact_thermal_via_and_mechanical_approval_do_not_waive_other_findings()
     assert verify(board,plan)[0]['status']=='pass'
     actual=copy.deepcopy(board)
     actual['tracks']=copy.deepcopy(plan['tracks']);actual['vias']=copy.deepcopy(plan['vias'])
+    with pytest.raises(ValueError,match='not materialized'):
+        require_m4(actual,plan)
+    from kicad_scene.routing.fanout_audit import materialize
+    report,svg=verify(board,plan)
+    actual=materialize(board,plan,report,svg.encode())
     require_m4(actual,plan)
     # Move an approved via while retaining its ID: approval must not transfer.
     via['at']=[3.22,4]
@@ -298,3 +303,70 @@ def test_disposable_refill_requires_reference_window_and_actual_m4_fill():
     region.pop('fills');region['fill_status']='unfilled'
     with pytest.raises(ValueError,match='actual filled copper'):
         require_m4(board,plan)
+
+
+def test_materialization_preserves_exact_onward_paths_and_requires_complete_evidence(tmp_path):
+    from kicad_scene.routing.fanout_audit import materialize, require_materialized, placement_key
+    from kicad_scene.cli import main
+    board,plan=fixture()
+    baseline=copy.deepcopy(board)
+    report,svg=verify(board,plan)
+    with pytest.raises(ValueError,match='not materialized'):
+        require_materialized(board,plan)
+    with pytest.raises(ValueError,match='stale or altered'):
+        materialize(board,plan,report,b'bad')
+    draft=materialize(board,plan,report,svg.encode())
+    assert board==baseline and placement_key(board)==placement_key(draft)
+    assert len(draft['tracks'])==len(plan['tracks'])+2
+    assert require_materialized(draft,plan)['status']=='pass'
+    from kicad_scene.workflow_memory import preserve_breakout
+    preserve_breakout(board,draft,plan)
+    from kicad_scene.routing.fanout_audit import require_m4
+    require_m4(draft,plan)
+    rechecked, review = verify(draft,plan)
+    assert materialize(draft,plan,rechecked,review.encode())==draft
+    broken=copy.deepcopy(draft)
+    next(t for t in broken['tracks'] if t['id'].startswith('fanout-exit:'))['b']=[0,0]
+    assert verify(broken,plan)[0]['status']=='failed'
+    bp,pp,rp=write_evidence(tmp_path,'source',board,plan)
+    output=tmp_path/'draft.json'
+    args=['fanout-audit',str(bp),'--plan',str(pp),'--materialize-report',str(rp),'-o',str(output)]
+    assert main(args)==0 and json.loads(output.read_text())==draft
+    assert main(args)==2
+    partial=copy.deepcopy(plan);partial['pads'][0].update(strategy='unresolved',items=[],destination=None)
+    r,s=verify(board,partial)
+    with pytest.raises(ValueError,match='incomplete fanout'):
+        materialize(board,partial,r,s.encode())
+    from kicad_scene.routing.freerouting import route
+    with pytest.raises(ValueError,match='not materialized'):
+        route(board,{},fanout_plan=plan)
+
+
+def test_native_materialization_round_trip_and_rules(tmp_path):
+    from kicad_scene.routing.native_input import prepare_native
+    from kicad_scene.routing.fanout_audit import template, reservation_id, require_materialized
+    from kicad_scene.routing.fanout_native import native_candidate
+    from test_native_routing_input import _native
+    source=_native(tmp_path)
+    board=prepare_native(source,preserve_fill=True)
+    plan=template(board);plan['additional_dense_parts']=['R1']
+    a=next(p for p in board['pads'] if p['part']=='R1')
+    b=next(p for p in board['pads'] if p['part']=='R2')
+    t=track(reservation_id(board,'example-track'),'A','F.Cu',a['at'],b['at'])
+    # The example obstacle on the straight path is near but not touching it.
+    plan['tracks']=[t]
+    p=next(p for p in plan['pads'] if p['pad']==a['id'])
+    p.update(strategy='direct',items=[t['id']],destination={'kind':'pad','id':b['id'],'layer':'F.Cu'})
+    report,svg=verify(board,plan)
+    assert report['status']=='pass',report['findings']
+    output=tmp_path/'candidate.kicad_pcb'
+    baseline=source.read_bytes()
+    with pytest.raises(ValueError,match='destination rules'):
+        native_candidate(source,output,board,plan,report,svg.encode())
+    assert not output.exists()
+    output.with_suffix('.kicad_pro').write_bytes(source.with_suffix('.kicad_pro').read_bytes())
+    native_candidate(source,output,board,plan,report,svg.encode())
+    assert source.read_bytes()==baseline
+    actual=prepare_native(output,preserve_fill=True)
+    assert require_materialized(actual,plan)['status']=='pass'
+    assert actual['tracks']==[t]

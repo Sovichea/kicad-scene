@@ -230,6 +230,9 @@ def import_session(board, policy, mapping, path):
 
 
 def route(board, policy, executable=None, timeout=300, *, fanout_plan=None):
+    if fanout_plan is not None:
+        from .fanout_audit import require_materialized
+        require_materialized(board, fanout_plan)
     exe=discover(executable)
     if not exe:
         raise ValueError('Freerouting executable unavailable; run python tools/em_toolchain.py install --profile routing --yes, or set --freerouting / KICAD_SCENE_FREEROUTING')

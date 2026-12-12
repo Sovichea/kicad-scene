@@ -49,3 +49,19 @@ def test_explicit_copper_scope(tmp_path):
     r=capture_pcb_corrections(before,after,allowed_nets=["A"],**args)
     assert r["changes"]["modified_nets"]==["A"]
     assert replay_pcb_corrections(before,r,**args)==after
+
+
+def test_explicit_silk_graphics_scope(tmp_path):
+    line = '(fp_line (start 0 1) (end 1 1) (stroke (width 0.12) (type solid)) (layer "F.SilkS"))'
+    before = _native(tmp_path).read_text().replace('(property "Reference" "R1")', '(property "Reference" "R1")' + line)
+    after = before.replace('(end 1 1)', '(end 0.8 1)')
+    args = dict(intent_revision="m5", constraints_fingerprint="rules")
+    with pytest.raises(ValueError, match="footprint definition"):
+        capture_pcb_corrections(before, after, allowed_parts=["R1"], **args)
+    with pytest.raises(ValueError, match="unapproved footprint"):
+        capture_pcb_corrections(before, after, allow_silkscreen_graphics=True, **args)
+    record = capture_pcb_corrections(before, after, allowed_parts=["R1"], allow_silkscreen_graphics=True, **args)
+    assert replay_pcb_corrections(before, record, **args) == after
+    for layer in ('B.SilkS', 'F.Cu', 'F.CrtYd'):
+        with pytest.raises(ValueError):
+            capture_pcb_corrections(before, after.replace('(layer "F.SilkS")', f'(layer "{layer}")'), allowed_parts=["R1"], allow_silkscreen_graphics=True, **args)

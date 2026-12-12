@@ -38,11 +38,11 @@ def _footprints(tree):
     return rows
 
 
-def _normalized_footprint(node, *, legend):
-    """Normalize only a rigid same-side pose and authorized reference text.
+def _normalized_footprint(node, *, legend, silkscreen_graphics=False):
+    """Normalize a rigid same-side pose and explicitly authorized silk edits.
 
     Native board pad angles are absolute; preserve their relative angle.
-    Footprint-local graphics, drill/land dimensions, net membership, model
+    Non-silk graphics, drill/land dimensions, net membership, model
     definitions, UUIDs and every other property remain immutable.
     """
     pose = sexpr.floats(node, "at")
@@ -53,6 +53,9 @@ def _normalized_footprint(node, *, legend):
     for child in node[2:]:
         tag = sexpr.tag(child)
         if tag == "at":
+            continue
+        if (silkscreen_graphics and tag in {"fp_line", "fp_rect", "fp_poly", "fp_arc", "fp_circle", "fp_curve"}
+                and sexpr.value(child, "layer") == {"F.Cu": "F.SilkS", "B.Cu": "B.SilkS"}.get(sexpr.value(node, "layer"))):
             continue
         item = copy.deepcopy(child)
         if tag == "pad":
@@ -104,8 +107,8 @@ def _check(before, after, scope):
             continue
         if ref not in parts:
             raise ValueError("unapproved footprint change: "+ref)
-        if (_normalized_footprint(left[ref],legend=scope["reference_text"]) !=
-                _normalized_footprint(right[ref],legend=scope["reference_text"])):
+        if (_normalized_footprint(left[ref],legend=scope["reference_text"], silkscreen_graphics=scope.get("silkscreen_graphics", False)) !=
+                _normalized_footprint(right[ref],legend=scope["reference_text"], silkscreen_graphics=scope.get("silkscreen_graphics", False))):
             raise ValueError("footprint definition, side or pin identity changed: "+ref)
         modified_parts.append(ref)
     old,new = _copper_by_net(a),_copper_by_net(b)
@@ -133,19 +136,21 @@ def _check(before, after, scope):
             "physical_pads":len(models[1].pads)}
 
 
-def _scope(parts,nets,reference_text):
+def _scope(parts,nets,reference_text,silkscreen_graphics=False):
     if any(not isinstance(x,str) or not x for x in (*parts,*nets)):
         raise ValueError("invalid correction scope")
     return {"parts":sorted(set(parts)),"nets":sorted(set(nets)),
-            "reference_text":bool(reference_text)}
+            "reference_text":bool(reference_text),
+            **({"silkscreen_graphics": True} if silkscreen_graphics else {})}
 
 
 def capture_pcb_corrections(baseline, finalized, *, intent_revision, constraints_fingerprint,
-                            allowed_parts=(), allowed_nets=(), allow_reference_text=False):
+                            allowed_parts=(), allowed_nets=(), allow_reference_text=False,
+                            allow_silkscreen_graphics=False):
     """Capture an exact UTF-8 board delta bound to approved input identities."""
     if not intent_revision or not constraints_fingerprint:
         raise ValueError("approved intent and effective constraint fingerprint required")
-    scope=_scope(allowed_parts,allowed_nets,allow_reference_text)
+    scope=_scope(allowed_parts,allowed_nets,allow_reference_text,allow_silkscreen_graphics)
     changes=_check(baseline,finalized,scope)
     known={_hash(text) for node,text in _chunks(baseline) if node}
     chunks=[{"node":_hash(text)} if node and _hash(text) in known else {"text":text}
@@ -165,7 +170,7 @@ def replay_pcb_corrections(baseline, record, *, intent_revision, constraints_fin
             record.get("baseline_sha256")!=_hash(baseline)):
         raise ValueError("stale native PCB correction baseline, intent or constraints")
     scope=record["scope"]
-    if _scope(scope["parts"],scope["nets"],scope["reference_text"])!=scope:
+    if _scope(scope["parts"],scope["nets"],scope["reference_text"],scope.get("silkscreen_graphics",False))!=scope:
         raise ValueError("invalid PCB correction scope")
     known={_hash(text):text for node,text in _chunks(baseline) if node}
     output=[]
@@ -209,7 +214,8 @@ def cli(args):
             record=capture_pcb_corrections(baseline,_read(args.finalized),
                 intent_revision=args.intent_revision,constraints_fingerprint=fingerprint,
                 allowed_parts=args.allow_part,allowed_nets=args.allow_net,
-                allow_reference_text=args.allow_reference_text)
+                allow_reference_text=args.allow_reference_text,
+                allow_silkscreen_graphics=args.allow_silkscreen_graphics)
             raw=json.dumps(record,ensure_ascii=False,indent=2)+"\n"
         else:
             record=json.loads(Path(args.record).read_text(encoding="utf-8"))
@@ -240,5 +246,6 @@ def add_parser(sub):
             p.add_argument("--allow-part",action="append",default=[])
             p.add_argument("--allow-net",action="append",default=[])
             p.add_argument("--allow-reference-text",action="store_true")
+            p.add_argument("--allow-silkscreen-graphics",action="store_true")
         else:
             p.add_argument("record")

@@ -160,7 +160,7 @@ def _preserve_copper(parent, current, plan=None):
 
 def preserve_breakout(placed, candidate, plan):
     """Before M4 only exact reserved ordinary breakout copper may be added."""
-    from .routing.fanout_audit import critical_scope, via_transit_findings, _merge
+    from .routing.fanout_audit import critical_scope, via_transit_findings, _merge, require_pass, reservation_id
     from .routing.geometry import audit, region_definition
     from .routing.fanout_audit import _lost_partitions
     nets, layers = critical_scope(placed, plan)
@@ -177,6 +177,13 @@ def preserve_breakout(placed, candidate, plan):
         previous = {r["id"]: canonical(r) for r in placed[kind] if protected(r)}
         current = {r["id"]: canonical(r) for r in candidate[kind] if protected(r)}
         reserved = {r["id"]: canonical(r) for r in plan.get(kind, [])}
+        if kind == "tracks" and (set(current) - set(previous) - set(reserved)).intersection(
+                reservation_id(candidate, "fanout-exit:" + p["id"]) for p in candidate["pads"]):
+            report = require_pass(candidate, plan)
+            for pad in report["pads"]:
+                if "onward_reservation" in pad:
+                    r = pad["onward_reservation"]
+                    reserved[r["id"]] = r
         if any(current.get(i) != r for i, r in previous.items()):
             raise ValueError("ordinary or protected-layer copper changed before M4")
         if any(i not in previous and (reserved.get(i) != r or
