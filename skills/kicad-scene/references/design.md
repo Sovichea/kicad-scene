@@ -135,8 +135,10 @@ are required for new design and substantial redesign.
    power polygons/critical geometry are allowed when independently checked
    for scope, connectivity and applicable electrical/physical constraints.
    Apply the [power copper policy](../../kicad-layout/references/routing/power-polygons.md):
-   prefer shaped polygons where beneficial, accept adequately sized uniform
-   wide tracks for simple corridors, and combine them where appropriate;
+   co-design shaped power polygons before M3 as the first choice, accept
+   uniform wide tracks only for measured adequate reasonably uniform corridors,
+   and combine them where appropriate. Trial independently checked authored
+   polygon copper before escalating a power-track bottleneck;
    reject avoidable necks and irregular boundaries even when electrically legal;
    do not use them to bypass verification or substitute an unattended
    whole-board routing script. Preserve the reviewed parent and record the

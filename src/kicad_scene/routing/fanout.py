@@ -1,4 +1,8 @@
-"""Deterministic outward package escapes with audited, staggered via rows."""
+"""Bounded launch generator, not a complete fanout acceptance proof.
+
+The default launch direction is a heuristic; explicit inward and tangential
+choices are supported. Use fanout_audit for simultaneous onward access.
+"""
 from __future__ import annotations
 
 import copy

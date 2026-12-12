@@ -111,7 +111,7 @@ def test_cli_missing_executable(tmp_path, backend_args):
     assert 'executable unavailable' in run.stderr
 
 
-@pytest.mark.parametrize('case,expected_vias', [('simple',0),('opposite',1),('barrier',2),('protected',0)])
+@pytest.mark.parametrize('case,expected_vias', [('simple',0),('opposite',1),('barrier',2),('protected',0),('slot',0),('protected_layer',0)])
 def test_real_freerouting(tmp_path,case,expected_vias):
     exe = os.environ.get('KICAD_SCENE_TEST_FREEROUTING')
     if not exe:
@@ -122,6 +122,14 @@ def test_real_freerouting(tmp_path,case,expected_vias):
         board['pads'][1]['layers'] = ['B.Cu']
     elif case == 'barrier':
         board['keepouts'] = [{'id':'barrier','layers':['F.Cu'],'shape':{'kind':'rect','bounds':[204.8,300,205.2,306]}}]
+    elif case == 'slot':
+        board["rules"]["min_through_hole_diameter"] = .3
+        board["pads"][0]["shape"]["bounds"] = [200.6,302.6,201.4,303.4]
+        board['pads'][0].update(plated=True, layers=board['layers'], drill_mm=.3,
+                                drill_slot={'size_mm':[.3,.5], 'angle_deg':90})
+    elif case == 'protected_layer':
+        board['layers'] = ['F.Cu','In1.Cu','B.Cu']
+        intent['protected_layers'] = ['In1.Cu']
     elif case == 'protected':
         for part,pad in zip(copy.deepcopy(board['parts']),copy.deepcopy(board['pads'])):
             part['id'] += 'B'; part['origin'][1] -= 2
@@ -169,3 +177,86 @@ def test_default_audit_without_router(tmp_path, monkeypatch):
                          cwd=ROOT, capture_output=True, text=True, timeout=30)
     assert run.returncode in (0, 1), run.stderr
     assert out.exists() and out.with_suffix('.review.svg').exists()
+
+
+def test_plated_slot_exports_via_only_keepout_and_rejects_exposed_drill():
+    board, _, policy = fixture()
+    pad = board['pads'][0]
+    pad.update(plated=True, layers=board['layers'], drill_mm=.3,
+               drill_slot={'size_mm':[.3,.5], 'angle_deg':90})
+    dsn, _ = export_design(board, policy)
+    assert dsn.count('(via_keepout ') == 2
+    assert '(shape (rect F.Cu' in dsn and '(shape (rect B.Cu' in dsn
+    pad['drill_slot']['size_mm'] = [.3,1.0]
+    with pytest.raises(ValueError, match='slot contained within its land'):
+        export_design(board, policy)
+
+
+def test_clearance_matrix_preserves_net_specific_rules():
+    board, _, policy = fixture()
+    board['rules']['net_clearance_mm']['other'] = .25
+    pad = copy.deepcopy(board['pads'][0]); pad.update(id='extra', net='other')
+    pad['at'] = [201,301]; pad['shape']['bounds'] = [200.7,300.7,201.3,301.3]
+    board['pads'].append(pad)
+    dsn, _ = export_design(board, policy)
+    assert '(class C0 N0 ' in dsn and '(class C1 N1 ' in dsn
+    assert '(class_class (classes C0 C1) (rule (clearance 250)))' in dsn
+    assert '(rule (width 200) (clearance 150))' in dsn
+
+
+def test_protected_plane_export_and_new_via_rejection(tmp_path):
+    board, _, policy = fixture()
+    board['layers'] = ['F.Cu','In1.Cu','B.Cu']
+    policy['protected_layers'] = ['In1.Cu']
+    dsn, mapping = export_design(board, policy)
+    assert '(layer In1.Cu (type signal)' in dsn
+    assert '(use_layer F.Cu B.Cu)' in dsn
+    via = next(iter(mapping['vias']))
+    path = session(tmp_path, mapping, f'(net N0 (via "{via}" 2050000 -3030000))')
+    with pytest.raises(ValueError, match='via crosses a protected layer'):
+        import_session(board, policy, mapping, path)
+
+
+def filled_plane_fixture():
+    board, _, policy = fixture()
+    board['layers'] = ['F.Cu','In1.Cu','B.Cu']
+    policy['protected_layers'] = ['In1.Cu']
+    policy['protected_nets'] = ['other']
+    for part,pad in zip(copy.deepcopy(board['parts']),copy.deepcopy(board['pads'])):
+        part['id'] += 'G'; part['origin'][1] -= 2
+        part['envelope']['bounds'][1] -= 2; part['envelope']['bounds'][3] -= 2
+        pad['id'] += 'G'; pad['part'] = part['id']; pad['at'][1] -= 2; pad['net'] = 'other'
+        pad['shape']['bounds'][1] -= 2; pad['shape']['bounds'][3] -= 2
+        pad.update(plated=True, drill_mm=.3, layers=board['layers'])
+        board['parts'].append(part); board['pads'].append(pad)
+    board['regions'] = [{'id':'plane','net':'other','layer':'In1.Cu',
+                         'shape':{'kind':'rect','bounds':[200.5,300.5,209.5,301.5]},
+                         'fill_status':'stored', 'fills':[{'layer':'In1.Cu','shape':{
+                             'kind':'polygon', 'outer':[[200.5,300.5],[209.5,300.5],[209.5,301.5],[200.5,301.5]],
+                             'holes':[[[204,300.8],[204.4,300.8],[204.4,301.2],[204,301.2]]]}}]}]
+    return board, policy
+
+
+def test_export_actual_protected_plane_with_window():
+    board, policy = filled_plane_fixture()
+    dsn,_ = export_design(board,policy)
+    assert '(layer In1.Cu (type power)' in dsn
+    assert '(plane N1 (polygon In1.Cu 0' in dsn
+    assert '(window (polygon In1.Cu 0' in dsn
+    policy['protected_nets'] = []
+    with pytest.raises(ValueError, match='filled protected planes'):
+        export_design(board,policy)
+
+
+def test_real_freerouting_filled_protected_plane():
+    exe = os.environ.get('KICAD_SCENE_TEST_FREEROUTING')
+    if not exe:
+        pytest.skip('set KICAD_SCENE_TEST_FREEROUTING to run real binary integration')
+    from kicad_scene.routing.freerouting import route
+    board, policy = filled_plane_fixture()
+    result, report = route(board, policy, executable=exe, timeout=60)
+    assert report['status'] == 'accepted', report
+    assert result['regions'] == board['regions']
+    assert not result['vias']
+    assert all(t['net']=='data' and t['layer'] in ('F.Cu','B.Cu') for t in result['tracks'])
+    assert audit(result)['joined_links'] == 2

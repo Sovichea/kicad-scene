@@ -40,3 +40,9 @@ native checks and PDN for any changed board before claiming acceptance.
 
 This checkpoint records requirements and verified defects only; no new PCB,
 automated production gate or new PDN result is claimed.
+
+Scope of this historical lesson: dedicated ground drops and pad-normal rows
+were required for the reviewed design. For new designs apply the current
+mandatory fanout audit and approved electrical constraints; do not infer a
+universal outward/normal pattern or compulsory via on every pad from the
+example. Preserve dedicated return drops where the design requires them.

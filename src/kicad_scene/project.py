@@ -64,7 +64,7 @@ def _pick(directory: Path, stem: str, suffix: str, kind: str) -> Path | None:
     )
 
 
-def resolve(path) -> Resolution:
+def resolve(path, *, board_path=None) -> Resolution:
     """Resolve a ``.kicad_pro`` path without loading any design geometry."""
     path = Path(path)
     if not path.is_file():
@@ -124,8 +124,12 @@ def resolve(path) -> Resolution:
         if schematic is not None:
             schematic = schematic.resolve()
 
-    board = _pick(path.parent, path.stem, ".kicad_pcb", "board")
+    # An explicitly staged board supplies geometry, while schematic selection
+    # remains rooted in the real project. Never fall back to a different PCB.
+    board = Path(board_path) if board_path is not None else _pick(path.parent, path.stem, ".kicad_pcb", "board")
     if board is not None:
+        if not board.is_file():
+            raise ProjectError(f"board not found: {board}")
         board = board.resolve()
 
     if schematic is None and board is None:

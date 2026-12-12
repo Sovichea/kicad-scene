@@ -115,13 +115,14 @@ def _authoring(repo):
             "missing_files": missing, "execution": "not_tested",
             "python": {"status": "discoverable", "migration": "partial", "execution": "not_tested",
                        "apis": ["kicad_scene.catalog.Catalog", "kicad_scene.catalog.ReferenceCatalog",
-                                "kicad_scene.schematic_plan.SchematicPlan", "kicad_scene.board_plan.BoardPlan"],
-                       "limits": "Single-sheet schematic subset and portable PCB geometry; see AUTHORING.md."},
+                                "kicad_scene.schematic_plan.SchematicPlan", "kicad_scene.hierarchy_plan.HierarchyPlan",
+                                "kicad_scene.board_plan.BoardPlan", "kicad_scene.native_corrections", "kicad_scene.pcb_corrections"],
+                       "limits": "Single-sheet and flat hierarchy subset, portable PCB geometry and scoped native corrections; see AUTHORING.md."},
             "legacy_js": {"status": "discoverable" if node and not missing else "unavailable", "node": node},
             "note": "Prefer Python for supported operations. Top-level status describes the legacy JS compatibility runtime; Node remains necessary for unported features."}
 
 
-def capabilities(commands, repo=None, probe_routing=False):
+def capabilities(commands, repo=None, probe_routing=False, probe_headless=False):
     """Discover installed surfaces without network, builds or native execution by default."""
     native_path = native.discover()
     from .routing import kernel_info
@@ -144,6 +145,7 @@ def capabilities(commands, repo=None, probe_routing=False):
     routing["probe"] = "auto" if probe_routing else "python_only"
     routing["native_backend"] = "probed" if probe_routing else "not_probed"
     local_context = find_context()
+    from .headless_backend import discover as discover_headless
     return {
         "schema": "kicad-scene-capabilities/1", "version": __version__,
         "commands": sorted(commands),
@@ -175,6 +177,7 @@ def capabilities(commands, repo=None, probe_routing=False):
         "native_kicad": {"status": "discoverable" if native_path else "unavailable",
                          "path": str(native_path) if native_path else None, "execution": "not_tested"},
         "authoring": _authoring(repo),
+        "headless_backend": discover_headless(probe=probe_headless),
         "catalog": {"example": CATALOG, **describe_catalogs()},
         "skills": {"names": skill_names(), "guide_topics": list(TOPICS), "activation": "not_checked"},
         "agent_context": {"status": "available" if local_context else "not_provisioned",
@@ -188,13 +191,13 @@ def capabilities(commands, repo=None, probe_routing=False):
 
 
 def _discover(args):
-    result = capabilities(args.commands, args.repo, args.probe_routing)
+    result = capabilities(args.commands, args.repo, args.probe_routing, args.probe_headless)
     if args.format == "json":
         print(json.dumps(result, indent=2))
     else:
         print("kicad-scene " + result["version"])
         print("commands: " + ", ".join(result["commands"]))
-        for key in ("routing", "native_kicad", "authoring"):
+        for key in ("routing", "native_kicad", "authoring", "headless_backend"):
             item = result[key]
             print(f"{key}: {item['status']}" + (f" ({item['backend']})" if item.get("backend") else ""))
         print(f"  bounded (experimental): {result['routing']['bounded']['status']}; select --backend bounded")
@@ -233,6 +236,8 @@ def add_parsers(sub):
         command.add_argument("--repo", help="explicit developer runtime source override for JavaScript authoring")
         command.add_argument("--probe-routing", action="store_true",
                              help="explicitly load or build the native routing kernel")
+        command.add_argument("--probe-headless", action="store_true",
+                             help="verify configured pinned worker checkout and KiCad 10 binding import")
         command.set_defaults(func=_discover)
     command = sub.add_parser("guide", help="read one installed agent workflow recipe")
     command.add_argument("topic", nargs="?", choices=TOPICS, default="start")

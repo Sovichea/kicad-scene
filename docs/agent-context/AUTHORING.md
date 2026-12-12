@@ -6,8 +6,8 @@ into Python. Prefer the installed Python public APIs for supported operations;
 geometry/audit logic in project scripts. See the [Python migration contract](docs/SCHEMATIC-PLANNING.md#python-migration-first-increment)
 for the exact supported subset. Legacy project-local JavaScript under
 `.kicad-scene/packages/` is retained for existing projects and features not yet
-ported (notably native hierarchy composition, power symbols, net classes and
-correction replay). Use explicit ESM imports only for that compatibility path.
+ported (notably nested/repeated hierarchy instances, power symbols, net classes
+and broader native edit coverage). Use explicit ESM imports only for that compatibility path.
 Do not mix Python and JavaScript plan schemas or claim full migration.
 
 ## 1. Catalog and exact component definitions
@@ -49,8 +49,15 @@ layers, nets, rules and optional resolved constraints. `place` uses exact
 catalog native footprint text; `pad`, `track`, `via`, `region`, `snapshot`,
 `inspect_geometry`, `render_svg` and `save` use the existing PCB geometry
 contract. Route/audit/export through the Python CLI; region outlines are not
-proof of filled copper. Use the legacy hierarchy API when required by an
-existing project or unsupported Python feature.
+proof of filled copper.
+
+For reviewed single-root hierarchies use `kicad_scene.hierarchy_plan.HierarchyPlan`:
+`add_sheet` with explicit port-to-net mappings, `connect` or `wire`, `render_svg`,
+`save`, `inspect_geometry` and `export_native`. Persist the root and child
+snapshots with their approved identities. `kicad_scene.native_corrections`
+provides hash-bound exact replay of reviewed geometry-only native edits. See
+[Python hierarchy and correction replay](docs/SCHEMATIC-PLANNING.md#python-hierarchy-and-native-correction-replay).
+Use legacy authoring only for existing projects or unsupported features.
 
 ### Legacy JavaScript compatibility recipes
 
@@ -74,9 +81,9 @@ pad dimensions before committing parts. Pair checks only compare pin/pad IDs.
 
 ## 2. Schematic composition
 
-For the new Python single-sheet API see the entry points above. The following
-recipe describes the legacy JavaScript path, retained for complete hierarchy
-composition and features not yet available in Python.
+For the Python single-sheet and flat hierarchy APIs see the entry points
+above. The following recipe describes the legacy JavaScript path, retained
+for existing compose sources and features not yet available in Python.
 
 **Plan in SVG first, materialize native geometry second.** Use the public
 `SchematicPlan` API (`packages/authoring/schematic-plan.mjs`) with the approved
@@ -418,3 +425,18 @@ libraries in `source/`, set the native stem in `scene-project.json` as shown in
 the delivery guide, and present `build/project/board.review.html` with its
 editable native project and verification evidence. Neither DRC nor DC PDN
 proves hardware function.
+
+### Simultaneous fanout architecture (M3/M4)
+
+Before M3, prove every required dense-package pad escape simultaneously on actual footprint, copper, via, keepout and layer geometry. Temporary planning copper is allowed. Use direction-independent paths and direct/plane connections; a via alone is not proof. Implement local ordinary breakout before or alongside critical copper. Recheck the witness on actual fill after each M4 transaction and before M4 acceptance. Use the `fanout-audit` command and stage-specific report/plan/SVG in `docs/`; see [ROUTING.md](../ROUTING.md#mandatory-fanout-audit-m3-and-m4).
+
+### Native PCB correction reproduction
+
+Keep a deterministic native baseline and its effective project constraints. Capture scoped same-side footprint pose/reference-text and copper-net corrections, then reproduce exact native board bytes into a separate path:
+
+```sh
+kicad-scene pcb-corrections capture baseline.kicad_pcb reviewed.kicad_pcb --intent-revision REV --allow-part R1 --allow-net SIGNAL -o source/pcb-corrections.json
+kicad-scene pcb-corrections replay baseline.kicad_pcb source/pcb-corrections.json --intent-revision REV -o outputs/reproduced.kicad_pcb
+```
+
+Add `--allow-reference-text` only for reviewed footprint legend edits. The capture and replay bind exact native bytes and the effective constraint fingerprint, reject unapproved footprint/copper changes, pad/footprint identity changes, side changes, board settings, keepouts and unknown geometry. Replay does not copy or change project settings. Preserve approved native project sidecars separately; verify the reproduced project with native DRC, parity, fanout, fill and PDN as applicable. This initial scope is not arbitrary native PCB migration.

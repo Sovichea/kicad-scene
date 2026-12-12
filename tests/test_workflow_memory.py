@@ -147,14 +147,57 @@ def test_checkpoint_and_milestone_evidence_order(project,monkeypatch,capsys):
             compose=project/'source/compose.mjs';compose.write_text('// synthetic fixture')
             sr.write(project/'docs/schematic-reproduction.json',sr.reproduction(project,native,replay,[compose]))
             wm.complete(project,stage,'test-rev2',[f'docs/{stage}.md'],'approved fixture','source/pair.kicad_sch')
+        elif stage=='M3':
+            from test_fanout_audit import write_evidence
+            from test_placement_preflight import bundle_board
+            board=bundle_board()
+            with pytest.raises(ValueError,match='requires --fanout-board'):
+                wm.complete(project,stage,'test-rev2',[f'docs/{stage}.md'],'approved fixture')
+            args=write_evidence(project/'docs', 'm3', board)
+            wm.complete(project,stage,'test-rev2',[f'docs/{stage}.md'],'approved fixture',
+                        fanout_board='docs/'+args[0].name,fanout_plan='docs/'+args[1].name,
+                        fanout_report='docs/'+args[2].name)
         else:
             wm.complete(project,stage,'test-rev2',[f'docs/{stage}.md'],'approved fixture')
     assert wm.status(project)['stage']=='M4'
+    # Routing changes are expected, but changed placement/rules are stale.
+    live=project/'docs/m3-board.json'
+    old=live.read_text()
+    changed=json.loads(old);changed['rules']['clearance_mm']+=.01
+    live.write_text(json.dumps(changed))
+    assert any(e['stage']=='M3' for e in wm.status(project)['stale_evidence'])
+    live.write_text(old)
+    assert not wm.status(project)['stale_evidence']
+    with pytest.raises(ValueError,match='requires scoped checkpoint'):
+        wm.routing_guard(project,board,checkpoint=False)
+    plan,guard=wm.routing_guard(project,board,checkpoint=True)
+    assert plan['schema']=='pcb-fanout-plan/1'
+    guard(board)
+    assert wm.fill_guard(project, board, board) == plan
+    changed = json.loads(json.dumps(board))
+    changed['tracks'].append({'id':'unexpected','net':'P0','layer':'upper',
+                              'a':[201,302],'b':[202,302],'width_mm':.25})
+    with pytest.raises(ValueError, match='fill changed authored copper inventory'):
+        wm.fill_guard(project, board, changed)
     assert '### G4c.' not in wm.instruction(project,True)
     f=project/'docs/M4.md';f.write_text('fixture internal check')
     with pytest.raises(ValueError,match='internal gate'):
         wm.complete(project,'M4','test-rev2',['docs/M4.md'],'not needed')
-    assert wm.complete(project,'M4','test-rev2',['docs/M4.md'])=='M5'
+    with pytest.raises(ValueError,match='requires --fanout-board'):
+        wm.complete(project,'M4','test-rev2',['docs/M4.md'])
+    args=write_evidence(project/'docs', 'm4', board)
+    kwargs=dict(fanout_board='docs/'+args[0].name,fanout_plan='docs/'+args[1].name,
+                fanout_report='docs/'+args[2].name)
+    report=args[2].read_text()
+    args[2].write_text('{}')
+    with pytest.raises(ValueError,match='stale or altered'):
+        wm.complete(project,'M4','test-rev2',['docs/M4.md'],**kwargs)
+    args[2].write_text(report)
+    assert wm.complete(project,'M4','test-rev2',['docs/M4.md'],**kwargs)=='M5'
+    _,guard=wm.routing_guard(project,board,checkpoint=False)
+    guard(board)
+    with pytest.raises(ValueError,match='M5 requires --fanout-board'):
+        wm.complete(project,'M5','test-rev2',['docs/M4.md'])
     assert '### G4c.' in wm.instruction(project,True)
     assert '### G4a.' not in wm.instruction(project,True)
     wm.reopen(project,'M2','changed circuit')
@@ -236,3 +279,44 @@ def test_exact_legacy_generated_body_migrates_without_losing_custom_rules(projec
     assert legacy not in path.read_text()
     assert compact in path.read_text()
     assert 'Custom rule: maintain 50 mm outline.' in path.read_text()
+
+
+def test_managed_fill_does_not_publish_on_guard_failure(project, monkeypatch, capsys):
+    from test_zone_fill import zone_board
+    source = zone_board(project/'source')
+    raw = json.loads(source.read_text())
+    for part in raw['parts']:
+        part['fixed'] = False
+    source.write_text(json.dumps(raw))
+    output = source.with_name('filled.json')
+    original = source.read_bytes()
+    calls = []
+    def reject(root, before, after):
+        calls.append(after)
+        raise ValueError('test approval rejected')
+    monkeypatch.setattr(wm, 'fill_guard', reject)
+    assert main(['fill', str(source), '-o', str(output)]) == 2
+    assert 'test approval rejected' in capsys.readouterr().err
+    assert calls and calls[0]['regions'][0]['fill_status'] == 'generated'
+    assert not list(output.parent.glob('filled*'))
+    assert source.read_bytes() == original
+
+
+def test_managed_fill_publishes_verified_evidence(project, monkeypatch):
+    from test_zone_fill import zone_board
+    from kicad_scene.routing.fanout_audit import existing_plan
+    source = zone_board(project/'source')
+    raw = json.loads(source.read_text())
+    for part in raw['parts']:
+        part['fixed'] = False
+    source.write_text(json.dumps(raw))
+    output = source.with_name('filled.json')
+    # The stage/placement guard is tested independently. Exercise the actual
+    # serializer and evidence transaction with a synthetic approved plan.
+    monkeypatch.setattr(wm, 'fill_guard', lambda root, before, after: existing_plan(after))
+    assert main(['fill', str(source), '-o', str(output)]) == 0
+    assert json.loads(output.read_text())['regions'][0]['fill_status'] == 'generated'
+    report = json.loads(output.with_suffix('.fill-report.json').read_text())
+    assert report['workflow_guard_verified']
+    assert json.loads(output.with_suffix('.fanout.json').read_text())['status'] == 'pass'
+    assert main(['fill', str(source), '-o', str(output)]) == 2

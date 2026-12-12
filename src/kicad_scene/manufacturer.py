@@ -57,7 +57,7 @@ def parse_length(value) -> float | None:
 
 
 def _condition_tokens(text: str) -> list[str]:
-    return re.findall(r"==|!=|&&|\|\||[()]|'[^']*'|\"[^\"]*\"|[A-Za-z_][A-Za-z0-9_.]*|\d+(?:\.\d+)?", text)
+    return re.findall(r"==|!=|&&|\|\||[()]|'[^']*'|\"[^\"]*\"|[A-Za-z_][A-Za-z0-9_.]*|\d+(?:\.\d+)?|[^\s]", text)
 
 
 class Condition:
@@ -68,8 +68,29 @@ class Condition:
         self.tokens = _condition_tokens(text)
         self.index = 0
         self.tree = self._parse_or() if self.tokens else None
-        if self.tree is not None and self.index != len(self.tokens):
+        if self.tree is not None and (self.index != len(self.tokens) or not self._valid(self.tree)):
             self.tree = None
+
+    @staticmethod
+    def _valid(node):
+        if node is None:
+            return False
+        if node[0] in ("and", "or"):
+            return Condition._valid(node[1]) and Condition._valid(node[2])
+        def operand(token):
+            return bool(re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.]*|\d+(?:\.\d+)?|'[^']*'|\"[^\"]*\"", token))
+        return operand(node[1]) and operand(node[3])
+
+    def fields(self):
+        """Return referenced context fields, or None for invalid syntax."""
+        if self.tree is None:
+            return None
+        def walk(node):
+            if node[0] in ("and", "or"):
+                return walk(node[1]) | walk(node[2])
+            return {token for token in (node[1], node[3])
+                    if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.]*", token)}
+        return walk(self.tree)
 
     def _peek(self):
         return self.tokens[self.index] if self.index < len(self.tokens) else None
@@ -240,6 +261,24 @@ def _builtin_profiles():
             rule["source"] = "manufacturer profile"
             rule["dataset_version"] = profile["dataset_version"]
         profiles[pid] = profile
+    # Explicit paid option, not a relaxation of the standard-price profile.
+    # JLCPCB documents a preferred 0.20 mm drill and a preferred 0.15 mm
+    # diameter difference; 0.40/0.20 mm retains a 0.10 mm radial ring.
+    import copy
+    small = copy.deepcopy(profiles["fr4-4l-o1-i0.5-standard-color-routed"])
+    small.update(id="fr4-4l-o1-i0.5-small-via-color-routed", mode="small-via",
+                 via_diameter=0.40, via_drill=0.20, via_ring=0.10,
+                 source="https://jlcpcb.com/capabilities/Capab",
+                 dataset_version="builtin-2026-12-12-small-via",
+                 provenance="Conservative opt-in small-via selection derived from published JLCPCB capabilities",
+                 notice="Extra-cost small-via option required; confirm selected order process. Not via-in-pad approval.")
+    for rule in small["rules"]:
+        if rule["kind"] == "via_diameter":
+            rule["min"] = small["via_diameter"]
+        elif rule["kind"] == "via_ring":
+            rule["min"] = small["via_ring"]
+        rule["dataset_version"] = small["dataset_version"]
+    profiles[small["id"]] = small
     return profiles
 
 

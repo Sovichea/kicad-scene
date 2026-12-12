@@ -126,9 +126,14 @@ class SchematicPlan:
         for part in self.parts.values():
             if part['lib_id'] not in self.library:
                 raise PlanError(f'missing definition {part["lib_id"]}')
+        for part in self.parts.values():
+            pseudo = part["ref"].startswith(("#PWR", "#FLG"))
+            is_power = sexpr.child(self.library[part["lib_id"]], "power") is not None
+            if pseudo != is_power or (pseudo and part["footprint"]):
+                raise PlanError("power symbols/flags require approved #PWR/#FLG identity and no footprint")
         self.placements = {}
         self.wires, self.labels, self.markers, self.frames, self.notes = [], [], [], [], []
-        self.junctions = []
+        self.junctions, self.directives = [], []
         self._virtual_path = Path('/__kicad_scene_plan__') / (name + '.kicad_sch')
         self._root_id = self._uuid('root')
 
@@ -171,6 +176,26 @@ class SchematicPlan:
         self._pose_pins(self.parts[key], at, angle, mirror, style)
         self.placements[key] = {'at': at, 'angle': angle, 'mirror': mirror, 'style': style, 'fields': {}}
         return self
+
+    def place_power(self, ref, at, *, angle=0):
+        """Place an approved, exact catalog power symbol or flag, not a label."""
+        key = (ref, 1)
+        part = self.parts.get(key)
+        if not part or not ref.startswith(("#PWR", "#FLG")):
+            raise PlanError("power symbol must be present in the approved parts")
+        resolver = connectivity.Resolver(self._virtual_path, self.project)
+        definitions, _, _ = resolver.pin_definitions(self.library[part["lib_id"]], 1, 1)
+        if len(definitions) != 1 or len(part["pins"]) != 1:
+            raise PlanError("power symbol must have one explicitly mapped pin")
+        typ = definitions[0][1]
+        net = next(iter(part["pins"].values()))
+        if not net or (ref.startswith("#PWR") and (typ != "power_in" or part["value"] != net)) or (
+                ref.startswith("#FLG") and typ != "power_out"):
+            raise PlanError("power symbol value or flag pin does not match approved intent")
+        return self.place(ref, at, angle=angle)
+
+    def _required_fields(self, key):
+        return ("Value",) if key[0].startswith(("#PWR", "#FLG")) else ("Reference", "Value")
 
     def pin(self, ref, number, unit=1):
         key = (ref, unit)
@@ -245,6 +270,18 @@ class SchematicPlan:
         self.labels.append(dict(net=net, at=_xy(at), side=side, kind=kind, direction=direction))
         return self
 
+    def net_class(self, net, class_name, at, *, text_at, angle=90):
+        """Explicit native round net-class directive and reviewed field anchor."""
+        if (not isinstance(net,str) or not net or not isinstance(class_name,str) or not class_name.strip()
+                or angle not in (0,90,180,270)):
+            raise PlanError("invalid net class directive")
+        row = dict(net=net, class_name=class_name, at=_xy(at),
+                   text_at=_xy(text_at, GRID/4), angle=angle)
+        if any(d["at"] == row["at"] and d["class_name"] == class_name for d in self.directives):
+            raise PlanError("duplicate net class directive")
+        self.directives.append(row)
+        return self
+
     def no_connect(self, ref, number, unit=1):
         p = self.pin(ref, number, unit)
         key = list(_pin_id(ref, unit, number))
@@ -275,7 +312,7 @@ class SchematicPlan:
         # interior crossings are not joined. Wrong-net contacts are detected by
         # the independent resolver, not silently made separate by net strings.
         sites = {tuple(w[k]) for w in self.wires for k in ('a', 'b')}
-        sites.update(tuple(t['at']) for t in self.labels + self.junctions)
+        sites.update(tuple(t['at']) for t in self.labels + self.junctions + self.directives)
         for key in self.placements:
             sites.update(tuple(self.pin(key[0], n, key[1])['at']) for n in self.parts[key]['pins'])
         edges = {}
@@ -295,7 +332,7 @@ class SchematicPlan:
         junctions.update(tuple(j['at']) for j in self.junctions)
         return edges, sorted(junctions)
 
-    def _tree(self):
+    def _tree(self, *, instance_scope=None):
         tree = ['kicad_sch', ['version', '20260306'], ['generator', _q('kicad_scene_python')],
                 ['generator_version', _q('0.2')], ['uuid', _q(self._root_id)], ['paper', _q(self.paper)],
                 ['title_block', ['title', _q(self.title)]],
@@ -315,13 +352,16 @@ class SchematicPlan:
                 n.append(['body_style', str(p['style'])])
             if p['mirror']:
                 n.append(['mirror', p['mirror']])
-            n.extend([['in_bom', 'yes'], ['on_board', 'yes'], ['dnp', 'no'], uid('symbol', *key)])
+            pseudo = ref.startswith(("#PWR", "#FLG"))
+            n.extend([['in_bom', 'no' if pseudo else 'yes'], ['on_board', 'no' if pseudo else 'yes'],
+                      ['dnp', 'no'], uid('symbol', *key)])
             for name, value in [('Reference', ref), ('Value', part['value'])]:
-                n.append(prop(name, value, p, p['fields'].get(name), hidden=name not in p['fields']))
+                n.append(prop(name, value, p, p['fields'].get(name),
+                              hidden=name not in p['fields'] or (pseudo and name == "Reference")))
             for name in ('Footprint', 'Datasheet'):
                 n.append(prop(name, part.get(name.lower(), ''), p, hidden=True))
             n.extend(['pin', _q(number), uid('pin', *key, number)] for number in sorted(part['pins']))
-            n.append(['instances', ['project', _q(self.project), ['path', _q('/' + self._root_id), ['reference', _q(ref)], ['unit', str(unit)]]]])
+            n.append(['instances', ['project', _q(self.project), ['path', _q(instance_scope or '/' + self._root_id), ['reference', _q(ref)], ['unit', str(unit)]]]])
             tree.append(n)
         edges, joints = self._edges()
         for a, b in sorted(edges):
@@ -339,6 +379,11 @@ class SchematicPlan:
                 n = [tag, _q(t['net']), ['shape', t['direction'] if t['kind'] == 'port' else 'passive'],
                      _node_point('at', t['at'], 0 if left else 180), _effects(1, ('right' if left else 'left',))]
             n.append(uid('label', i)); tree.append(n)
+        for i, d in enumerate(self.directives):
+            tree.append(["directive_label", _q(""), ["shape","round"],
+                         _node_point("at",d["at"],d["angle"]), ["length",_fmt(GRID)],
+                         uid("netclass",i), ["property",_q("Net Class"),_q(d["class_name"]),
+                         _node_point("at",d["text_at"],0),_effects(1.27,("left",))]])
         for i, f in enumerate(self.frames):
             tree.append(['rectangle', _node_point('start', f['a']), _node_point('end', f['b']), ['stroke', ['width', '.15'], ['type', 'dash']], ['fill', ['type', 'none']], uid('frame', i)])
             tree.append(['text', _q(f['title']), _node_point('at', _add(f['a'], [2*GRID, 2*GRID]), 0), _effects(1.5, ('left',)), uid('frame_title', i)])
@@ -363,12 +408,19 @@ class SchematicPlan:
         errors = list(resolved.unsupported)
         expected = {_pin_id(ref, unit, n): net for (ref, unit), p in self.parts.items() for n, net in p['pins'].items() if (ref, unit) in self.placements}
         seen, groups = set(), {}
+        expected_classes = {}
+        for d in self.directives:
+            expected_classes.setdefault(d["net"], set()).add(d["class_name"])
+        actual_classes = {}
         edges, _ = self._edges()
         wire_nets = {self._uuid('wire', a, b): n for (a,b), n in edges.items()}
         for net in resolved.all_nets:
             keys = [_pin_id(p.reference, p.unit, p.number) for p in net.pins]
             seen.update(keys)
             names = {expected.get(k) for k in keys}
+            if len(names) == 1 and None not in names:
+                name = next(iter(names))
+                actual_classes.setdefault(name,set()).update(net.netclasses)
             if any(k not in expected for k in keys):
                 errors.append(f'unexpected native pin: {keys}')
             if not keys and (net.wires or net.labels or net.no_connects):
@@ -394,6 +446,9 @@ class SchematicPlan:
         for n, roots in groups.items():
             if len(roots) != 1:
                 errors.append(f'fragmented intended net {n}')
+        for name in set(expected_classes) | set(actual_classes):
+            if expected_classes.get(name,set()) != actual_classes.get(name,set()):
+                errors.append(f"net class intent mismatch: {name}")
         for p in self.ports:
             if not any(t['net'] == p and t['kind'] == 'port' for t in self.labels):
                 errors.append(f'missing port {p}')
@@ -406,7 +461,7 @@ class SchematicPlan:
             findings.append(dict(code=code, sheet=sheet, message=message, **kw))
         geometry_findings(scene, self._virtual_path, [], add, warnings)
         missing = [list(k) for k in self.parts if k not in self.placements]
-        fields = [[*k, n] for k, p in self.placements.items() for n in ('Reference', 'Value') if n not in p['fields']]
+        fields = [[*k, n] for k, p in self.placements.items() for n in self._required_fields(k) if n not in p['fields']]
         errors = self._electrical(self._tree())
         return {'planning_only': True, 'findings': findings, 'clearance_warnings': warnings,
                 'loader_errors': scene.errors, 'unplaced': missing, 'missing_fields': fields,
@@ -426,7 +481,7 @@ class SchematicPlan:
         b = symbol.box
         step = GRID / 4
         snap = lambda a: [round(round(v/step)*step, 6) for v in a]
-        for name in ('Reference', 'Value'):
+        for name in self._required_fields(key):
             if name in pose['fields']:
                 continue
             text = ref if name == 'Reference' else self.parts[key]['value']
@@ -446,7 +501,7 @@ class SchematicPlan:
                 if not (signatures() - before):
                     break
                 del pose['fields'][name]
-        return [n for n in ('Reference','Value') if n not in pose['fields']]
+        return [n for n in self._required_fields(key) if n not in pose['fields']]
 
     def move(self, ref, *, dx=0, dy=0, angle=None, unit=1):
         """Atomic connected move/rotate of a clear, complete local circuit.
@@ -467,8 +522,8 @@ class SchematicPlan:
         stationary={tuple(self.pin(r,n,u)['at']):self.pin(r,n,u) for r,u in self.placements if (r,u)!=key for n in self.parts[r,u]['pins']}
         if len(mapping)!=len(old_pins) or set(mapping)&set(stationary):
             raise PlanError('shared pin anchor requires explicit geometry refinement')
-        if any(tuple(j['at']) in mapping for j in self.junctions):
-            raise PlanError('shared junction anchor requires explicit refinement')
+        if any(tuple(j['at']) in mapping for j in self.junctions + self.directives):
+            raise PlanError('shared junction or net-class anchor requires explicit refinement')
         edges,_=self._edges(); affected={}
         for at,(p,q) in mapping.items():
             arms=[e for e in edges if at in e]
@@ -530,7 +585,8 @@ class SchematicPlan:
                 'part_digests': {f'{r}:{u}': _digest([p, self.definitions[p['lib_id']]]) for (r,u),p in self.parts.items()},
                 'placements': [dict(ref=r, unit=u, **p) for (r,u),p in sorted(self.placements.items())],
                 'wires': self.wires, 'labels': self.labels, 'markers': self.markers, 'frames': self.frames,
-                'notes': self.notes, 'junctions': self.junctions})
+                'notes': self.notes, 'junctions': self.junctions,
+                **({"directives":self.directives} if self.directives else {})})
 
     @classmethod
     def from_snapshot(cls, record, **options):
@@ -559,6 +615,9 @@ class SchematicPlan:
             self.note(n['text'], _add(n['at'], offset), size=n['size'], anchor=n['anchor'])
         for j in record['junctions']:
             self.junction(j['net'], _add(j['at'], offset))
+        for d in record.get("directives", []):
+            self.net_class(d["net"],d["class_name"],_add(d["at"],offset),
+                           text_at=_add(d["text_at"],offset),angle=d["angle"])
 
     def append_block(self, record, *, offset=(0,0)):
         base = self.snapshot()
@@ -574,7 +633,7 @@ class SchematicPlan:
         return self
 
     def _adopt(self, candidate):
-        for k in ('placements', 'wires', 'labels', 'markers', 'frames', 'notes', 'junctions'):
+        for k in ('placements', 'wires', 'labels', 'markers', 'frames', 'notes', 'junctions', 'directives'):
             setattr(self, k, getattr(candidate, k))
 
     def save(self, path):
@@ -584,7 +643,12 @@ class SchematicPlan:
         report = self.inspect_geometry()
         if report['status'] != 'clear':
             raise PlanError(f'plan not clear: {report}')
-        tree = self._tree()
+        raw = self._serialize(self._tree())
+        with Path(path).open('x', encoding='utf-8', newline='\n') as f:
+            f.write(raw)
+        return report
+
+    def _serialize(self, tree):
         # Exact resolved definitions are preserved byte-for-byte, rather than
         # losing native quoting through the read-only parser.
         text = ['(kicad_sch']
@@ -598,6 +662,4 @@ class SchematicPlan:
         # Compare native parsed semantics before creating any file.
         if sexpr.parse(raw) != tree:
             raise PlanError('serialized tree differs from reviewed geometry')
-        with Path(path).open('x', encoding='utf-8', newline='\n') as f:
-            f.write(raw)
-        return report
+        return raw

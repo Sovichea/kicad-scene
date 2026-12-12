@@ -78,7 +78,7 @@ Load relevant electrical specialists only when the task needs them: [power](../k
 [simulation](../kicad-simulation/SKILL.md). The engineering coordinator links
 mechanical specialties. Do not load every reference or all catalog geometry.
 
-For new design or substantial redesign, use the [engineering execution checklist](references/checklist.md) as the mandatory stage-transition protocol, together with the [design-stage acceptance gates](references/design.md). Record evidence and stop for explicit human approval of the exact electrical design, schematic, placement and final delivery revisions. After placement approval, the agent owns the entire routing execution and internal M4/M5 acceptance, with no intermediate human pauses. Escalate material placement or requirement changes and genuine blockers; present the completed board and final delivery together. Do not proceed with failed or pending mandatory checks due at the current gate.
+For new design or substantial redesign, use the [engineering execution checklist](references/checklist.md) as the mandatory stage-transition protocol, together with the [design-stage acceptance gates](references/design.md). Record evidence and stop for explicit human approval of the exact electrical design, schematic, placement and final delivery revisions. After placement approval, the agent owns the entire routing execution and internal M4/M5 acceptance, with no intermediate human pauses. Escalate material placement or requirement changes and genuine blockers with measured dimensional evidence and a concrete human decision; present the completed board and final delivery together. Do not proceed with failed or pending mandatory checks due at the current gate.
 M1 approves electrical intent; do not make optional simulations or
 later qualification prerequisites. M2 requires compact block-by-block
 schematic composition: use `SchematicPlan` with actual catalog symbols, inspect
@@ -133,7 +133,7 @@ For schematic composition, follow the [compact circuit and annotation rules](../
    via geometry and layer policy; plan a dedicated via for each ground pin.
    Do not substitute a tool default for approved project geometry. See the [routing guide](references/routing.md) for
    impedance-controlled traces and ground returns.
-   For PCB design follow the [routing workflow](references/routing.md): author and verify critical copper (experimental bounded checkpoints are optional), then after internal M4 acceptance use default Freerouting for general routing. Protect approved copper, inspect and correct candidates, and perform final independent verification.
+   For PCB design follow the [routing workflow](references/routing.md): load the [polygon-first power copper policy](../kicad-layout/references/routing/power-polygons.md) before power fanout; co-design shaped power copper at M3, use uniform tracks only for sufficiently wide corridors, and trial an authored polygon before escalating a power-track failure. Author and verify critical copper (experimental bounded checkpoints are optional), then after internal M4 acceptance use default Freerouting for general routing. Protect approved copper, inspect and correct candidates, and perform final independent verification.
 5. Evaluate a candidate on a separate artifact. Compare against the immutable
    baseline and check electrical connectivity as well as visual geometry.
 6. Accept only when required checks completed within declared scope. Revise

@@ -168,6 +168,12 @@ def setup(args):
         print("Setup incomplete. Resolve the listed prerequisites and rerun setup.", file=sys.stderr)
         return 1
     print("Selected tools ready. Create a project with: kicad-scene new my-board --start")
+    from .headless_backend import discover as discover_headless
+    headless = discover_headless(probe=getattr(args,"check_headless",False))
+    print("Optional headless CAD backend: " + headless["status"])
+    if getattr(args,"check_headless",False) and headless["status"] != "ready":
+        print(headless.get("reason","Set KICAD_SCENE_HEADLESS_UPSTREAM and KICAD_SCENE_HEADLESS_PYTHON"), file=sys.stderr)
+        return 1
     print("Optional long-term semantic memory: configure OpenViking using docs/AGENT-MEMORY.md; native project memory is built in.")
     return 0
 
@@ -331,6 +337,7 @@ def add_parsers(sub):
     command.add_argument("--intent", choices=[key for key, _, _, required in INTENTS if not required], action="append", help="additional engineering capability with --yes (repeatable; pdn is embedded)")
     command.add_argument("--tool", choices=[key for key in TOOL_NAMES if key not in REQUIRED], action="append", help="advanced: additional individual dependency with --yes")
     command.add_argument("--offline", action="store_true", help="use existing checksum-verified archives only")
+    command.add_argument("--check-headless", action="store_true", help="also verify an explicitly configured local headless backend")
     command.add_argument("--repo", help="explicit developer runtime source override")
     command.add_argument("--root", help="custom tool installation directory")
     command.set_defaults(func=setup)

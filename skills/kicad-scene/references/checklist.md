@@ -82,6 +82,20 @@ If a constraint must change, give the human a concrete choice, not merely
 a problem statement. State what evidence supports each option and any
 remaining checks; if no compliant option is known, propose the smallest
 requirement change or targeted investigation that might resolve it.
+When an actual package, pad pitch, via diameter/drill, hole spacing, trace
+width, clearance, reference-plane or placement requirement conflicts with a
+proposed escape, escalate the conflict at the first supported decision point,
+not after repeated blind routing attempts. Provide a revision-bound JSON/SVG
+review naming the affected component/pads, actual available dimensions,
+required dimensions and limiting rules with sources. Distinguish a proven
+local geometric exclusion from a bounded search failure; compare permitted
+joint reallocations and clearly labeled counterfactual dimensions if useful.
+Give the human a recommendation and alternatives (retain rules and change
+topology/placement, approve a specific process/requirement change, or follow
+an experienced engineer's supplied route). The human chooses; record the
+exact decision and scope before adopting it, reopen affected approvals and
+revalidate. Do not silently relax requirements, grant via-in-pad permission,
+or promote a counterfactual as an accepted design.
 A blocked review is not READY_FOR_REVIEW and cannot authorize advancement.
 Request human input only for a genuine decision or approval;
 do not present a known-defective candidate as a completed milestone.
@@ -360,9 +374,20 @@ Immediately after M2 approval, before freezing the outline or anchors:
 - [ ] Per-net width, layers, via policy, reference planes and relevant
   impedance/length/group constraints justified; plane roles protected.
 - [ ] Apply the [mandatory physical layout policy](../../kicad-layout/references/routing/physical-acceptance.md).
-  Before M3 approval, plan distinct off-pad via sites for every physical ordinary GND pad, centered intentional exposed-pad thermal via sites, distributed
-  return/thermal vias and solid IC exposed-pad connections. Inspect actual
-  pad and mask geometry; no ordinary-pin via-in-pad. IC exposed thermal pads are exempt.
+  Co-design complete simultaneous fanout with critical topology and placement.
+  Inventory every physical pad, including NC, ground, power and exposed pads.
+  Verify explicit breakout and onward corridors with combined pad, track,
+  via, keepout, actual fill and fabrication geometry.
+  Evaluate inward, outward, mixed and tangential paths, staggered transitions,
+  direct pad, intentional shaped power polygon and plane connections. Courtyards are placement constraints,
+  not copper obstacles. Representative trials and via-only proof are insufficient.
+  For constrained critical launches use explicit `pad_requirements` naming
+  external physical destinations, allowed layers, length/via budgets and
+  rationale. Use whole-net via/layer policies where applicable. Prioritize
+  these during allocation; generic corridors cannot satisfy the contracts.
+  Save a passing revision-bound fanout-audit JSON and SVG before requesting
+  M3 approval: all pads and required escapes resolved; zero conflicts,
+  unresolved destinations, unauthorized via-in-pad or stale evidence.
 - [ ] Before routing any controlled-impedance group, record interface target
   impedance/tolerance, actual physical stackup and copper/mask parameters,
   chosen transmission-line type, solver/calculator inputs and results for
@@ -395,6 +420,14 @@ Immediately after M2 approval, before freezing the outline or anchors:
   without compromising reserved signal/return corridors, clearances or
   switching-node requirements. Reserve useful current-sized trunks,
   pad access and signal/return corridors before routing.
+- [ ] Before combined fanout trials, record each power path's chosen polygon,
+  track or hybrid representation and exact source/load/decoupling pad IDs.
+  Uniform tracks require measured sufficient corridor width and rationale.
+  Trial authored polygon copper with actual disposable fill for irregular or
+  congested power paths; reserve it jointly with neighboring escapes. A
+  nominal-width track corridor is not mandatory for a power pad. Failed
+  track-only searches cannot justify rule reductions or material placement
+  changes. Missing polygon verification capability blocks the affected gate.
 - [ ] Discover physical routing bundles from serialized netlist endpoints and
   transformed pad geometry, including unrelated signals sharing an MCU/header
   corridor. Review actual pad order, crossings, permissible orientations and
@@ -437,6 +470,8 @@ approval.
 
 ### G4a. Critical or scoped routing transactions (authored or experimental bounded)
 
+- [ ] Implement necessary verified local ordinary breakout before or alongside critical copper. Protect reserved escapes and onward corridors. Re-run fanout-audit after every critical group and zone creation/modification against actual filled copper; do not accept obstructed reservations. Supply the current plan/report to checkpoint verification.
+
 - [ ] From the accepted parent, inspect actual ratsnest and select one
   connection/group with engineering rationale, real terminal IDs and
   explicit bounded constraints/protected copper.
@@ -451,7 +486,7 @@ approval.
   no new non-open findings, no lost connectivity and intended new links.
 - [ ] Open actual new-copper/layer SVG and inspect local escape, widths,
   lengths, vias, return paths, preserved plane roles and remaining ratsnest.
-  Legal geometry alone is insufficient. Apply the [power-polygon policy](../../kicad-layout/references/routing/power-polygons.md): inspect native wide tracks, authored and filled polygons, necks, expansions, branches and via transitions. Accept adequately sized uniform tracks; do not require polygons solely on the basis of power-net classification. Reject avoidable pinches, width oscillations and unnecessary boundary vertices even if electrically legal. Record the engineering rationale and applicable performance evidence or pending analysis for retained significant constrictions.
+  Legal geometry alone is insufficient. Apply the [power-polygon policy](../../kicad-layout/references/routing/power-polygons.md): inspect native wide tracks, authored and filled polygons, necks, expansions, branches and via transitions. Prefer polygon or hybrid copper in irregular or congested space; accept uniform tracks only for sufficiently wide, reasonably uniform corridors with recorded rationale. Trial directly authored polygon copper before escalating a power-track failure. Reject avoidable pinches, width oscillations and unnecessary boundary vertices even if electrically legal. Record the engineering rationale and applicable performance evidence or pending analysis for retained significant constrictions.
 - [ ] Accept or reject explicitly; correct a rejected candidate from its
   parent. For a repeated failure at the same bottleneck, measure the
   obstruction and compare with the M3 escape/corridor plan. If the available
@@ -473,12 +508,14 @@ or blocked candidates remain separate.
 
 ### G4b. Critical-path routing milestone
 
+- [ ] Fresh combined fanout-audit JSON and SVG on the exact candidate are mandatory at M4. Verify preserved deferred escape capacity and actual filled plane destinations; critical connectivity and clean DRC alone do not pass.
+
 Route the critical set declared at G3 using G4a. Prioritize actual electrical
 topology: power and switching loops, supply/return connections, RF matching
 and feeds, clocks, differential groups, sensitive analog and any other
 design-specific constrained connections. Only directly necessary supporting
 escapes, vias and return copper belong in this phase; document them. Do not
-route ordinary nets before the critical set has passed the internal M4 gate.
+route general ordinary nets before the critical set has passed the internal M4 gate; verified local breakout is required earlier.
 
 - [ ] Every declared critical path/group is closed and checked against
   its electrical/geometry constraints; no unreviewed omissions.
@@ -499,8 +536,10 @@ route ordinary nets before the critical set has passed the internal M4 gate.
 - [ ] Intermediate audit and checkpoint DRC have no non-open findings or
   unsupported coverage; remaining opens belong only to explicitly deferred
   connections. Verify any provisional copper with the available checks.
-- [ ] Establish intentional source-to-load power polygons after necessary
-  critical routing and before general GPIO. Inspect true filled shapes;
+- [ ] Materialize the M3 co-designed source-to-load power polygons during
+  critical routing, before general GPIO. Verify selected representation,
+  actual source/load/decoupling connectivity, current-sized cross-section,
+  local necks and reserved neighboring escapes. Inspect true filled shapes;
   remove fully redundant same-net track skeletons and verify connection
   after refill. Record accepted native copper and clearances.
 - [ ] Preserve accepted critical geometry and reference/return regions in
@@ -522,6 +561,8 @@ mandatory checks pass. Recheck the accepted critical paths after final fill
 and ordinary routing.
 
 ### G4c. Complete routing gate
+
+- [ ] If Freerouting repeatedly fails near one component, inspect actual occupied copper and compare the verified fanout plan. Correct physical obstructions by reopening affected internal stages (and M3 human approval for material placement or constraint changes). Revalidate affected critical copper and fanout before retrying. Use alternative engines only for demonstrated algorithmic limitations.
 
 After internal M4 acceptance, use default Freerouting with explicit board intent and
 protected critical nets. Retain the parent and candidate report, inspect and

@@ -77,6 +77,23 @@ def _copper(board, nets, layers):
             for key in ("tracks", "vias", "regions")}
 
 
+def _fanout(root, entry):
+    from .routing.fanout_audit import check_report, require_m4, critical_scope
+    plan_name, report_name = entry.get("fanout_plan"), entry.get("fanout_report")
+    if not all(isinstance(x, str) and x in entry["artifacts"] for x in (plan_name, report_name)):
+        raise ValueError(f"{entry['stage']} requires frozen fanout plan and report")
+    svg_name = str(Path(report_name).with_suffix(".svg"))
+    if svg_name not in entry["artifacts"]:
+        raise ValueError(f"{entry['stage']} requires frozen fanout SVG")
+    board = _board(root, entry)
+    plan, report = check_report(board, _path(root, plan_name), _path(root, report_name), _path(root, svg_name))
+    if _scope(entry, board) != critical_scope(board, plan, required=True):
+        raise ValueError("ledger and fanout plan critical scope differ")
+    if entry["stage"] == "M4":
+        require_m4(board, plan, critical_nets=entry.get("critical_nets"))
+    return plan, report
+
+
 def verify(path, through):
     """Validate the required prefix, rejecting stale or out-of-order decisions."""
     if through not in STAGES:
@@ -119,6 +136,16 @@ def verify(path, through):
                 raise ValueError(f"{stage} {name}: missing or nonpassing evidence")
             if not isinstance(evidence, list) or not set(evidence) <= set(artifacts):
                 raise ValueError(f"{stage} {name}: evidence is not frozen")
+        if stage in ("M3", "M4"):
+            plan, fanout = _fanout(root, entry)
+            if stage == "M4":
+                from .routing.fanout_audit import preserve_scope
+                previous_plan, previous_fanout = _fanout(root, accepted["M3"])
+                preserve_scope(previous_plan, plan)
+                from .workflow_memory import preserve_breakout
+                preserve_breakout(_board(root, accepted["M3"]), _board(root, entry), plan)
+                if fanout["placement_digest"] != previous_fanout["placement_digest"]:
+                    raise ValueError("M4 changed approved M3 placement/constraints")
         decision = entry.get("approval") or {}
         if (decision.get("decision") != "APPROVED" or decision.get("revision") != entry["revision"]
                 or any(not isinstance(decision.get(k), str) or not decision[k].strip()
@@ -129,13 +156,19 @@ def verify(path, through):
     return root, accepted
 
 
-def routing_guard(path, phase, board, intent):
+def routing_guard(path, phase, board, intent, *, fanout_plan=None):
     """Return a post-route guard bound to the approved placement and critical copper."""
     if phase not in ("critical", "general"):
         raise ValueError("routing phase must be critical or general")
     root, entries = verify(path, "M3" if phase == "critical" else "M4")
     placed = _board(root, entries["M3"])
     nets, layers = _scope(entries["M3"], placed)
+    from .routing.fanout_audit import require_pass, preserve_scope
+    approved_plan, _ = _fanout(root, entries["M3"])
+    active_plan = fanout_plan if fanout_plan is not None else approved_plan
+    if phase == "critical":
+        preserve_scope(approved_plan, active_plan)
+        require_pass(board, active_plan)
     if placement_digest(placed) != placement_digest(board):
         raise ValueError("current board differs from the approved M3 placement/constraints")
     schema = intent.get("schema")
@@ -165,29 +198,40 @@ def routing_guard(path, phase, board, intent):
         raise ValueError("invalid checkpoint net scope")
     if not layers <= set(intent.get("protected_layers", [])):
         raise ValueError("checkpoint omits approved protected layers")
-    if phase == "critical" and not touched <= nets:
-        raise ValueError("ordinary routing before M4 approval")
-    ordinary = set(board["nets"]) - nets
-    protected = _copper(placed, ordinary, layers)
-    if phase == "critical" and _copper(board, ordinary, layers) != protected:
-        raise ValueError("ordinary or protected-layer copper changed before M4 approval")
+    from .workflow_memory import preserve_breakout, _preserve_copper
+    def check_breakout(candidate, plan):
+        preserve_breakout(placed, candidate, plan)
+    if phase == "critical":
+        breakout_nets = {r["net"] for k in ("tracks", "vias") for r in active_plan.get(k, [])}
+        if not touched <= nets | breakout_nets:
+            raise ValueError("ordinary routing before M4 without verified breakout")
+        check_breakout(board, active_plan)
     if phase == "general":
         critical = _board(root, entries["M4"])
         if _scope(entries["M4"], critical) != (nets, layers) or placement_digest(critical) != placement_digest(placed):
             raise ValueError("M4 changed the approved M3 placement or critical scope")
-        if _copper(critical, ordinary, layers) != _copper(placed, ordinary, layers):
-            raise ValueError("M4 contains ordinary or protected-layer copper changes")
+        m4_plan, _ = _fanout(root, entries["M4"])
+        check_breakout(critical, m4_plan)
         if touched & nets or not nets <= set(intent.get("protected_nets", [])):
             raise ValueError("general checkpoint touches or omits protection of critical nets")
-        protected = _copper(critical, nets, layers)
-        if _copper(board, nets, layers) != protected:
-            raise ValueError("approved critical copper has changed since M4")
+        try:
+            _preserve_copper(critical, board, m4_plan)
+        except ValueError as error:
+            raise ValueError("approved critical copper has changed since M4: " + str(error)) from error
+        require_pass(board, m4_plan)
 
     def check(candidate):
         if placement_digest(candidate) != placement_digest(placed):
             raise ValueError("routing candidate changed approved placement or constraints")
-        if _copper(candidate, nets if phase == "general" else ordinary, layers) != protected:
-            raise ValueError("routing candidate changed protected copper")
+        if phase == "critical":
+            check_breakout(candidate, active_plan)
+            require_pass(candidate, active_plan)
+        else:
+            try:
+                _preserve_copper(critical, candidate, m4_plan)
+            except ValueError as error:
+                raise ValueError("routing candidate changed protected copper: " + str(error)) from error
+            require_pass(candidate, m4_plan)
 
     return check
 

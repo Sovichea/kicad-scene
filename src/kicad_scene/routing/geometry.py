@@ -147,6 +147,12 @@ def validate(b):
     windows(b)
     return b
 
+def region_definition(row):
+    """Authoritative zone settings, independent of disposable fill evidence."""
+    return {k: v for k, v in row.items() if k not in
+            ("fills", "fill_status", "fill_algorithm", "fill_fingerprint")}
+
+
 def has_refillable_zones(board):
     return any(z.get("fill_status") == "unfilled" for z in board["regions"])
 
@@ -260,7 +266,7 @@ def audit(b):
                 if bridge in bridges:union(u,bridges[bridge])
                 else:bridges[bridge]=u
             if kind=='pad' and n is not None:term[id].append(u)
-            if (kind!='pad' or strict) and (not layer_edge.buffer(1e-6).covers(g) or any(l in k['layers'] and g.intersects(s) for k,s in ks)):
+            if (kind!='pad' or strict) and (not layer_edge.buffer(1e-6).covers(g) or any(l in k['layers'] and g.relate_pattern(s, 'T********') for k,s in ks)):
                 findings.append(['edge_or_keepout',l,id])
             for j in tree.query(g.buffer(maxc+tol)):
                 j=int(j)

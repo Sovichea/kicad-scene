@@ -242,7 +242,7 @@ def test_builtin_manufacturer_catalog_is_structurally_valid():
     catalog = manufacturer.builtin_catalog()
     result = manufacturer.validate_catalog(catalog)
     assert result["status"] == "pass"
-    assert result["profiles"] == 4
+    assert result["profiles"] == 5
     profile, stackup = manufacturer.select_profile(catalog, None)
     assert stackup is None
     assert profile["layers"] in (2, 4, 6)
@@ -354,3 +354,14 @@ def test_internal_model_parses_pad_size_and_keepouts(tmp_path):
     keepout = next(zone for zone in board.zones if zone.is_keepout)
     assert keepout.layers == ("F.Cu",)
     assert keepout.keepout["tracks"] == "not_allowed"
+
+
+def test_keepout_copper_boundary_touch_is_not_intrusion(tmp_path):
+    data = board_data(tracks=[], vias=[])
+    data['keepouts'] = [{'id':'ko','layers':['F.Cu'],
+                         'shape':{'kind':'rect','bounds':[2.25,1.75,3,2.25]}}]
+    path=write_board(tmp_path,**data)
+    assert 'DRC-KEEPOUT' not in rules(drc.check(path))
+    data['keepouts'][0]['shape']['bounds'][0]=2.249
+    path=write_board(tmp_path,**data)
+    assert 'DRC-KEEPOUT' in rules(drc.check(path))

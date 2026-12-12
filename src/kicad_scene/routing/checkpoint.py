@@ -85,7 +85,7 @@ def checkpoint_state(baseline, candidate, before=None, after=None):
 
 def verify_checkpoint(candidate, baseline, *, allowed_nets, allow_rebuild=False,
                       manufacturer=None, profile=None, stackup=None, dataset=None,
-                      allowed_region_ids=()):
+                      allowed_region_ids=(), fanout_plan=None):
     """Require clean non-open DRC, preserved scope and non-regressing connectivity.
 
     Only DRC-OPEN is deferred. Incomplete coverage, shorts and all other
@@ -124,7 +124,8 @@ def verify_checkpoint(candidate, baseline, *, allowed_nets, allow_rebuild=False,
         issues.append("no copper change")
     if not allow_rebuild and after["joined_links"] <= before["joined_links"]:
         issues.append("no new physical connection")
-    if any(after[k] for k in ("findings", "baseline_pad_findings", "fixed_overlap")):
+    from .fanout_audit import geometry_findings
+    if list(geometry_findings(candidate, fanout_plan or {}, after)):
         issues.append("independent geometry audit has findings")
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "candidate.json"
@@ -139,6 +140,15 @@ def verify_checkpoint(candidate, baseline, *, allowed_nets, allow_rebuild=False,
         issues.append("authoritative DRC coverage incomplete")
     if non_open or current.get("summary", {}).get("shorts", 0):
         issues.append("authoritative DRC has non-open findings")
+    fanout = None
+    if fanout_plan is not None:
+        from .fanout_audit import verify as verify_fanout
+        try:
+            fanout, _ = verify_fanout(candidate, fanout_plan)
+            if fanout["status"] != "pass":
+                issues.append("fanout reservations obstructed or unresolved")
+        except (ValueError, OSError, KeyError, TypeError) as error:
+            issues.append("fanout verification failed: " + str(error))
     accepted = not issues
     return {
         "status": "checkpoint-accepted" if accepted else "rejected",
@@ -150,6 +160,7 @@ def verify_checkpoint(candidate, baseline, *, allowed_nets, allow_rebuild=False,
         "deferred_open_findings": [f for f in findings if f.get("rule") == "DRC-OPEN"],
         "unsupported": unsupported, "issues": issues,
         "final_acceptance": False,
+        "fanout_audit": fanout,
         "checkpoint": checkpoint_state(baseline, candidate, before, after),
     }
 

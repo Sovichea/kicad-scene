@@ -752,6 +752,8 @@ def _compact_route_report(report: dict) -> dict:
         "electrical_requalification_required": report.get("electrical_requalification_required"),
         "groups": report.get("groups"),
         "fanout": report.get("fanout"),
+        "fanout_report": report.get("fanout_report"),
+        "workflow_guard_verified": report.get("workflow_guard_verified", False),
         "fill": report.get("fill"),
         "verification": report.get("verification"),
         "checkpoint": report.get("checkpoint"),
@@ -796,6 +798,8 @@ def cmd_route(args) -> int:
             print("route checkpoint requires a JSON output and report; incompatible with audit, no-verify, allow-partial and fill", file=sys.stderr)
             return 2
         targets = [output, Path(args.report), review_svg]
+        if args.fanout_plan:
+            targets.extend([output.with_suffix(".fanout.json"), output.with_suffix(".fanout.svg")])
         if len({p.resolve() for p in targets}) != len(targets) or any(p.exists() for p in targets):
             print("route checkpoint requires distinct, new output/report/review paths", file=sys.stderr)
             return 2
@@ -866,6 +870,11 @@ def cmd_route(args) -> int:
         print("route report must not overwrite another artifact", file=sys.stderr)
         return 2
     gate = None
+    workflow_gate = None
+    fanout_plan = None
+    if bool(args.fanout_plan) != bool(args.fanout_report) or (args.fanout_plan and not args.checkpoint):
+        print("route: --fanout-plan and --fanout-report must be used together with --checkpoint", file=sys.stderr)
+        return 2
     try:
         raw = json.loads(source.read_text(encoding="utf-8"))
         intent = json.loads(intent_path.read_text(encoding="utf-8"))
@@ -888,9 +897,29 @@ def cmd_route(args) -> int:
                 raise ValueError("checkpoint requires the exact current input baseline_digest")
         constrained = apply(raw, bundle)
         constrained["project_context"] = context
+        if args.fanout_plan:
+            from .routing.fanout_audit import check_report
+            fanout_plan, _ = check_report(constrained, args.fanout_plan, args.fanout_report)
+        from . import workflow_memory
+        managed = workflow_memory.managed_root(source)
+        destination = workflow_memory.managed_root(output)
+        if destination is not None and destination != managed:
+            raise ValueError("cannot publish routing into a different managed workspace")
+        if managed is not None:
+            if output.exists() or (args.report and Path(args.report).exists()):
+                raise ValueError("managed routing requires new output and report paths")
+            if args.no_verify or args.allow_partial:
+                raise ValueError("managed production routing cannot skip verification or accept partial output")
+            fanout_plan, workflow_gate = workflow_memory.routing_guard(
+                managed, constrained, checkpoint=args.checkpoint, fanout_plan=fanout_plan)
+            if args.checkpoint and fanout_plan is not None:
+                extra = [output.with_suffix(".fanout.json"), output.with_suffix(".fanout.svg")]
+                if any(p.exists() for p in extra) or len({p.resolve() for p in [output, Path(args.report), review_svg, *extra]}) != 5:
+                    raise ValueError("fanout checkpoint requires distinct new evidence paths")
         if args.milestone_ledger:
             from .milestones import routing_guard
-            gate = routing_guard(args.milestone_ledger, args.routing_phase, constrained, intent)
+            gate = routing_guard(args.milestone_ledger, args.routing_phase, constrained, intent,
+                                 fanout_plan=fanout_plan)
         # The dataset path was resolved relative to the original project.
         args.dataset = context["manufacturer"].get("dataset")
         if intent.get("baseline_digest") in (None, digest(raw)):
@@ -901,13 +930,18 @@ def cmd_route(args) -> int:
         if intent.get("schema") == "pcb-route-board/1" or "rfNets" in intent:
             policy = normalize_board_intent(constrained, intent, bundle, constrained["constraints"])
             if args.backend == "freerouting":
+                if fanout_plan is not None:
+                    from .routing.fanout_audit import critical_scope
+                    nets, layers = critical_scope(constrained, fanout_plan)
+                    if not nets <= set(policy["protected_nets"]) or not layers <= set(policy["protected_layers"]):
+                        raise ValueError("Freerouting intent must protect approved critical nets and layers")
                 # Bounded normalization represents omitted active layers as an
                 # empty list. For this backend omission means all unprotected layers.
                 for net, settings in policy["nets"].items():
                     if not settings["active_layers"] and "active_layers" not in intent.get("defaults", {}) and "active_layers" not in intent.get("nets", {}).get(net, {}):
                         settings["active_layers"] = [l for l in constrained["layers"] if l not in policy["protected_layers"]]
                 from .routing.freerouting import route as freeroute
-                candidate, report = freeroute(constrained, policy, args.freerouting, args.freerouting_timeout)
+                candidate, report = freeroute(constrained, policy, args.freerouting, args.freerouting_timeout, fanout_plan=fanout_plan)
             else:
                 candidate, report = route_board(constrained, policy, kernel)
         elif args.checkpoint and intent.get("schema") == "pcb-route-repair/1":
@@ -1006,6 +1040,13 @@ def cmd_route(args) -> int:
         except Exception as error:
             report["status"] = "incomplete"
             report["reason"] = f"zone filling failed: {error}"
+    if workflow_gate is not None and report.get("status") == "accepted":
+        try:
+            workflow_gate(candidate)
+            report["workflow_guard_verified"] = True
+        except (ValueError, OSError, KeyError, TypeError) as error:
+            report["status"] = "blocked"
+            report["reason"] = "workflow routing guard: " + str(error)
     verification = None
     if args.checkpoint:
         from .routing.checkpoint import checkpoint_state, verify_checkpoint
@@ -1015,7 +1056,7 @@ def cmd_route(args) -> int:
                     allow_rebuild=intent.get("schema") in ("pcb-route-intent/1", "pcb-route-repair/1"),
                     allowed_region_ids=([z["id"] for z in intent.get("zone_edits",[])] if intent.get("schema")=="pcb-route-repair/1" else []),
                     manufacturer=args.manufacturer, profile=args.profile,
-                    stackup=args.stackup, dataset=args.dataset)
+                    stackup=args.stackup, dataset=args.dataset, fanout_plan=fanout_plan)
                 report["checkpoint"] = verification.pop("checkpoint")
             else:
                 report["checkpoint"] = checkpoint_state(constrained, constrained)
@@ -1059,6 +1100,15 @@ def cmd_route(args) -> int:
                 review_svg.parent.mkdir(parents=True, exist_ok=True)
                 review_svg.write_text(svg, encoding="utf-8")
                 report["review_svg"] = str(review_svg)
+                if fanout_plan is not None:
+                    from .routing.fanout_audit import verify as verify_fanout
+                    fanout, fanout_svg = verify_fanout(candidate, fanout_plan)
+                    if fanout["status"] != "pass":
+                        raise ValueError("candidate fanout audit failed")
+                    fanout_path = output.with_suffix(".fanout.json")
+                    fanout_path.write_text(json.dumps(fanout, indent=2) + "\n", encoding="utf-8")
+                    fanout_path.with_suffix(".svg").write_bytes(fanout_svg.encode())
+                    report["fanout_report"] = str(fanout_path)
                 report["status"] = "checkpoint-accepted"
             except Exception as error:
                 accepted = False
@@ -1116,6 +1166,17 @@ def cmd_fill(args) -> int:
         output = Path(args.output)
     else:
         output = board_file.with_name(board_file.stem + "-filled" + board_file.suffix)
+    from . import workflow_memory
+    managed = workflow_memory.managed_root(source)
+    destination = workflow_memory.managed_root(output)
+    if destination is not None and destination != managed:
+        raise ValueError("cannot publish fill into a different managed workspace")
+    if managed is not None:
+        try:
+            return _managed_fill(args, managed, source, board_file, project_path, output)
+        except (OSError, KeyError, TypeError, ValueError) as error:
+            print(f"managed fill: {error}", file=sys.stderr)
+            return 2
     board = pcb_model.load(board_file)
     catalog, profile, stackup, selection = drc_mod._manufacturer(
         source, project_path, args.manufacturer, args.profile, args.stackup, args.dataset,
@@ -1174,6 +1235,73 @@ def cmd_fill(args) -> int:
         Path(args.report).write_text(json.dumps(payload, indent=1) + "\n", encoding="utf-8")
     print(text)
     return drc_mod.exit_code(verification, strict=True)
+
+
+def _managed_fill(args, managed, source, board_file, project_path, output):
+    """Stage fill and evidence; publish only after exact-context verification."""
+    from . import constraints, workflow_memory, zone_fill
+    from .routing.fanout_audit import load_board, verify as verify_fanout
+    from .routing.native_input import prepare_native
+    if args.force or output.suffix.lower() != board_file.suffix.lower():
+        raise ValueError("managed fill requires a new output of the same format, without --force")
+    evidence = fill_io.evidence_path(output)
+    report_path = Path(args.report) if args.report else output.with_suffix(".fill-report.json")
+    fanout_path = output.with_suffix(".fanout.json")
+    targets = [output, evidence, report_path, fanout_path, fanout_path.with_suffix(".svg")]
+    if len({p.resolve() for p in targets}) != len(targets) or any(p.exists() for p in targets):
+        raise ValueError("managed fill requires distinct new output and evidence paths")
+    native = board_file.suffix.lower() != ".json"
+    if native and project_path is not None and not output.with_suffix(".kicad_pro").is_file():
+        raise ValueError("prepare the destination native project context before managed fill")
+    # The accepted plan binds the implicit project configuration. Do not let
+    # explicit overrides qualify a board which later reloads with weaker rules.
+    if any((args.manufacturer, args.profile, args.stackup, args.dataset)):
+        raise ValueError("managed fill requires manufacturer selection in the project context")
+    before = load_board(source)
+    board = pcb_model.load(board_file)
+    catalog, profile, stackup, _ = drc_mod._manufacturer(source, project_path, None, None, None, None,
+                                                        project_context=board.project_context)
+    resolver = constraints.ConstraintResolver(project_path or source, catalog=catalog, profile=profile,
+        stackup=stackup, overrides={}, board_rules=board.rules, project_context=board.project_context, board=board)
+    fill = zone_fill.fill(board, resolver)
+    zone_fill.compare(board, fill)
+    if fill.status != "complete" or fill.findings or fill.unsupported:
+        raise ValueError("managed fill has incomplete or unresolved zone findings")
+    with tempfile.TemporaryDirectory(prefix="kicad-scene-managed-fill-") as directory:
+        staged = Path(directory) / output.name
+        serializer = fill_io.serialize_native if native else fill_io.serialize_internal
+        serialization = serializer(board_file, board, fill, staged)
+        if serialization["unsupported"]:
+            raise ValueError("managed fill serialization has unsupported geometry")
+        after = prepare_native(output, board_path=staged, preserve_fill=True) if native else load_board(staged)
+        plan = workflow_memory.fill_guard(managed, before, after)
+        verification = drc_mod.check(output, board_path=staged, require_current_zones=True)
+        if (verification["status"] not in ("clean", "violations") or verification["coverage"]["unsupported"]
+                or verification["summary"]["shorts"] or any(f["rule"] != "DRC-OPEN" for f in verification["findings"])):
+            raise ValueError("managed fill failed independent non-open DRC")
+        fanout, svg = verify_fanout(after, plan)
+        if fanout["status"] != "pass":
+            raise ValueError("managed fill failed fanout verification")
+        serialization.update(output=str(output), evidence=str(evidence))
+        payload = {"schema": "kicad-scene-fill-result/1", "source": str(board_file), "output": str(output),
+                   "serialization": serialization, "fill": fill.to_dict(), "verification": verification,
+                   "workflow_guard_verified": True, "fanout_report": str(fanout_path)}
+        content = [staged.read_bytes(), fill_io.evidence_path(staged).read_bytes(),
+                   (json.dumps(payload, indent=1)+"\n").encode(), (json.dumps(fanout, indent=2)+"\n").encode(), svg.encode()]
+        # Exclusive publication, rollback only our newly created files on failure.
+        published = []
+        try:
+            for target, data in zip(targets, content):
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with target.open("xb") as stream:
+                    published.append(target)
+                    stream.write(data)
+        except OSError as error:
+            for target in published:
+                target.unlink()
+            raise ValueError("managed fill publication failed: " + str(error)) from error
+    print(json.dumps(payload, indent=1) if args.format == "json" else f"managed fill accepted: {output}; final release DRC still required")
+    return 0
 
 
 def cmd_manufacturer(args) -> int:
@@ -1599,6 +1727,8 @@ def build_parser() -> argparse.ArgumentParser:
                        help="with --audit, emit current ratsnest state and layer-separated review SVG")
     route.add_argument("--checkpoint", action="store_true",
                        help="with --backend bounded, route one explicit branch/rebuild/group; verify intermediate progress and write a review SVG")
+    route.add_argument("--fanout-plan", help="verified fanout reservations for a critical checkpoint")
+    route.add_argument("--fanout-report", help="fresh baseline fanout audit JSON and sibling SVG")
     route.add_argument("--milestone-ledger", help="verify a frozen human approval record for a production checkpoint")
     route.add_argument("--routing-phase", choices=("critical", "general"),
                        help="required phase when using --milestone-ledger")
@@ -1698,6 +1828,12 @@ def build_parser() -> argparse.ArgumentParser:
     catalog_cli.add_parsers(sub)
     from . import workflow_memory
     workflow_memory.add_parsers(sub)
+    from .routing.fanout_audit import add_parser as add_fanout_parser
+    add_fanout_parser(sub)
+    from .routing.fanout_construct import add_parser as add_fanout_construct_parser
+    add_fanout_construct_parser(sub)
+    from .pcb_corrections import add_parser as add_pcb_corrections_parser
+    add_pcb_corrections_parser(sub)
     from . import schematic_audit
     schematic_audit.add_parsers(sub)
     from . import schematic_review

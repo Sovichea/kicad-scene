@@ -25,6 +25,11 @@ def ledger(tmp_path, through='M4'):
             artifact=placed if stage=='M3' else routed
             entry.update(board=artifact.name,critical_nets=['P0'],protected_layers=[])
             entry['artifacts'][artifact.name]=sha256(artifact.read_bytes()).hexdigest()
+            from test_fanout_audit import write_evidence
+            _, plan, report=write_evidence(tmp_path, stage, board if stage=='M3' else critical, critical_nets=['P0'])
+            entry.update(fanout_plan=plan.name,fanout_report=report.name)
+            for file in (plan, report, report.with_suffix('.svg')):
+                entry['artifacts'][file.name]=sha256(file.read_bytes()).hexdigest()
         entry['revision']=revision(entry)
         entry['approval']={'decision':'APPROVED','revision':entry['revision'],'approver':'fixture only',
                            'response_source':'test fixture','quote':'synthetic approval'}

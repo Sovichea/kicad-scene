@@ -1,0 +1,97 @@
+name: Headless KiCad qualification
+
+on:
+  push:
+    branches: [main, experiment/headless-kicad-backend]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fanout-gates:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install geometry and test dependencies
+        run: python -m pip install -e '.[dev]'
+      - name: Verify simultaneous fanout and workflow gate regressions
+        run: python -m pytest -q tests/test_fanout_audit.py tests/test_fanout_construct.py tests/test_milestones.py tests/test_workflow_memory.py tests/test_routing_checkpoint.py tests/test_shared_fanout.py
+
+  python-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: python -m pip install -e '.[dev]'
+      - name: Full Python suite
+        run: python -m pytest -q
+      - name: Skill structure
+        run: python tools/validate_skills.py
+      - name: Build and install wheel
+        run: |
+          python -m pip install build
+          python -m build --wheel
+          python -m venv wheel-venv
+          wheel-venv/bin/python -m pip install dist/*.whl
+          wheel-venv/bin/python -m kicad_scene --help
+          cp tools/smoke_installed.py "$RUNNER_TEMP/"
+          cd "$RUNNER_TEMP"
+          "$GITHUB_WORKSPACE/wheel-venv/bin/python" smoke_installed.py
+
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: mixelpixx/KiCAD-MCP-Server
+          ref: efb5ad6bfc19a165d156dc3615525d3f474d4acd
+          path: _upstream
+          persist-credentials: false
+      - name: Install headless KiCad and matching Python bindings
+        run: |
+          sudo add-apt-repository --yes --no-update ppa:kicad/kicad-10.0-releases
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends kicad kicad-symbols kicad-footprints kicad-templates python3-venv
+          if ! /usr/bin/python3 -c 'import pcbnew'; then
+            mapfile -t packages < <(apt-cache search 'kicad|pcbnew' | awk 'tolower($0) ~ /python/ && $1 !~ /nightly/ && $1 ~ /kicad|pcbnew/ {print $1}')
+            if [ "${#packages[@]}" -gt 0 ]; then sudo apt-get install -y --no-install-recommends "${packages[@]}"; fi
+          fi
+          /usr/bin/python3 -c 'import pcbnew; print(pcbnew.Version())'
+          kicad-cli version
+      - name: Install experiment dependencies (no Node)
+        run: |
+          /usr/bin/python3 -m venv --system-site-packages .probe-venv
+          .probe-venv/bin/python -m pip install -e '.[dev]' -r _upstream/requirements.txt
+      - name: Test harness and run pinned worker
+        run: |
+          .probe-venv/bin/python -m pytest -q experiments/headless-kicad-backend/test_probe.py tests/test_headless_backend.py tests/test_headless_compose.py tests/test_schematic_plan_python.py tests/test_board_plan_python.py tests/test_hierarchy_plan.py tests/test_native_corrections_python.py
+          .probe-venv/bin/python experiments/headless-kicad-backend/probe.py --upstream _upstream --worker-python "$PWD/.probe-venv/bin/python" --output "$RUNNER_TEMP/headless-probe"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: headless-backend-probe
+          path: |
+            ${{ runner.temp }}/headless-probe/
+            !${{ runner.temp }}/headless-probe/**/worker/home/**
+          if-no-files-found: warn

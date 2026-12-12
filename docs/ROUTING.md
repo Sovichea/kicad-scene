@@ -95,7 +95,8 @@ requirements):
 ```
 
 The adapter uses the canonical geometry snapshot and constraint bundle. It
-exports a temporary Specctra DSN with global conservative clearance, an inset
+exports a temporary Specctra DSN with per-class clearance and explicit
+mixed-class maxima, an inset
 outline, pad shapes, keepouts, per-net width and through-via sizes. Geometry
 uses micrometres in DSN and 0.1 µm session resolution with inverted Y. Existing
 tracks and vias are exported as protected and must be returned with matching
@@ -111,12 +112,22 @@ message alone cannot accept a board.
 Current scope and fail-closed limitations:
 
 - Two or more copper layers; all unprotected nets share the active layer set.
-- Single-layer SMD and full-stack plated round-drill pads; netless copper and
-  drills are conservative keepout obstacles. Polygon shapes are passed to the
-  router but exact geometry remains subject to independent audit.
-- No board holes or multipart inset boundaries, connected plated slots,
-  blind/buried vias, reserved zone outlines, solid regions, or plane creation.
-  Ordinary unfilled, unreserved zones are retained and refilled for verification.
+- Single-layer SMD and full-stack plated round-drill or enclosed plated-slot
+  pads; a via-only keepout preserves the physical slot drill spacing. Netless
+  copper and drills are conservative keepout obstacles. Convex pad polygons
+  remain convex after micrometre quantization; exact native geometry remains
+  subject to independent audit.
+- Protected layers are excluded from per-net signal routing; layers with
+  actual protected plane copper are exported as power layers. Router fanout and automatic neckdown are disabled; new vias across
+  protected layers are rejected even if the external router ignores its setting.
+  Existing materialized fanout is checked again after session import.
+- No board holes or multipart inset boundaries,
+  blind/buried vias, provisional/solid regions, or plane creation. Ordinary
+  unfilled, unreserved zones are retained and refilled for verification.
+  Actual stored/generated fills on protected nets and protected layers are
+  supported as immutable plane copper with their holes, never just outlines.
+  The router cannot edit these fills or add through-vias; exact original
+  polygons remain authoritative. Filled regions on active layers are rejected.
 - Group, RF and explicit fanout intents are rejected. Bounded-router priority,
   costs, grid, margins, repair and lookahead are not translated. Via/length
   budgets are checked per net for newly added copper after routing, not search
@@ -1287,3 +1298,370 @@ original complete physical path passes spacing, timing, radius, region and
 connectivity audits. A failed candidate rolls back; bounded search failure
 is not proof of geometric impossibility. See the six-layer benchmark for
 positive and negative regression evidence.
+
+## Mandatory fanout audit (M3 and M4)
+
+Engineering sequence: mechanical anchors, critical circuit topology, complete
+simultaneous fanout and local placement, M3 verification/approval, local
+breakout, critical routing with reservations, M4 verification, general
+routing with Freerouting. Temporary witness copper need not be committed to
+the placement board. Preserve layer corridors, including continuation after
+vias; critical connectivity and DRC alone are insufficient.
+
+Run:
+
+```sh
+kicad-scene fanout-audit source/board.kicad_pcb --plan docs/m3-fanout-plan.json -o docs/m3-fanout.json
+kicad-scene fanout-audit source/board.kicad_pcb --plan docs/m3-fanout-plan.json -o docs/m3-fanout.json --check-report
+kicad-scene workflow complete M3 --revision REV --approval "ACTUAL USER WORDING" --evidence docs/placement-review.md --fanout-board source/board.kicad_pcb --fanout-plan docs/m3-fanout-plan.json --fanout-report docs/m3-fanout.json
+```
+
+The audit also accepts an authoritative authored pcb-geometry/1 JSON board.
+For diagnostic routing checkpoints, audit the exact constraint-bound portable
+snapshot. Native-derived snapshots may be used for diagnostics, but the
+workflow gate must reproject the live native PCB/project. Checkpoints with an
+explicit plan/report emit fresh candidate .fanout.json and .fanout.svg.
+Use distinct immutable evidence names for M3 and M4. The latter uses the
+same workflow flags without human approval, and a fresh M4 plan/report/SVG.
+The milestone-ledger interface requires frozen board, fanout_plan,
+fanout_report and sibling SVG artifacts in both entries. Critical checkpoint
+guards recheck the approved plan; an independently passing changed plan can
+be supplied using `route --backend bounded --checkpoint --fanout-plan PLAN
+--fanout-report REPORT` with the remaining routing options. Unguarded
+low-level diagnostic routing is not milestone acceptance.
+
+Plan schema `pcb-fanout-plan/1`:
+
+- `pads`: one row per actual physical pad on the board. Fields: `pad` (physical
+  geometry ID), `part`, `net`, `strategy` (descriptive topology), `items`
+  (IDs of actual or proposed tracks/vias), `destination`.
+  For genuine unconnected pads use `strategy: "no-connect"`, empty items and
+  no destination. For non-dense connected pads outside the required scope,
+  use `strategy: "not-required"` or provide a complete witness.
+- `additional_dense_parts`: optional extra part IDs. Automatic floor:
+  at least 12 pads, or at least three pads with center pitch <= 0.8 mm.
+  This is a conservative discovery heuristic, not a footprint classification;
+  explicitly add any other package that requires escape planning.
+- `tracks`, `vias`, `regions`: optional arrays of actual pcb-geometry/1
+  records for temporary reservation copper or anticipated critical copper.
+  Matching installed IDs must have identical geometry. The entire union
+  is checked together. Via dimensions, layer span, trace widths and
+  clearances follow the existing geometry contract and effective constraints.
+- Destination: `{"kind":"pad","id":"R1:1:0","layer":"F.Cu"}` for another
+  same-net physical terminal; `{"kind":"plane","id":"zone-id","layer":"In1.Cu"}`
+  for accessible filled same-net region; or
+  `{"kind":"corridor","id":"continuation-track-id","layer":"B.Cu","at":[x,y]}`
+  for an explicit reserved continuation track reaching beyond the source
+  package's local escape area and clear of via lands. A courtyard is used
+  only to establish a corridor endpoint outside the local escape area,
+  never as a copper obstacle. A bare via is not an accepted endpoint.
+- `via_in_pad`: optional map keyed by exact physical pad ID, with
+  `approval` and `reason` strings documenting authorized process exceptions.
+  No authorization permits a different-net via. Record approved thermal pad
+  process and geometry separately; ordinary pads are off-pad by default.
+
+The report binds the entire board and plan by digest, lists per-pad
+geometry, strategy, destination and effective clearance, records combined
+conflicts and includes the hash of the layer-separated SVG. All physical
+pads and required escapes must pass; no conflicts, unauthorized via-in-pad,
+unresolved destinations or stale evidence. Check-report recomputes the
+geometry and compares both artifacts. M4 requires actual region geometry
+(not a prospective outline). Current routing geometry supports full-stack
+through vias; unsupported native geometry/constraints fail closed. This is
+a constructive escape witness, not proof of full-board routability,
+impedance, or final native DRC.
+
+Recheck after every critical group and every zone creation/modification.
+When repeated Freerouting failures concentrate near one package, inspect
+actual copper versus the witness. If a reservation is blocked, reopen
+affected placement/critical routing stages, restore feasibility, and
+revalidate affected critical paths. Alternative routers are appropriate
+only for demonstrated algorithmic limitations.
+
+Generate the physical inventory using `kicad-scene fanout-audit BOARD --init-plan -o PLAN.json`. Required escapes start unresolved. Optional `net_requirements` records per-net minimum width, allowed track layers, minimum via diameter/drill; these requirements are frozen between M3/M4. Effective net minima are independently enforced. Corridor endpoints must also admit a simultaneous short forward/tangential continuation at routing width and clearance (at least 1 mm or four width-plus-clearance pitches); the report and SVG contain the allocated temporary exits. This conservative local test is not proof of full-board routability. Native fanout projection retains serialized fill and M4 requires it for native zones.
+
+Managed workspace routing now automatically enforces the active workflow: M4 requires verified scoped checkpoints and reuses the approved fanout plan unless a fresh revised plan/report is supplied; M5 protects the entire accepted M4 copper inventory and existing pad partitions. Each M3/M4 event retains an immutable board snapshot and independently checks live placement/constraints; M5 records the exact final board using `--fanout-board`. Disposable planning trials remain separate from managed production routing. Critical reference/return, SI/PI and native DRC still require their own current evidence.
+
+Managed M3 also requires explicit `critical_nets`, `critical_scope_reason` and optional `protected_layers` in the fanout plan (an empty set requires a reason). M4 must prove these actual critical net partitions are joined, all planned critical tracks/vias are implemented and actual geometry is clean; a passing temporary witness alone is not sufficient. M5 rejects additions on approved critical nets and protected track/zone layers as well as modifications to accepted copper.
+
+### Existing-copper witnesses and explicit exceptions
+
+`kicad-scene fanout-audit BOARD --existing-plan -o DRAFT.json` builds a
+read-only draft from actual same-net contacts, including named intermediate
+physical pads. It does not invent a corridor, a via, a mechanical waiver or a
+process approval. A same-package pad alone is not a valid escape destination.
+Resolve every outstanding row, review the complete plan and independently
+run the fanout audit before seeking approval.
+
+If a human has explicitly approved a particular courtyard overlap, record it
+in `mechanical_exceptions` as an object with `parts` (two exact references),
+`placement_digest` (current plan placement digest), `approval` (recorded
+approval), and `reason`. This waives only that courtyard pair at that exact
+placement. It never waives copper, keepout or drill rules. A `via_in_pad`
+entry is keyed by physical pad ID and requires `pad_digest`, a `vias` map of
+exact via IDs to canonical geometry digests, `approval` and `reason`.
+Use `routing.geometry.digest` on the corresponding pad/via record. A moved
+via, additional via or changed pad requires new process authorization.
+These attestations are frozen at M3; native/assembly verification is separate.
+
+For prospective antipads, a plan may explicitly list `refill_regions` and
+`reference_windows` (objects with `id`, `region` and a polygon/rectangle
+`shape` in board coordinates). Every refillable region must have at least one
+protected reference window. The verifier regenerates only named fills in a
+disposable combined witness and independently checks existing connectivity,
+actual reference-window coverage and all candidate geometry. Select windows
+from reviewed return/current-path requirements, not to avoid findings. A
+passing geometric window is not an impedance or PDN simulation. M4 requires
+actual serialized native fills or generated internal fills, not prospective
+unfilled regions. Zone identity/settings must match the plan; fill polygons
+may change only with fresh evidence. M5 revalidates the M4 fanout plan as well
+as preserving implemented copper. Ordinary additions before M4 are limited to
+exact planned breakout copper. Critical/protected scope must agree between
+ledger and fanout plan.
+
+
+### Managed fill and general-router publication
+
+A managed `fill` transaction stages the serialized candidate and its fill
+sidecar, checks that authored copper and placement are unchanged, preserves
+all existing pad partitions, verifies actual reference windows, and reruns
+the approved fanout and independent non-open DRC checks before publishing.
+The command writes new board, fill evidence, fill-report JSON and fanout
+JSON/SVG files; `--force` and reused paths are rejected. Native output needs
+its destination project context prepared in advance. Persist manufacturer
+selection in the project rather than overriding it at fill time. A failed
+fill must not replace an accepted board. Open nets are deferred only for
+intermediate transactions, never for final release.
+
+General routing in a managed workspace uses new output paths and cannot
+publish a candidate from an unrelated workspace directly into that project.
+Freerouting batch intent must include all approved critical nets and
+protected layers. The adapter's preliminary geometry audit respects exact
+approved exceptions, but final independent DRC must still pass. Existing
+Freerouting limitations still apply, including its prohibition on through
+vias crossing protected layers and its requirement for refillable unreserved zone outlines or actual immutable
+filled planes on protected nets and layers. Do not silently relax these policies to get a
+route; explicitly review reference-plane and via requirements first.
+
+### Construct a simultaneous draft before M3
+
+Use `fanout-plan` when existing copper does not yet provide complete escape
+witnesses. It is a local proposal generator, not an approval or general router.
+Supply the actual placed board, explicit permitted signal layers and fabrication
+via dimensions (omit `via` for a same-layer-only trial). An optional current
+`--seed-plan` retains the caller's already-authored critical topology, approved
+constraints, exceptions and resolved witnesses. It does not approve a new pose,
+change the source board, or invent a plane, keepout exception or via-in-pad waiver.
+
+```json
+{
+  "layers": ["F.Cu", "B.Cu"],
+  "width_mm": 0.2,
+  "via": {"diameter_mm": 0.6, "drill_mm": 0.3},
+  "radius_mm": 6,
+  "grid_mm": 0.1,
+  "max_options_per_pad": 48,
+  "time_limit_s": 30
+}
+```
+
+```sh
+kicad-scene fanout-plan source/board.kicad_pcb \
+  --request docs/m3-escape-search.json --seed-plan docs/m3-seed.json \
+  -o outputs/m3-trial.json
+```
+
+#### Mandatory power representation preflight
+
+Read [polygon-first power copper](../skills/kicad-layout/references/routing/power-polygons.md)
+before using this command for supply/return distribution. At M3 plan and
+reserve shaped source-to-load and decoupling copper jointly with other
+escapes. Uniform tracks are appropriate only when sufficient reasonably
+uniform free space exists for the electrically required width; document the
+representation decision. Nominal netclass width is not a universal polygon
+cross-section rule. Hard fabrication minima, explicit electrical requirements
+and device-specific topology remain mandatory.
+
+This constructive planner enumerates track/via/direct/plane candidates;
+it does not synthesize arbitrary shaped power polygons or establish electrical
+cross-section through them. A failed uniform-track or neckdown-to-trunk
+allocation is not a demonstrated physical power-route obstruction.
+Before requesting rule changes, material placement changes or another router,
+trial intentionally authored same-net polygon copper in a disposable board/seed
+where supported. Inspect actual fill, pad contacts, copper/drill clearance,
+local constrictions and preserved reference/return and other escape
+reservations. Use supported region/plane witnesses only where they actually
+prove required connectivity; a zone outline or generic plane destination
+cannot stand in for an exact source-to-load contract. If the polygon path
+cannot be expressed, materialized or independently verified, report a
+capability blocker and keep the gate incomplete. Do not weaken a critical
+pad contract to accommodate the tool.
+
+During M4 materialize the reviewed power geometry, recheck actual fill and
+complete power paths and retain revision-bound views and independent
+verification before Freerouting. Review PDN/thermal performance separately.
+Record source/load pad IDs, chosen representation, clearance and cross-section,
+rejected alternatives and justification for track-only paths.
+
+The default width is the greater of the request and the resolved nominal
+routing width; optional `net_widths` explicitly overrides that preference for
+named nets, but never reduces an effective fabrication or seed-plan minimum.
+Nominal routing widths are preferences unless established as explicit electrical
+requirements; RF/impedance synthesis and approved electrical minima remain
+binding. A diagnostic width sweep is not approval to narrow them. The user or responsible engineer must
+review the neckdown, length, current density, impedance and transition before
+adopting such a proposal. Through-via trials cannot use protected layers
+without a separately reviewed reference-plane transit policy. Existing filled
+copper is conservatively retained by this generator; disposable refill and
+reference-window checks belong to the independent verifier.
+
+The finite catalog includes octilinear direct same-net paths, straight and
+bent escapes, inward/outward/tangential through-via launches with real
+second-layer continuation, and optional bounded raster path candidates. The
+allocator maximizes covered pads jointly over retained candidates, with
+physical copper and drill conflict constraints and a secondary length/via
+cost. A corridor stores `destination.onward_at` to bind the selected onward
+segment; the normal audit must rederive that exact continuation. At most
+128 unresolved pads, four requested routing layers and 48 retained options
+per pad are supported per run. `grid_mm` is optional (0.05–0.25 mm, at most
+100,000 cells per local grid); `radius_mm` is at most 15 mm. The solver time
+limit (1–60 s recommended) covers allocation, not all candidate generation.
+
+The command writes four new artifacts: the draft plan, `.allocation.json`,
+`.audit.json` and `.audit.svg`. Return code 0 means that the complete draft
+passed independent geometry verification; 1 is a failed/partial draft with
+review evidence; 2 is invalid input or an execution error. `catalog-optimal`
+means optimal only over the retained finite candidates; `bounded` and
+`bounded-greedy` are partial search results, not impossibility proofs. The
+allocation report separates `no-candidate` from `joint-conflict-or-budget`
+and records sampled rejected geometry objects. These counts are diagnostic,
+not proof that moving a particular component will solve the obstruction.
+
+Compare explicit permitted placement alternatives on disposable board
+projections and regenerate the entire draft after any pose change. Do not
+reuse old placement-bound approvals or approve an unresolved draft. Review
+proposed critical copper and plane topology in the same combined witness;
+only then obtain the normal M3 approval and use the existing M4/M5 guards.
+
+#### Escalate package/technology conflicts with evidence
+
+When the approved fabrication or electrical dimensions obstruct a specific
+package escape, report the conflict promptly to the human, even if the board
+may still be routable by another topology. Report the exact board/plan
+revision, physical pad IDs, measured pitch and land-to-land gaps, applicable
+trace/via/drill/clearance bounds and their sources. For a straight channel
+between two foreign-net copper boundaries, compare its measured width with
+`via_diameter + clearance_A + clearance_B`; for equal round drills compare
+center spacing with `drill_diameter + hole_to_hole_clearance`. These are
+local dimensional checks, not proofs of global unroutability. Same-net
+lands, staggered escapes, edge curvature and alternative paths require
+separate actual geometry checks.
+
+Use the allocation and independent audit JSON/SVG, compare full joint
+reallocation rather than only frozen residual paths, and vary one parameter
+at a time where possible. Preserve nominal electrical trunks, reference
+windows and mechanical anchors unless explicitly authorized otherwise.
+Label all hypothetical smaller vias, neckdowns, alternate fabrication
+profiles and moved unapproved parts as diagnostic only. Do not use a diagnostic
+rule projection as native manufacturing evidence or promote it to an accepted
+milestone. Include a compliant alternative and a recommended specific change
+with manufacturing, SI/PI and cost implications, or explain why no compliant
+alternative was found. Distinguish no candidate in a bounded catalog from a
+proved local geometric exclusion. Stop the affected gate for a human decision
+when a material change or experience-based route is required; record the exact
+instruction, update approved intent and reopen/revalidate affected milestones.
+Do not require intermediate human pauses for routine compliant corrections.
+
+#### Pad-local neckdowns, shared escapes and reference-plane transit
+
+An explicit `net_requirements[net].min_track_width_mm` remains the full-width
+trunk requirement. An optional `neckdowns` map keyed by **physical pad ID**
+may specify `min_width_mm`, `max_length_mm` (at most 5 mm), and an engineering
+`reason`. The planner tries a short narrow launch followed by a wider trunk;
+the independent verifier permits only the named simple endpoint-connected
+source-layer path, within the total length budget, with an exact full-width
+continuation on that layer or at a named same-net via. Every other track on
+that net remains subject to the full-width rule. Fabrication minima cannot be
+waived. Length and trunk width are geometric bounds, not PI/RF/thermal proof;
+review neckdown current and impedance before approving M3.
+
+`shared_escape_nets` maps explicitly reviewed net names to the engineering
+reason for sharing an escape. Each such net requires a full-width trunk
+requirement. The constructor can connect a same-package pad to a peer only
+if allocation also selects the peer's independent full-width path to an
+actual external pad, plane or corridor. It expands the peer's physical path
+into the witness. It cannot satisfy a circular pair of claims or share a
+narrow peer launch. Aggregate current, return and impedance must be reviewed.
+
+To propose a full-stack via across protected layers, a plan may declare
+`via_transit: {"layers": [...], "reason": "..."}` with the exact set of
+`protected_layers`. Every zone on those layers must be a named refillable
+region, with explicit protected reference windows; the via drill and its
+foreign-net antipad must avoid those windows. Construction can propose a
+same-net via into an actual or explicitly refillable plane; the independent
+audit must prove the resulting actual copper contact, existing pad partitions
+and reference window survival. M4 permits only exact reserved protected-layer
+via geometry, and M5 must preserve the verified result. No new general router
+via transit is implicitly authorized. Protected trace layers remain excluded.
+Exact zero-area keepout boundary contact is not copper intrusion; any interior
+intersection remains prohibited. The planner remains conservative at boundaries.
+All of these fields are revision-bound and require M3 review when changed.
+
+### Materialize a passing fanout witness before general routing
+
+A passing prospective escape plan is not installed copper. With the exact
+source, plan, audit JSON and companion SVG, create a disposable candidate:
+
+```sh
+kicad-scene fanout-audit BOARD --plan PLAN.json \
+  --materialize-report AUDIT.json -o trial-geometry.json
+```
+
+The operation refuses stale, altered or incomplete evidence, preserves the
+placement and constraints, and installs the exact selected tracks, vias and
+onward continuations into a copy. Refillable region outlines in the internal
+draft still require actual fill. M4 completion and the fanout-aware Freerouting
+handoff require the reserved tracks, vias, onward segments and reference
+copper to be physically present; a prospective passing audit is insufficient.
+
+For a native source, `-o trial.kicad_pcb` stages an additive native
+candidate, preserves the source footprint and settings text, and independently
+reads back exact geometry and effective destination rules. Native constructive
+reservations have deterministic UUIDs. Prepare the matching destination project
+configuration before writing the trial. Outputs must be new paths outside a
+managed workspace. Every existing native zone must be named for refill with a
+protected reference window. The transaction recomputes and serializes fill,
+checks exact region definitions, fresh fill evidence and preserved connectivity,
+and publishes only after independent readback. New or changed native zone
+definitions must be authored and separately qualified first; do not use stale
+native fill or an internal projection as a final native board. Re-audit any candidate before promotion and recheck the full
+native DRC and critical electrical evidence. Previous native audit reports
+using temporary string identities must be regenerated.
+
+For exact native PCB correction replay, `pcb-corrections capture` can explicitly
+allow same-side footprint silkscreen primitive changes using
+`--allow-silkscreen-graphics` together with the exact `--allow-part` scope.
+The default still rejects such changes; copper, pads, courtyard, board outline
+and opposite-side graphics remain outside this exception.
+
+### Critical pad launch contracts
+
+A generic local corridor does not qualify a crystal, RF matching-network or
+switch-node connection. Before allocating ordinary escapes, declare the
+critical net scope and, where needed, `pad_requirements` in the fanout seed.
+Each entry is keyed by physical dense pad ID and names `destination_pads`
+(exact same-net pads on other components), `allowed_layers`, `max_length_mm`
+(total named track length), `max_vias` (zero forbids a via in the witness), and
+an engineering `reason`. The constructive planner generates actual target-pad
+paths, not arbitrary corridors, for those rows. The independent verifier
+checks the same limits and physical connectivity. Changing a contract requires
+reopening M3; failed or unsatisfied contracts require measured escalation,
+not silent relaxation. These local contracts do not replace paired-route,
+impedance, return-plane, clock-loop, PDN or complete-net critical checks.
+
+The allocation objective prioritizes contracted-pad coverage before generic
+local escape coverage and length. Incomplete results still fail the gate.
+Use `net_requirements[NET].allow_vias: false` to prohibit all vias on a net,
+including copper not named in a particular pad witness. Combined with
+`allowed_layers`, this protects same-side crystal and switch-node topology
+through later critical routing as well as the initial launch.

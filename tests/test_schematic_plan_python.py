@@ -92,3 +92,36 @@ def test_connected_move_and_auto_fields(tmp_path):
     p.placements['R1',1]['fields'].clear()
     assert p.auto_fields('R1')==[]
     assert p.inspect_geometry()['status']=='clear'
+
+def test_power_symbol_flags_and_net_class(tmp_path):
+    from test_erc_connectivity import lib, pin
+    opts=options(tmp_path)
+    opts["parts"] += [
+        dict(ref="#PWR01",lib_id="GND",value="GND",pins={"1":"GND"}),
+        dict(ref="#FLG01",lib_id="FLAG",value="FLAG",pins={"1":"GND"})]
+    opts["definitions"].update(GND=lib("GND",[pin("power_in","1",hide=True)],power="power"),
+                               FLAG=lib("FLAG",[pin("power_out","1",hide=True)],power="power"))
+    opts["parts"][0]["pins"]["1"]="GND"
+    plan=SchematicPlan(**opts)
+    plan.place("R1",(50.8,50.8),angle=90)
+    plan.place_facing(("R1","2"),("R2","1"))
+    plan.connect(("R1","2"),("R2","1")).no_connect("R2","2")
+    x,y=plan.pin("R1","1")["at"]
+    plan.place_power("#PWR01",(x-5.08,y))
+    plan.place_power("#FLG01",(x-10.16,y))
+    plan.wire("GND",(x,y),(x-5.08,y),(x-10.16,y))
+    for ref in ("R1","R2"):
+        a,b=plan.placements[ref,1]["at"]
+        plan.field(ref,"Reference",(a,b-2.54)).field(ref,"Value",(a,b))
+    plan.field("#PWR01","Value",(x-5.08,y+2.54))
+    plan.field("#FLG01","Value",(x-10.16,y-2.54))
+    plan.net_class("GND","Power",(x-2.54,y),text_at=(x-2.54,y-5.08))
+    assert not plan._electrical(plan._tree())
+    root=plan._tree()
+    power=[n for n in sexpr.child_all(root,"symbol") if connectivity.prop(n,"Reference").startswith("#")]
+    assert all(sexpr.value(n,"on_board")=="no" and sexpr.value(n,"in_bom")=="no" for n in power)
+    assert len(sexpr.child_all(root,"directive_label"))==1
+    restored=SchematicPlan.from_snapshot(plan.snapshot(),**opts)
+    assert restored.snapshot()==plan.snapshot()
+    restored.directives[0]["net"]="JOIN"
+    assert any("net class intent mismatch" in e for e in restored._electrical(restored._tree()))

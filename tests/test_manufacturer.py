@@ -109,7 +109,7 @@ def test_manufacturer_cli_lists_and_writes_catalog(tmp_path, capsys):
     output = tmp_path / "catalog.json"
     assert main(["manufacturer", "--format", "json", "-o", str(output)]) == 0
     catalog = json.loads(output.read_text(encoding="utf-8"))
-    assert len(catalog["profiles"]) == 4
+    assert len(catalog["profiles"]) == 5
     capsys.readouterr()
     assert main(["manufacturer", "--profile", "fr4-4l-o1-i0.5-standard-color-routed"]) == 0
     assert "4 layers" in capsys.readouterr().out
@@ -119,7 +119,7 @@ def test_manufacturer_coverage_inventory_counts_families():
     catalog = manufacturer.builtin_catalog()
     coverage = manufacturer.coverage_inventory(catalog)
     assert coverage["schema"] == "kicad-scene-manufacturer-coverage/1"
-    assert coverage["profiles"] == 4
+    assert coverage["profiles"] == 5
     assert coverage["totals"]["rule_records"] > 0
     families = {row["family"] for row in coverage["families"]}
     assert "clearance" in families and "hole_to_hole" in families
@@ -148,7 +148,7 @@ def test_builtin_profiles_have_provenance_and_supported_rules():
         assert all(rule["dataset_version"] == profile["dataset_version"]
                    for rule in profile["rules"])
     result = manufacturer.filter_profiles(catalog, layers=4)
-    assert len(result) == 1
+    assert len(result) == 2
 
 
 def test_demo_stackups_are_physical_and_compatible():
@@ -165,3 +165,25 @@ def test_demo_stackups_are_physical_and_compatible():
         native, thickness = stackup_setup(stackup, ["F.Cu", "In1.Cu", "In2.Cu", "B.Cu"])
         assert abs(thickness - expected) < 1e-6
         assert "NP-155F FR-4 core" in native
+
+
+def test_small_via_profile_is_explicit_and_does_not_relax_project_rules():
+    from kicad_scene.constraints import ConstraintResolver
+
+    catalog = manufacturer.builtin_catalog()
+    standard, _ = manufacturer.select_profile(catalog, "fr4-4l-o1-i0.5-standard-color-routed")
+    small, _ = manufacturer.select_profile(catalog, "fr4-4l-o1-i0.5-small-via-color-routed")
+    assert standard["via_diameter"] == .45
+    assert small["via_diameter"] == .4 and small["via_drill"] == .2 and small["via_ring"] == .1
+    assert "Extra-cost" in small["notice"]
+    assert small["mode"] != standard["mode"]
+    resolver = ConstraintResolver(catalog=catalog, profile=small)
+    for kind, expected in (("via_diameter", .4), ("via_drill", .2), ("via_ring", .1)):
+        assert resolver.minimum(kind, conservative=True).value == expected
+    conservative = ConstraintResolver(catalog=catalog, profile=small, board_rules={
+        "min_via_diameter": .6, "min_through_hole_diameter": .3, "min_via_annular_width": .15})
+    assert conservative.minimum("via_diameter", conservative=True).value == .6
+    assert conservative.minimum("via_drill", conservative=True).value == .3
+    assert conservative.minimum("via_ring", conservative=True).value == .15
+    for key in ("width", "inner_width", "pth_drill", "pth_ring", "npth_drill", "edge_mm"):
+        assert small[key] == standard[key]
