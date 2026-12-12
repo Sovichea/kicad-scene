@@ -1551,14 +1551,17 @@ draft still require actual fill. M4 completion and the fanout-aware Freerouting
 handoff require the reserved tracks, vias, onward segments and reference
 copper to be physically present; a prospective passing audit is insufficient.
 
-For a zone-free native source, `-o trial.kicad_pcb` stages an additive native
+For a native source, `-o trial.kicad_pcb` stages an additive native
 candidate, preserves the source footprint and settings text, and independently
 reads back exact geometry and effective destination rules. Native constructive
 reservations have deterministic UUIDs. Prepare the matching destination project
 configuration before writing the trial. Outputs must be new paths outside a
-managed workspace. Native zone creation/refill during materialization is not yet
-supported; do not use stale native fill or an internal projection as a final
-native board. Re-audit any candidate before promotion and recheck the full
+managed workspace. Every existing native zone must be named for refill with a
+protected reference window. The transaction recomputes and serializes fill,
+checks exact region definitions, fresh fill evidence and preserved connectivity,
+and publishes only after independent readback. New or changed native zone
+definitions must be authored and separately qualified first; do not use stale
+native fill or an internal projection as a final native board. Re-audit any candidate before promotion and recheck the full
 native DRC and critical electrical evidence. Previous native audit reports
 using temporary string identities must be regenerated.
 

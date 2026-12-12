@@ -896,5 +896,5 @@ def add_parser(sub):
     mode.add_argument("--existing-plan", action="store_true", help="draft explicit witnesses from current copper; no approval inferred")
     parser.add_argument("-o", "--output", required=True)
     mode.add_argument("--check-report", action="store_true")
-    mode.add_argument("--materialize-report", help="materialize a passing JSON/SVG pair into a disposable geometry or zone-free native draft")
+    mode.add_argument("--materialize-report", help="materialize a passing JSON/SVG pair into a disposable geometry or native draft")
     parser.set_defaults(func=cli)

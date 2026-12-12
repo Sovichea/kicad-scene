@@ -57,7 +57,9 @@ def _zone_uuid(node: str) -> str:
 
 def _indent_at(text: str, start: int) -> str:
     line_start = text.rfind("\n", 0, start) + 1
-    return text[line_start:start]
+    # Inline native nodes can follow non-whitespace text on the same line.
+    # Reuse indentation only, never duplicate earlier S-expression tokens.
+    return re.match(r"[ \t]*", text[line_start:start]).group()
 
 
 def _remove_children(node: str, tag: str) -> str:

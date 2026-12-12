@@ -6,17 +6,18 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import UUID
 
-from .. import drc, sexpr
-from .fanout_audit import materialize, placement_key, require_materialized, verify
+from .. import constraint_bundle, drc, fill_io, sexpr, zone_fill
+from .fanout_audit import _lost_partitions, materialize, placement_key, require_materialized, verify
+from .geometry import audit, region_definition
 from .native_input import prepare_native
 
 
 def native_candidate(source, output, board, plan, saved_report, saved_svg):
     """Stage an additive native candidate and independently re-read its geometry.
 
-    Currently qualified for zone-free boards only.
-    Never edit the source, copy stale filled polygons into a changed zone, or
-    synthesize destination project rules. Native boards with zones need a separate transactional fill implementation.
+    Existing authored zones may be refilled only under explicit reference
+    window protection. Never edit the source, invent native zone settings,
+    reuse stale fill, or synthesize destination project rules.
     """
     source, output = Path(source), Path(output)
     if source.suffix.lower() not in ('.kicad_pcb', '.kicad_pro') or output.suffix.lower() != '.kicad_pcb':
@@ -27,9 +28,13 @@ def native_candidate(source, output, board, plan, saved_report, saved_svg):
     if not board.get('native_source') or prepare_native(source, preserve_fill=True) != board:
         raise ValueError('stale native materialization source')
     draft = materialize(board, plan, saved_report, saved_svg)
-    if draft['regions'] or board['regions'] or plan.get('refill_regions'):
-        raise ValueError('native materialization with changed zone fills is not supported; author and qualify the zones separately')
-    require_materialized(draft, plan)
+    definitions = lambda b: {r['id']: region_definition(r) for r in b['regions']}
+    if definitions(draft) != definitions(board):
+        raise ValueError('native materialization cannot author new or changed zone definitions')
+    if board['regions'] and set(plan.get('refill_regions', [])) != set(definitions(board)):
+        raise ValueError('native materialization requires explicit refill and reference protection for every existing zone')
+    if fill_io.evidence_path(output).exists():
+        raise ValueError('native materialization requires a new fill evidence path')
     previous = {r['id'] for kind in ('tracks', 'vias') for r in board[kind]}
     nodes = []
     text = source_board.read_bytes().decode('utf-8')
@@ -62,11 +67,43 @@ def native_candidate(source, output, board, plan, saved_report, saved_svg):
         staged = Path(directory)/output.name
         staged.write_bytes(payload)
         actual = prepare_native(output, board_path=staged, preserve_fill=True)
-        if placement_key(actual) != placement_key(board) or any(actual[k] != draft[k] for k in ('tracks','vias','regions')):
+        if placement_key(actual) != placement_key(board) or any(actual[k] != draft[k] for k in ('tracks','vias')) or definitions(actual) != definitions(draft):
             raise ValueError('native materialization readback differs from verified witness or destination rules')
+        targets = [output]
+        if board['regions']:
+            model, resolver = constraint_bundle.resolver_context(output, board_path=staged)
+            fill = zone_fill.fill(model, resolver)
+            if fill.status != 'complete' or fill.findings or fill.unsupported:
+                raise ValueError('native materialization has incomplete or unresolved fill findings')
+            filled = staged.parent / 'filled' / output.name
+            serialization = fill_io.serialize_native(staged, model, fill, filled)
+            if serialization['unsupported']:
+                raise ValueError('native materialization fill serialization unsupported')
+            actual = prepare_native(output, board_path=filled, preserve_fill=True)
+            restored, resolver = constraint_bundle.resolver_context(output, board_path=filled)
+            if (placement_key(actual) != placement_key(board) or
+                    any(actual[k] != draft[k] for k in ('tracks','vias')) or
+                    definitions(actual) != definitions(board) or
+                    fill_io.freshness(restored, resolver, filled)['status'] != 'fresh'):
+                raise ValueError('native materialization fill readback differs from verified witness or destination rules')
+            if list(_lost_partitions(audit(board), audit(actual))):
+                raise ValueError('native materialization lost existing pad connectivity')
+            payload = filled.read_bytes()
+            targets.append(fill_io.evidence_path(output))
+            content = [payload, fill_io.evidence_path(filled).read_bytes()]
+        else:
+            content = [payload]
         require_materialized(actual, plan)
         report, svg = verify(actual, plan)
         output.parent.mkdir(parents=True, exist_ok=True)
-        with output.open('xb') as stream:
-            stream.write(payload)
+        published = []
+        try:
+            for target, data in zip(targets, content):
+                with target.open('xb') as stream:
+                    published.append(target)
+                    stream.write(data)
+        except OSError:
+            for target in published:
+                target.unlink()
+            raise
     return report, svg

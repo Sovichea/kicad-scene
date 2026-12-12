@@ -370,3 +370,58 @@ def test_native_materialization_round_trip_and_rules(tmp_path):
     actual=prepare_native(output,preserve_fill=True)
     assert require_materialized(actual,plan)['status']=='pass'
     assert actual['tracks']==[t]
+
+
+def test_native_materialization_refills_existing_zone_atomically(tmp_path):
+    from kicad_scene import fill_io, constraint_bundle
+    from kicad_scene.routing.native_input import prepare_native
+    from kicad_scene.routing.fanout_audit import template, reservation_id, require_materialized
+    from kicad_scene.routing.fanout_native import native_candidate
+    from test_native_routing_input import _native
+    source=_native(tmp_path)
+    text=source.read_text().rstrip()
+    anchor='''(footprint "Test:Through" (layer "F.Cu") (at 7 9)
+        (property "Reference" "J1")
+        (fp_rect (start -0.6 -0.6) (end 0.6 0.6) (stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd"))
+        (pad "1" thru_hole circle (at 0 0) (size 1 1) (drill 0.5) (layers "*.Cu" "*.Mask") (net 2 "B")))'''
+    zone='''(zone (net 2) (net_name "B") (layer "B.Cu")
+        (uuid "8ad6d748-e286-41f6-adb1-17a7c5415a1e")
+        (hatch edge 0.5) (connect_pads yes (clearance 0.2))
+        (min_thickness 0.2) (fill yes (thermal_gap 0.3) (thermal_bridge_width 0.3))
+        (polygon (pts (xy 0.5 0.5) (xy 19.5 0.5) (xy 19.5 19.5) (xy 0.5 19.5))))'''
+    source.write_text(text[:-1]+anchor+zone+')')
+    board=prepare_native(source,preserve_fill=True)
+    plan=template(board);plan['additional_dense_parts']=['R1']
+    a=next(p for p in board['pads'] if p['part']=='R1'); b=next(p for p in board['pads'] if p['part']=='R2')
+    plan['tracks']=[track(reservation_id(board,'top1'),'A','F.Cu',a['at'],[2,3]),
+                    track(reservation_id(board,'back'),'A','B.Cu',[2,3],[10,3]),
+                    track(reservation_id(board,'top2'),'A','F.Cu',[10,3],b['at'])]
+    plan['vias']=[{'id':reservation_id(board,f'via{i}'),'net':'A','at':[x,3],
+                   'diameter_mm':.6,'drill_mm':.3,'layers':board['layers']} for i,x in enumerate((2,10))]
+    p=next(p for p in plan['pads'] if p['pad']==a['id'])
+    p.update(strategy='via',items=[r['id'] for r in plan['tracks']+plan['vias']],destination={'kind':'pad','id':b['id'],'layer':'F.Cu'})
+    region=board['regions'][0]['id']
+    output=tmp_path/'candidate.kicad_pcb'
+    output.with_suffix('.kicad_pro').write_bytes(source.with_suffix('.kicad_pro').read_bytes())
+    report,svg=verify(board,plan)
+    assert report['status']=='failed'
+    with pytest.raises(ValueError,match='incomplete fanout'):
+        native_candidate(source,output,board,plan,report,svg.encode())
+    assert not output.exists() and not fill_io.evidence_path(output).exists()
+    plan['refill_regions']=[region]
+    plan['reference_windows']=[{'id':'return','region':region,'shape':rect(6,8,8,10)}]
+    report,svg=verify(board,plan)
+    assert report['status']=='pass',report['findings']
+    baseline=source.read_bytes()
+    native_candidate(source,output,board,plan,report,svg.encode())
+    assert source.read_bytes()==baseline
+    actual=prepare_native(output,preserve_fill=True)
+    assert actual['regions'][0]['fill_status']=='stored'
+    assert require_materialized(actual,plan)['status']=='pass'
+    from shapely.geometry import Point
+    from kicad_scene.routing.geometry import region_copper
+    plane = list(region_copper(actual, actual=True))[0][2]
+    assert not plane.intersects(Point(2,3).buffer(.3))
+    assert plane.covers(Point(7,9))
+    restored,resolver=constraint_bundle.resolver_context(output)
+    assert fill_io.freshness(restored,resolver,output)['status']=='fresh'
