@@ -25,7 +25,8 @@ Use `--prepare-only` without upstream for local synthetic fixture preparation.
 This does not test actual backend interoperability. The protocol test uses an
 echo process solely to test request correlation, timeouts and environment
 filtering. The CI workflow installs the actual upstream dependencies and runs
-the full probe on `experiment/headless-kicad-backend` only.
+the full probe on the integration branch, pull requests to `main`, and
+`main` after merge.
 
 ## Acceptance and evidence
 
@@ -97,9 +98,40 @@ qualification flags. Their failure is not a qualification of those operations
 and does not erase the original proven capability results. The overall gate
 still requires the hierarchy and front-side PCB transaction to pass.
 
-The production workflow, default installation and legacy runtime remain
-unchanged. No Node process is needed for this experiment.
+The worker remains an opt-in backend with explicitly supported operations;
+no Node process is needed for the probe. The Python routing and milestone
+changes in the integration branch are independent of worker availability.
+Existing default installation does not silently install the upstream worker.
 
 ## Local discovery (no network)
 
 Configure an already installed, clean pinned checkout and its matching KiCad 10 interpreter with `KICAD_SCENE_HEADLESS_UPSTREAM` and `KICAD_SCENE_HEADLESS_PYTHON`. Run `kicad-scene capabilities --probe-headless --format json` or `setup --yes --offline --check-headless`. Ordinary discovery does not launch a CAD worker. Explicit probing verifies the checkout and imports pcbnew in the configured interpreter. This reports binding availability, not operation qualification. `configured_backend()` resolves the same configuration for the public Python transaction API. Offline installation of the pinned worker/dependencies remains an administrator-managed prerequisite; setup does not download it silently.
+
+
+## Integration and qualification boundary
+
+Software regression and board-level acceptance are distinct. The headless
+qualification workflow checks the full Python suite, skill structure, installed
+wheel, fanout and milestone guards, and the pinned native worker fixture.
+A successful worker fixture with a formatting adapter is not raw native parity
+or proof of arbitrary real-project support. Preserve fail-closed behavior for
+unsupported inputs and continue to require independent verification.
+
+The framework can be integrated without promoting an incomplete project.
+A project remains blocked at its applicable engineering gate until its exact
+approved placement and constraints, simultaneous fanout, critical routing,
+actual filled copper, complete connectivity, electrical checks, native
+verification and reproducibility requirements are satisfied. A private board
+diagnostic, partial route, bounded search timeout, or CI success is not a
+substitute for that evidence. In particular, trial power polygons must be
+co-designed with adjacent escapes and verified on actual filled copper; an
+outline, track-only search or nominal netclass width is not proof of power
+routing feasibility. Unsupported polygon authoring or electrical verification
+must remain explicitly pending rather than being silently approximated.
+
+Before integrating, review the exact branch revision and its CI; disclose any
+outstanding representative real-board qualification. If integration proceeds
+before that qualification is complete, treat it as a software-only integration
+decision, not a manufacturing release or a waiver of M3–M6 acceptance.
+Private design files and diagnostic artifacts are not part of the public
+repository.

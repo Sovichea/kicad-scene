@@ -1,8 +1,10 @@
-name: Headless KiCad backend experiment
+name: Headless KiCad qualification
 
 on:
   push:
-    branches: [experiment/headless-kicad-backend]
+    branches: [main, experiment/headless-kicad-backend]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -54,7 +56,6 @@ jobs:
           "$GITHUB_WORKSPACE/wheel-venv/bin/python" smoke_installed.py
 
   probe:
-    if: github.ref == 'refs/heads/experiment/headless-kicad-backend'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
