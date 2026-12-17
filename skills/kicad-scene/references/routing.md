@@ -19,6 +19,49 @@ Protect approved critical nets and copper, inspect the routed candidate and
 run separate zone fill and final verification. Unsupported groups, RF and
 fanout intent must not be silently discarded.
 
+### Geometry and routing-stage evidence on the actual board
+
+Use the supplied PCB's pads, keepouts, layers and assigned net constraints.
+Before selecting any escape dimensions, record the allowed fabricated via
+types: span, drill, land dimensions on the applicable layers and minimum
+clearances. Dimensions that fit a different fab profile or a different IC
+are not evidence for the current board. Do not treat a permitted drill as
+a permitted land or a through-via as interchangeable with a microvia.
+
+Evaluate the declared escape or bottleneck before asking the router to use
+it. When a requested width or via does not fit, report the IC reference,
+limiting pads or obstacle, copper layer/span, requested dimension,
+geometrically available dimension and clearance shortfall when calculable.
+Distinguish an impossible *tested local channel* from a search that merely
+did not find a route. Call `kicad-scene escape-fit board.kicad_pcb --spec escape-fit.json` for a declared local
+trace or via check. The result is diagnostic; it does not commit a routing
+transaction. See [BGA escape fit](../../../docs/BGA-ESCAPE-FIT.md) for the
+scenario fields and report statuses. Try another legal corridor or declared
+via type if one is available; do not silently reduce a width, clearance or land, change
+the manufactured via stack, or add a DRC exclusion to make routing pass.
+
+Keep the following separate in the routing evidence:
+
+1. **Critical routes and fanout.** Check the actual pad escapes, allowed
+   layer changes and pair/group dimensions. Keep the verified critical
+   copper and its reference region intact while routing neighboring signals.
+2. **Power polygons.** Author deliberate source-to-load shapes where
+   useful, reserve the needed corridor, refill and verify connected copper
+   and the narrowest part of the actual path. A broad pour is not evidence
+   of delivery through a neck or a void.
+3. **Power traces.** Use traces where the corridor and specified current
+   and width support them, including short decoupling branches. Recheck
+   power track width, transitions and connections after general routing.
+4. **Ordinary signals.** Route around the verified reserves and compare
+   actual connectivity, clearance, vias and unnecessary narrow jogs. Do not
+   accept partial groups simply to obtain a shorter-looking route.
+5. **Native review.** Verify the final candidate with original project
+   rules, native refill, schematic parity and DRC. Record which stages
+   actually ran, which geometries were authored versus generated, and
+   whether current capacity, return paths and constrained timing were
+   separately reviewed. Native connectivity or a local fit alone is not a
+   board-level pass.
+
 ### Unknown RF assembly and local return reference
 
 Before routing across an RF launch or antenna area, identify the selected
@@ -53,14 +96,16 @@ mechanical placement. Preserve the accepted route/benchmark and apply any
 candidate only to a separate copy; compare fresh native DRC, schematic
 parity, track delta and protected fills before accepting the change.
 
-Experimental bounded checkpoint example for a verified four-layer FR4 profile (select the actual profile):
+Experimental bounded checkpoint example for a verified manufacturing profile.
+Set the variables to the actual supported manufacturer/profile for the board;
+do not pick a profile simply because it was used in another example.
 ```sh
 kicad-scene manufacturer
-kicad-scene constraints board.json --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed -o constraints.json
-kicad-scene constraints board.json --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed --check constraints.json
+kicad-scene constraints board.json --manufacturer "$MANUFACTURER" --profile "$PROFILE" -o constraints.json
+kicad-scene constraints board.json --manufacturer "$MANUFACTURER" --profile "$PROFILE" --check constraints.json
 kicad-scene route board.json --audit --audit-review -o baseline-audit.json
 # Author one explicit branch intent using the actual baseline digest and terminal IDs.
-kicad-scene route board.json --backend bounded --checkpoint --intent next-branch.json --manufacturer jlcpcb --profile fr4-4l-o1-i0.5-standard-color-routed -o candidate-001.json --report candidate-001-report.json --format json
+kicad-scene route board.json --backend bounded --checkpoint --intent next-branch.json --manufacturer "$MANUFACTURER" --profile "$PROFILE" -o candidate-001.json --report candidate-001-report.json --format json
 ```
 
 For new designs and substantial redesigns, the [execution checklist](checklist.md)

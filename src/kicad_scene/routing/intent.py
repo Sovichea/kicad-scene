@@ -190,6 +190,14 @@ def normalize_branch_intent(board: dict, intent: dict, bundle: dict,
     defaults = _constraint_defaults(constraints)
     defaults["active_layers"] = result["active_layers"]
     settings = _merge_defaults(_net_defaults(defaults, result.get("net", ""), constraints), result)
+    if "layer_weights" not in (result.get("costs") or {}):
+        # Default routing costs describe the actual active slots, not a fixed
+        # three-slot board. An explicitly supplied vector remains strict and
+        # is validated by the transaction rather than truncated here.
+        settings["costs"] = {
+            **settings["costs"],
+            "layer_weights": DEFAULT_COSTS["layer_weights"][:len(settings["active_layers"])],
+        }
     _validate_layer_width(result.get("net", ""), settings, constraints)
     result.update({key: settings[key] for key in (
         "width_mm", "grid_mm", "max_length_mm", "via_diameter_mm",

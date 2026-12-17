@@ -1547,6 +1547,28 @@ def cmd_layout(args) -> int:
     return 0
 
 
+def cmd_escape_fit(args) -> int:
+    """Report local clearance for declared escape geometries without editing the board."""
+    from .routing.escape_fit import diagnose
+
+    try:
+        spec = json.loads(Path(args.spec).read_text(encoding="utf-8"))
+        report = diagnose(Path(args.input), spec)
+        status = {"local-fit": 0, "tight-fit": 1, "does-not-fit": 1, "unsupported": 2}[report["status"]]
+        payload = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
+        if args.output:
+            # A diagnostic must never overwrite a native board, its spec or
+            # an earlier evidence report, including through symlinks.
+            with Path(args.output).open("x", encoding="utf-8", newline="\n") as handle:
+                handle.write(payload)
+        else:
+            print(payload, end="")
+        return status
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        print(f"escape-fit: {error}", file=sys.stderr)
+        return 2
+
+
 def build_parser() -> argparse.ArgumentParser:
     from .version import TOOL_VERSION
     parser = argparse.ArgumentParser(prog="kicad-scene", description="Agent-native PCB engineering for KiCad.")
@@ -1565,6 +1587,17 @@ def build_parser() -> argparse.ArgumentParser:
     plane.add_argument("--intent", required=True, help="pcb-native-plane-intent/1 JSON")
     plane.add_argument("-o", "--output", help="New report file, default stdout")
     plane.set_defaults(func=plane_intent_command)
+
+    escape_fit = sub.add_parser(
+        "escape-fit",
+        help="Check declared trace widths and via types against the actual native pad field",
+        description=("Read-only local fit check. Reports limiting pads, available dimensions "
+                     "and clearance shortfall. Does not route, change a rule or revise dimensions."),
+    )
+    escape_fit.add_argument("input", help="Native .kicad_pcb with its project and custom rules")
+    escape_fit.add_argument("--spec", required=True, help="pcb-escape-fit/1 scenario JSON")
+    escape_fit.add_argument("-o", "--output", help="Create a new JSON report; default stdout")
+    escape_fit.set_defaults(func=cmd_escape_fit)
 
     def common(command):
         command.add_argument("input", help="KiCad project, schematic, board, symbol library or footprint library")

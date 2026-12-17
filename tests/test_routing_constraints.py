@@ -128,3 +128,27 @@ def test_context_free_manufacturer_projection_keeps_conservative_minima(tmp_path
     assert any('A.Unknown' in problem for problem in value['unsupported'])
     assert manufacturer.Condition("A.Type == 'Pad' @").fields() is None
     assert manufacturer.Condition("A.Type == 'Pad' &&").fields() is None
+
+
+def test_branch_cost_defaults_use_the_actual_active_layer_count():
+    from kicad_scene.routing.transaction import prepare
+
+    board = apply(fixture(), bundle())
+    for active in (["upper"], ["upper", "lower"]):
+        request = {**intent(board), "active_layers": active, "costs": {"bend": 12}}
+        normalized = normalize_branch_intent(board, request, bundle(), board["constraints"])
+        assert normalized["costs"]["layer_weights"] == [1.0] * len(active)
+        assert normalized["costs"]["bend"] == 12
+        prepare(board, normalized)
+
+
+def test_explicit_invalid_branch_layer_weights_are_not_silently_trimmed():
+    from kicad_scene.routing.transaction import prepare
+
+    board = apply(fixture(), bundle())
+    request = {**intent(board), "active_layers": ["upper", "lower"],
+               "costs": {"layer_weights": [1.0, 1.0, 1.65]}}
+    normalized = normalize_branch_intent(board, request, bundle(), board["constraints"])
+    assert normalized["costs"]["layer_weights"] == request["costs"]["layer_weights"]
+    with pytest.raises(ValueError, match="kernel requires"):
+        prepare(board, normalized)
