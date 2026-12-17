@@ -19,6 +19,40 @@ Protect approved critical nets and copper, inspect the routed candidate and
 run separate zone fill and final verification. Unsupported groups, RF and
 fanout intent must not be silently discarded.
 
+### Unknown RF assembly and local return reference
+
+Before routing across an RF launch or antenna area, identify the selected
+module and exact antenna/connector assembly, reference or matching-network
+intent, and applicable vendor keepouts. If the supplied schematic,
+footprint, BOM or assembly records leave this ambiguous, flag the missing
+item and keep the RF release gate open. Do not infer an antenna footprint,
+keepout or tuning from incomplete materials. Independently scoped ordinary
+routing may continue without changing the unknown RF assembly or its
+protected copper.
+
+After native refill, a connected zone does not establish a local return
+beneath any selected signal span. Declare the actual reference zones and
+adjacent layers for critical spans, and use `kicad-scene return-path-review`
+with the exact refilled board, explicit span UUIDs and refill provenance.
+Review uncovered centerline intervals, plane changes and nearby return
+transitions; distinguish an intent-approved discontinuity from an
+unresolved one. This stored-copper witness does not establish AC return
+impedance, signal integrity or RF qualification. Preserve the report and
+the native DRC/parity results together. If a relevant reference or assembly
+constraint cannot be verified, do not substitute whole-board connectivity
+or a generic spanning copper pour for that evidence.
+
+### End-of-route style review
+
+After electrical closure, inspect actual native copper at true scale and run
+the optional [alternating-jog review](../../../experiments/external-autorouter/ALTERNATING-JOG-AUDIT.md)
+on reviewed ordinary signal nets. Exclude timing-tuned, RF, power, paired,
+and protected routes. Keep a short turn if no length-neutral replacement
+can be shown to fit. Route style cannot override electrical rules or
+mechanical placement. Preserve the accepted route/benchmark and apply any
+candidate only to a separate copy; compare fresh native DRC, schematic
+parity, track delta and protected fills before accepting the change.
+
 Experimental bounded checkpoint example for a verified four-layer FR4 profile (select the actual profile):
 ```sh
 kicad-scene manufacturer

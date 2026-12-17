@@ -555,7 +555,7 @@ def _options(space, pad, part, dims, layers, via, radius, limit, other_pads, gri
     return selected, len(options)
 
 
-def _allocate(board, options, seconds, priority=()):
+def _allocate(board, options, seconds, priority=(), *, recovery=None):
     """Maximum coverage over a finite catalog; no global feasibility claim."""
     if not options:
         return [], 'no-candidates', 0
@@ -563,7 +563,10 @@ def _allocate(board, options, seconds, priority=()):
     by_pad = defaultdict(list)
     for i,o in enumerate(options):
         by_pad[o['pid']].append(i)
-    pairs = set()
+    pairs = defaultdict(set)
+
+    def conflict(i, j, kind):
+        pairs[tuple(sorted((i, j)))].add(kind)
     for l in board['layers']:
         entries = [(i,o['geoms'][l]) for i,o in enumerate(options) if l in o['geoms']]
         tree = STRtree([g for _,g in entries])
@@ -576,7 +579,7 @@ def _allocate(board, options, seconds, priority=()):
                 z,h=entries[k]; b=options[z]
                 if a['pid']==b['pid'] or a['net']==b['net']:continue
                 if g.intersects(h) or g.distance(h)<clearance(board,a['net'],b['net'],l)-TOL:
-                    pairs.add(tuple(sorted((i,z))))
+                    conflict(i, z, "copper-clearance:" + l)
     drills=[(i,o['hole']) for i,o in enumerate(options) if o['hole'] is not None]
     tree=STRtree([h for _,h in drills]); gap=hole_spacing(board)
     for j,(i,h) in enumerate(drills):
@@ -585,7 +588,7 @@ def _allocate(board, options, seconds, priority=()):
             if k<=j:continue
             z,g=drills[k]
             if options[i]['pid']!=options[z]['pid'] and h.distance(g)<gap-TOL:
-                pairs.add(tuple(sorted((i,z))))
+                conflict(i, z, "drill-spacing")
     c = board.get('constraints') or {}
     hole_gap = max(board['rules']['hole_clearance_mm'], c.get('hole_clearance_mm') or 0)
     for i,o in enumerate(options):
@@ -596,7 +599,7 @@ def _allocate(board, options, seconds, priority=()):
             z,h = drills[int(k)]
             if o['pid'] != options[z]['pid'] and o['net'] != options[z]['net'] and (
                     g.intersects(h) or g.distance(h)<hole_gap-TOL):
-                pairs.add(tuple(sorted((i,z))))
+                conflict(i, z, "onward-track-to-drill")
     # A corridor endpoint must clear all selected via lands, including
     # same-net vias. Copper clearance alone cannot express this obligation.
     via_options = [(i, o['via']) for i, o in enumerate(options) if o.get('via')]
@@ -612,7 +615,7 @@ def _allocate(board, options, seconds, priority=()):
                 z, v = via_options[int(k)]
                 if (o['pid'] != options[z]['pid'] and o['dest']['layer'] in v['layers']
                         and endpoint.distance(Point(v['at'])) < radius+v['diameter_mm']/2-TOL):
-                    pairs.add(tuple(sorted((i,z))))
+                    conflict(i, z, "onward-end-to-via:" + o["dest"]["layer"])
     groups=list(by_pad.values())+list(sorted(pairs))
     rows=[];cols=[];coeff=[];lower=[];upper=[]
     for j,group in enumerate(groups):
@@ -669,7 +672,83 @@ def _allocate(board, options, seconds, priority=()):
         quality=lambda values:(sum(options[i]['pid'] in priority for i in values),len(values),-sum(options[i]['cost'] for i in values))
         if quality(greedy)>quality(selected):
             selected=sorted(greedy);status='bounded-greedy'
+    if recovery is not None:
+        chosen = set(selected)
+        selected_pads = {options[i]['pid'] for i in chosen}
+        conflicts_by_option = defaultdict(list)
+        for (i, j), kinds in pairs.items():
+            if j in chosen:
+                conflicts_by_option[i].append((options[j]['pid'], kinds))
+            if i in chosen:
+                conflicts_by_option[j].append((options[i]['pid'], kinds))
+        for pid, indices in sorted(by_pad.items()):
+            if pid in selected_pads:
+                continue
+            blockers = defaultdict(set)
+            reasons = defaultdict(set)
+            peers = defaultdict(set)
+            open_count = 0
+            for i in indices:
+                related = conflicts_by_option[i]
+                missing_peer = i in dependencies and not chosen.intersection(dependencies[i])
+                for other, kinds in related:
+                    blockers[other].add(i)
+                    reasons[other].update(kinds)
+                if missing_peer:
+                    peers[options[i]['peer']].add(i)
+                if not related and not missing_peer:
+                    open_count += 1
+            recovery[pid] = {
+                'retained_candidates': len(indices),
+                'candidates_unblocked_by_current_selection': open_count,
+                'selected_blockers': [
+                    {'pad': other, 'blocked_candidates': len(blockers[other]),
+                     'reasons': sorted(reasons[other])}
+                    for other in sorted(blockers, key=lambda p: (-len(blockers[p]), p))
+                ],
+                'unsatisfied_shared_peers': [
+                    {'pad': other, 'affected_candidates': len(peers[other])}
+                    for other in sorted(peers)
+                ],
+            }
     return selected,status,len(pairs)
+
+
+def _placement_pressure(board, allocation, failed_pads):
+    """Aggregate blockers by distinct pads, not by search sampling density."""
+    parts = {p['id']: p['part'] for p in board['pads']}
+    kinds = {r['id']: kind for kind in ('pads', 'tracks', 'vias', 'regions')
+             for r in board[kind]}
+    groups = defaultdict(set)
+    for pad in failed_pads:
+        for row in allocation.get('blocker_diagnostics', {}).get(pad, ()):
+            reason, obj = row['reason'], row['object']
+            if not obj:
+                continue
+            base, sep, index = obj.rpartition(':fill:')
+            if obj not in kinds and sep and index.isdecimal() and kinds.get(base) == 'regions':
+                obj = base
+            groups[reason, obj].add(pad)
+        for row in allocation.get('joint_recovery', {}).get('pads', {}).get(pad, {}).get('selected_blockers', ()):
+            groups['competing-escape', row['pad']].add(pad)
+
+    rows = []
+    for (reason, obj), pads in groups.items():
+        kind = kinds.get(obj)
+        if reason == 'competing-escape':
+            action = 'compare a joint escape or an alternate via bank'
+        elif kind == 'regions' or reason in {'keepout', 'tuning-window', 'board-edge'}:
+            action = 'preserve the boundary; test a different side, layer, or via bank first'
+        elif kind == 'pads' and any(parts.get(obj) != parts.get(p) for p in pads):
+            action = 'test moving or rotating eligible neighboring parts before freezing placement'
+        else:
+            action = 'inspect the local launch and test a legal alternate'
+        rows.append({'reason': reason, 'object': obj, 'object_kind': kind,
+                     'object_part': parts.get(obj), 'affected_pads': sorted(pads),
+                     'affected_pad_count': len(pads), 'suggested_trial': action})
+    rows.sort(key=lambda r: (-r['affected_pad_count'], r['reason'], r['object']))
+    return {'observed_obstacles': len(rows), 'highest_pressure': rows[:8],
+            'scope': 'Sampled rejections and retained candidate conflicts only; not proof of causation, permission to move locked geometry, or a routability guarantee.'}
 
 
 def _requirement_review(board, plan, request, allocation, report):
@@ -713,6 +792,7 @@ def _requirement_review(board, plan, request, allocation, report):
     return {'status': 'blocked-review' if report['status'] != 'pass' else 'no-blocker-detected',
             'board_digest': allocation['board_digest'], 'plan_digest': allocation['plan_digest'],
             'request_digest': allocation['request_digest'], 'affected_pads': rows,
+            'placement_pressure': _placement_pressure(board, allocation, (r['pad'] for r in rows)),
             'effective_constraints_fingerprint': board.get('constraints_fingerprint'),
             'fabrication_minima': {k: c.get(k) for k in ('track_width_mm', 'via_diameter_mm',
                 'via_drill_mm', 'via_ring_mm', 'clearance_mm')},
@@ -779,7 +859,8 @@ def construct(board, request, seed=None):
         options.extend(opts); counts[p['id']]=len(opts);generated[p['id']]=total
         blockers[p['id']]=[{'reason':reason,'object':identifier,'rejected_checks':n}
                           for (reason,identifier),n in space.rejections.most_common(8)]
-    chosen,solver,conflicts=_allocate(combined,options,seconds,contracted)
+    recovery = {}
+    chosen,solver,conflicts=_allocate(combined,options,seconds,contracted,recovery=recovery)
     by_pad={r['pad']:r for r in plan['pads']}
     known={r['id'] for kind in ('pads','tracks','vias','regions') for r in combined[kind]}
     selected_by_pad={options[i]['pid']:options[i] for i in chosen}
@@ -806,6 +887,8 @@ def construct(board, request, seed=None):
                 'unallocated':{r['pad']:('no-candidate' if not counts[r['pad']] else 'joint-conflict-or-budget')
                                for r in pending if by_pad[r['pad']]['strategy']=='unresolved'},
                 'blocker_diagnostics':{pid:blockers[pid] for pid in counts if by_pad[pid]['strategy']=='unresolved'},
+                'joint_recovery': {'scope': 'Retained routes against this selection only; counts can overlap.',
+                                   'pads': recovery},
                 'audit_status':report['status'],'scope':'finite local catalog; rejection counts are diagnostic samples, not proven causal blockers; no global routability or approval claim'}
     if contracted:
         allocation['critical_pad_contracts']={'required':len(contracted),

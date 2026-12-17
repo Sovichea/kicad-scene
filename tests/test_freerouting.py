@@ -244,19 +244,223 @@ def test_export_actual_protected_plane_with_window():
     assert '(plane N1 (polygon In1.Cu 0' in dsn
     assert '(window (polygon In1.Cu 0' in dsn
     policy['protected_nets'] = []
-    with pytest.raises(ValueError, match='filled protected planes'):
+    with pytest.raises(ValueError, match=r"filled protected planes.*region 'plane', net 'other', layer In1[.]Cu"):
         export_design(board,policy)
 
 
-def test_real_freerouting_filled_protected_plane():
+def add_protected_active_pour(board, policy):
+    active = copy.deepcopy(board['regions'][0])
+    active.update(id='power_pour', layer='F.Cu')
+    active['fills'][0]['layer'] = 'F.Cu'
+    board['regions'].append(active)
+    policy['nets']['data']['max_vias'] = 0
+
+
+def test_actual_protected_pour_does_not_disable_its_signal_layer():
+    board, policy = filled_plane_fixture()
+    add_protected_active_pour(board, policy)
+    dsn, _ = export_design(board, policy)
+    assert '(layer F.Cu (type signal)' in dsn
+    assert '(plane N1 (polygon F.Cu 0' in dsn
+    assert '(layer In1.Cu (type power)' in dsn
+    assert '(plane N1 (polygon In1.Cu 0' in dsn
+    policy['nets']['data']['max_vias'] = 1
+    with pytest.raises(ValueError, match='zero-new-via policy'):
+        export_design(board, policy)
+
+
+@pytest.mark.parametrize('include_active_pour', [False, True])
+def test_real_freerouting_filled_protected_plane(include_active_pour):
     exe = os.environ.get('KICAD_SCENE_TEST_FREEROUTING')
     if not exe:
         pytest.skip('set KICAD_SCENE_TEST_FREEROUTING to run real binary integration')
     from kicad_scene.routing.freerouting import route
     board, policy = filled_plane_fixture()
+    if include_active_pour:
+        add_protected_active_pour(board, policy)
     result, report = route(board, policy, executable=exe, timeout=60)
     assert report['status'] == 'accepted', report
     assert result['regions'] == board['regions']
     assert not result['vias']
     assert all(t['net']=='data' and t['layer'] in ('F.Cu','B.Cu') for t in result['tracks'])
     assert audit(result)['joined_links'] == 2
+
+
+def test_session_rejects_clean_report_with_copper_on_protected_plane(tmp_path):
+    board, _, policy = fixture()
+    board['layers'] = ['F.Cu', 'In1.Cu', 'B.Cu']
+    policy['protected_layers'] = ['In1.Cu']
+    baseline = copy.deepcopy(board)
+    _, mapping = export_design(board, policy)
+    path = '(net N0 (wire (path {} 2000 2010000 -3030000 2090000 -3030000)))'
+    with pytest.raises(ValueError, match=r"layer policy for 'data': In1\.Cu at .*allowed: B\.Cu, F\.Cu"):
+        import_session(board, policy, mapping, session(tmp_path, mapping, path.format('In1.Cu')))
+    assert board == baseline
+    accepted = import_session(board, policy, mapping, session(tmp_path, mapping, path.format('F.Cu')))
+    assert accepted['tracks'][0]['layer'] == 'F.Cu'
+
+
+def test_session_identifies_net_and_width_when_router_changes_track_class(tmp_path):
+    board, _, policy = fixture()
+    _, mapping = export_design(board, policy)
+    path = session(tmp_path, mapping,
+                   '(net N0 (wire (path F.Cu 2500 2010000 -3030000 2090000 -3030000)))')
+    with pytest.raises(ValueError, match=r"width policy for 'data' on F\.Cu: 0\.25 mm, expected 0\.2 mm"):
+        import_session(board, policy, mapping, path)
+
+
+def test_missing_protected_fill_fails_before_router_launch():
+    board, _, policy = fixture()
+    board['layers'] = ['F.Cu', 'In1.Cu', 'B.Cu']
+    board['regions'] = [{
+        'id': 'return_plane', 'net': 'data', 'layer': 'In1.Cu',
+        'shape': {'kind': 'rect', 'bounds': [200.5, 300.5, 209.5, 304.5]},
+        'fill_status': 'unfilled',
+    }]
+    # A refillable ordinary region remains supported. Labelling its layer as
+    # protected makes omission incorrect even with no protected-net list.
+    policy['protected_layers'] = ['In1.Cu']
+    with pytest.raises(ValueError, match=r"cannot omit protected region 'return_plane'.*net 'data', layer In1[.]Cu"):
+        export_design(board, policy)
+    policy['protected_layers'] = []
+    for settings in policy["nets"].values():
+        settings["active_layers"] = board["layers"]
+    dsn, _ = export_design(board, policy)
+    assert '(plane ' not in dsn
+
+
+def test_protected_nets_are_excluded_from_search_but_not_session_verification(tmp_path):
+    board, _, policy = fixture()
+    board['nets'].append('locked')
+    policy['nets']['locked'] = dict(policy['nets']['data'])
+    board['tracks'].extend([
+        {'id':'frozen', 'net':'locked','layer':'F.Cu','a':[201,304],'b':[209,304],'width_mm':.2},
+        {'id':'native-subgrid','net':'locked','layer':'F.Cu','a':[209,304],'b':[209.0001,304],'width_mm':.2},
+    ])
+    policy['protected_nets']=['locked']
+    dsn, mapping=export_design(board,policy)
+    assert len(mapping['ignored_classes'])==1
+    assert f"(class {mapping['ignored_classes'][0]} N2 " in dsn
+    assert mapping['collapsed_track_ids']==['native-subgrid']
+    assert '(net N2) (type protect)' in dsn
+    retained='(net N2 (wire (path F.Cu 2000 2010000 -3040000 2090000 -3040000)))'
+    candidate=import_session(board,policy,mapping,session(tmp_path,mapping,retained))
+    assert candidate==board
+    with pytest.raises(ValueError,match='1 tracks, 0 vias'):
+        import_session(board,policy,mapping,session(tmp_path,mapping,''))
+    other='(wire (path F.Cu 2000 2090000 -3040000 2100000 -3040000))'
+    with pytest.raises(ValueError,match='modified a protected net'):
+        import_session(board,policy,mapping,session(tmp_path,mapping,retained[:-1]+other+')'))
+
+
+def test_existing_arc_is_not_projected_as_a_chord():
+    board, _, policy = fixture()
+    board['tracks']=[{'id':'tuned','net':'data','layer':'F.Cu',
+                      'a':[201,303],'mid':[205,302],'b':[209,303],'width_mm':.2}]
+    with pytest.raises(ValueError,match='cannot project existing curved track'):
+        export_design(board,policy)
+
+
+def power_reservation_fixture():
+    board, policy = filled_plane_fixture()
+    policy["protected_layers"] = []
+    board["regions"][0].update(id="intentional", layer="B.Cu", connect_clearance=.23)
+    board["regions"][0]["fills"][0]["layer"] = "B.Cu"
+    board["pads"][1]["layers"] = ["B.Cu"]
+    policy["nets"]["data"]["max_vias"] = 1
+    policy["nets"]["data"]["active_layers"] = board["layers"]
+    policy["reserve_power_regions"] = ["intentional"]
+    return board, policy
+
+
+def test_power_reservation_projects_and_keeps_default_guard():
+    board, policy = power_reservation_fixture()
+    before = copy.deepcopy(board)
+    dsn, mapping = export_design(board, policy)
+    assert "(plane N1 (polygon B.Cu 0" in dsn
+    assert "(layer B.Cu (type signal)" in dsn
+    assert "(keepout (polygon B.Cu " in dsn
+    assert "(keepout (polygon F.Cu " not in dsn
+    assert "(via_keepout (polygon F.Cu " in dsn
+    assert "(via_keepout (polygon In1.Cu " in dsn
+    assert "(via_keepout (polygon B.Cu " in dsn
+    assert mapping["reserved_power_regions"] == ["intentional"]
+    assert board == before
+    policy["reserve_power_regions"] = []
+    with pytest.raises(ValueError, match="zero-new-via policy"):
+        export_design(board, policy)
+
+
+def test_power_reservation_never_ignores_an_unselected_protected_fill():
+    board, policy = power_reservation_fixture()
+    extra = copy.deepcopy(board["regions"][0])
+    extra.update(id="other-power-fill", layer="In1.Cu")
+    extra["fills"][0]["layer"] = "In1.Cu"
+    board["regions"].append(extra)
+    with pytest.raises(ValueError, match="zero-new-via policy"):
+        export_design(board, policy)
+
+
+@pytest.mark.parametrize("value", ["intentional", ["intentional"] * 2, ["not-declared"]])
+def test_invalid_power_reservation_fails_closed(value):
+    board, policy = power_reservation_fixture()
+    policy["reserve_power_regions"] = value
+    with pytest.raises(ValueError, match="unique region IDs|must have stored fill"):
+        export_design(board, policy)
+
+
+def test_power_reservation_checks_returned_wires_and_vias(tmp_path):
+    board, policy = power_reservation_fixture()
+    _, mapping = export_design(board, policy)
+    via = next(iter(mapping["vias"]))
+    inside_via = f'(net N0 (via "{via}" 2050000 -3017000))'
+    with pytest.raises(ValueError, match="via enters reserved power"):
+        import_session(board, policy, mapping, session(tmp_path, mapping, inside_via))
+    same_layer = '(net N0 (wire (path B.Cu 2000 2030000 -3017000 2070000 -3017000)))'
+    with pytest.raises(ValueError, match="track enters reserved power"):
+        import_session(board, policy, mapping, session(tmp_path, mapping, same_layer))
+    outside_via = f'(net N0 (via "{via}" 2050000 -3030000))'
+    other_layer = same_layer.replace("B.Cu", "F.Cu")
+    route = other_layer[:-1] + outside_via[len("(net N0 "):]
+    candidate = import_session(board, policy, mapping, session(tmp_path, mapping, route))
+    with pytest.raises(ValueError, match="projection does not match the power reservations"):
+        import_session(board, {**policy, "reserve_power_regions": []}, mapping,
+                       session(tmp_path, mapping, route))
+    assert candidate["vias"][0]["at"] == [205,303]
+    assert candidate["regions"] == board["regions"]
+
+
+def test_real_freerouting_closes_opposite_layer_signal_with_a_reserved_power_region():
+    exe = os.environ.get("KICAD_SCENE_TEST_FREEROUTING")
+    if not exe:
+        pytest.skip("set KICAD_SCENE_TEST_FREEROUTING to run real binary integration")
+    from kicad_scene.routing.freerouting import route
+    board, policy = power_reservation_fixture()
+    result, report = route(board, policy, executable=exe, timeout=60)
+    assert report["status"] == "accepted", report
+    assert len(result["vias"]) == 1
+    assert result["regions"] == board["regions"]
+    assert report["search_projection"]["reserved_power_regions"] == ["intentional"]
+
+
+def test_power_reservation_does_not_emit_keepouts_enclosing_signal_or_power_smd_pin():
+    from shapely.geometry import Point
+    from kicad_scene.routing.power_reservation import resolve, search_obstacles
+    board, policy = power_reservation_fixture()
+    for pad in board["pads"][-2:]:
+        pad.update(layers=["B.Cu"], plated=False, drill_mm=0)
+    reservations = list(search_obstacles(board, policy, resolve(board, policy)))
+    back_tracks = [geom for geom, layers, kind in reservations
+                   if layers == ["B.Cu"] and kind == "keepout"]
+    assert len(back_tracks) > 1  # Pin windows have been decomposed into DSN-simple polygons.
+    assert all(not g.interiors and g.is_valid for g in back_tracks)
+    assert any(g.covers(Point(205,301)) for g in back_tracks)
+    assert all(not g.covers(Point(*pad["at"]))
+               for g in back_tracks for pad in board["pads"][-2:])
+
+
+def test_preserve_fill_option_requires_prepare(tmp_path):
+    board, intent, _ = fixture()
+    run, output, _ = cli(tmp_path, board, intent, "--preserve-fill")
+    assert run.returncode == 2 and not output.exists()
+    assert "requires --prepare" in run.stderr

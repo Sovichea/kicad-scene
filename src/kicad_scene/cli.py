@@ -651,6 +651,28 @@ def cmd_drc(args) -> int:
 def cmd_export_native(args) -> int:
     from . import constraints, zone_fill
 
+    if args.native_source:
+        from .routing.native_writeback import writeback
+
+        if (args.fill or args.project or args.schematic or args.native_netlist or args.place_references
+                or args.rules_file or args.copper_finish or args.allow_placeholder_footprints
+                or args.title != "kicad-scene export"):
+            raise ValueError("native source writeback cannot regenerate project assets or fills")
+        planes = None
+        if args.plane_intent:
+            from .routing.plane_intent import read_intent
+            planes = read_intent(args.plane_intent)
+        result = writeback(
+            args.input, args.native_source, args.output, required_planes=planes, manufacturer_name=args.manufacturer,
+            profile_id=args.profile, stackup_id=args.stackup, dataset_path=args.dataset,
+            preserve_fill=args.preserve_native_fill, native_bare_testpads=args.native_bare_testpad,
+        )
+        print(json.dumps(result, indent=1) if args.format == "json" else
+              f"wrote add-only native candidate to {result['output']}; run native refill, DRC and parity")
+        return 0
+    if args.preserve_native_fill or args.native_bare_testpad or args.plane_intent:
+        raise ValueError("native projection options require --native-source")
+
     board = pcb_model.load(args.input)
     catalog, profile, stackup, _selection = drc_mod._manufacturer(
         Path(args.input), None, args.manufacturer, args.profile, args.stackup, args.dataset,
@@ -745,6 +767,7 @@ def _compact_route_report(report: dict) -> dict:
         "passes": report.get("passes"),
         "attempts": report.get("attempts"),
         "provisional_planes": report.get("provisional_planes"),
+        **({"native_plane_intent": report["native_plane_intent"]} if "native_plane_intent" in report else {}),
         "repairs": report.get("repairs"),
         "branches": report.get("branches"),
         "allowed_nets": report.get("allowed_nets"),
@@ -783,6 +806,14 @@ def cmd_route(args) -> int:
         print("route: milestone ledger and routing phase must be used together with --checkpoint", file=sys.stderr)
         return 2
     output = Path(args.output)
+    plane_path = Path(args.plane_intent) if args.plane_intent else None
+    if plane_path and (args.audit or (not args.prepare and args.backend != "freerouting")):
+        print("--plane-intent supports native preparation and Freerouting batch only", file=sys.stderr)
+        return 2
+    if plane_path and plane_path.resolve() in {p.resolve() for p in
+            (output, Path(args.report) if args.report else output)}:
+        print("plane intent cannot be overwritten by routing output", file=sys.stderr)
+        return 2
     review_svg = output.with_suffix(".review.svg") if args.checkpoint or args.audit_review else None
     if args.backend == "freerouting" and not (args.prepare or args.audit) and (args.checkpoint or args.no_verify or args.fill or args.kernel or args.kernel_backend != "auto"):
         print("Freerouting requires verified batch routing; checkpoint, no-verify, fill and kernel options require explicit --backend bounded (experimental); use the separate fill command for Freerouting", file=sys.stderr)
@@ -803,6 +834,12 @@ def cmd_route(args) -> int:
         if len({p.resolve() for p in targets}) != len(targets) or any(p.exists() for p in targets):
             print("route checkpoint requires distinct, new output/report/review paths", file=sys.stderr)
             return 2
+    if args.native_bare_testpad and not args.prepare:
+        print("route --native-bare-testpad requires --prepare", file=sys.stderr)
+        return 2
+    if args.preserve_fill and not args.prepare:
+        print("route --preserve-fill requires --prepare", file=sys.stderr)
+        return 2
     if args.prepare:
         if (args.intent or args.audit or args.checkpoint or args.audit_review or args.fill
                 or args.no_verify or args.allow_partial or args.report
@@ -812,7 +849,15 @@ def cmd_route(args) -> int:
         try:
             from .routing.native_input import prepare_native
             raw = prepare_native(source, manufacturer_name=args.manufacturer, profile_id=args.profile,
-                                 stackup_id=args.stackup, dataset_path=args.dataset)
+                                 stackup_id=args.stackup, dataset_path=args.dataset,
+                                 preserve_fill=args.preserve_fill,
+                                 native_bare_testpads=args.native_bare_testpad)
+            plane_status = {}
+            if plane_path:
+                from .routing.plane_intent import SCHEMA, read_intent, require_projection
+                planes = read_intent(plane_path)
+                plane_status["native_plane_intent"] = require_projection(raw, planes)
+                raw["native_plane_intent"] = {"schema": SCHEMA, "planes": planes}
             output.parent.mkdir(parents=True, exist_ok=True)
             with output.open("x", encoding="utf-8") as stream:
                 stream.write(json.dumps(raw, indent=2, allow_nan=False) + "\n")
@@ -822,7 +867,7 @@ def cmd_route(args) -> int:
         print(json.dumps({"status": "prepared", "output": str(output), "digest": digest(raw),
                           "constraints_fingerprint": raw["constraints_fingerprint"],
                           "parts": len(raw["parts"]), "pads": len(raw["pads"]),
-                          "limitations": raw["native_source"]["limitations"]}, indent=1))
+                          "limitations": raw["native_source"]["limitations"], **plane_status}, indent=1))
         return 0
     if source.suffix.lower() != ".json":
         print("route requires pcb-geometry/1 JSON; use route --prepare for native PCB/project input", file=sys.stderr)
@@ -878,6 +923,13 @@ def cmd_route(args) -> int:
     try:
         raw = json.loads(source.read_text(encoding="utf-8"))
         intent = json.loads(intent_path.read_text(encoding="utf-8"))
+        required_planes = None
+        if plane_path or "native_plane_intent" in raw:
+            from .routing.plane_intent import check_route_preservation, read_intent, require_projection, resolve_intent
+            if args.backend != "freerouting":
+                raise ValueError("carried native plane intent is supported by Freerouting batch only")
+            required_planes = resolve_intent(raw, read_intent(plane_path) if plane_path else None)
+            require_projection(raw, required_planes)
         _board, resolver = constraint_bundle.resolver_context(
             source,
             manufacturer_name=args.manufacturer,
@@ -897,6 +949,9 @@ def cmd_route(args) -> int:
                 raise ValueError("checkpoint requires the exact current input baseline_digest")
         constrained = apply(raw, bundle)
         constrained["project_context"] = context
+        if required_planes:
+            from .routing.plane_intent import SCHEMA
+            constrained["native_plane_intent"] = {"schema": SCHEMA, "planes": required_planes}
         if args.fanout_plan:
             from .routing.fanout_audit import check_report
             fanout_plan, _ = check_report(constrained, args.fanout_plan, args.fanout_report)
@@ -930,6 +985,8 @@ def cmd_route(args) -> int:
         if intent.get("schema") == "pcb-route-board/1" or "rfNets" in intent:
             policy = normalize_board_intent(constrained, intent, bundle, constrained["constraints"])
             if args.backend == "freerouting":
+                if required_planes and not {z["net"] for z in required_planes} <= set(policy["protected_nets"]):
+                    raise ValueError("all declared plane nets must be explicitly protected by routing intent")
                 if fanout_plan is not None:
                     from .routing.fanout_audit import critical_scope
                     nets, layers = critical_scope(constrained, fanout_plan)
@@ -942,7 +999,11 @@ def cmd_route(args) -> int:
                         settings["active_layers"] = [l for l in constrained["layers"] if l not in policy["protected_layers"]]
                 from .routing.freerouting import route as freeroute
                 candidate, report = freeroute(constrained, policy, args.freerouting, args.freerouting_timeout, fanout_plan=fanout_plan)
+                if required_planes and report.get("status") == "accepted":
+                    report["native_plane_intent"] = check_route_preservation(constrained, candidate, required_planes)
             else:
+                if policy.get("reserve_power_regions"):
+                    raise ValueError("reserve_power_regions is only implemented for Freerouting")
                 candidate, report = route_board(constrained, policy, kernel)
         elif args.checkpoint and intent.get("schema") == "pcb-route-repair/1":
             from .routing.repair import repair
@@ -1491,6 +1552,19 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="kicad-scene", description="Agent-native PCB engineering for KiCad.")
     parser.add_argument("--version", action="version", version=f"%(prog)s {TOOL_VERSION}")
     sub = parser.add_subparsers(dest="command", required=True)
+    from .return_path_review import command as return_path_command
+    return_path = sub.add_parser("return-path-review", help="Measure declared native signal centerline gaps over stored reference fill")
+    return_path.add_argument("input", help="Exact refilled native KiCad PCB")
+    return_path.add_argument("--intent", required=True, help="pcb-return-path-witness/1 JSON")
+    return_path.add_argument("-o", "--output", help="New JSON report file; default stdout")
+    return_path.set_defaults(func=return_path_command)
+
+    from .routing.plane_intent import command as plane_intent_command
+    plane = sub.add_parser("plane-intent-check", help="Require explicitly declared native plane outlines and stored fill")
+    plane.add_argument("input", help="Prepared routing snapshot or exact refilled native PCB")
+    plane.add_argument("--intent", required=True, help="pcb-native-plane-intent/1 JSON")
+    plane.add_argument("-o", "--output", help="New report file, default stdout")
+    plane.set_defaults(func=plane_intent_command)
 
     def common(command):
         command.add_argument("input", help="KiCad project, schematic, board, symbol library or footprint library")
@@ -1677,6 +1751,12 @@ def build_parser() -> argparse.ArgumentParser:
     export_native = sub.add_parser("export-native", help="write a native KiCad board from pcb-geometry/1")
     export_native.add_argument("input", help="pcb-geometry/1 JSON")
     export_native.add_argument("-o", "--output", required=True, help="output .kicad_pcb")
+    export_native.add_argument("--native-source", help="write back copper onto this exact prepared .kicad_pcb")
+    export_native.add_argument("--plane-intent", help="check required native planes again before add-only source writeback")
+    export_native.add_argument("--preserve-native-fill", action="store_true",
+                               help="repeat the preserved-fill option used by route --prepare")
+    export_native.add_argument("--native-bare-testpad", action="append", default=[],
+                               help="repeat a reviewed bare testpad reference used by route --prepare")
     export_native.add_argument("--schematic", help="copy this schematic beside the board")
     export_native.add_argument("--native-netlist", help="use net names from a KiCad schematic netlist")
     export_native.add_argument("--place-references", action="store_true",
@@ -1715,6 +1795,11 @@ def build_parser() -> argparse.ArgumentParser:
     route.add_argument("--prepare", action="store_true",
                        help="prepare a read-only, constraint-bound routing snapshot from native KiCad")
     route.add_argument("--intent", help="routing intent JSON; not used with --audit")
+    route.add_argument("--plane-intent", help="optional required native planes; checks before --prepare export or routing")
+    route.add_argument("--native-bare-testpad", action="append", default=[], metavar="REF",
+                       help="with --prepare, opt in a reviewed fixed bare testpad (repeatable)")
+    route.add_argument("--preserve-fill", action="store_true",
+                       help="with --prepare, retain independently refilled native copper")
     route.add_argument("--audit", action="store_true",
                        help="write the independent routing geometry audit")
     route.add_argument("-o", "--output", required=True, help="routed board JSON")
@@ -1832,6 +1917,8 @@ def build_parser() -> argparse.ArgumentParser:
     add_fanout_parser(sub)
     from .routing.fanout_construct import add_parser as add_fanout_construct_parser
     add_fanout_construct_parser(sub)
+    from .routing.fanout_stubs import add_parser as add_fanout_stub_parser
+    add_fanout_stub_parser(sub)
     from .pcb_corrections import add_parser as add_pcb_corrections_parser
     add_pcb_corrections_parser(sub)
     from . import schematic_audit

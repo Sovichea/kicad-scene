@@ -631,7 +631,7 @@ def verify(board: pcb_model.Board, report: FillReport,
             for keepout in board.zones:
                 if not keepout.is_keepout or keepout.outline is None or layer not in keepout.layers:
                     continue
-                if (keepout.keepout or {}).get("copperpour") == "not_allowed" and geometry.intersects(keepout.outline):
+                if (keepout.keepout or {}).get("copperpour") == "not_allowed" and geometry.relate_pattern(keepout.outline, "T********"):
                     report.findings.append(FillFinding(
                         "ZONE-KEEPOUT", "error",
                         f"generated fill enters keepout {keepout.name or keepout.id}",

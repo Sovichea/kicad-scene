@@ -292,3 +292,61 @@ def test_netwide_no_via_contract_rejects_unclaimed_critical_via():
     generated,_,r,_=construct(board,{'layers':['F.Cu','B.Cu'],'radius_mm':4,'via':{'diameter_mm':.4,'drill_mm':.2}},seed)
     assert r['status']=='pass',r['findings']
     assert not any(v['net']=='A' for v in generated['vias'])
+
+
+def test_joint_conflict_reports_chain_without_claiming_global_impossibility():
+    board, _ = fixture()
+    def option(pid, net, copper, cost, **kwargs):
+        return {'pid': pid, 'net': net, 'geoms': {'F.Cu': copper},
+                'hole': None, 'onward': None, 'cost': cost, **kwargs}
+    opts = [option('p1', 'A', box(1, 1, 2, 2), 1),
+            option('p2', 'B', box(1.5, 1, 2.5, 2), 1),
+            option('p2', 'B', box(4, 4, 5, 5), 2, peer='p3')]
+    details = {}
+    selected, status, conflicts = _allocate(board, opts, 5, {'p1'}, recovery=details)
+    assert selected == [0] and status == 'catalog-optimal' and conflicts == 1
+    assert details == {'p2': {
+        'retained_candidates': 2, 'candidates_unblocked_by_current_selection': 0,
+        'selected_blockers': [{'pad': 'p1', 'blocked_candidates': 1,
+                              'reasons': ['copper-clearance:F.Cu']}],
+        'unsatisfied_shared_peers': [{'pad': 'p3', 'affected_candidates': 1}],
+    }}
+
+
+def test_joint_drill_blocker_counts_a_candidate_once_across_rules():
+    from shapely.geometry import Point
+    board, _ = fixture()
+    opts = [{'pid': pid, 'net': net, 'geoms': {'F.Cu': box(1, 1, 2, 2)},
+             'hole': Point(1.5, 1.5).buffer(.1), 'onward': None, 'cost': 1}
+            for pid, net in [('a', 'A'), ('b', 'B')]]
+    details = {}
+    selected, _, _ = _allocate(board, opts, 5, {'a'}, recovery=details)
+    assert selected == [0]
+    assert details['b']['selected_blockers'] == [
+        {'pad': 'a', 'blocked_candidates': 1,
+         'reasons': ['copper-clearance:F.Cu', 'drill-spacing']}]
+
+
+def test_placement_pressure_counts_pads_and_collapses_filled_fragments():
+    from kicad_scene.routing.fanout_construct import _placement_pressure
+
+    board = {'pads': [{'id': 'U1:1', 'part': 'U1'}, {'id': 'U1:2', 'part': 'U1'},
+                      {'id': 'R1:1', 'part': 'R1'}], 'tracks': [], 'vias': [],
+             'regions': [{'id': 'power'}]}
+    def rejection(obj, count):
+        return {'reason': 'copper', 'object': obj, 'rejected_checks': count}
+    allocation = {'blocker_diagnostics': {
+        'U1:1': [rejection('power:fill:1', 1), rejection('power:fill:2', 1),
+                 rejection('R1:1', 10_000)],
+        'U1:2': [rejection('power:fill:3', 1)],
+        'not-failed': [rejection('R1:1', 1)]}}
+    allocation['joint_recovery'] = {'pads': {'U1:2': {
+        'selected_blockers': [{'pad': 'U1:1', 'blocked_candidates': 4}]}}}
+    result = _placement_pressure(board, allocation, ['U1:2', 'U1:1'])
+    shared, competing, neighbor = result['highest_pressure']
+    assert shared['object'] == 'power' and shared['affected_pad_count'] == 2
+    assert shared['affected_pads'] == ['U1:1', 'U1:2']
+    assert 'preserve' in shared['suggested_trial']
+    assert neighbor['object_part'] == 'R1' and 'neighboring' in neighbor['suggested_trial']
+    assert competing['reason'] == 'competing-escape'
+    assert _placement_pressure(board, allocation, [])['highest_pressure'] == []

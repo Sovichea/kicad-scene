@@ -894,6 +894,15 @@ def _verify_native_geometry(data, text):
                 or abs(v.diameter-other.diameter) > 1e-5 or abs(v.drill-other.drill) > 1e-5
                 or not same_geometry(v.geometry,other.geometry) or not same_geometry(v.drill_geometry,other.drill_geometry)):
             raise ValueError(f"native geometry parity: via differs: {v.id}")
+    native_zones = {z.id: z for z in native.zones}
+    for entry in data.get("pour_exclusions", []):
+        rule = native_zones.get(_uuid(entry["id"]))
+        if (rule is None or set(rule.layers) != set(entry["layers"])
+                or rule.name != entry.get("name", "")
+                or rule.keepout.get("copperpour") != "not_allowed"
+                or any(value != "allowed" for kind, value in rule.keepout.items() if kind != "copperpour")
+                or not same_geometry(rule.outline, shape(entry["shape"]))):
+            raise ValueError(f'native geometry parity: pour exclusion differs: {entry["id"]}')
     return {"status": "passed", "pads": len(expected.pads), "courtyards": len(parts),
             "tracks":len(expected.tracks),"vias":len(expected.vias),"geometry_tolerance_mm": tolerance}
 
@@ -1076,6 +1085,20 @@ def write_native(source, board: pcb_model.Board, output, *, schematic=None,
             f'(uuid "{_uuid(str(entry.get("id", "keepout")))}") (hatch edge 0.5)\n'
             '    (keepout (copperpour not_allowed) (tracks not_allowed) '
             '(vias not_allowed) (pads not_allowed))\n'
+            f'    (polygon (pts {_points(list(shape.exterior.coords)[:-1])}))\n  )'
+        )
+    for entry in data.get("pour_exclusions", []):
+        shape = _shape_polygon(entry["shape"])
+        if shape is None or shape.interiors or not shape.is_valid:
+            raise ValueError("unrepresentable pour-only rule area")
+        layers = entry["layers"]
+        layer_text = (f'(layer {_quote(layers[0])})' if len(layers) == 1 else
+                      '(layers ' + ' '.join(_quote(layer) for layer in layers) + ')')
+        zones.append(
+            f'  (zone (net 0) {layer_text} (uuid "{_uuid(entry["id"])}") (hatch edge 0.5)\n'
+            f'    (name {_quote(entry.get("name", ""))})\n'
+            '    (keepout (tracks allowed) (vias allowed) (pads allowed) '
+            '(copperpour not_allowed) (footprints allowed))\n'
             f'    (polygon (pts {_points(list(shape.exterior.coords)[:-1])}))\n  )'
         )
     legends = []

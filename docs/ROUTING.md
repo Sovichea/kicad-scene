@@ -6,6 +6,7 @@ Engineering policy stays in explicit routing intent; manufacturing limits come
 from the same constraint bundle used by DRC. Neither backend replaces
 engineering review or milestone approval.
 
+
 ## Installation
 
 The default router is a separately installed Freerouting executable. The
@@ -73,6 +74,20 @@ Discovery never launches or downloads the executable. AppImages run with extract
 so FUSE is not required. Headless execution, one optimizer thread, temporary
 XDG directories, telemetry opt-out flags and a process timeout are used.
 The external executable is still trusted code, not a security sandbox.
+A clean router log does not authorize copper on a protected plane, different
+track widths, or changes to existing copper. The import guard checks these
+constraints separately and identifies the affected net and location for new
+illegal tracks or vias. A routing projection made with `--prepare` normally
+discards cached native fills; the batch adapter refuses to silently omit any
+refillable zone declared protected by net or layer. A protected-plane run
+needs actual accepted fill geometry in its input, not only zone outlines.
+Use an independently verified native refill before preparing a stored-fill
+snapshot. On a signal-bearing layer, route intentional source-to-load
+power copper before ordinary signal routing. The active layer stays
+routable outside the protected copper. The existing no-new-via behavior
+remains the default for active-layer protected fills. After native
+materialization, refill a copy, compare the actual protected copper,
+and rerun native DRC and schematic parity.
 
 Example batch intent (engineering values are illustrative, not manufacturing
 requirements):
@@ -109,6 +124,44 @@ then passes independent connectivity/geometry audit and authoritative standalone
 DRC, including regeneration of supported refillable zones. A router success
 message alone cannot accept a board.
 
+### Opt-in local power reservations
+
+Prepare the independently refilled native input using
+`kicad-scene route board.kicad_pcb --prepare --preserve-fill -o input.json`.
+In the batch intent, put the intentional rail in `protected_nets` and add
+`"reserve_power_regions": ["<regions[].id from input.json>"]`. Use the exact
+region IDs, including the layer suffix for a multilayer native zone.
+Only named regions on protected nets with stored fill qualify. Do not select
+incidental power pour as a substitute for a planned source-to-load path.
+
+The adapter reserves local track clearance on the region's layer and a
+through-via exclusion across the stack. Imports independently check the
+new copper against the actual stored fill. All active-layer protected fills
+must be explicitly reserved to permit new vias; a fully protected
+layer still blocks new through-vias. For these layers, plan transitions
+during the critical-routing phase and retain the existing ground returns.
+The search projection conservatively closes zone holes; negotiate a
+better signal route or deliberately reshape and reverify power when needed.
+
+Do not treat the search reservation as final power acceptance. Refill a copy
+and run native DRC, parity and any declared minimum-width check afterward.
+See [power-path acceptance](../experiments/external-autorouter/ZONE-REFILL-AUDIT.md).
+
+### Native test pads and pour-only rule areas
+
+On a fixed native layout, first review any bodyless test pad without a
+courtyard. For reviewed references only, repeat
+`--native-bare-testpad TP1` with `route --prepare` (one option per reference).
+The adapter uses the existing round pad copper as its routing-only envelope
+and fixes the placement. It does not add a native courtyard, grant placement
+approval, or relax the default rejection of unsupported footprint envelopes.
+
+A native rule area prohibiting only copper pour is carried separately from
+track/via keepouts. It remains a refill exclusion but does not become a
+fictitious Freerouting track obstacle. Other unsupported partial
+combinations still fail closed. Verify the unchanged native rule and any
+refilled copper when reviewing the final candidate.
+
 Current scope and fail-closed limitations:
 
 - Two or more copper layers; all unprotected nets share the active layer set.
@@ -126,8 +179,9 @@ Current scope and fail-closed limitations:
   unfilled, unreserved zones are retained and refilled for verification.
   Actual stored/generated fills on protected nets and protected layers are
   supported as immutable plane copper with their holes, never just outlines.
-  The router cannot edit these fills or add through-vias; exact original
-  polygons remain authoritative. Filled regions on active layers are rejected.
+  The router cannot edit these fills; exact original polygons remain
+  authoritative. New through-vias near shared-layer fills require the
+  explicit local reservations above.
 - Group, RF and explicit fanout intents are rejected. Bounded-router priority,
   costs, grid, margins, repair and lookahead are not translated. Via/length
   budgets are checked per net for newly added copper after routing, not search
@@ -143,6 +197,14 @@ Current scope and fail-closed limitations:
 Freerouting CLI and exchange reference: [official CLI documentation](https://github.com/freerouting/freerouting/blob/master/docs/command_line_arguments.md)
 and [KiCad integration](https://freerouting.org/freerouting/using-with-kicad).
 See [validation](VALIDATION.md#freerouting-batch-adapter) for reproducible tests.
+
+For scoped restoration, protected nets use separate Freerouting classes
+excluded from autorouting. Their existing copper remains in the search
+and must survive the session import. An existing straight segment whose
+endpoints collapse at the DSN micrometre grid remains in the source
+and final verification, and is listed in the search projection report.
+Existing arcs require a backend that understands curves; this adapter
+does not substitute chords for approved copper.
 
 ## Experimental bounded kernel packaging
 
@@ -207,6 +269,18 @@ Mask-specific constraints are
 checked by authoritative DRC; candidate search may still propose a route that
 fails those checks. Native interoperability verification remains separate.
 
+
+
+For a fixed-placement repair, `route --prepare` can project embedded
+KiCad through-10.0 rule areas that prohibit tracks, vias, pads and pours.
+It preserves the original PCB, uses board-space coordinates for their
+straight contours, and conservatively encloses a native full-circle
+contour. Keepout ownership and any footprint restriction stay in the
+snapshot; placement search refuses to move an owner or approximate
+footprint placement rules. Active placement rules, other curved
+contours and newer footprint-affine formats still fail closed. The
+approximation is a routing search boundary, not a replacement for the
+native rule or native DRC.
 
 ## Board intent
 
@@ -1471,6 +1545,24 @@ kicad-scene fanout-plan source/board.kicad_pcb \
   -o outputs/m3-trial.json
 ```
 
+When the audit fails, use the allocation JSON before starting a router:
+- No retained candidates: inspect `blocker_diagnostics` for fixed board
+  objects and search limits. Inspect those locations on the actual board.
+- `joint_recovery.pads` lists which **selected** pads conflict with each
+  unresolved pad, the number of distinct retained candidates affected, and
+  the rule and layer where applicable. Re-plan the listed pads together on a
+  copy, holding unrelated and protected copper fixed. Do not seed the retry
+  with the conflicting group already locked.
+- Address any `unsatisfied_shared_peers` by giving the peer an independent
+  continuation. If candidates remain unblocked and the solver was bounded,
+  retry the allocator within a fixed budget instead of rerunning the router.
+
+Use `generated_per_pad` and `options_per_pad` to detect catalog truncation.
+Neither a failed partial allocation nor a catalog-optimal result proves the
+board unroutable. If compliant local recovery fails, reopen placement on the
+affected cluster and independently verify the revised plan. Do not relax
+fabrication rules or accept a failing audit.
+
 #### Mandatory power representation preflight
 
 Read [polygon-first power copper](../skills/kicad-layout/references/routing/power-polygons.md)
@@ -1665,3 +1757,58 @@ Use `net_requirements[NET].allow_vias: false` to prohibit all vias on a net,
 including copper not named in a particular pad witness. Combined with
 `allowed_layers`, this protects same-side crystal and switch-node topology
 through later critical routing as well as the initial launch.
+
+### Review temporary launch tails after native routing
+
+Keep immutable native snapshots from before temporary launches, after adding
+the launch copper, and after importing routes. At staging time, record the
+UUIDs of straight terminal segments intended as temporary guides. Never
+reclassify a permanent segment just because a later DRC flags it.
+
+Use `fanout-stub-review --frozen FROZEN.kicad_pcb --staged STAGED.kicad_pcb
+--routed ROUTED.kicad_pcb --temporary TRACK_UUID -o stub-review.json`,
+repeating `--temporary`, `--protected-net` and `--protected-layer` as
+applicable. This runs fresh native DRC and matches only reported dangling
+straight segments by staged UUID and unchanged geometry. Frozen/locked copper,
+protected nets/layers, and undocumented or changed tracks are not candidates.
+The report is read-only, not authorization to remove anything.
+
+If reviewing a proposed cleanup, work on a disposable copy and obtain a new
+actual-copper fanout witness. Recheck protected scope, connectivity, native DRC
+and schematic parity. Reject a cleanup that loses any required witness or
+changes protected copper. Do not treat dangling-track warnings, old Kicad
+reports, or a clean general routing audit alone as disposition authority.
+
+### Stored native return-path projection witness (opt-in)
+
+Run `kicad-scene return-path-review exact-refilled.kicad_pcb --intent witness.json`.
+This read-only diagnostic reports exact straight track-centerline gap intervals
+over selected, stored, adjacent-layer native zone copper, including holes.
+Declare the exact PCB SHA-256, refill provenance, and each span by its trace UUID,
+net and layer. Explicitly name the selected reference-zone UUIDs, their shared
+net and adjacent copper layer; a zone is not a reference merely because its net
+is named GND. Choose spans based on circuit/interface intent, not the router's
+trace names alone.
+
+```json
+{
+  "schema": "pcb-return-path-witness/1",
+  "candidate_sha256": "<sha256 of the refilled PCB>",
+  "native_refill_provenance": "<native version and exact refill procedure>",
+  "spans": [{
+    "net": "/CLK",
+    "track_uuid": "<native trace UUID>",
+    "signal_layer": "F.Cu",
+    "reference_layer": "In1.Cu",
+    "reference_net": "GND",
+    "reference_zone_uuids": ["<selected native reference-zone UUID>"],
+    "rationale": "<why this span and copper are being reviewed>"
+  }]
+}
+```
+
+The tool exits 2 if blocked, 1 if a centerline gap is observed and 0 if no
+gap was observed in the declared scope. Neither 0 nor any other result is
+electrical approval. Unselected copper, arcs, coplanar return, via transfers,
+trace-width corridor and reference connectivity/qualification are not verified.
+No minimum acceptable gap, stackup suitability or RF exclusion is inferred.

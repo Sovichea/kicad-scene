@@ -23,6 +23,80 @@ with the source.
 
 ## Export and verification
 
+For a manually authored **external native PCB**, `route --prepare` creates
+a routing snapshot, not a footprint library. Do not ask ordinary
+`export-native` to reconstruct its embedded footprints or use placeholder
+pads. Copy the complete native project (matching schematic, project rules,
+local libraries and assets) to an isolated directory. Remove only the
+copied PCB from the destination to leave a new same-name output path, then
+append the routed snapshot to its exact native source:
+
+```sh
+kicad-scene export-native routed.json --native-source SOURCE/board.kicad_pcb \
+  -o CANDIDATE/board.kicad_pcb --format json
+kicad-cli pcb drc --refill-zones --save-board --schematic-parity --format json \
+  -o native-drc.json CANDIDATE/board.kicad_pcb
+```
+
+Repeat the manufacturer/profile/stackup/dataset selections used by
+`route --prepare`; use `--preserve-native-fill` if preparation used
+`--preserve-fill`, and repeat explicitly reviewed `--native-bare-testpad`
+arguments if they were used. Writeback re-prepares the exact native input
+and requires the recorded source SHA-256 and rules fingerprint to match.
+It compares the immutable projection and requires existing copper and zone
+definitions to be retained. It only adds straight tracks, full-stack vias
+and simple zone outlines. No modifications or reconstruction of source
+footprints, existing copper, board rules, keepouts or schematic are made.
+The matching project, schematic, rules and library tables must remain
+byte-identical. Existing native fill stays as archived in the input; scene
+fill evidence is not copied into this candidate. Always run native refill,
+DRC and schematic parity before considering acceptance.
+
+#### Carry existing required planes through native routing
+
+When the design requires reference or power planes, declare the exact
+reviewed native zone UUID, net and layer in a `pcb-native-plane-intent/1`
+file before preparing the board. For example, use a `planes` array with
+objects containing `role` (`reference` or `power`), `net`, `layer`,
+and `zone_uuid`. A missing authorized layer or zone is `null`; this
+intentionally blocks the plane requirement rather than guessing a copper
+outline. Do not convert an incomplete placement, unknown RF assembly or
+track-only GND net into an assumed plane.
+
+1. Start with a reviewed native board that already declares the zones.
+   After native refill on an isolated copy, run `route --prepare
+   --preserve-fill --plane-intent planes.json`. Preparation fails without
+   the required exact stored zone fill. If the intent is not yet satisfied,
+   stop this plane-dependent routing stage, record what is missing, and
+   request the applicable electrical/mechanical design decision or approved
+   native zone. The checker never creates copper.
+2. Keep the declared plane nets protected in the Freerouting intent. Use
+   protected layers or the existing explicitly supported regional power
+   reservations as applicable; don't bypass DSN via or layer constraints.
+   The required-plane declaration travels in the prepared snapshot. Batch
+   routing checks it before running the router and rejects any change or
+   removal of a declared plane definition. An explicit conflicting intent
+   cannot change the carried scope. Its result still requires native review.
+3. With source-backed export, repeat `--preserve-native-fill` (matching
+   preparation) and retain the carried plane intent. Native writeback again
+   checks the required zones against the original source and appends only
+   the routing delta. Refill the new native candidate and run
+   `kicad-scene plane-intent-check CANDIDATE/board.kicad_pcb --intent
+   planes.json` beside native DRC and schematic parity. A missing/mismatched
+   UUID or absent/undecodable stored fill makes the plane check nonzero.
+   The checker verifies presence, not fill freshness, local coverage,
+   plane continuity or RF qualifications: retain native refill evidence
+   and separately run `return-path-review` over selected spans.
+
+A standalone JSON verifier may report stale for a representation-only
+difference (for example native floating zero vs JSON integer zero). Never
+edit the recorded fingerprint or overwrite native source rules to clear that
+status. If the recorded constraint identity cannot be reproduced against
+the exact native source, stop and re-prepare. Native review must report
+opens and changes relative to native baseline findings, not a routine
+waiver for inherited errors.
+
+
 For an authored internal board, the following is an example using a four-layer
 profile. Replace it with the actual verified selection. Use one output stem
 for coherent schematic, board and project files.

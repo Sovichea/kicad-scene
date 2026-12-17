@@ -73,6 +73,30 @@ def constraint_layer(b,layer):
         if name not in ('F.Cu','B.Cu',names[0],names[-1]):return layers[name]
     return layers[names[-1]]
 
+def pour_exclusions(b, layers):
+    """Validate optional pour-only areas without interpreting them as obstacles."""
+    exclusions = b.get("pour_exclusions", [])
+    if not isinstance(exclusions, list):
+        raise ValueError("invalid pour exclusions")
+    ids = {z["id"] for key in ("regions", "keepouts") for z in b.get(key, [])}
+    for z in exclusions:
+        if not isinstance(z, dict) or set(z) - {"id", "layers", "shape", "name"}:
+            raise ValueError("unsupported pour exclusion fields")
+        zid = z.get("id")
+        if not isinstance(zid, str) or not zid or zid in ids:
+            raise ValueError("duplicate/invalid pour exclusion identity")
+        ids.add(zid)
+        area = shape(z["shape"])
+        if area.geom_type != "Polygon" or area.interiors or not area.is_valid or area.is_empty:
+            raise ValueError("pour exclusion requires one simple polygon")
+        ls = z.get("layers")
+        if (not isinstance(ls, list) or not ls or not all(isinstance(v, str) for v in ls)
+                or len(set(ls)) != len(ls) or not set(ls) <= set(layers)
+                or not isinstance(z.get("name", ""), str)):
+            raise ValueError("invalid pour exclusion layers or name")
+    return exclusions
+
+
 def validate(b):
     if b['schema']!=SCHEMA or b['units']!='mm':raise ValueError('unsupported geometry schema/units')
     digest(b);shape(b['outline']);ls=b['layers'];ns=b['nets'];r=b['rules']
@@ -140,9 +164,14 @@ def validate(b):
             raise ValueError('invalid region reservation')
         if z.get('fill_status') == 'unfilled' and z.get('fills'):
             raise ValueError('unfilled region cannot contain stored copper')
+    pour_exclusions(b, ls)
     for k in b['keepouts']:
         shape(k['shape'])
         if not k['layers'] or not set(k['layers'])<=set(ls):raise ValueError('invalid keepout layers')
+        if k.get('owner_footprint') is not None and (not isinstance(k['owner_footprint'], str) or not k['owner_footprint']):
+            raise ValueError('invalid keepout owner')
+        if type(k.get('blocks_footprints',False)) is not bool:
+            raise ValueError('invalid keepout footprint rule')
     from .tuning_windows import windows
     windows(b)
     return b

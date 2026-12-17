@@ -4,14 +4,16 @@
 
 Design supply paths as intentional current-carrying copper, following exact manufacturer layout recommendations where applicable. Use polygon-first planning for distribution, branching, broad or variable-width regions and high-current geometry. Treat the calculated minimum conducting width as a lower bound, not the target width. Exploit beneficial available copper to lower resistance and loop impedance, improve current spreading and thermal conduction, subject to required clearances, controlled-impedance structures, reference planes, switching-node constraints, assembly and reserved signal corridors. A uniform wide track is acceptable only where sufficient reasonably uniform space exists for the required current-carrying cross-section and a polygon offers no meaningful improvement. Do not convert a good wide track to a polygon merely because the net is a power net. Establish source and load terminals, operating scenarios, shared trunk and branch currents, return paths, copper thickness, voltage-drop budgets and thermal requirements before selecting geometry.
 
-### Mandatory polygon-first representation decision
+### Choose representation by electrical role
 
-For supply and return distribution, including dense-package power fanout,
-first inspect actual source/load/decoupling pads, current paths and the free
-copper envelope. **Prefer intentionally shaped, variable-width polygons, or
-polygons with necessary short track transitions. Use uniform-width tracks
-only where sufficient reasonably uniform space exists for the electrically
-required width.** This is the manager's routing policy, not optional cleanup.
+For supply and return distribution, first inspect the actual source/load pads,
+current paths and free copper envelope. **Prefer intentionally shaped polygons
+for shared trunks, branching distribution and irregular or high-current
+paths. Prefer a short, adequately sized trace for local decoupling when it
+provides a direct, low-inductance loop with a nearby ground return.** A net
+being power is not sufficient reason to replace a good decoupling trace.
+Where a trace has a uniform corridor, it is also a valid supply segment.
+For any new polygon, name the electrical or layout benefit that justifies it.
 
 - Before M3, co-design the power polygon and pad/decoupler access with
   critical topology, neighboring escapes and reference/return copper.
@@ -48,11 +50,12 @@ reference continuity, thermal and solderability constraints.
 
 ### Route critical paths and reserve power before general signals
 
-Co-design and reserve power polygons during M3 critical-path planning.
+Co-design and reserve power corridors during M3 critical-path planning.
 During M4, after establishing required critical paths (including their decoupling,
-dedicated return vias, reference copper and signal corridors), author the
-source-to-load supply polygons directly from electrical topology and actual
-free space. Do this before general GPIO routing, not by pouring residual
+dedicated return vias, reference copper and signal corridors), author
+source-to-load copper directly from electrical topology and actual free space.
+Use the chosen mix of shaped polygons, adequate-width traces and verified
+transitions; do not convert direct decoupling joins for visual uniformity. Do this before general GPIO routing, not by pouring residual
 space after ordinary routes have been completed. Use a simple coherent
 boundary, appropriate current-sized branches and generous cross-section.
 Remove tracks completely replaced by conducting polygon copper after an
@@ -71,6 +74,14 @@ the real reservation (including via placement) in the chosen backend; if
 it cannot do so, bound the delegated task and reject any violating result
 with an independent geometry/fill check. Do not mistake a locked zone
 outline, a fixed track skeleton or native DRC success for preserved copper.
+
+For Freerouting, prepare a verified native snapshot with stored fill and
+explicitly list the authored shared-layer region IDs in
+`reserve_power_regions` alongside protected nets. This keeps local track
+clearance and prevents signal via antipads from cutting the power region.
+An intentionally allocated dedicated power layer with minimal routing is
+a separate design choice. Verify its feed and load vias, clearance and
+continuity; do not treat incidental shared-layer pour as a plane.
 
 First attempt ordinary GPIO routing around accepted power regions. When a
 genuine bottleneck remains, compare alternate escape positions, layers,

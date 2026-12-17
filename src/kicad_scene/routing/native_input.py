@@ -7,6 +7,7 @@ verified filled copper.
 from __future__ import annotations
 
 import math
+import re
 from hashlib import sha256
 from pathlib import Path
 
@@ -68,6 +69,43 @@ def _courtyard(node, part):
     return _polygon(unary_union(polygons), f"courtyard {part['id']}")
 
 
+
+def _bare_testpad_envelope(node, part, pad_items):
+    """Exact routing-only exception for a reviewed bare, bodyless test pad."""
+    side = part["layer"][0]
+    if len(pad_items) != 1:
+        return None
+    if any(
+        isinstance(field, list) and field and (
+            field[0] in {"model", "zone", "image", "group"}
+            or (field[0].startswith("fp_") and not (
+                field[:3] == ["fp_text", "user", "${REFERENCE}"]
+                and sexpr.value(field, "layer", "") == side + ".Fab"
+            ))
+            or sexpr.value(field, "layer", "") in
+            {"F.CrtYd", "B.CrtYd", "F.Courtyard", "B.Courtyard"}
+        )
+        for field in node[1:]
+    ):
+        return None
+    pad = pad_items[0]
+    pad_nodes = sexpr.child_all(node, "pad")
+    if len(pad_nodes) != 1 or set((sexpr.child(pad_nodes[0], "layers") or [])[1:]) != {
+        side + ".Cu", side + ".Mask",
+    }:
+        return None
+    if not (
+        pad.number == "1" and pad.terminal and pad.pad_type == "smd"
+        and pad.shape == "circle" and tuple(pad.size) == (0.5, 0.5)
+        and pad.status == "exact" and pad.drill_mm == 0
+        and pad.layers == (side + ".Cu",)
+        and pad.mask_layers == (side + ".Mask",)
+        and math.dist(pad.at, part["at"]) <= 1e-9
+    ):
+        return None
+    return _polygon(pad.geometry, f"bare routing test pad {part['id']}")
+
+
 def _pad_record(pad):
     if any(abs(value) > 1e-9 for value in pad.drill_offset):
         raise ValueError(f"offset drill is not supported by routing: {pad.id}")
@@ -90,7 +128,8 @@ def _pad_record(pad):
 
 
 def prepare_native(input_path, *, manufacturer_name=None, profile_id=None,
-                   stackup_id=None, dataset_path=None, preserve_fill=False, board_path=None):
+                   stackup_id=None, dataset_path=None, preserve_fill=False, board_path=None,
+                   native_bare_testpads=()):
     """Prepare a portable, constraint-bound routing snapshot, without editing KiCad."""
     source = Path(input_path)
     if source.suffix.lower() not in (".kicad_pcb", ".kicad_pro"):
@@ -117,18 +156,42 @@ def prepare_native(input_path, *, manufacturer_name=None, profile_id=None,
     footprints = {pcb._property(node, "Reference"): node for node in sexpr.child_all(tree, "footprint")}
     if len(footprints) != len(board.parts):
         raise ValueError("duplicate or missing native footprint references")
+    if not isinstance(native_bare_testpads, (list, tuple)) or any(
+        not isinstance(ref, str) or not re.fullmatch(r"TP[0-9]+", ref)
+        for ref in native_bare_testpads
+    ) or len(set(native_bare_testpads)) != len(native_bare_testpads):
+        raise ValueError("reviewed bare testpads must be a unique list of TP references")
+    reviewed = set(native_bare_testpads)
+    if reviewed - footprints.keys():
+        raise ValueError("unknown reviewed bare testpads: " + ", ".join(sorted(reviewed - footprints.keys())))
+    pads_by_part = {}
+    for pad in board.pads:
+        pads_by_part.setdefault(pad.part, []).append(pad)
     parts = []
     for part in board.parts:
         node = footprints[part["id"]]
+        try:
+            envelope = _courtyard(node, part)
+            bare_testpad = False
+        except ValueError:
+            if part["id"] not in reviewed:
+                raise
+            envelope = _bare_testpad_envelope(node, part, pads_by_part.get(part["id"], []))
+            if envelope is None:
+                raise
+            bare_testpad = True
+        if part["id"] in reviewed and not bare_testpad:
+            raise ValueError(f"reviewed bare testpad already has a native courtyard: {part['id']}")
         # The existing authoring/routing angle convention is clockwise; the
         # native pad and courtyard coordinates are already in board space.
         parts.append({"id": part["id"], "reference": part["reference"],
                       "footprint": part["library"], "value": part["value"],
                       "origin": part["at"], "angle": (-part["angle"]) % 360,
                       "native_angle_deg": part["angle"], "layer": part["layer"],
-                      "fixed": sexpr.flag(node, "locked") or "locked" in node,
+                      "fixed": bare_testpad or sexpr.flag(node, "locked") or "locked" in node,
                       "native_uuid": part["uuid"], "sheet_instance": str(sexpr.value(node, "path", "")),
-                      "envelope": _courtyard(node, part)})
+                      "envelope": envelope,
+                      **({"envelope_origin": "native_bare_testpad_copper"} if bare_testpad else {})})
     segments = [node for node in tree[1:] if isinstance(node,list) and node and node[0] in ("segment","arc")]
     if len(segments) != len(board.tracks):
         raise ValueError("native track inventory does not match canonical PCB model")
@@ -140,14 +203,31 @@ def prepare_native(input_path, *, manufacturer_name=None, profile_id=None,
     vias = [{"id": via.id or f"native-via:{i}", "net": via.net, "at": list(via.at),
              "diameter_mm": via.diameter, "drill_mm": via.drill, "layers": list(via.layers)}
             for i, via in enumerate(board.vias)]
-    regions, keepouts = [], []
+    placement_zones = {
+        sexpr.value(node, "uuid") or sexpr.value(node, "tstamp")
+        for node in sexpr.child_all(tree, "zone")
+        if (placement := sexpr.child(node, "placement")) is not None
+        and sexpr.value(placement, "enabled") != "no"
+    }
+    regions, keepouts, pour_exclusions = [], [], []
     for i, zone in enumerate(board.zones):
         identifier = zone.id or f"native-zone:{i}"
         outline = _polygon(zone.outline, identifier)
         if zone.is_keepout:
+            if (zone.owner_footprint is None and zone.id not in placement_zones
+                    and not zone.net and not zone.fills
+                    and zone.keepout.get("copperpour") == "not_allowed"
+                    and all(kind == "copperpour" or (kind in ("pads", "tracks", "vias", "footprints")
+                                                       and value == "allowed")
+                            for kind, value in zone.keepout.items())):
+                pour_exclusions.append({"id": identifier, "layers": list(zone.layers),
+                                        "shape": outline, "name": zone.name})
+                continue
             if not all(zone.keepout.get(kind) == "not_allowed" for kind in ("pads", "tracks", "vias", "copperpour")):
                 raise ValueError(f"partial native keepout is not representable by routing: {identifier}")
-            keepouts.append({"id": identifier, "layers": list(zone.layers), "shape": outline})
+            keepouts.append({"id": identifier, "layers": list(zone.layers), "shape": outline,
+                             **({"owner_footprint": zone.owner_footprint} if zone.owner_footprint else {}),
+                             **({"blocks_footprints": True} if zone.keepout.get("footprints") == "not_allowed" else {})})
         else:
             for layer in zone.layers:
                 regions.append({"id": identifier if len(zone.layers) == 1 else f"{identifier}:{layer}",
@@ -184,6 +264,8 @@ def prepare_native(input_path, *, manufacturer_name=None, profile_id=None,
                      "edge_clearance_mm": routing["edge_clearance_mm"] or 0.0,
                      "strict_pad_checks": True},
            "stackup": board.stackup, "thickness_mm": board.thickness_mm, "material": board.material}
+    if pour_exclusions:
+        raw["pour_exclusions"] = pour_exclusions
     result = apply(raw, bundle)
     validate(result)
     return result

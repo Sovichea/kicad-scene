@@ -151,6 +151,10 @@ def normalize_board_intent(board: dict, intent: dict, bundle: dict,
         raise ValueError("protected net is unknown")
     if not set(policy["protected_layers"]) <= set(board["layers"]):
         raise ValueError("protected layer is unknown")
+    if "reserve_power_regions" in intent:
+        from .power_reservation import region_ids
+        policy["reserve_power_regions"] = region_ids(intent["reserve_power_regions"])
+
     return policy
 
 

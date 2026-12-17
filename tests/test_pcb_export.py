@@ -23,6 +23,12 @@ def test_native_export_reloads_with_pads_tracks_vias_and_zone(tmp_path):
         "id": "z1", "net": "A", "layer": "F.Cu",
         "shape": {"kind": "rect", "bounds": [0.5, 0.5, 15, 15]},
     }]
+    data["pour_exclusions"] = [{
+        "id": "8a7b5462-aa41-47e6-9e2b-01174917bb12",
+        "name": "Pour only",
+        "layers": ["F.Cu", "B.Cu"],
+        "shape": {"kind": "rect", "bounds": [8, 8, 11, 11]},
+    }]
     data["silkscreen"] = [{"text": "24V IN", "at": [10, 18], "size_mm": 1, "thickness_mm": 0.15}]
     source = tmp_path / "board.json"
     source.write_text(json.dumps(data), encoding="utf-8")
@@ -49,6 +55,11 @@ def test_native_export_reloads_with_pads_tracks_vias_and_zone(tmp_path):
     assert any(zone.fills for zone in board.zones if not zone.is_keepout)
     assert board.pads[0].net == "A"
     assert board.unsupported == []
+    rule = next(z for z in board.zones if z.id == pcb_export._uuid(data["pour_exclusions"][0]["id"]))
+    assert set(rule.layers) == {"F.Cu", "B.Cu"}
+    assert rule.name == "Pour only"
+    assert rule.keepout == {"copperpour": "not_allowed", "pads": "allowed",
+                            "tracks": "allowed", "vias": "allowed", "footprints": "allowed"}
 
 
 def test_native_export_preserves_complete_library_footprints(tmp_path):
