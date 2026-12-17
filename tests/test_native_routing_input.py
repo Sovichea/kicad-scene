@@ -160,7 +160,7 @@ def test_cli_prepare_without_default_router(tmp_path, monkeypatch):
     assert source.read_bytes() == before
 
 
-def test_native_footprint_local_keepout_transforms_and_is_not_discarded(tmp_path):
+def test_native_footprint_keepout_uses_board_coordinates(tmp_path):
     from kicad_scene.routing.geometry import shape
     from shapely.geometry import box
     import pytest
@@ -172,15 +172,35 @@ def test_native_footprint_local_keepout_transforms_and_is_not_discarded(tmp_path
         (fp_rect (start -3 -3) (end 3 3) (stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd"))
         (zone (layer "F.Cu") (uuid "local-keepout") (name "top_keepout")
           (keepout (tracks not_allowed) (vias not_allowed) (pads not_allowed)
-                   (copperpour not_allowed) (footprints allowed))
+                   (copperpour not_allowed) (footprints not_allowed))
           (placement (enabled no))
-          (polygon (pts (xy 1 2) (xy 3 2) (xy 3 3) (xy 1 3)))))'''
+          (polygon (pts (xy 12 7) (xy 13 7) (xy 13 9) (xy 12 9)))))'''
     source.write_text(text[:-1]+footprint+')')
+    baseline = source.read_bytes()
     raw = prepare_native(source)
+    assert source.read_bytes() == baseline
     assert len(raw['keepouts']) == 1
     assert raw['keepouts'][0]['id'] == 'local-keepout'
     assert raw['keepouts'][0]['layers'] == ['F.Cu']
     assert shape(raw['keepouts'][0]['shape']).equals(box(12,7,13,9))
+    assert raw['keepouts'][0]['owner_footprint'] == 'J9'
+    assert raw['keepouts'][0]['blocks_footprints']
+    from kicad_scene.routing.placement import moved_board
+    with pytest.raises(ValueError, match='footprint placement rules'):
+        moved_board(raw, {'R1': {'origin': [3,3]}}, {'R1'})
+    contour = '(xy 12 7) (xy 13 7) (xy 13 9) (xy 12 9)'
+    circle = '(arc (start 7 10) (mid 13 10) (end 7 10))'
+    source.write_text(text[:-1]+footprint.replace(contour,circle)+')')
+    from shapely.geometry import Point
+    area = shape(prepare_native(source)['keepouts'][0]['shape'])
+    assert area.covers(Point(10,10).buffer(3, quad_segs=256))
+    assert area.bounds == pytest.approx((7,7,13,13),abs=.001)
+    source.write_text(text[:-1]+footprint.replace(contour,contour+' '+circle)+')')
+    with pytest.raises(ValueError, match='unsupported footprint-local keepout contour'):
+        prepare_native(source)
+    source.write_text((text[:-1]+footprint+')').replace('20240108','20260616'))
+    with pytest.raises(ValueError, match='unsupported footprint-local zone'):
+        prepare_native(source)
     source.write_text(text[:-1]+footprint.replace('(pads not_allowed)', '(pads allowed)')+')')
     with pytest.raises(ValueError, match='partial native keepout'):
         prepare_native(source)

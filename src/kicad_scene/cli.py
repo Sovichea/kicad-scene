@@ -1832,6 +1832,8 @@ def build_parser() -> argparse.ArgumentParser:
     add_fanout_parser(sub)
     from .routing.fanout_construct import add_parser as add_fanout_construct_parser
     add_fanout_construct_parser(sub)
+    from .routing.fanout_stubs import add_parser as add_fanout_stub_parser
+    add_fanout_stub_parser(sub)
     from .pcb_corrections import add_parser as add_pcb_corrections_parser
     add_pcb_corrections_parser(sub)
     from . import schematic_audit

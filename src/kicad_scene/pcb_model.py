@@ -77,6 +77,29 @@ def _points(node) -> list[tuple[float, float]]:
     return [( _mm(entry[1]), _mm(entry[2]) ) for entry in sexpr.child_all(pts, "xy")]
 
 
+# KiCad moved embedded zone points from the board frame to the footprint
+# library frame in board format 20260616 (FIRST_FP_AFFINE_TRANSFORM).
+def _embedded_keepout_contour(node):
+    polygons = sexpr.child_all(node, "polygon")
+    if len(polygons) != 1:
+        return None
+    points = sexpr.child(polygons[0], "pts")
+    if not points or len(points) < 2:
+        return None
+    if all(isinstance(p, list) and len(p) == 3 and p[0] == "xy" for p in points[1:]):
+        return Polygon(_points(polygons[0])) if len(points) >= 4 else None
+    if len(points) != 2 or not isinstance(points[1], list) or points[1][0:1] != ["arc"]:
+        return None
+    start, mid, end = (_xy(points[1], name) for name in ("start", "mid", "end"))
+    if start is None or mid is None or start != end or start == mid:
+        return None
+    center = tuple((a+b)/2 for a,b in zip(start,mid))
+    radius = math.dist(start, mid)/2
+    # Circumscribed 256-gon: an inscribed circle buffer would omit thin
+    # crescents of the native keepout. Do not simplify as copper.
+    return Point(center).buffer(radius / math.cos(math.pi/256) + 0.000002, quad_segs=64)
+
+
 def _safe(geometry: BaseGeometry | None) -> BaseGeometry | None:
     if geometry is None or geometry.is_empty:
         return None
@@ -255,6 +278,7 @@ class Zone:
     min_thickness: float = 0.0
     status: str = "exact"
     name: str = ""
+    owner_footprint: str | None = None
 
     @property
     def is_keepout(self) -> bool:
@@ -559,7 +583,12 @@ def _pad_from_kicad(node, part, origin, angle, layers, nets, statuses, unsupport
                 values.append(_mm(value))
             except (TypeError, ValueError):
                 pass
-        if len(values) == 1:
+        if (pad_type == "smd" and not raw and offset_node is not None
+                and len(offset_node) == 3 and drill_node[1:] == [offset_node]):
+            # KiCad writes offset-only SMD copper as (drill (offset x y)).
+            # The offset applies to the land; there is no drilled hole.
+            pass
+        elif len(values) == 1:
             drill = values[0]
             drill_size = (drill, drill)
             drill_geometry = Point(center).buffer(drill / 2, quad_segs=48)
@@ -762,8 +791,10 @@ def _from_pcb_geometry(data: dict, path: Path) -> Board:
         zones.append(Zone(
             str(entry.get("id", f"keepout{index}")), None, keepout_layers, shape,
             keepout={"pads": "not_allowed", "tracks": "not_allowed",
-                     "vias": "not_allowed", "copperpour": "not_allowed"},
+                     "vias": "not_allowed", "copperpour": "not_allowed",
+                     **({"footprints": "not_allowed"} if entry.get("blocks_footprints") else {})},
             status=status, name=str(entry.get("id", f"keepout{index}")),
+            owner_footprint=entry.get("owner_footprint"),
         ))
     parts = []
     for part in data.get("parts", []):
@@ -810,6 +841,7 @@ def _from_pcb_geometry(data: dict, path: Path) -> Board:
 
 
 def _from_kicad(tree: list, path: Path) -> Board:
+    board_version = _node_int(tree, "version", 0)
     layers_node = sexpr.child(tree, "layers")
     layers = []
     if layers_node is not None:
@@ -913,16 +945,21 @@ def _from_kicad(tree: list, path: Path) -> Board:
                         placement = sexpr.child(child, "placement")
                         if (local is None or not local.is_keepout or local.net or local.fills
                                 or (placement and sexpr.value(placement, "enabled", "no") != "no")
-                                or local.keepout.get("footprints", "allowed") != "allowed"
-                                or not local.id or not local.layers):
+                                or local.keepout.get("footprints", "allowed") not in ("allowed", "not_allowed")
+                                or not local.id or not local.layers
+                                or not 0 < board_version < 20260616):
                             unsupported.append(f"{reference}: unsupported footprint-local zone or placement rule")
                             continue
-                        points = _points(sexpr.child(child, "polygon"))
-                        local.outline = _polygon([tuple(_mm(v) for v in pcb._to_global(point, origin, angle))
-                                                  for point in points])
-                        if local.outline is None or not local.outline.is_valid:
-                            unsupported.append(f"{reference}: invalid footprint-local keepout")
+                        # KiCad 10.0 and earlier store these vertices in the
+                        # PCB frame, unlike the adjacent pads and fp_* shapes.
+                        local.outline = _embedded_keepout_contour(child)
+                        if local.outline is None or local.outline.is_empty or not local.outline.is_valid:
+                            unsupported.append(f"{reference}: invalid or unsupported footprint-local keepout contour")
                             continue
+                        local.owner_footprint = reference
+                        if sexpr.child_all(sexpr.child(sexpr.child(child, "polygon"), "pts"), "arc"):
+                            local.status = "bounded"
+                            approximations.append(f"{reference}: circular keepout is conservatively circumscribed")
                         zones.append(local)
                     elif child[0] in ("fp_line", "fp_rect", "fp_circle", "fp_arc", "fp_poly", "fp_curve"):
                         layer = str(sexpr.value(child, "layer", ""))

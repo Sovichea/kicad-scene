@@ -15,6 +15,12 @@ joint topology by accessibility, congestion, SI/PI and fabrication constraints.
 Use `fanout-plan` to construct and jointly allocate complete local escape
 paths, then inspect the resulting allocation JSON and independently audited
 SVG. Compare explicitly permitted placement alternatives if the draft fails.
+If allocation is partial, read `joint_recovery.pads` in the allocation JSON.
+Re-plan named competing pads jointly rather than locking their current vias or
+rerunning the general router. Use `blocker_diagnostics` for pads that have no
+retained options and the [recovery decision order](../../../../docs/ROUTING.md#construct-a-simultaneous-draft-before-m3)
+before changing placement. The report is relative to one selection, not a
+proof of physical impossibility.
 For supply/return distribution follow the mandatory
 [polygon-first power copper policy](power-polygons.md): plan actual source,
 load and decoupling pad contacts with shaped variable-width copper before
@@ -65,3 +71,12 @@ or constraints; do not substitute a different router for physical correction.
 [TI](https://www.ti.com/lit/an/spraar7j/spraar7j.pdf),
 [KiCad](https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html),
 [Analog Devices](https://www.analog.com/en/resources/app-notes/an-136.html).
+
+Before freezing dense placement, use `requirement_review.placement_pressure`
+when constructive fanout is blocked. Rank shared bottlenecks by distinct
+failed pads, not by how often a search sampled one obstacle. For a neighboring
+part, test a legal translation or rotation; for power fill, a keepout, or a
+tuning reservation, keep the boundary intact and compare a different side,
+layer, or via bank first. Check launches jointly again after any placement
+change, then rerun independent copper and clearance checks. This report
+compares bounded trials; it does not prove a placement is unroutable.

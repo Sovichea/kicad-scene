@@ -93,17 +93,29 @@ def export_design(board, policy):
     filled = []
     for z in board['regions']:
         if z.get('fill_status') == 'unfilled' and not z.get('reserve_outline'):
+            if z['net'] in protected or z['layer'] in pl:
+                raise ValueError(f"Freerouting cannot omit protected region {z['id']!r} "
+                                 f"on net {z['net']!r}, layer {z['layer']}: "
+                                 'its fill is absent from the routing input. '
+                                 'Keep the approved native copper and use a protected-plane '
+                                 'input with actual fill geometry, or route this stage separately.')
             continue
-        # A protected filled plane is immutable: the session may add neither
-        # tracks on its layer nor through-vias. Export the actual copper, not
-        # its authored outline. Never import a router's modified plane.
-        if (z['layer'] not in pl or z['net'] not in protected or
+        # Export actual protected copper, not a zone outline. On a routing
+        # layer, the plane record reserves just this filled region, not its
+        # entire layer. Never import a router's modified plane.
+        if (z['net'] not in protected or
                 z.get('fill_status') not in ('stored','generated') or not z.get('fills')):
-            raise ValueError('Freerouting supports only refillable unreserved zones or actual filled protected planes on protected nets')
+            raise ValueError('Freerouting supports only refillable unreserved zones or '
+                             'actual filled protected planes on protected nets; '
+                             f"region {z['id']!r}, net {z['net']!r}, layer {z['layer']}, "
+                             f"fill status {z.get('fill_status', 'missing')}")
         for f in z['fills']:
             if f.get('layer', z['layer']) != z['layer']:
                 raise ValueError('filled plane layer mismatch')
             filled.append((z, shape(f['shape'])))
+    if any(z['layer'] in active for z, _ in filled) and any(
+            s['max_vias'] != 0 for net, s in settings.items() if net not in protected):
+        raise ValueError('Freerouting requires a zero-new-via policy when exporting protected fills on routing layers')
     from .intent import _validate_layer_width
     for net, s in settings.items():
         if net in protected:
@@ -133,7 +145,9 @@ def export_design(board, policy):
     edge = max(board['rules']['edge_clearance_mm'],(board.get('constraints') or {}).get('edge_clearance_mm') or 0,
                *[(constraint_layer(board,l) or {}).get('min_edge_clearance') or 0 for l in layers])
     boundary = shape(board['outline']).buffer(-edge-0.005, join_style=2)
-    plane_layers = {z['layer'] for z,_ in filled}
+    # Fill reservation and layer-usage policy are independent. A local
+    # shaped protected pour does not turn an active layer into a power layer.
+    plane_layers = {z["layer"] for z, _ in filled if z["layer"] in pl}
     structure = [f'(layer {lm[l]} (type {"power" if l in plane_layers else "signal"}) (property (index {i})))' for i,l in enumerate(layers)]
     structure.append(f'(boundary (path pcb 0 {_ring(boundary)}))')
     for z, poly in filled:
@@ -190,6 +204,7 @@ def export_design(board, policy):
         places.append(f'(component I{i} (place P{i} {_point(p["at"])} front 0))')
         pinmap[p['net']].append(f'P{i}-1')
     classes = {}
+    ignored_classes = []
     for n,s in settings.items():
         name = _via_name(s['via_diameter_mm'],s['via_drill_mm'],layers)
         vias[name] = (s['via_diameter_mm'],s['via_drill_mm'])
@@ -197,17 +212,28 @@ def export_design(board, policy):
             networks.append(f'(net {nm[n]} (pins {" ".join(pinmap[n])}))')
             # Group equal routing rules to keep the explicit mixed-class
             # clearance matrix small. Never use a protected layer as signal.
-            key = (s['width_mm'], name, tuple(l for l in layers if l in s['active_layers'] and l not in pl), net_gap[n])
+            key = (s['width_mm'], name, tuple(l for l in layers if l in s['active_layers'] and l not in pl), net_gap[n], n in protected)
             classes.setdefault(key, []).append(nm[n])
     class_rows = list(classes.items())
-    for i, ((width, via, allowed, gap), members) in enumerate(class_rows):
+    for i, ((width, via, allowed, gap, locked_class), members) in enumerate(class_rows):
+        if locked_class:
+            ignored_classes.append(f'C{i}')
         if not allowed:
             allowed = tuple(l for l in layers if l not in pl)
         networks.append(f'(class C{i} {" ".join(members)} (circuit (use_via "{via}") (use_layer {" ".join(lm[l] for l in allowed)})) (rule (width {_um(width)}) (clearance {_um(gap)})))')
     for i, (first, _) in enumerate(class_rows):
         for j, (second, _) in enumerate(class_rows[:i]):
             networks.append(f'(class_class (classes C{j} C{i}) (rule (clearance {_um(max(first[3], second[3]))})))')
+    collapsed_track_ids = []
     for t in board['tracks']:
+        if 'mid' in t:
+            raise ValueError(f"Freerouting cannot project existing curved track {t['id']!r} as a straight chord")
+        key = _track_key(t)
+        if key[3][0] == key[3][1]:
+            # The DSN cannot encode a nonzero track shorter than its grid at
+            # this coordinate. Never delete it from the authoritative board.
+            collapsed_track_ids.append(t['id'])
+            continue
         wires.append(f'(wire (path {lm[t["layer"]]} {_um(t["width_mm"])} {_point(t["a"])} {_point(t["b"])}) (net {nm[t["net"]]}) (type protect))')
     for v in board['vias']:
         name = _via_name(v['diameter_mm'],v['drill_mm'],layers)
@@ -221,7 +247,8 @@ def export_design(board, policy):
     dsn = (f'(pcb {name}\n (parser (string_quote ") (space_in_quoted_tokens on) (host_cad "kicad-scene") (host_version "10.0"))\n'
            ' (resolution um 10) (unit um)\n'+ '\n'.join(f' ({tag} '+ '\n  '.join(rows)+')' for tag,rows in (
                ('structure',structure),('placement',places),('library',images+pads),('network',networks),('wiring',wires)))+')\n')
-    return dsn, {'name':name,'layers':{v:k for k,v in lm.items()},'nets':{v:k for k,v in nm.items()},'vias':vias}
+    return dsn, {'name':name,'layers':{v:k for k,v in lm.items()},'nets':{v:k for k,v in nm.items()},'vias':vias,
+                 'ignored_classes':ignored_classes, 'collapsed_track_ids':collapsed_track_ids}
 
 
 def import_session(board, policy, mapping, path):
@@ -238,7 +265,9 @@ def import_session(board, policy, mapping, path):
     def pt(a,b):
         return [round(float(a)*scale,9),round(-float(b)*scale,9)]
     candidate = copy.deepcopy(board)
-    tracks, vias = {_track_key(t) for t in board['tracks']}, {_via_key(v) for v in board['vias']}
+    collapsed = set(mapping.get('collapsed_track_ids', []))
+    tracks = {_track_key(t) for t in board['tracks'] if t['id'] not in collapsed}
+    vias = {_via_key(v) for v in board['vias']}
     seen_t, seen_v = set(),set()
     ids = {x['id'] for k in ('pads','tracks','vias','regions') for x in board[k]}
     def identifier(kind):
@@ -278,17 +307,29 @@ def import_session(board, policy, mapping, path):
             else:
                 raise ValueError('unsupported Freerouting session geometry')
     if not tracks <= seen_t or not vias <= seen_v:
-        raise ValueError('Freerouting changed or omitted existing copper; refusing session')
+        missing_t, missing_v = tracks-seen_t, vias-seen_v
+        raise ValueError(f'Freerouting changed or omitted existing copper; refusing session '
+                         f'({len(missing_t)} tracks, {len(missing_v)} vias)')
     validate(candidate)
     for n,s in policy['nets'].items():
         ts=[t for t in candidate['tracks'][len(board['tracks']):] if t['net']==n]
         vs=[v for v in candidate['vias'][len(board['vias']):] if v['net']==n]
         if n in policy.get('protected_nets',[]) and (ts or vs):
-            raise ValueError('Freerouting modified a protected net')
-        if any(t['layer'] not in s['active_layers'] or t['layer'] in policy.get('protected_layers',[]) or abs(t['width_mm']-s['width_mm'])>0.001 for t in ts):
-            raise ValueError('Freerouting violated track layer or width policy')
+            raise ValueError(f'Freerouting modified a protected net {n!r}')
+        allowed = sorted(set(s['active_layers']) - set(policy.get('protected_layers', [])))
+        for t in ts:
+            if t['layer'] not in allowed:
+                raise ValueError(f'Freerouting violated track layer policy for {n!r}: '
+                                 f"{t['layer']} at {t['a']} to {t['b']} mm; "
+                                 f"allowed: {', '.join(allowed) or 'none'}")
+            if abs(t['width_mm'] - s['width_mm']) > 0.001:
+                raise ValueError(f'Freerouting violated track width policy for {n!r} on {t["layer"]}: '
+                                 f"{t['width_mm']:g} mm, expected {s['width_mm']:g} mm "
+                                 f"at {t['a']} to {t['b']} mm")
         if vs and policy.get('protected_layers'):
-            raise ValueError('Freerouting via crosses a protected layer')
+            layers = ', '.join(sorted(policy['protected_layers']))
+            raise ValueError(f'Freerouting via crosses a protected layer for {n!r} at {vs[0]["at"]} mm: '
+                             f'{layers}; place approved transitions before batch routing')
         if any(abs(v['diameter_mm']-s['via_diameter_mm'])>0.001 or abs(v['drill_mm']-s['via_drill_mm'])>0.001 for v in vs):
             raise ValueError('Freerouting violated via geometry policy')
         if len(vs)>s['max_vias'] or sum(math.dist(t['a'],t['b']) for t in ts)>s['max_length_mm']+1e-6:
@@ -320,9 +361,14 @@ def route(board, policy, executable=None, timeout=300, *, fanout_plan=None):
               '--router.fanout.enabled=false', '--router.automatic_neckdown=false',
               f'--router.hole_to_hole_um={_um(hole_spacing(board))}',
               f'--router.hole_clearance_um={_um(max(board["rules"]["hole_clearance_mm"], (board.get("constraints") or {}).get("hole_clearance_mm") or 0))}']
-        if policy.get('protected_layers'):
-            # This adapter only permits pre-reserved via transit. Never let
-            # the router assume arbitrary drilling on a protected plane.
+        if mapping['ignored_classes']:
+            args.append('--router.autorouter.ignore_net_classes='+','.join(mapping['ignored_classes']))
+        if policy.get('protected_layers') or all(
+            settings['max_vias'] == 0 for net, settings in policy['nets'].items()
+            if net not in policy.get('protected_nets', ())
+        ):
+            # Enforce global zero-via intent in search as well as on import.
+            # This adapter also prohibits drilling through protected layers.
             args.append('--router.allowed_via_types=false')
         try:
             run=subprocess.run(args,cwd=root,env=env,capture_output=True,text=True,errors='replace',timeout=timeout,check=False)
@@ -346,6 +392,8 @@ def route(board, policy, executable=None, timeout=300, *, fanout_plan=None):
         'reason':None if accepted else 'independent geometry audit found open nets or violations',
         'backend':'freerouting','kernel':{'status':'available','backend':'freerouting','path':str(exe)},
         'baseline_digest':digest(board),'candidate_digest':digest(candidate),'constraints_fingerprint':board.get('constraints_fingerprint'),
+        'search_projection':{'preserved_subgrid_tracks':mapping['collapsed_track_ids'],
+                             'ignored_protected_classes':mapping['ignored_classes']},
         'audit':result,'unwaived_findings':unwaived,'open_nets':opens,'tracks':len(candidate['tracks']),'vias':len(candidate['vias']),
         'path_length_mm':round(sum(math.dist(t['a'],t['b']) for t in candidate['tracks']),6),
         'unsupported':['Freerouting search does not implement bounded-router costs, grid, priority or lookahead; independent DRC is required.']}

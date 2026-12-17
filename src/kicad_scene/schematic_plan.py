@@ -430,10 +430,14 @@ class SchematicPlan:
                 errors.append(f'wire intent mismatch: {keys} on {sorted(str(n) for n in wire_intent)}')
             if len(names) > 1:
                 errors.append(f'short: {keys} resolve to distinct intended nets')
-            for k in keys:
+            for pin, k in zip(net.pins, keys):
                 intended = expected.get(k)
                 if intended is None:
-                    if len(keys) != 1 or len(net.no_connects) != 1 or net.wires or net.labels:
+                    # KiCad catalog definitions may represent package NC pads with
+                    # a hidden, intrinsic no_connect pin (e.g. AP2112K pin 4).
+                    # It is isolated by KiCad and has no visible pin to mark.
+                    marker_count = 0 if pin.hidden and pin.type == 'no_connect' else 1
+                    if len(keys) != 1 or len(net.no_connects) != marker_count or net.wires or net.labels:
                         errors.append(f'invalid no-connect: {k}')
                 else:
                     if net.no_connects or (len(keys) == 1 and not net.labels):
@@ -454,12 +458,16 @@ class SchematicPlan:
                 errors.append(f'missing port {p}')
         return errors
 
-    def inspect_geometry(self):
+    def _inspect_drafting(self):
         scene = self.scene()
         findings, warnings = [], []
         def add(code, sheet, message, **kw):
             findings.append(dict(code=code, sheet=sheet, message=message, **kw))
         geometry_findings(scene, self._virtual_path, [], add, warnings)
+        return scene, findings, warnings
+
+    def inspect_geometry(self):
+        scene, findings, warnings = self._inspect_drafting()
         missing = [list(k) for k in self.parts if k not in self.placements]
         fields = [[*k, n] for k, p in self.placements.items() for n in self._required_fields(k) if n not in p['fields']]
         errors = self._electrical(self._tree())
@@ -467,16 +475,18 @@ class SchematicPlan:
                 'loader_errors': scene.errors, 'unplaced': missing, 'missing_fields': fields,
                 'electrical_errors': errors, 'status': 'review' if findings or scene.errors or missing or fields or errors else 'clear'}
 
-    def auto_fields(self, ref, *, unit=1):
+    def auto_fields(self, ref, *, unit=1, report=False):
         """Fill absent Ref/Value fields using candidates checked by the Python audit.
 
         Never replace explicit fields, resize text, or waive a finding. Return
-        unresolved names so the agent can refine the local arrangement.
+        unresolved names so the agent can refine the local arrangement. With
+        report=True, also return attempts and rejection counts by finding code.
         """
         from collections import Counter
         from .font import layout_text
         key = (ref, unit)
         pose = self.placements[key]
+        attempts = {}
         symbol = next(i for i in self.scene().items if i.uid == self._uuid('symbol', *key))
         b = symbol.box
         step = GRID / 4
@@ -490,18 +500,45 @@ class SchematicPlan:
             sites = []
             if name == 'Value' and pose['angle'] % 180 and re.search(r'(?:^|:)R(?:_Small)?$',self.parts[key]['lib_id']):
                 sites.append((x,y))
-            for distance in (GRID, 2*GRID, 3*GRID):
-                sites.extend([(x,b.y0-distance), (x,b.y1+distance),
-                              (b.x0-ink.x1-distance,y), (b.x1-ink.x0+distance,y)])
+            rings = [
+                [(x,b.y0-d), (x,b.y1+d), (b.x0-ink.x1-d,y), (b.x1-ink.x0+d,y)]
+                for d in (GRID, 2*GRID, 3*GRID)
+            ]
+            sites.extend(point for ring in rings for point in ring)
+            # Keep the existing centered candidates first. If an aligned
+            # wire or field occupies the centerline, try bounded offsets
+            # along each edge rather than making the text smaller.
+            for shift in (GRID, 2*GRID):
+                for ring in rings:
+                    for i, (cx, cy) in enumerate(ring):
+                        for sign in (-1, 1):
+                            sites.append((cx + sign*shift*(i < 2),
+                                          cy + sign*shift*(i >= 2)))
             def signatures():
-                return Counter((f['code'], tuple(sorted(f.get('items', ())))) for f in self.inspect_geometry()['findings'])
+                # Field placement changes no electrical objects. The guarded
+                # export still reruns the complete electrical resolver.
+                _, findings, _ = self._inspect_drafting()
+                return Counter((f['code'], tuple(sorted(f.get('items', ())))) for f in findings)
             before = signatures()
+            tried = 0
+            rejected = Counter()
             for site in sites:
                 self.field(ref,name,snap(site),unit=unit)
-                if not (signatures() - before):
+                if report:
+                    tried += 1
+                new = signatures() - before
+                if not new:
                     break
+                if report:
+                    rejected.update({code for code, _ in new})
                 del pose['fields'][name]
-        return [n for n in self._required_fields(key) if n not in pose['fields']]
+            if report:
+                attempts[name] = {'candidates_checked': tried, 'rejected_by_code': dict(sorted(rejected.items()))}
+        unresolved = [n for n in self._required_fields(key) if n not in pose['fields']]
+        if not report:
+            return unresolved
+        return {'ref': ref, 'unit': unit, 'unresolved': unresolved, 'attempts': attempts,
+                'next_action': 'Reflow the cited local geometry or place the field explicitly, then rerun the audit.' if unresolved else None}
 
     def move(self, ref, *, dx=0, dy=0, angle=None, unit=1):
         """Atomic connected move/rotate of a clear, complete local circuit.

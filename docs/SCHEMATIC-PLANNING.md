@@ -61,8 +61,18 @@ approved inputs and checks every part/definition digest. `append_block` translat
 an isolated block atomically. Connected moves require a clear complete local
 plan and a single wire arm at each connected pin; unsupported moves fail closed.
 `auto_fields` fills absent fields only and checks candidates with the same Python
-geometry rules, including the existing horizontal resistor tolerance. The SVG
+geometry rules, including the existing horizontal resistor tolerance. It
+tries centered sites first, then nearby offsets along the symbol edges.
+Check the returned list of unresolved field names. On a stubborn case, call
+`plan.auto_fields(ref, report=True)` for the tried-site count and the drafting
+rules blocking those sites; then reflow local geometry or set the field
+explicitly and rerun the audit. Do not shrink text to force a fit. The preview
 uses the current scene renderer and is not a pixel-identical KiCad plot.
+
+In the approved pin map, use `None` for unused pins. A normal unused pin
+requires an explicit `plan.no_connect(ref, pin)`. A hidden catalog pin
+whose electrical type is intrinsically `no_connect` stays unwired and
+unmarked; hiding a normal pin does not waive the marker requirement.
 
 PCB planning saves the existing `pcb-geometry/1` contract and triggers native
 placement geometry parity on export. No new routing or DRC engine is introduced.

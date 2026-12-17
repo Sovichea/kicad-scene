@@ -24,6 +24,11 @@ from .tuning_windows import obstacles as tuning_obstacles, courtyard_conflicts, 
 
 def moved_board(base, poses, movable, protected_nets=(), *, allow_drilled=False):
     """Apply cardinal rigid transforms to existing native-backed geometry."""
+    if poses and any(k.get('blocks_footprints') for k in base['keepouts']):
+        raise ValueError('native footprint placement rules require manual verification')
+    owners={k.get('owner_footprint') for k in base['keepouts']}
+    if owners.intersection(poses):
+        raise ValueError('cannot move a component that owns a native keepout')
     if poses and base.get('regions'):
         raise ValueError('placement search requires pre-fill geometry')
     board=copy.deepcopy(base)

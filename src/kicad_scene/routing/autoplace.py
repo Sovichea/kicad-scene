@@ -268,6 +268,9 @@ def _order(parts,pads,anchors,movable,policy):
 
 def place(board,policy,kernel=None):
     parts,pads,anchors,cluster_nets=_check(board,policy)
+    if any(k.get('blocks_footprints') or k.get('owner_footprint') in policy['movable']
+           for k in board['keepouts']):
+        raise ValueError('native footprint placement rules or movable keepout owners require manual verification')
     owned=defaultdict(list)
     for p in pads.values():owned[p["part"]].append(p)
     order=_order(parts,pads,anchors,policy["movable"],policy)

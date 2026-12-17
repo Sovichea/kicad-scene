@@ -147,7 +147,9 @@ def prepare_native(input_path, *, manufacturer_name=None, profile_id=None,
         if zone.is_keepout:
             if not all(zone.keepout.get(kind) == "not_allowed" for kind in ("pads", "tracks", "vias", "copperpour")):
                 raise ValueError(f"partial native keepout is not representable by routing: {identifier}")
-            keepouts.append({"id": identifier, "layers": list(zone.layers), "shape": outline})
+            keepouts.append({"id": identifier, "layers": list(zone.layers), "shape": outline,
+                             **({"owner_footprint": zone.owner_footprint} if zone.owner_footprint else {}),
+                             **({"blocks_footprints": True} if zone.keepout.get("footprints") == "not_allowed" else {})})
         else:
             for layer in zone.layers:
                 regions.append({"id": identifier if len(zone.layers) == 1 else f"{identifier}:{layer}",

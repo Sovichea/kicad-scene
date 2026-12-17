@@ -143,6 +143,10 @@ def validate(b):
     for k in b['keepouts']:
         shape(k['shape'])
         if not k['layers'] or not set(k['layers'])<=set(ls):raise ValueError('invalid keepout layers')
+        if k.get('owner_footprint') is not None and (not isinstance(k['owner_footprint'], str) or not k['owner_footprint']):
+            raise ValueError('invalid keepout owner')
+        if type(k.get('blocks_footprints',False)) is not bool:
+            raise ValueError('invalid keepout footprint rule')
     from .tuning_windows import windows
     windows(b)
     return b

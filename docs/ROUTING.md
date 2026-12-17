@@ -6,6 +6,7 @@ Engineering policy stays in explicit routing intent; manufacturing limits come
 from the same constraint bundle used by DRC. Neither backend replaces
 engineering review or milestone approval.
 
+
 ## Installation
 
 The default router is a separately installed Freerouting executable. The
@@ -73,6 +74,21 @@ Discovery never launches or downloads the executable. AppImages run with extract
 so FUSE is not required. Headless execution, one optimizer thread, temporary
 XDG directories, telemetry opt-out flags and a process timeout are used.
 The external executable is still trusted code, not a security sandbox.
+A clean router log does not authorize copper on a protected plane, different
+track widths, or changes to existing copper. The import guard checks these
+constraints separately and identifies the affected net and location for new
+illegal tracks or vias. A routing projection made with `--prepare` normally
+discards cached native fills; the batch adapter refuses to silently omit any
+refillable zone declared protected by net or layer. A protected-plane run
+needs actual accepted fill geometry in its input, not only zone outlines.
+Use an independently verified native refill before calling
+`prepare_native(..., preserve_fill=True)` for a stored-fill snapshot, or use
+a current generated fill. Filled shaped pours on an active signal layer can
+be carried as protected copper on a protected net when the batch allows no
+new vias. The entire active layer stays routable outside those pours. After
+native materialization, refill a copy, compare the actual protected copper,
+and rerun native DRC and schematic parity; the router does not certify that
+a later native refill left the accepted copper unchanged.
 
 Example batch intent (engineering values are illustrative, not manufacturing
 requirements):
@@ -144,6 +160,14 @@ Freerouting CLI and exchange reference: [official CLI documentation](https://git
 and [KiCad integration](https://freerouting.org/freerouting/using-with-kicad).
 See [validation](VALIDATION.md#freerouting-batch-adapter) for reproducible tests.
 
+For scoped restoration, protected nets use separate Freerouting classes
+excluded from autorouting. Their existing copper remains in the search
+and must survive the session import. An existing straight segment whose
+endpoints collapse at the DSN micrometre grid remains in the source
+and final verification, and is listed in the search projection report.
+Existing arcs require a backend that understands curves; this adapter
+does not substitute chords for approved copper.
+
 ## Experimental bounded kernel packaging
 
 The compiled kernel is `src/kicad_scene/routing/corridor.cpp`. Loading tries,
@@ -207,6 +231,18 @@ Mask-specific constraints are
 checked by authoritative DRC; candidate search may still propose a route that
 fails those checks. Native interoperability verification remains separate.
 
+
+
+For a fixed-placement repair, `route --prepare` can project embedded
+KiCad through-10.0 rule areas that prohibit tracks, vias, pads and pours.
+It preserves the original PCB, uses board-space coordinates for their
+straight contours, and conservatively encloses a native full-circle
+contour. Keepout ownership and any footprint restriction stay in the
+snapshot; placement search refuses to move an owner or approximate
+footprint placement rules. Active placement rules, other curved
+contours and newer footprint-affine formats still fail closed. The
+approximation is a routing search boundary, not a replacement for the
+native rule or native DRC.
 
 ## Board intent
 
@@ -1471,6 +1507,24 @@ kicad-scene fanout-plan source/board.kicad_pcb \
   -o outputs/m3-trial.json
 ```
 
+When the audit fails, use the allocation JSON before starting a router:
+- No retained candidates: inspect `blocker_diagnostics` for fixed board
+  objects and search limits. Inspect those locations on the actual board.
+- `joint_recovery.pads` lists which **selected** pads conflict with each
+  unresolved pad, the number of distinct retained candidates affected, and
+  the rule and layer where applicable. Re-plan the listed pads together on a
+  copy, holding unrelated and protected copper fixed. Do not seed the retry
+  with the conflicting group already locked.
+- Address any `unsatisfied_shared_peers` by giving the peer an independent
+  continuation. If candidates remain unblocked and the solver was bounded,
+  retry the allocator within a fixed budget instead of rerunning the router.
+
+Use `generated_per_pad` and `options_per_pad` to detect catalog truncation.
+Neither a failed partial allocation nor a catalog-optimal result proves the
+board unroutable. If compliant local recovery fails, reopen placement on the
+affected cluster and independently verify the revised plan. Do not relax
+fabrication rules or accept a failing audit.
+
 #### Mandatory power representation preflight
 
 Read [polygon-first power copper](../skills/kicad-layout/references/routing/power-polygons.md)
@@ -1665,3 +1719,24 @@ Use `net_requirements[NET].allow_vias: false` to prohibit all vias on a net,
 including copper not named in a particular pad witness. Combined with
 `allowed_layers`, this protects same-side crystal and switch-node topology
 through later critical routing as well as the initial launch.
+
+### Review temporary launch tails after native routing
+
+Keep immutable native snapshots from before temporary launches, after adding
+the launch copper, and after importing routes. At staging time, record the
+UUIDs of straight terminal segments intended as temporary guides. Never
+reclassify a permanent segment just because a later DRC flags it.
+
+Use `fanout-stub-review --frozen FROZEN.kicad_pcb --staged STAGED.kicad_pcb
+--routed ROUTED.kicad_pcb --temporary TRACK_UUID -o stub-review.json`,
+repeating `--temporary`, `--protected-net` and `--protected-layer` as
+applicable. This runs fresh native DRC and matches only reported dangling
+straight segments by staged UUID and unchanged geometry. Frozen/locked copper,
+protected nets/layers, and undocumented or changed tracks are not candidates.
+The report is read-only, not authorization to remove anything.
+
+If reviewing a proposed cleanup, work on a disposable copy and obtain a new
+actual-copper fanout witness. Recheck protected scope, connectivity, native DRC
+and schematic parity. Reject a cleanup that loses any required witness or
+changes protected copper. Do not treat dangling-track warnings, old Kicad
+reports, or a clean general routing audit alone as disposition authority.

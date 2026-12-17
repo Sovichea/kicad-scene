@@ -125,3 +125,99 @@ def test_power_symbol_flags_and_net_class(tmp_path):
     assert restored.snapshot()==plan.snapshot()
     restored.directives[0]["net"]="JOIN"
     assert any("net class intent mismatch" in e for e in restored._electrical(restored._tree()))
+
+
+@pytest.mark.parametrize(
+    ('pin_type', 'hidden', 'expected'),
+    [('no_connect', True, True), ('passive', True, False),
+     ('no_connect', False, False), ('passive', False, False)],
+)
+def test_only_hidden_intrinsic_nc_may_be_unmarked(pin_type, hidden, expected):
+    from test_erc_connectivity import lib, pin
+    plan = SchematicPlan(
+        [dict(ref='U1', lib_id='Test:Chip', value='Chip', pins={'4': None})],
+        {'Test:Chip': lib('Test:Chip', [pin(pin_type, '4', 2.54, 0, hide=hidden)])},
+        intent_revision='m1-approved', catalog_revision='pinned-fixture',
+    )
+    plan.place('U1', (50.8, 50.8))
+    plan.field('U1', 'Reference', (50.8, 46.99)).field('U1', 'Value', (50.8, 49.53))
+    assert (not plan._electrical(plan._tree())) == expected
+    if expected:
+        pin_at = plan.pin('U1', '4')['at']
+        plan.wire('ILLEGAL', pin_at, (pin_at[0] + GRID, pin_at[1]))
+        assert plan._electrical(plan._tree())
+
+
+def test_auto_fields_checks_drafting_without_resolving_each_candidate(tmp_path, monkeypatch):
+    plan = compose(options(tmp_path))
+    plan.placements['R1', 1]['fields'].clear()
+    original = plan._electrical
+    checks = []
+
+    def count(tree):
+        checks.append(1)
+        return original(tree)
+
+    monkeypatch.setattr(plan, '_electrical', count)
+    assert plan.auto_fields('R1') == []
+    assert not checks
+    assert plan.export_native(tmp_path / 'complete.kicad_sch')['status'] == 'clear'
+    assert len(checks) == 1
+
+
+def test_auto_fields_tries_nearby_offsets_when_centered_sites_are_blocked(tmp_path):
+    from test_erc_connectivity import lib, pin
+    definition = lib('Test:Sensor', [
+        pin('passive', '1', -10.16, 2.54, angle=0),
+        pin('passive', '2', 0, -10.16, angle=90),
+        pin('passive', '3', 10.16, 5.08, angle=180),
+        pin('passive', '4', -10.16, -2.54, angle=0),
+        pin('passive', '5', 0, 10.16, angle=270),
+        pin('passive', '6', -10.16, 5.08, angle=0),
+    ])
+    # Compact native test symbol with the same layout obstacle as the
+    # synthetic TMP102 replay, but no dependency on host symbol libraries.
+    body = ('(symbol "Test:Sensor_0_1" (rectangle (start -6.35 6.35) '
+            '(end 6.35 -6.35) (stroke (width 0.254) (type default)) (fill (type none))))')
+    definition = definition[:-1] + body + ')'
+    reference = (127, 85.725)
+    plan = SchematicPlan(
+        [dict(ref='U2', lib_id='Test:Sensor', value='TMP102AIDRLR',
+              pins={str(i): None for i in range(1, 7)})],
+        {'Test:Sensor': definition},
+        intent_revision='m1-fixture', catalog_revision='fixture',
+    )
+    plan.place('U2', (127, 101.6))
+    for i in range(1, 7):
+        plan.no_connect('U2', str(i))
+    plan.field('U2', 'Reference', reference)
+    for i, (x, y) in enumerate([
+        (130, 88.9), (130, 90.4875), (130, 113.03), (130, 114.6175),
+        (101, 101.6), (139.7, 101.6),
+    ]):
+        plan.note('...............' if i == 4 else 'Static field obstruction',
+                  tuple(round(round(v / (GRID / 4)) * (GRID / 4), 6) for v in (x, y)))
+    assert plan.auto_fields('U2') == []
+    fields = plan.placements['U2', 1]['fields']
+    assert fields['Reference']['at'] == list(reference)
+    x, y = fields['Value']['at']
+    assert x != 127 and y != 101.6  # fallback, not one of the cardinal sites
+    assert fields['Value']['size'] == 1.27
+    assert plan.export_native(tmp_path / 'offset-field.kicad_sch')['status'] == 'clear'
+
+
+def test_auto_fields_report_preserves_fail_closed_geometry(tmp_path):
+    plan = compose(options(tmp_path, value='100000000R' * 300))
+    plan.placements['R1', 1]['fields'].pop('Value')
+    original = plan.snapshot()
+    info = plan.auto_fields('R1', report=True)
+    assert info['unresolved'] == ['Value']
+    tries = info['attempts']['Value']
+    assert tries['candidates_checked'] > 12
+    assert tries['rejected_by_code']
+    assert any(n == tries['candidates_checked'] for n in tries['rejected_by_code'].values())
+    assert info['next_action']
+    assert plan.snapshot() == original  # no invalid candidate written
+    with pytest.raises(PlanError):
+        plan.export_native(tmp_path/'guarded.kicad_sch')
+    assert not (tmp_path/'guarded.kicad_sch').exists()
