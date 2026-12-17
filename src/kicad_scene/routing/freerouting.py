@@ -369,6 +369,11 @@ def route(board, policy, executable=None, timeout=300, *, fanout_plan=None):
         env['XDG_DATA_HOME']=str(root/'data'); env['XDG_CACHE_HOME']=str(root/'cache')
         args=[str(Path(exe).resolve()),'-de',str(dsn),'-do',str(ses),'-mp',str(policy['max_passes']),'-mt','1','--gui.enabled=false','--usage_and_diagnostic_data.disable_analytics=true','--profile.allow_telemetry=false','--profile.allow_contact=false',
               '--router.fanout.enabled=false', '--router.automatic_neckdown=false',
+              # In v2.6, the independent default continue-auto-neck fallback
+              # enables 150um regardless of automatic_neckdown=false. Never
+              # ask the router to make an output this strict importer rejects.
+              '--router.autorouter.fallback_strategies=direct-first,fanout-retry,short-escape,open-escape,no-fanout',
+              '--router.autorouter.explore_fallback_strategies=none',
               f'--router.hole_to_hole_um={_um(hole_spacing(board))}',
               f'--router.hole_clearance_um={_um(max(board["rules"]["hole_clearance_mm"], (board.get("constraints") or {}).get("hole_clearance_mm") or 0))}']
         if mapping['ignored_classes']:

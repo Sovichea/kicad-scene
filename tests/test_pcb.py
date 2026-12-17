@@ -87,3 +87,19 @@ class BoardTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_legacy_footprint_text_identity_without_renaming():
+    from kicad_scene import sexpr
+    legacy = sexpr.parse('(footprint example (fp_text reference PWR1) (fp_text value K3-1270L-F1))')
+    assert pcb._property(legacy, "Reference") == "PWR1"
+    assert pcb._property(legacy, "Value") == "K3-1270L-F1"
+    assert pcb._property(legacy, "User") == ""
+
+
+def test_modern_footprint_identity_wins_and_legacy_ambiguity_fails_closed():
+    from kicad_scene import sexpr
+    both = sexpr.parse('(footprint example (property Reference R12) (fp_text reference R1))')
+    duplicate = sexpr.parse('(footprint example (fp_text reference R1) (fp_text reference R2))')
+    assert pcb._property(both, "Reference") == "R12"
+    assert pcb._property(duplicate, "Reference") == ""

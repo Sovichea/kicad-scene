@@ -527,6 +527,14 @@ def _property(node: list, name: str) -> str:
     for prop in sexpr.child_all(node, "property"):
         if len(prop) >= 3 and prop[1] == name:
             return str(prop[2])
+    # KiCad 6/7 stores footprint identity as fp_text; use its native
+    # Reference/Value without reserializing or changing the fixture.
+    legacy_role = {"Reference": "reference", "Value": "value"}.get(name)
+    if legacy_role and sexpr.tag(node) in {"footprint", "module"}:
+        fields = [str(t[2]) for t in sexpr.child_all(node, "fp_text")
+                  if len(t) >= 3 and t[1] == legacy_role]
+        if len(fields) == 1:
+            return fields[0]
     return ""
 
 

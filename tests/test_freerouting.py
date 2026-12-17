@@ -464,3 +464,32 @@ def test_preserve_fill_option_requires_prepare(tmp_path):
     run, output, _ = cli(tmp_path, board, intent, "--preserve-fill")
     assert run.returncode == 2 and not output.exists()
     assert "requires --prepare" in run.stderr
+
+def test_freerouting_arguments_disable_native_automatic_width_reduction(monkeypatch):
+    from types import SimpleNamespace
+    from kicad_scene.routing import freerouting
+
+    board, _, policy = fixture()
+    monkeypatch.setattr(freerouting, 'discover', lambda _: __file__)
+    captured = []
+
+    def fake_run(args, **kwargs):
+        captured.extend(args)
+        return SimpleNamespace(returncode=2, stderr='synthetic stop', stdout='')
+
+    monkeypatch.setattr(freerouting.subprocess, 'run', fake_run)
+    with pytest.raises(ValueError, match='synthetic stop'):
+        freerouting.route(board, policy)
+    assert '--router.automatic_neckdown=false' in captured
+    fallback = next(a for a in captured if a.startswith('--router.autorouter.fallback_strategies='))
+    assert 'direct-first' in fallback and 'continue-auto-neck' not in fallback
+    assert '--router.autorouter.explore_fallback_strategies=none' in captured
+
+
+def test_import_width_policy_rejects_implicit_fallback_neckdown(tmp_path):
+    board, _, policy = fixture()
+    policy['nets']['data']['width_mm'] = .23
+    _, mapping = export_design(board, policy)
+    path = session(tmp_path, mapping, '(net N0 (wire (path F.Cu 1500 2010000 -3030000 2090000 -3030000)))')
+    with pytest.raises(ValueError, match='violated track width policy'):
+        import_session(board, policy, mapping, path)
