@@ -1569,6 +1569,85 @@ def cmd_escape_fit(args) -> int:
         return 2
 
 
+def cmd_escape_launch(args) -> int:
+    """Propose one native BGA launch bank, optionally materializing a scratch PCB."""
+    from .routing.escape_launch import _write_candidate, propose
+
+    try:
+        source = Path(args.input)
+        spec_path = Path(args.spec)
+        candidate = Path(args.candidate) if args.candidate else None
+        output = Path(args.output) if args.output else None
+        if output and (output.suffix.lower() != ".json" or output.exists() or output.is_symlink()):
+            raise ValueError("use a new .json report file")
+        if output and candidate and output.resolve() == candidate.resolve():
+            raise ValueError("report and candidate must be distinct files")
+        if candidate and (
+            candidate.name != source.name or candidate.resolve() == source.resolve()
+            or candidate.exists() or candidate.is_symlink()
+        ):
+            raise ValueError("use a new scratch board file with the same basename as the source")
+        spec = json.loads(spec_path.read_text(encoding="utf-8"))
+        report = propose(source, spec)
+        fits = report["status"] == "proposed-local-launch"
+        if fits and candidate:
+            report = _write_candidate(source, candidate, report)
+        payload = json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+        if output:
+            with output.open("x", encoding="utf-8", newline="\n") as handle:
+                handle.write(payload)
+        else:
+            print(payload, end="")
+        return 0 if fits else 1
+    except (OSError, ValueError, TypeError, KeyError, OverflowError) as error:
+        print(f"escape-launch: {error}", file=sys.stderr)
+        return 2
+
+
+def cmd_escape_handoff(args) -> int:
+    """Propose a bounded directed rejoin, optionally writing a fresh scratch board."""
+    from .routing.escape_handoff import materialize_candidate, propose, write_report
+
+    try:
+        source = Path(args.input)
+        spec = json.loads(Path(args.spec).read_text(encoding="utf-8"))
+        out = Path(args.output) if args.output else None
+        if args.candidate:
+            report = materialize_candidate(source, Path(args.candidate), spec, report_path=out)
+        else:
+            report = propose(source, spec)
+            if out is not None:
+                write_report(out, report)
+        if out is None:
+            print(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False))
+        return 0 if report["status"] in ("proposed-local-handoff", "already-coherent") else 1
+    except (OSError, ValueError, TypeError, KeyError, OverflowError) as error:
+        print(f"escape-handoff: {error}", file=sys.stderr)
+        return 2
+
+
+def cmd_route_timing_check(args) -> int:
+    """Check the native path against explicit route-length limits."""
+    from .routing.timing_acceptance import inspect
+
+    try:
+        intent = json.loads(Path(args.intent).read_text(encoding="utf-8"))
+        report = inspect(Path(args.input), intent)
+        payload = json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+        if args.output:
+            out = Path(args.output)
+            if out.suffix.lower() != ".json":
+                raise ValueError("use a new .json report file")
+            with out.open("x", encoding="utf-8", newline="\n") as stream:
+                stream.write(payload)
+        else:
+            print(payload, end="")
+        return 0 if report["status"] == "within_limits" else 1
+    except (OSError, ValueError, TypeError, KeyError, OverflowError) as error:
+        print(f"route-timing-check: {error}", file=sys.stderr)
+        return 2
+
+
 def build_parser() -> argparse.ArgumentParser:
     from .version import TOOL_VERSION
     parser = argparse.ArgumentParser(prog="kicad-scene", description="Agent-native PCB engineering for KiCad.")
@@ -1598,6 +1677,35 @@ def build_parser() -> argparse.ArgumentParser:
     escape_fit.add_argument("--spec", required=True, help="pcb-escape-fit/1 scenario JSON")
     escape_fit.add_argument("-o", "--output", help="Create a new JSON report; default stdout")
     escape_fit.set_defaults(func=cmd_escape_fit)
+
+    escape_launch = sub.add_parser(
+        "escape-launch",
+        help="Propose an opt-in atomic native BGA launch bank",
+        description=("Bounded local screening for a declared pad row and one adjacent-layer "
+                     "microvia type. A proposal is not native DRC or destination closure."),
+    )
+    escape_launch.add_argument("input", help="Native placed .kicad_pcb with its project and custom rules")
+    escape_launch.add_argument("--spec", required=True, help="pcb-escape-launch/1 scenario JSON")
+    escape_launch.add_argument("--candidate", help="Optional new scratch .kicad_pcb with the input basename")
+    escape_launch.add_argument("-o", "--output", help="New JSON report file; default stdout")
+    escape_launch.set_defaults(func=cmd_escape_launch)
+
+    escape_handoff = sub.add_parser(
+        "escape-handoff", help="Propose a bounded atomic direction-aware native escape rejoin",
+        description=("Rejoin explicit mutable native stubs to fixed continuations without "
+                     "moving vias. Native topology and DRC verification remain required."))
+    escape_handoff.add_argument("input", help="Native routed .kicad_pcb with unchanged project rules")
+    escape_handoff.add_argument("--spec", required=True, help="pcb-escape-handoff/1 scenario JSON")
+    escape_handoff.add_argument("--candidate", help="Optional new scratch .kicad_pcb with the input basename")
+    escape_handoff.add_argument("-o", "--output", help="New JSON report file; default stdout")
+    escape_handoff.set_defaults(func=cmd_escape_handoff)
+
+    timing_check = sub.add_parser(
+        "route-timing-check", help="Check exact pad-to-pad route lengths against explicit physical bounds")
+    timing_check.add_argument("input", help="Native routed .kicad_pcb")
+    timing_check.add_argument("--intent", required=True, help="pcb-route-timing-acceptance/1 JSON")
+    timing_check.add_argument("-o", "--output", help="Create a new JSON report, default stdout")
+    timing_check.set_defaults(func=cmd_route_timing_check)
 
     def common(command):
         command.add_argument("input", help="KiCad project, schematic, board, symbol library or footprint library")

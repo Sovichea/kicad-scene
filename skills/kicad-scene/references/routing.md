@@ -40,6 +40,14 @@ scenario fields and report statuses. Try another legal corridor or declared
 via type if one is available; do not silently reduce a width, clearance or land, change
 the manufactured via stack, or add a DRC exclusion to make routing pass.
 
+For an explicitly reviewed cardinal front-pad row and a declared adjacent-layer
+microvia, `kicad-scene escape-launch board.kicad_pcb --spec launch.json` can propose
+an atomic local bank without point-by-point coordinates. It checks only four
+bounded patterns. A rejected bank produces no copper; a positive proposal covers
+the pad-to-handoff chain only, not destinations or return-path verification.
+See [grouped BGA launch](../../../docs/BGA-ESCAPE-LAUNCH.md) for scratch output
+and native acceptance requirements.
+
 Keep the following separate in the routing evidence:
 
 1. **Critical routes and fanout.** Check the actual pad escapes, allowed
